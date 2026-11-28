@@ -74,6 +74,12 @@ export class Ch2Props extends PropSet {
         object.scale.set(prop.scale * size.w / 8.4, prop.scale * size.h / 1.2,
           prop.scale * size.d / 0.2);
       },
+      sandbags: ({ object, prop, size }) => {
+        const turned = size.d > size.w;
+        object.rotation.y += turned ? Math.PI / 2 : 0;
+        object.scale.set(prop.scale * Math.max(size.w, size.d) / 5,
+          prop.scale * size.h / 1.1, prop.scale * Math.min(size.w, size.d) / 0.9);
+      },
       warning_light: beaconLight(2.6),
       warning_beacon: beaconLight(0.2),
     };
