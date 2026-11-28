@@ -6,6 +6,8 @@ AOOP 期末專題（第 8 組）：網頁版第一人稱殭屍生存遊戲。
 
 舊專案的網頁原型放在 [`reference/`](reference/README.md)，只供參考。
 
+期末發表用的繼承關係、設計模式與擴充範例見 [OOP 設計總覽](docs/tech/OOP_DESIGN.md)。
+
 ## 線上多人
 
 一個 Node server 同時送出網頁和連線（同一個 port），細節在 [`docs/tech/NETWORK.md`](docs/tech/NETWORK.md)「部署」。
