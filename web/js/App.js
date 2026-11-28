@@ -52,7 +52,8 @@ export class AppOptions {
     this.perf = flag('perf');
     this.flashlight = params.get('flashlight') !== '0';
     this.dummies = flag('dummies');
-    this.play = params.get('play') === '1';
+    this.bench = params.get('bench') === '1';
+    this.play = !this.bench && params.get('play') === '1';
     this.quality = params.get('quality');
     // ?server=ws://host:port (or the page's own server, or DEFAULT_SERVER_URL) offers team play on
     // the start screen; null hides it.
@@ -145,6 +146,13 @@ export class App {
     if (this.built.debug) this.scene.add(this.built.debug);
     if (this.built.dummies) this.scene.add(this.built.dummies);
     this._reportLevelNotes();
+
+    if (options.bench) {
+      const { PerformanceBenchmark } = await import('./perf/PerformanceBenchmark.js');
+      this._resize();
+      new PerformanceBenchmark(this).start();
+      return;
+    }
 
     this.player = new PlayerController(
       this.camera, this.renderer.domElement, this.built.collision
