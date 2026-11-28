@@ -43,7 +43,7 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [ ] **B11a** 固定效能測試場景（PERFORMANCE_PLAN 第 4 節第 2 點）：固定相機和 40 隻殭屍，取樣 20 秒，輸出平均與最差幀時間。
+- [~] **B11a** 固定效能測試場景（PERFORMANCE_PLAN 第 4 節第 2 點）：固定相機和 40 隻殭屍，取樣 20 秒，輸出平均與最差幀時間。 （進行中：@nickcx0109，分支 perf/b11a-benchmark）
 
 ## 其他
 
