@@ -68,6 +68,12 @@ export class Ch2Props extends PropSet {
       }
     };
     return {
+      mvidia_sign: ({ object, prop, size }) => {
+        // The greybox sign is positioned at the baseline of its letters.
+        object.position.y -= size.h * 0.5;
+        object.scale.set(prop.scale * size.w / 8.4, prop.scale * size.h / 1.2,
+          prop.scale * size.d / 0.2);
+      },
       warning_light: beaconLight(2.6),
       warning_beacon: beaconLight(0.2),
     };

@@ -10,7 +10,7 @@
   "chapter": "ch2",
   "assets": [
     { "id": "mvidia_gate", "class": "large_prop", "source": "blender", "status": "ready", "size": [8, 5, 1], "notes": "總部大門" },
-    { "id": "mvidia_sign", "class": "small_prop", "source": "blender", "status": "planned", "size": [8.4, 2.4, 0.3], "notes": "招牌，自己設計的標誌；字用 glow=\"accent\"，壞掉的字用 glow=\"accent_faulty\"" },
+    { "id": "mvidia_sign", "class": "small_prop", "source": "blender", "status": "ready", "size": [8.4, 2.4, 0.3], "notes": "招牌，自己設計的標誌；字用 glow=\"accent\"，壞掉的字用 glow=\"accent_faulty\"" },
     { "id": "gate_panel", "class": "small_prop", "source": "blender", "status": "ready", "size": [0.52, 0.7, 0.15], "notes": "門禁面板；螢幕用 glow=\"accent\"" },
     { "id": "guard_booth", "class": "large_prop", "source": "blender", "status": "ready", "size": [2.6, 2.7, 2.6], "notes": "保全亭，可做翻倒版本" },
     { "id": "shop_terminal", "class": "small_prop", "source": "blender", "status": "ready", "size": [1.4, 2.1, 0.9], "notes": "商店；螢幕用 glow=\"screen\"" },
