@@ -43,7 +43,7 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [~] **B11** 品質分級和自動降解析度（PERFORMANCE_PLAN 3.3）；固定的效能測試場景（第 4 節第 2 點）（進行中：@nickcx0109，分支 perf/b11-quality-tiers）
+- [ ] **B11a** 固定效能測試場景（PERFORMANCE_PLAN 第 4 節第 2 點）：固定相機和 40 隻殭屍，取樣 20 秒，輸出平均與最差幀時間。
 
 ## 其他
 
@@ -53,6 +53,8 @@
 ---
 
 ## 已完成
+
+- B11 品質分級和自動降解析度
 
 - B7 StaticBatcher 按區塊合併（PR #66）
 - G8i 遊戲中斷線可以回來：斷線保留位置 60 秒、帶 rejoin token 拿回（PR #61）
