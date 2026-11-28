@@ -4,6 +4,7 @@ import { LevelData } from './LevelData.js';
 import { Atmosphere } from './Atmosphere.js';
 import { Flashlight } from './Flashlight.js';
 import { PostFX } from './PostFX.js';
+import { RenderQuality } from './RenderQuality.js';
 import { ModelLibrary } from './ModelLibrary.js';
 import { PropFactory } from './PropFactory.js';
 import { SceneBuilder } from './SceneBuilder.js';
@@ -12,6 +13,7 @@ import { PathFinder } from './PathFinder.js';
 import { Hud } from './Hud.js';
 import { EventBus } from './core/EventBus.js';
 import { clampFrameTime } from './core/frameTime.js';
+import { ResolutionScaler } from './core/ResolutionScaler.js';
 import { DEFAULT_SERVER_URL, pageServerUrl, resolveServerUrl } from './net/ServerConfig.js';
 
 // App: wires the modules together.
@@ -26,7 +28,6 @@ const CONFIG = Object.freeze({
   modelsUrl: 'assets/models/',
   texturesUrl: 'assets/textures/',
   defaultLevel: 'test',
-  maxPixelRatio: 1.5, // PERFORMANCE_PLAN 3.2-5
   minPixelRatio: 0.5,
   fov: 70,
   near: 0.1,
@@ -52,6 +53,7 @@ export class AppOptions {
     this.flashlight = params.get('flashlight') !== '0';
     this.dummies = flag('dummies');
     this.play = params.get('play') === '1';
+    this.quality = params.get('quality');
     // ?server=ws://host:port (or the page's own server, or DEFAULT_SERVER_URL) offers team play on
     // the start screen; null hides it.
     this.server = this.play && !this.shot ? resolveServerUrl(params.get('server'), pageServer) : null;
@@ -77,6 +79,10 @@ export class App {
    */
   constructor(options, container, hud) {
     this.options = options;
+    this.quality = new RenderQuality(options.quality);
+    this.resolutionScaler = options.play && !options.shot && options.scale === null
+      ? new ResolutionScaler()
+      : null;
     this.container = container;
     this.hud = hud;
     this.events = new EventBus();
@@ -100,7 +106,7 @@ export class App {
     ]);
     this.level = level;
     await palette.ensure(options.palette || level.palette);
-    this.style = palette.resolve(options.palette || level.palette, options.preset);
+    this.style = this.quality.applyTo(palette.resolve(options.palette || level.palette, options.preset));
     if (options.server) {
       // Pages that can go online keep fewer dynamic lights (see LightBudget).
       const { LightBudget } = await import('./net/LightBudget.js');
@@ -119,7 +125,7 @@ export class App {
     this.atmosphere.configureFlashlight(this.flashlight);
     this.flashlight.on = options.flashlight;
     this.renderer.shadowMap.enabled = this.atmosphere.wantsShadows();
-    this.postfx = new PostFX(this.renderer);
+    this.postfx = new PostFX(this.renderer, { antialias: this.quality.antialias });
     this.atmosphere.configurePost(this.postfx);
 
     // Level: collision + visuals.
@@ -189,7 +195,8 @@ export class App {
 
   pixelRatio() {
     const wanted = this.options.scale !== null ? this.options.scale : window.devicePixelRatio || 1;
-    return Math.min(CONFIG.maxPixelRatio, Math.max(CONFIG.minPixelRatio, wanted));
+    const capped = Math.min(this.quality.pixelRatioCap, wanted);
+    return Math.max(CONFIG.minPixelRatio, capped * (this.resolutionScaler?.scale ?? 1));
   }
 
   _resize() {
@@ -240,6 +247,7 @@ export class App {
     this.hud.onStartClick(() => this.player.requestLock());
     canvas.addEventListener('click', () => this.player.requestLock());
     this.player.onLockChange = (locked) => {
+      this.resolutionScaler?.resetTiming();
       const mode = this.mode;
       this.hud.setStartVisible(!locked && !mode?.canRestart);
       if (locked && mode) mode.start();
@@ -296,6 +304,10 @@ export class App {
     const elapsed = (now - this._lastTime) / 1000;
     this._lastTime = now;
     const dt = clampFrameTime(elapsed, CONFIG.maxFrameTime);
+    if (this.player.locked && this.resolutionScaler?.sample(elapsed) &&
+        this.pixelRatio() !== this.stats.pixelRatio) {
+      this._resize();
+    }
 
     const mode = this.mode;
     if (!mode || mode.canMove) this.player.update(dt);
