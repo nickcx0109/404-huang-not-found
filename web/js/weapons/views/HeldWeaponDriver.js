@@ -44,6 +44,10 @@ export class HeldWeaponDriver {
         this._reloading = false;
         this.target.finishReload();
       })),
+      events.on(SWING_EVENTS.HIT_CONFIRMED, mine(detail => {
+        this._sync();
+        if (detail.weaponId === this.weapon?.id) this.target.confirmSwingHit?.(detail.weaponId);
+      })),
     ];
     this._sync();
   }

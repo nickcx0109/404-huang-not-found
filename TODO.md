@@ -26,8 +26,6 @@
 - [~] **G28 真實音效**（進行中：@big0527，分支 feat/real-sounds）
   - 內容：還在用程式合成的音效（換彈、子彈打中、受傷、撿東西、丟東西、波次、補彈）換成真實錄音，授權要能用（CC0 優先），來源寫進 `web/assets/sfx/CREDITS.md`。
 
-- [~] **G8p 線上武士刀命中時刀光變亮**（進行中：@nickcx0109，分支 fix/online-slash-hit）
-
 ## 場景與美術
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
@@ -56,6 +54,7 @@
 
 ## 已完成
 
+- G8p 線上武士刀命中時刀光變亮（PR #69）
 - B11 品質分級和自動降解析度（PR #68）
 
 - B7 StaticBatcher 按區塊合併（PR #66）

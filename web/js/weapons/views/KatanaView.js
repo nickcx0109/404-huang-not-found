@@ -26,6 +26,10 @@ export class KatanaView extends MeleeView {
 
   get swingCue() { return this.state === this.states.fire ? this.state.cue : null; }
 
+  confirmSwingHit() {
+    if (this.state === this.states.fire) this.state.hit = true;
+  }
+
   equip() {
     this.states.fire.reset();
     return super.equip();

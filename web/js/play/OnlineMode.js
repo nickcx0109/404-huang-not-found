@@ -10,6 +10,7 @@ import { RemoteLoadout } from '../net/RemoteLoadout.js';
 import { NetworkedSession } from '../net/NetworkedSession.js';
 import { EntityStandIns } from '../net/EntityStandIns.js';
 import { NetEventTranslator } from '../net/NetEventTranslator.js';
+import { OnlineSwingHits } from '../net/OnlineSwingHits.js';
 import { ActionForwarder } from '../net/ActionForwarder.js';
 import { PickupMirror } from '../net/PickupMirror.js';
 import { AmmoCrateMirror } from '../net/AmmoCrateMirror.js';
@@ -111,6 +112,7 @@ export class OnlineMode extends GameMode {
       isPredicted: weaponId => this.specs.get(weaponId).predicted,
       onOwnEvent: (name, detail) => this._ownEvent(name, detail),
     });
+    this.swingHits = new OnlineSwingHits(events, id);
     this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
       view: this.view, now, beforeAction: () => this._sendPose(true) });
     const recoil = RecoilKick.standard(events, id);
@@ -396,6 +398,7 @@ export class OnlineMode extends GameMode {
     this.app.events.emit(EVENTS.PROMPT_CHANGED, { id: 'online-level-flow', text: null });
     this.combat.dispose();
     this.forwarder.dispose();
+    this.swingHits.dispose();
     const app = this.app;
     app.overlay?.dispose();
     app.overlay = null;
