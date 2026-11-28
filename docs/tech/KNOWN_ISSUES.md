@@ -18,7 +18,7 @@
 另外在 T1～T3 回報中已知、還沒處理的：
 
 - 沒有抗鋸齒（MSAA 關閉，也沒做 FXAA）。
-- B11 已實作品質分級與遊戲中自動縮放解析度，設定方式見 [PERFORMANCE_PLAN.md 第 3.3 節](PERFORMANCE_PLAN.md#33-品質等級)。Intel 內顯的幀時間待 B11a 固定場景重測。
+- B11 已實作品質分級與遊戲中自動縮放解析度，設定方式見 [PERFORMANCE_PLAN.md 第 3.3 節](PERFORMANCE_PLAN.md#33-品質等級)。B11a 已記錄 SwiftShader 軟體繪圖基準，Intel 內顯基準機的幀時間仍待實測。測法及數據見 [PERFORMANCE_PLAN.md 第 4 節](PERFORMANCE_PLAN.md#4-量測先量再優化)。
 - 尾燈超過約 45 m（相機遠平面）會消失，第一章 300 m 的山路要處理。
 - 第二章的動態燈已經用滿 4 盞，沒有算其他玩家的手電筒；接多人連線時要把 `alarm.light.count` 降到 1 或 0。
 - 第二章 20 m 外的殭屍只剩很淡的剪影。
