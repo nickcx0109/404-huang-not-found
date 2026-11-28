@@ -16,7 +16,7 @@
     { "id": "truck_wreck", "class": "large_prop", "source": "blender", "status": "ready", "size": [3.22, 3.29, 7], "footprint": {"min": [-1.609, 0, -3.5], "max": [1.609, 3.286, 3.5]}, "notes": "廂式貨車；模型來自 PSX Style Cars (GGBotNet, CC0) Car 08 放大" },
     { "id": "van_wreck", "class": "large_prop", "source": "blender", "status": "ready", "size": [2.57, 2.63, 5.6], "footprint": {"min": [-1.287, 0, -2.8], "max": [1.287, 2.629, 2.8]}, "notes": "廂型貨車；模型來自 PSX Style Cars (GGBotNet, CC0) Car 08" },
     { "id": "street_lamp", "class": "small_prop", "source": "blender", "status": "ready", "size": [2.06, 6.61, 0.71], "pivot": "custom", "notes": "路燈（沒電）；模型來自 PSX urban stacked pack (valsekamerplant, CC0) street_light" },
-    { "id": "fence", "class": "module", "source": "blender", "status": "planned", "notes": "圍欄一段" },
+    { "id": "fence", "class": "module", "source": "blender", "status": "wip", "size": [2,2,0.24], "footprint": {"min":[-1,0,-0.12],"max":[1,2,0.12]}, "notes": "焊接鋼網圍欄一段；等第二章按段配置後啟用" },
     { "id": "oil_barrel", "class": "small_prop", "source": "blender", "status": "planned", "size": [0.6, 0.9, 0.6], "notes": "油桶" },
     { "id": "trash_pile", "class": "small_prop", "source": "blender", "status": "planned", "notes": "垃圾堆" }
   ]
