@@ -2893,13 +2893,13 @@ export class Ch1Props extends PropSet {
   static extras = {
     tree: Ch1Props.treeModel,
     guardrail: (ctx) => Ch1Props.fitRailModel(ctx, 12),
-    guardrail_broken: (ctx) => Ch1Props.fitRailModel(ctx, 9, Math.PI),
+    guardrail_broken: (ctx) => Ch1Props.fitRailModel(ctx, 9),
     escape_car: ({ factory, size, object }) => Ch1Props.addTailGlow(factory, size, object, 0.665),
   };
 
-  static fitRailModel({ object, size }, nominalLength, heading = 0) {
+  static fitRailModel({ object, size }, nominalLength) {
     const alongZ = size.d >= size.w;
-    object.rotation.y += heading + (alongZ ? 0 : Math.PI / 2);
+    object.rotation.y += alongZ ? 0 : Math.PI / 2;
     object.scale.z *= (alongZ ? size.d : size.w) / nominalLength;
   }
 
