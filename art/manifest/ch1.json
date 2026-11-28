@@ -9,7 +9,7 @@
   ],
   "chapter": "ch1",
   "assets": [
-    { "id": "tree", "class": "small_prop", "source": "blender", "status": "planned", "notes": "枯樹；會重複上百次，面數越少越好" },
+    { "id": "tree", "class": "small_prop", "source": "blender", "status": "ready", "size": [3.47, 8.2, 1.46], "notes": "枯樹；會重複上百次，面數越少越好" },
     { "id": "road_segment_straight", "class": "module", "source": "blender", "status": "ready", "size": [7, 0.13, 12], "notes": "7 m 寬、12 m 長；入口／出口沿 Z 軸相距 12 m，接面高 0.12 m" },
     { "id": "road_segment_curve", "class": "module", "source": "blender", "status": "ready", "size": [10.37, 0.13, 13.08], "notes": "45° 右彎，半徑 15 m；入口／出口中心的 [X, Y, Z] 約為 [-1.684, 0.12, 6.541]／[2.710, 0.12, -4.066]" },
     { "id": "road_segment_slope", "class": "module", "source": "blender", "status": "ready", "size": [7, 1.33, 12], "notes": "12 m 長、10% 坡度；沿遊戲 -Z 抬升 1.2 m" },
