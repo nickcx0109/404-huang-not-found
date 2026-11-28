@@ -80,6 +80,10 @@ export class Ch2Props extends PropSet {
         object.scale.set(prop.scale * Math.max(size.w, size.d) / 5,
           prop.scale * size.h / 1.1, prop.scale * Math.min(size.w, size.d) / 0.9);
       },
+      hq_wall: ({ object, prop, size }) => {
+        object.scale.set(prop.scale * size.w / 16, prop.scale * size.h / 12,
+          prop.scale * size.d / 3);
+      },
       warning_light: beaconLight(2.6),
       warning_beacon: beaconLight(0.2),
     };
