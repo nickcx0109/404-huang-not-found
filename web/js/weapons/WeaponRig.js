@@ -135,6 +135,10 @@ export class WeaponRig {
   get hasSwingCue() { return this.view !== null && 'swingCue' in this.view; }
   get swingCue() { return this.view?.swingCue ?? null; }
 
+  confirmSwingHit(weaponId) {
+    if (this.view?.id === weaponId) this.view.confirmSwingHit?.();
+  }
+
   /** @param {number} [seconds]  how long the game's reload takes */
   reload(seconds) {
     return this.view ? this.view.reload(seconds, true) : false;
