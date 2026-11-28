@@ -14,7 +14,7 @@
     { "id": "road_segment_curve", "class": "module", "source": "blender", "status": "ready", "size": [10.37, 0.13, 13.08], "notes": "45° 右彎，半徑 15 m；入口／出口中心的 [X, Y, Z] 約為 [-1.684, 0.12, 6.541]／[2.710, 0.12, -4.066]" },
     { "id": "road_segment_slope", "class": "module", "source": "blender", "status": "ready", "size": [7, 1.33, 12], "notes": "12 m 長、10% 坡度；沿遊戲 -Z 抬升 1.2 m" },
     { "id": "guardrail", "class": "small_prop", "source": "blender", "status": "ready", "size": [0.18, 0.75, 12], "notes": "護欄" },
-    { "id": "guardrail_broken", "class": "small_prop", "source": "blender", "status": "planned", "notes": "撞壞的護欄" },
+    { "id": "guardrail_broken", "class": "small_prop", "source": "blender", "status": "ready", "size": [0.22, 0.75, 9], "notes": "撞壞的護欄" },
     { "id": "escape_car", "class": "large_prop", "source": "blender", "status": "planned", "size": [1.8, 1.4, 4.2], "notes": "路盡頭的車；尾燈用 glow=\"accent\"" }
   ]
 }
