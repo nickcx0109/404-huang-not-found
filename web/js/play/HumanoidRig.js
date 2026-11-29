@@ -56,7 +56,7 @@ export function rigidSkinMaterial({ emissive = 0, emissiveIntensity = 0, fogDept
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <fog_vertex>',
-        '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth *= ' + fogDepthScale.toFixed(4) + ';\n#endif')
+        '#include <fog_vertex>\n#ifdef USE_FOG\nfogDepth *= ' + fogDepthScale.toFixed(4) + ';\n#endif')
       .replace('#include <skinbase_vertex>', 'mat4 boneMatX = getBoneMatrix(skinIndex.x);')
       .replace('#include <skinnormal_vertex>',
         'objectNormal = (bindMatrixInverse * (boneMatX * (bindMatrix * vec4(objectNormal, 0.0)))).xyz;')
