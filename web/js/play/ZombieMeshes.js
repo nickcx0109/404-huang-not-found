@@ -28,7 +28,7 @@ function buildGeometry(look) {
     for (let i = 0; i < position.count; i++) {
       positions.push(position.getX(i), position.getY(i), position.getZ(i));
       normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
-      color.setHex(tint).multiplyScalar(0.9 + 0.1 * normal.getZ(i));
+      color.setHex(tint).convertSRGBToLinear().multiplyScalar(0.9 + 0.1 * normal.getZ(i));
       colors.push(color.r, color.g, color.b);
       skinIndices.push(boneIndex, 0, 0, 0);
       weights.push(1, 0, 0, 0);
@@ -48,7 +48,7 @@ function buildGeometry(look) {
     const arm = side < 0 ? 'leftArm' : 'rightArm';
     const leg = side < 0 ? 'leftLeg' : 'rightLeg';
     part('head', 0x322e2d, side * 0.052, 1.625, -0.171, 0.068, 0.056, 0.04);
-    part('head', 0xd9cf99, side * 0.052, 1.622, -0.188, 0.023, 0.019, 0.016);
+    part('head', 0x9e967d, side * 0.052, 1.622, -0.188, 0.023, 0.019, 0.016);
     part(arm, look.coat, side * 0.255, 1.275, 0, 0.155, 0.31, 0.18, 1.15, side * 0.15);
     part(arm, look.skin, side * 0.287, 1.01, -0.034, 0.105, 0.35, 0.118, 1.2, side * 0.09);
     part(arm, look.skin, side * 0.304, 0.834, -0.075, 0.113, 0.12, 0.12, 0.95);
@@ -70,10 +70,13 @@ function buildGeometry(look) {
 }
 
 // Every vertex has one rigid joint. Avoid fetching the other three joint matrices.
-function zombieMaterial(emissive, emissiveIntensity) {
+function zombieMaterial(emissive = 0, emissiveIntensity = 0) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true, emissive, emissiveIntensity });
+  material.emissive.convertSRGBToLinear();
   material.onBeforeCompile = shader => {
+    // Keep a little more silhouette contrast in dense fog. Distant meshes still fade out.
     shader.vertexShader = shader.vertexShader
+      .replace('#include <fog_vertex>', THREE.ShaderChunk.fog_vertex.replace('-mvPosition.z', '-mvPosition.z * 0.85'))
       .replace('#include <skinbase_vertex>', 'mat4 boneMatX = getBoneMatrix(skinIndex.x);')
       .replace('#include <skinnormal_vertex>',
         'objectNormal = (bindMatrixInverse * (boneMatX * (bindMatrix * vec4(objectNormal, 0.0)))).xyz;')
@@ -86,8 +89,8 @@ function zombieMaterial(emissive, emissiveIntensity) {
 export class ZombieMeshes {
   constructor() {
     this.geometries = new Map();
-    this.material = zombieMaterial(0x7c7965, 0.16);
-    this.hitMaterial = zombieMaterial(0xda6b59, 0.64);
+    this.material = zombieMaterial();
+    this.hitMaterial = zombieMaterial(0xb64e40, 0.3);
   }
 
   create(type, height) {
