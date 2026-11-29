@@ -52,7 +52,7 @@
 
 ## 已完成
 
-- T1 Automated playtest with Playwright, strategy-driven input, recordings, screenshots, and diagnostics. See [playtest usage](tools/playtest/README.md).
+- T1 Automated playtest with Playwright, strategy-driven input, recordings, screenshots, and diagnostics. See [playtest usage](tools/playtest/README.md) (PR #76).
 - D1 OOP 設計總覽（發表用）（PR #73）
 - B11a 固定效能測試場景（PR #70）
 - G8p 線上武士刀命中時刀光變亮（PR #69）
