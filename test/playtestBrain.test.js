@@ -9,7 +9,7 @@ const state = {
   position: { x: 0, y: 1.7, z: 0 }, yaw: 0, weapon: pistol, inventory: [pistol, bat],
   time: 0, enemies: [], waypoint: { x: 0, z: -5 },
 };
-const brain = new RuleBasedBrain();
+const brain = new RuleBasedBrain({ skill: 1 });
 
 test('aims at the closest enemy and moves when out of firing range or occluded', () => {
   const closest = { x: 5, y: 1.7, z: 0, visible: true };
@@ -25,6 +25,33 @@ test('reloads a dry magazine and switches when both ammo supplies run out', () =
   const weapon = { ...pistol, ammo: 0 };
   assert.equal(brain.decide({ ...state, weapon }).reload, true);
   assert.equal(brain.decide({ ...state, weapon: { ...weapon, reserve: 0 } }).slot, 1);
+});
+
+test('lower skill delays reactions to a new target but can reload while waiting', () => {
+  const slower = new RuleBasedBrain({ skill: 0.6, seed: 1 });
+  const enemy = { id: 'first', x: 5, y: 1.7, z: 0, visible: true };
+  const combat = { ...state, enemies: [enemy] };
+  const waiting = slower.decide({ ...combat, weapon: { ...pistol, ammo: 0 } });
+  assert.equal(waiting.fire, false);
+  assert.equal(waiting.reload, true);
+  const aiming = slower.decide({ ...combat, time: 0.8 });
+  assert.equal(aiming.fire, true);
+  assert.notEqual(aiming.yaw, -Math.PI / 2);
+  assert.equal(slower.decide({ ...combat, time: 0.9, enemies: [{ ...enemy, id: 'next' }] }).fire, false);
+});
+
+test('seed reproduces aim and tracking lapses for the same observations', () => {
+  const enemy = { id: 'enemy', x: 5, y: 1.7, z: 0, visible: true };
+  function actions(seed) {
+    const bot = new RuleBasedBrain({ skill: 0.6, seed });
+    return Array.from({ length: 200 }, (_, i) =>
+      bot.decide({ ...state, time: i / 10, enemies: [enemy] }));
+  }
+  const first = actions(0);
+  assert.deepEqual(first, actions(0));
+  assert.notDeepEqual(first, actions(1));
+  assert(first.slice(10).some(action => !action.fire && !action.forward && !action.back));
+  assert(first.slice(10).some(action => action.fire));
 });
 
 test('patrols, rotates weapons between fights, and strafes when stuck', () => {

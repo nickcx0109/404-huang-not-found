@@ -24,6 +24,8 @@ const { values } = parseArgs({
     'fail-p99-ms': { type: 'string', default: '250' },
     'shot-every': { type: 'string', default: '5' },
     brain: { type: 'string', default: 'rules' },
+    skill: { type: 'string', default: '0.6' },
+    seed: { type: 'string', default: '1' },
   },
 });
 const { level, quality, headed } = values;
@@ -37,12 +39,18 @@ if (!Number.isFinite(shotEvery) || shotEvery <= 0) throw new Error('--shot-every
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid --port');
 const warnP95Ms = Number(values['warn-p95-ms']);
 const failP99Ms = Number(values['fail-p99-ms']);
+const skill = Number(values.skill);
+const seed = Number(values.seed);
+if (!values.skill.trim() || !(skill >= 0 && skill <= 1)) throw new Error('--skill must be between 0 and 1');
+if (!values.seed.trim() || !Number.isInteger(seed) || seed < 0 || seed > 0xFFFFFFFF) {
+  throw new Error('--seed must be an unsigned 32-bit integer');
+}
 if (!(Number.isFinite(warnP95Ms) && warnP95Ms > 0)) throw new Error('--warn-p95-ms must be positive');
 if (!(Number.isFinite(failP99Ms) && failP99Ms > 0)) throw new Error('--fail-p99-ms must be positive');
 const strategies = new Map([['rules', RuleBasedBrain], ['llm', LlmBrain]]);
 const Strategy = strategies.get(values.brain);
 if (!Strategy) throw new Error('--brain must be rules or llm');
-const brain = new Strategy();
+const brain = new Strategy({ skill, seed });
 const decisionInterval = values.brain === 'llm' ? 1500 : 120;
 
 const out = values.out ? resolve(values.out) : await mkdtemp(join(tmpdir(), 'aoop-playtest-'));
@@ -198,6 +206,7 @@ const summary = {
   status: failures.length ? 'FAIL' : warnings.length ? 'WARN' : 'PASS',
   reasons: [...failures, ...warnings],
   level, quality, seconds: previous?.seconds ?? null, requestedSeconds: seconds,
+  brain: values.brain, skill, seed,
   end: previous?.state ?? null, timedOut: exhausted,
   frameTimes: timing,
   performanceThresholds: { warnP95Ms, failP99Ms },
