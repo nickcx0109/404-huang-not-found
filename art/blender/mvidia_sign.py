@@ -1,4 +1,4 @@
-"""Folded-metal headquarters sign with a three-tile crystalline emblem."""
+"""Folded-metal headquarters sign with an offset pair of squared hooks."""
 
 from math import hypot
 
@@ -6,21 +6,19 @@ from math import hypot
 def build(asset):
     asset.box("backplate", (8.4, 0.22, 2.4), surface="metal", metres=2.6)
     asset.box("inset", (8.1, 0.035, 2.1), at=(0, -0.124, 0.15),
-              color=asset.color("metal_dark"))
+              color=asset.color("sign_enamel"))
     for x in (-4, 4):
         for z in (0.18, 2.15):
             asset.box("fastener", (0.075, 0.02, 0.075), at=(x, -0.15, z),
                       color=asset.color("metal"))
 
-    # Three facets of a split crystal with a central triangular gap.
-    facets = [
-        [(0.05, 0.87), (0.52, 1.78), (0.72, 1.23)],
-        [(0.21, 0.69), (0.84, 1.05), (1.48, 0.69)],
-        [(0.96, 1.23), (1.16, 1.78), (1.63, 0.87)],
-    ]
-    for facet in facets:
-        asset.extrude("crystal_facet", facet, axis="y", span=(-0.189, -0.14),
-                      at=(-3.8, 0, 0), glow="accent")
+    # Two squared hooks face each other across a stepped gap.
+    hook = [(-3.70, 0.92), (-3.70, 1.80), (-2.81, 1.80),
+            (-2.81, 1.52), (-3.42, 1.52), (-3.42, 0.92)]
+    opposite_hook = [(-5.82 - x, 2.44 - z) for x, z in hook]
+    for profile in (hook, opposite_hook):
+        asset.extrude("squared_hook", profile, axis="y", span=(-0.189, -0.14),
+                      glow="accent")
 
     glyphs = [
         (0.89, [(0, 0, 0, 1), (0, 1, .45, .43), (.45, .43, .89, 1), (.89, 1, .89, 0)]),
