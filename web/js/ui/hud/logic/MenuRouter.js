@@ -1,0 +1,34 @@
+/** Routes between registered states and remembers the path back. */
+export class MenuRouter {
+  #screens = new Map();
+  #history = [];
+  #current = null;
+
+  get current() { return this.#current; }
+
+  register(id, screen) {
+    if (this.#screens.has(id)) throw new Error('Duplicate menu screen: ' + id);
+    this.#screens.set(id, screen);
+    return this;
+  }
+
+  go(id) {
+    if (id === this.#current) return false;
+    if (!this.#screens.has(id)) throw new Error('Unknown menu screen: ' + id);
+    if (this.#current !== null) this.#history.push(this.#current);
+    this.#activate(id);
+    return true;
+  }
+
+  back() {
+    if (!this.#history.length) return false;
+    this.#activate(this.#history.pop());
+    return true;
+  }
+
+  #activate(id) {
+    this.#screens.get(this.#current)?.exit();
+    this.#current = id;
+    this.#screens.get(id).enter();
+  }
+}
