@@ -1,8 +1,8 @@
 const appearances = new Map(Object.entries({
-  walker: { width: 1, stature: 1, hunch: 0.18, coat: 0x536b55, trousers: 0x343d43, skin: 0xb5c39a, stride: 0.65 },
-  runner: { width: 0.8, stature: 0.98, hunch: 0.42, coat: 0xb68a49, trousers: 0x4f403e, skin: 0xc7b397, stride: 0.52 },
-  tank: { width: 1.38, stature: 1.05, hunch: 0.13, coat: 0x59788b, trousers: 0x384556, skin: 0xa2b8af, stride: 0.78 },
-  exploder: { width: 1.08, stature: 0.89, hunch: 0.31, coat: 0xa1534c, trousers: 0x514047, skin: 0xc2a18c, stride: 0.58, abdomen: 1.5 },
+  walker: { width: 1, stature: 1, hunch: 0.18, coat: 0x526254, trousers: 0x343d43, skin: 0x8c9781, stride: 0.65 },
+  runner: { width: 0.8, stature: 0.98, hunch: 0.42, coat: 0x866e4f, trousers: 0x4f403e, skin: 0x9b8f7f, stride: 0.52 },
+  tank: { width: 1.38, stature: 1.05, hunch: 0.13, coat: 0x536878, trousers: 0x384556, skin: 0x82938d, stride: 0.78 },
+  exploder: { width: 1.08, stature: 0.89, hunch: 0.31, coat: 0x784f4c, trousers: 0x514047, skin: 0x9b8175, stride: 0.58, abdomen: 1.5 },
 }).map(([type, appearance]) => [type, Object.freeze(appearance)]));
 
 export const zombieAppearance = type => appearances.get(type);

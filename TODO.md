@@ -47,7 +47,6 @@
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
 - [ ] **S10 角色模型**：Boss、老黃（主角是 M7）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。
-- [ ] **S10b 殭屍在暗處太亮**：PR #77 的殭屍在第三章暗處偏白、像在發光（自動試玩截圖看得到），顏色改暗、讓它吃場景光；第一章霧裡又幾乎看不到，兩邊一起調。
 
 ## 修 bug 與效能
 
@@ -63,6 +62,7 @@
 ## 已完成
 
 - M2 設定（PR #81）
+- S10b 殭屍在暗處太亮（PR #80）
 - S4 第二章剩餘資產（PR #72）
 - M1 主選單（PR #79）
 - S9 共用道具（PR #74）
