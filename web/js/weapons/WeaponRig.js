@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadWeaponStyle } from './models/loadWeaponStyle.js';
 import { Palette } from '../Palette.js';
 
 // WeaponRig: draws the weapon in the player's hands.
@@ -76,9 +77,7 @@ export class WeaponRig {
    * models folder, the "viewmodel.surface" and the "_assets.colors" of that file.
    */
   static async create({ styleUrl, modelsUrl, levelStyle, events, registry }) {
-    const res = await fetch(styleUrl, { cache: 'no-store' });
-    if (!res.ok) throw new Error('Cannot load weapon style ' + styleUrl + ' (HTTP ' + res.status + ')');
-    const style = await res.json();
+    const style = await loadWeaponStyle(styleUrl);
     return new WeaponRig(style.viewmodel, levelStyle, events, registry, {
       modelsUrl,
       surface: style.viewmodel.surface,
