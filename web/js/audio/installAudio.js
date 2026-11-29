@@ -40,8 +40,8 @@ const withWeaponCues = rule => {
  * Online, `teammatePosition(ownerId)` (where a teammate stands, or null) adds TeammateWeaponSounds so
  * teammates' shots are heard from where they are; single player leaves it out.
  */
-export function installAudio({ events, player, enemies, playerId, teammatePosition = null, teammates = () => [] }) {
-  const output = new WebAudioOutput({ manifestUrl: MANIFEST_URL });
+export function installAudio({ events, player, enemies, playerId, teammatePosition = null, teammates = () => [], settings = null }) {
+  const output = new WebAudioOutput({ manifestUrl: MANIFEST_URL, settings });
   const board = new SoundBoard(output, () => player)
     .cooldown('hurt', 0.25)
     .cooldown('hit', 0.04)

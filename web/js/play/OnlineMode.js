@@ -25,6 +25,7 @@ import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { SnapshotStatus } from '../ui/hud/SnapshotStatus.js';
 import { OnlineCrosshair } from '../ui/hud/OnlineCrosshair.js';
 import { TeamRoomScreen } from '../ui/hud/TeamRoomScreen.js';
+import { PauseHud } from '../ui/hud/PauseHud.js';
 import { ConnectionScreen } from '../ui/hud/ConnectionScreen.js';
 import { FirstPersonWeapon } from '../weapons/FirstPersonWeapon.js';
 import { installAudio } from '../audio/installAudio.js';
@@ -129,7 +130,7 @@ export class OnlineMode extends GameMode {
     this.effectViews = EffectViews.standard(app.scene, this.effects, events);
     this.enemyViews = new RemoteEnemyViews(app.scene, app.style, { events });
     this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId));
-    this.audio = installAudio({ events, player, enemies: () => this.standIns.living, playerId: id,
+    this.audio = installAudio({ events, player, enemies: () => this.standIns.living, playerId: id, settings: app.settings,
       teammatePosition: ownerId => this.view.connection === 'open'
         && this.view.room?.players.some(p => p.id === ownerId && !p.away)
         ? this.view.sampled?.players.find(p => p.id === ownerId) ?? null : null,
@@ -145,7 +146,8 @@ export class OnlineMode extends GameMode {
     this.teamScreen = new TeamRoomScreen(document);
     this.connectionScreen = new ConnectionScreen(document);
     this.hud = SurvivalHud.compose(new SurvivalHud(document.body, events, id, status), {
-      lobby: this.teamScreen, crosshair: new OnlineCrosshair(document), extra: [this.connectionScreen],
+      lobby: this.teamScreen, crosshair: new OnlineCrosshair(document),
+      extra: [new PauseHud(document, app.settings, app.options.quality), this.connectionScreen],
     });
     app.hud = this.hud;
     this.hud.onStartClick(() => player.requestLock());

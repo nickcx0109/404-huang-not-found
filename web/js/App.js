@@ -11,6 +11,7 @@ import { SceneBuilder } from './SceneBuilder.js';
 import { PlayerController } from './PlayerController.js';
 import { PathFinder } from './PathFinder.js';
 import { Hud } from './Hud.js';
+import { Settings } from './core/Settings.js';
 import { EventBus } from './core/EventBus.js';
 import { clampFrameTime } from './core/frameTime.js';
 import { ResolutionScaler } from './core/ResolutionScaler.js';
@@ -81,7 +82,8 @@ export class App {
    */
   constructor(options, container, hud) {
     this.options = options;
-    this.quality = new RenderQuality(options.quality);
+    this.settings = options.play && !options.shot ? Settings.browser() : null;
+    this.quality = new RenderQuality(options.quality, this.settings, () => this._applyQuality());
     this.resolutionScaler = options.play && !options.shot && options.scale === null
       ? new ResolutionScaler()
       : null;
@@ -108,13 +110,14 @@ export class App {
     ]);
     this.level = level;
     await palette.ensure(options.palette || level.palette);
-    this.style = this.quality.applyTo(palette.resolve(options.palette || level.palette, options.preset));
+    this.baseStyle = palette.resolve(options.palette || level.palette, options.preset);
     if (options.server) {
       // Pages that can go online keep fewer dynamic lights (see LightBudget).
       const { LightBudget } = await import('./net/LightBudget.js');
-      new LightBudget().apply(this.style);
+      new LightBudget().apply(this.baseStyle);
     }
 
+    this.style = this.quality.applyTo(this.baseStyle);
     this._createRenderer();
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(CONFIG.fov, 1, CONFIG.near, 100);
@@ -161,6 +164,7 @@ export class App {
     this.player = new Controller(
       this.camera, this.renderer.domElement, this.built.collision
     );
+    if (this.settings) this.player.observeSettings(this.settings);
     this.player.spawnAt(level.spawns.players[Math.min(options.spawn, level.spawns.players.length - 1)]);
 
     if (options.play && !options.shot) {
@@ -194,6 +198,18 @@ export class App {
   }
 
   // ---- setup ---------------------------------------------------------------
+
+  _applyQuality() {
+    this.style = this.quality.applyTo(this.baseStyle);
+    this.atmosphere.style = this.style;
+    this.atmosphere.configureFlashlight(this.flashlight);
+    this.renderer.shadowMap.enabled = this.atmosphere.wantsShadows();
+    const previous = this.postfx;
+    this.postfx = new PostFX(this.renderer, { antialias: this.quality.antialias });
+    this.atmosphere.configurePost(this.postfx);
+    this._resize();
+    previous.dispose();
+  }
 
   _createRenderer() {
     const renderer = new THREE.WebGLRenderer({

@@ -29,10 +29,17 @@ export class Flashlight {
     const shadow = cfg.shadow || {};
     light.castShadow = Boolean(shadow.enabled);
     if (light.castShadow) {
+      if (light.shadow.map && light.shadow.mapSize.x !== shadow.mapSize) {
+        light.shadow.map.dispose();
+        light.shadow.map = null;
+      }
       light.shadow.mapSize.set(shadow.mapSize, shadow.mapSize);
       light.shadow.camera.near = 0.2;
       light.shadow.camera.updateProjectionMatrix();
       light.shadow.bias = shadow.bias;
+    } else if (light.shadow.map) {
+      light.shadow.map.dispose();
+      light.shadow.map = null;
     }
 
     this._intensity = cfg.intensity;
