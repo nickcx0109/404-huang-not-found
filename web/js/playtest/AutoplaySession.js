@@ -21,7 +21,7 @@ export class AutoplaySession {
   async start() {
     if (this.startedAt !== undefined) return;
     const { app, player } = this;
-    await window.__gameDebug.ready();
+    await app.gameplayReady;
     this.startedAt = performance.now();
     const local = app.game.context.players[0];
     const subscriptions = [

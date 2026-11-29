@@ -16,6 +16,7 @@ const { values } = parseArgs({
     seconds: { type: 'string', default: '60' },
     quality: { type: 'string', default: 'default' },
     headed: { type: 'boolean' },
+    debug: { type: 'boolean' },
     out: { type: 'string' },
     port: { type: 'string', default: '0' },
     'shot-every': { type: 'string', default: '5' },
@@ -93,7 +94,8 @@ try {
     if (message.type() === 'error') errorEvent('console-error', message.text());
   });
   page.on('pageerror', error => errorEvent('page-error', error.message));
-  const params = new URLSearchParams({ level, play: '1', debug: '1', autoplay: '1', server: 'off' });
+  const params = new URLSearchParams({ level, play: '1', autoplay: '1', server: 'off' });
+  if (values.debug) params.set('debug', '1');
   if (quality !== 'default') params.set('quality', quality);
   await page.goto(server.url + '/web/index.html?' + params, { timeout: 120000 });
 

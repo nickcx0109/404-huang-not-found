@@ -13,13 +13,14 @@ node tools/playtest/run.mjs --level ch2 --seconds 60
 | `--level` | 起始章節 ch1、ch2 或 ch3，預設 ch2 |
 | `--seconds 60` | 牆鐘時間上限。到達結算畫面時提前結束 |
 | `--quality` | 遊戲畫質 default、low、medium 或 high |
+| `--debug` | ????????????????? |
 | `--headed` | 顯示 Chromium 視窗 |
 | `--out <dir>` | 輸出資料夾，預設在 OS 暫存區建立獨立目錄 |
 | `--port 0` | 本機服務連接埠，0 會選擇可用的連接埠 |
 | `--shot-every 5` | 截圖間隔秒數，另拍起始及結束畫面 |
 | `--brain` | 規則策略 rules 或 OpenAI 策略 llm |
 
-工具會啟動並關閉本機靜態服務。`play=1&debug=1&autoplay=1` 掛載單人試玩的 `window.__autoplay`。`start()` 等待武器資源並啟用虛擬操作，`snapshot()` 讀取遊戲狀態，`apply(action)` 接收策略輸入。移動使用原本的速度和碰撞流程，開火走 WeaponTrigger，換彈與換武器走遊戲事件，互動共用 E 鍵流程。遊戲由一般動畫迴圈推進。
+工具會啟動並關閉本機靜態服務。`play=1&autoplay=1` 掛載單人試玩的 `window.__autoplay`。`start()` 等待武器資源並啟用虛擬操作，`snapshot()` 讀取遊戲狀態，`apply(action)` 接收策略輸入。移動使用原本的速度和碰撞流程，開火走 WeaponTrigger，換彈與換武器走遊戲事件，互動共用 E 鍵流程。遊戲由一般動畫迴圈推進。
 
 新增策略時繼承 `Brain` 並實作 `decide(state)`。規則策略瞄準最近的殭屍，無敵人時沿目標與出生點巡邏。LLM 模式每 1.5 秒嘗試一次決策，需在啟動前設定 `OPENAI_API_KEY`。該模式會把文字狀態送至 OpenAI，預設使用 `gpt-4o-mini`。API 憑證留在 Node 行程內。
 

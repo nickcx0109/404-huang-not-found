@@ -54,7 +54,7 @@ export class AppOptions {
     this.dummies = flag('dummies');
     this.bench = params.get('bench') === '1';
     this.play = !this.bench && params.get('play') === '1';
-    this.autoplay = this.play && this.debug && !this.shot && params.get('autoplay') === '1';
+    this.autoplay = this.play && !this.shot && params.get('autoplay') === '1';
     this.quality = params.get('quality');
     // ?server=ws://host:port (or the page's own server, or DEFAULT_SERVER_URL) offers team play on
     // the start screen; null hides it.

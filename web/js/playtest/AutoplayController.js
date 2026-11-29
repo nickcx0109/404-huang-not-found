@@ -1,6 +1,6 @@
 import { PlayerController } from '../PlayerController.js';
 
-// Only instantiated on a debug autoplay page. Gameplay still sees the usual lock contract.
+// Only instantiated on a autoplay page. Gameplay still sees the usual lock contract.
 export class AutoplayController extends PlayerController {
   get locked() {
     return this.active || super.locked;
