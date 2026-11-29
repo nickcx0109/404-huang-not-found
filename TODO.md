@@ -44,7 +44,6 @@
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 
-- [~] **S2 第一章資產**（`art/manifest/ch1.json`）：`road_segment`（直線、彎道、坡道）、`guardrail`、`guardrail_broken`、`escape_car`（尾燈自發光）、`tree`。（進行中：@nickcx0109，分支 art/s2-ch1-assets）
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
 - [~] **S4 第二章剩下的資產**（`art/manifest/ch2.json`）：`mvidia_sign`（標誌自己設計，不要仿真實公司的 logo）、`sandbags`、`hq_wall`。（進行中：@nickcx0109，分支 art/s4-ch2-assets）
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
@@ -67,6 +66,7 @@
 
 ## 已完成
 
+- S2 第一章資產（PR #71）
 - T1 自動試玩工具：Playwright bot、錄影、截圖、事件紀錄，用法見 [tools/playtest/README.md](tools/playtest/README.md)（PR #76）
 - S10a 殭屍模型（PR #77）
 - G29 地上武器用真模型（PR #75）
