@@ -1,0 +1,77 @@
+# 開場與選單流程（規劃）
+
+組長想要的流程，以及要拆成哪些 TODO 項目。目前（2026-11-30）的狀況寫在每一節的「現在」。項目代號 M1–M9 對應 [TODO.md](../../TODO.md)「介面與流程」。
+
+## 想要的流程
+
+```mermaid
+flowchart TD
+  Boot[開啟網頁] --> Intro[遊戲開場動畫<br>標題、可按任意鍵跳過]
+  Intro --> Profile{第一次來？}
+  Profile -- 是 --> Name[輸入名字<br>產生遊戲 ID]
+  Profile -- 否 --> Menu
+  Name --> Menu[主選單]
+  Menu --> Solo[單人模式]
+  Menu --> Multi[多人模式]
+  Menu --> Settings[設定<br>語言、滑鼠靈敏度、音量、畫質]
+  Settings --> Menu
+  Solo --> Chapter[選章節]
+  Chapter --> Opening[章節開場過場]
+  Opening --> Play[開打]
+  Multi --> Room[建立或加入組隊房間<br>等隊友加入]
+  Room --> Pick[三位主角各選一位]
+  Pick --> Opening
+```
+
+- 單人：選完章節（之後可以只開放已解鎖的章節）→ 播該章開場過場 → 開打。
+- 多人：建立房間或輸入編號加入 → 房間裡看到隊友名單 → 房主按開始 → 三人各選一位主角（不能重複）→ 播開場過場 → 開打。
+- 設定隨時可以從主選單和遊戲中的暫停（Esc）打開，存在瀏覽器（localStorage）。
+
+## 現在有什麼
+
+| 部分 | 現在 | 檔案 |
+|---|---|---|
+| 單人開始畫面 | 一個標題加「CLICK TO START」 | `web/js/ui/hud/LobbyScreen.js` |
+| 多人 | 已有：輸入名字、建立隊伍（4 碼編號）、輸入編號加入、等候房間、房主開始 | `OnlineLobbyScreen.js`、`TeamRoomScreen.js`、`web/js/net/` |
+| 名字 | 已記在 localStorage | `web/js/net/PlayerName.js` |
+| 遊戲 ID | 沒有 | — |
+| 設定 | 沒有；滑鼠靈敏度寫死在 `PlayerController.js`（0.0022），畫質只能用網址 `quality=low` | — |
+| 語言 | 介面字串寫死在各個 Screen（英文） | — |
+| 開場動畫 | 沒有 | — |
+| 章節過場 | Hsu 的播放器在 PR #65（要修），內容還在畫 | `docs/story/cutscenes/` |
+| 選角 | 沒有；三位主角外觀都一樣（隊友是膠囊） | `web/js/play/RemotePlayerViews.js` |
+
+## 設計（給實作的人）
+
+照 repo 規則：新功能用新類別、不加 switch，純邏輯要有 `test/`，沒有 `play=1` 時畫面不變。
+
+- **`MenuRouter`（State 模式）**：每個畫面是一個 `MenuScreen` 子類別（`IntroScreen`、`ProfileScreen`、`MainMenuScreen`、`SettingsScreen`、`ChapterSelectScreen`、`CharacterSelectScreen`…），用註冊表登記，`router.go('settings')` 換畫面。流程（下一步去哪）是資料，不是 if/else，方便測試。
+- **`Settings`**：一個類別管所有設定（語言、靈敏度、音量分軌：主音量／音效／音樂、畫質、反轉 Y 軸），讀寫注入的 store（測試用假的），改值時發事件，`PlayerController`、音效、`RenderQuality` 各自訂閱。
+- **`I18n`**：字串表放 `web/i18n/zh-TW.json`、`en.json`，`t('menu.solo')` 取字；先做繁中和英文。既有 Screen 的字串搬進字串表。
+- **`PlayerProfile`**：名字＋遊戲 ID（例如 `NAME#1234`，第一次進來隨機產生，存 localStorage）。線上的 hello 訊息帶上它，隊友名單顯示 ID 避免同名。
+- **選角**：`Character` 資料（id、名字、代表武器、外觀參數、頭像圖）放 JSON，用註冊表；server 負責「三人不能選同一位」並廣播選擇結果。選的角色決定隊友看到的模型和 HUD 頭像。代表武器要不要變成開局武器，先不做（會動到平衡）。
+- **開場動畫**：先做「標題序列」（黑底→雜訊→MVIDIA 招牌閃爍→遊戲標題，10 秒內，任意鍵跳過），用 CSS／Canvas 或 Three.js 小場景，不依賴過場內容。之後過場畫好再接到單人開打前。
+
+## 拆項（依順序）
+
+| 代號 | 內容 | 相依 | 大小 |
+|---|---|---|---|
+| M1 | `MenuRouter`＋`MainMenuScreen`（單人、多人、設定三個按鈕），取代現在的 CLICK TO START；多人按鈕進現有的組隊畫面 | — | 中 |
+| M2 | `Settings`＋`SettingsScreen`：靈敏度、音量、畫質、反轉 Y；遊戲中 Esc 也能打開 | M1 | 中 |
+| M3 | `I18n`：繁中／英文，設定裡切換；既有畫面字串搬進字串表 | M2 | 中 |
+| M4 | `PlayerProfile`：第一次進來輸入名字、產生遊戲 ID；線上名單顯示 ID | M1 | 小 |
+| M5 | 開場標題動畫（可跳過） | M1 | 小 |
+| M6 | 單人選章節＋開打前播該章開場過場（過場還沒好時直接開打） | M1、C1（PR #65） | 小 |
+| M7 | 主角模型三位（低多邊形，見 [docs/art/MODEL_WISHLIST.md](../art/MODEL_WISHLIST.md)），隊友不再是膠囊 | — | 中 |
+| M8 | 多人選角畫面＋server 防重複＋隊友模型與 HUD 依角色 | M1、M7 | 中 |
+| M9 | 介面美術：選單背景、按鈕、頭像（kyle 畫頭像） | M1 | 美術 |
+
+## 主角建模會不會品質很差
+
+做得到，前提是不要追求寫實：
+
+- 遊戲本身是 PSX 低多邊形風格，殭屍（PR #77）每隻 460 面，主角用同一套做法（程式產生的分段人形＋骨架），風格會一致，不會突兀。
+- 三位主角靠**剪影和配色**區分就夠：A 短鮑伯頭＋長風衣、B 高馬尾＋軍綠外套、C 側剃辮子＋黑皮衣（設定在 `docs/story/cutscenes/characters.md`）。
+- 第一人稱只看得到自己的手和武器；主角模型主要是隊友在看、而且多半在遠處和暗處，細節不重要。
+- 「角色好不好看」交給**選角畫面的 2D 頭像**：用漫畫同一個風格畫（kyle），比 3D 模型更能撐住品質。
+- 想要更好的 3D 模型時，再請 kyle 依 [MODEL_WISHLIST.md](../art/MODEL_WISHLIST.md) 用 Blender 做，替換程式產生的版本，介面不用改。

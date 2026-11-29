@@ -26,6 +26,20 @@
 - [~] **G28 真實音效**（進行中：@big0527，分支 feat/real-sounds）
   - 內容：還在用程式合成的音效（換彈、子彈打中、受傷、撿東西、丟東西、波次、補彈）換成真實錄音，授權要能用（CC0 優先），來源寫進 `web/assets/sfx/CREDITS.md`。
 
+## 介面與流程
+
+規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
+
+- [ ] **M1 主選單**：`MenuRouter`（State 模式）＋`MainMenuScreen`，單人、多人、設定三個按鈕，取代現在的 CLICK TO START；多人進現有的組隊畫面。
+- [ ] **M2 設定**：`Settings`＋`SettingsScreen`，滑鼠靈敏度、音量（主音量／音效／音樂）、畫質、反轉 Y 軸，存 localStorage；遊戲中 Esc 也能開。
+- [ ] **M3 語言**：`I18n` 字串表（繁中、英文），設定裡切換，既有畫面的字串搬進字串表。
+- [ ] **M4 玩家名字和遊戲 ID**：第一次進來輸入名字、產生 `NAME#1234`，線上隊友名單顯示 ID。
+- [ ] **M5 開場標題動畫**：10 秒內、任意鍵跳過，不依賴過場內容。
+- [ ] **M6 單人選章節**：選章節後播該章開場過場再開打（等 C1；過場還沒好時直接開打）。
+- [ ] **M7 主角模型**：三位主角低多邊形人形（和殭屍同一套做法），隊友不再是膠囊。規格見 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。
+- [ ] **M8 多人選角**：房主開始後三人各選一位主角，server 防重複，隊友模型和 HUD 依角色。
+- [ ] **M9 介面美術**：選單背景、標題字、主角頭像（kyle），見 MODEL_WISHLIST.md「介面美術」。
+
 ## 場景與美術
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
@@ -37,7 +51,8 @@
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
 - [~] **S9 共用道具**（`art/manifest/common.json`）：`fence`、`oil_barrel`、`trash_pile`。（進行中：@nickcx0109，分支 feat/art-common-props）
-- [ ] **S10 角色模型**：Boss、老黃、主角。
+- [ ] **S10 角色模型**：Boss、老黃（主角是 M7）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。
+- [ ] **S10b 殭屍在暗處太亮**：PR #77 的殭屍在第三章暗處偏白、像在發光（自動試玩截圖看得到），顏色改暗、讓它吃場景光；第一章霧裡又幾乎看不到，兩邊一起調。
 
 ## 修 bug 與效能
 
