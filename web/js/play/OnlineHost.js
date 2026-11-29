@@ -59,7 +59,9 @@ export class OnlineHost {
         if (notice) lobby.setStatus(teamErrorText(notice), { error: true });
         this._notice = null;
         this.lobby = lobby;
-        return new MenuHud(doc, lobby, { openMultiplayer: Boolean(notice) });
+        return new MenuHud(doc, lobby, {
+          openMultiplayer: Boolean(notice), settings: this.app.settings, qualityOverride: this.app.options.quality,
+        });
       },
     };
   }

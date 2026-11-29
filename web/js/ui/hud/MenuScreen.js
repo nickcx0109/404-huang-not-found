@@ -28,7 +28,7 @@ export class MenuScreen extends HudWidget {
   exit() { this.el.hidden = true; }
 
   focus(step = 0) {
-    const controls = Array.from(this.el.querySelectorAll?.('button:enabled, input:enabled') ?? []);
+    const controls = Array.from(this.el.querySelectorAll?.('button:enabled, input:enabled, select:enabled') ?? []);
     if (!controls.length) return;
     const current = controls.indexOf(this.doc.activeElement);
     const next = current < 0 ? (step < 0 ? controls.length - 1 : 0) : current + step;

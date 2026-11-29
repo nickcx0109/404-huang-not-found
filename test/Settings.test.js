@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Settings, SETTINGS_KEY, SETTINGS_DEFAULTS } from '../web/js/core/Settings.js';
+import { RenderQuality } from '../web/js/RenderQuality.js';
+
+class MemoryStore {
+  constructor(value) { this.value = value; }
+  getItem(key) { assert.equal(key, SETTINGS_KEY); return this.value; }
+  setItem(key, value) { assert.equal(key, SETTINGS_KEY); this.value = value; }
+}
+
+const read = settings => Object.fromEntries(Object.keys(SETTINGS_DEFAULTS).map(key => [key, settings.get(key)]));
+
+test('settings use defaults for missing or malformed storage', () => {
+  for (const value of [null, '{', 'false', '[]']) {
+    assert.deepEqual(read(new Settings(new MemoryStore(value))), SETTINGS_DEFAULTS);
+  }
+});
+
+test('partial older records preserve valid values and skip unknown or invalid fields', () => {
+  const store = new MemoryStore(JSON.stringify({
+    sensitivity: 0.004, invertY: true, masterVolume: -1, effectsVolume: '1',
+    quality: 'medium', unknown: 5,
+  }));
+  const settings = new Settings(store);
+  assert.deepEqual(read(settings), { ...SETTINGS_DEFAULTS, sensitivity: 0.004, invertY: true });
+  assert.equal(settings.get('unknown'), undefined);
+});
+
+test('valid changes persist and only changed values notify observers', () => {
+  const store = new MemoryStore();
+  const settings = new Settings(store);
+  const values = [];
+  const off = settings.onChange('musicVolume', value => values.push(value));
+  for (const value of [1, NaN, Infinity, null, false, '0', -0.01, 1.01]) {
+    assert.equal(settings.set('musicVolume', value), false);
+  }
+  assert.equal(settings.set('constructor', 0), false);
+  assert.equal(settings.set('sensitivity', 0), false);
+  assert.equal(settings.set('sensitivity', 0.03), false);
+  assert.equal(settings.set('invertY', 1), false);
+  assert.equal(settings.set('quality', 'medium'), false);
+  assert.equal(settings.set('musicVolume', 0), true);
+  assert.equal(settings.set('musicVolume', 0), false);
+  off();
+  settings.set('musicVolume', 0.3);
+  settings.set('quality', 'high');
+  assert.deepEqual(values, [0]);
+  assert.deepEqual(read(new Settings(store)), read(settings));
+});
+
+test('storage failures allow live settings changes', () => {
+  const fail = () => { throw new Error('storage blocked'); };
+  const settings = new Settings({ getItem: fail, setItem: fail });
+  assert.deepEqual(read(settings), SETTINGS_DEFAULTS);
+  let value = false;
+  settings.onChange('invertY', next => { value = next; });
+  assert.equal(settings.set('invertY', true), true);
+  assert.equal(value, true);
+  assert.equal(settings.get('invertY'), true);
+});
+
+test('render quality follows settings unless the URL overrides it', () => {
+  const settings = new Settings();
+  let updates = 0;
+  const quality = new RenderQuality(null, settings, () => { updates++; });
+  const forced = new RenderQuality('medium', settings, () => assert.fail('URL override changed'));
+  settings.set('quality', 'low');
+  assert.equal(quality.pixelRatioCap, 0.75);
+  assert.equal(quality.antialias, false);
+  assert.equal(forced.pixelRatioCap, 1);
+  settings.set('quality', 'auto');
+  assert.equal(quality.pixelRatioCap, 1.5);
+  assert.equal(quality.antialias, undefined);
+  quality.dispose();
+  settings.set('quality', 'high');
+  assert.equal(updates, 2);
+});
