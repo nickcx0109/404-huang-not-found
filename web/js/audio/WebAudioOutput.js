@@ -12,9 +12,12 @@ import { SynthSounds } from './SynthSounds.js';
  * are; `resume()` lets them go on. While paused, a click or key press does not wake the sound up.
  */
 export class WebAudioOutput {
-  constructor({ manifestUrl, volume = 0.45 } = {}) {
+  constructor({ manifestUrl, volume = 0.45, settings = null } = {}) {
     this.manifestUrl = manifestUrl;
     this.volume = volume;
+    this.settings = settings;
+    this.volumeSubscriptions = ['masterVolume', 'effectsVolume', 'musicVolume']
+      .map(key => settings?.onChange(key, () => this._applyVolumes()));
     this.synth = null;
     this.library = new Map();
     this.loops = new Map();
@@ -38,14 +41,26 @@ export class WebAudioOutput {
     if (!AudioContextClass) return;
     const context = new AudioContextClass();
     const master = context.createGain();
-    master.gain.value = this.volume;
+    this.master = master;
+    const effects = context.createGain();
+    this.music = context.createGain();
+    effects.connect(master);
+    this.music.connect(master);
     master.connect(context.destination);
-    this.synth = new Synth(context, master);
+    this.synth = new Synth(context, effects);
+    this._applyVolumes();
     if (this.paused) context.suspend();
     SynthSounds.registerInto(this.library);
     if (this.manifestUrl) this._loadFiles().catch(error => {
       if (!this.disposed) console.warn('[audio] sound files not loaded:', error);
     });
+  }
+
+  _applyVolumes() {
+    if (!this.synth) return;
+    this.master.gain.value = this.volume * (this.settings?.get('masterVolume') ?? 1);
+    this.synth.output.gain.value = this.settings?.get('effectsVolume') ?? 1;
+    this.music.gain.value = this.settings?.get('musicVolume') ?? 1;
   }
 
   pause() {
@@ -149,6 +164,7 @@ export class WebAudioOutput {
     if (this.disposed) return;
     this.disposed = true;
     this.loads.abort();
+    for (const unsubscribe of this.volumeSubscriptions) unsubscribe?.();
     for (const key of [...this.loops.keys()]) this.setLoop(key, null);
     for (const disconnect of this.loopDisconnects) disconnect();
     this.synth?.context.close();

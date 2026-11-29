@@ -10,7 +10,7 @@ export class MenuHud extends HudWidget {
   #screens = new Map();
   #start = null;
 
-  constructor(doc, multiplayer = null, { openMultiplayer = false } = {}) {
+  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride } = {}) {
     super(doc, 'menu');
     this.el.className += ' hud-screen';
     this.el.hidden = true;
@@ -23,7 +23,7 @@ export class MenuHud extends HudWidget {
       { label: '設定', activate: () => this.go('settings') },
     ];
     this.register('main', new MainMenuScreen(doc, actions));
-    this.register('settings', new SettingsScreen(doc, back));
+    this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride));
     if (multiplayer) {
       multiplayer.onBack(back);
     } else {
@@ -44,6 +44,7 @@ export class MenuHud extends HudWidget {
         this.back();
         return;
       }
+      if (event.target?.matches?.('input[type="range"], select')) return;
       const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
       if (!step) return;
       event.preventDefault();

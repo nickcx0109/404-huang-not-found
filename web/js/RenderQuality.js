@@ -5,8 +5,16 @@ const TIERS = new Map([
 ]);
 
 export class RenderQuality {
-  constructor(name) {
-    this.tier = TIERS.get(name);
+  constructor(override, settings = null, onChange = () => {}) {
+    this.tier = TIERS.get(override ?? settings?.get('quality'));
+    this.unsubscribe = override == null && settings?.onChange('quality', value => {
+      this.tier = TIERS.get(value);
+      onChange();
+    });
+  }
+
+  dispose() {
+    if (this.unsubscribe) this.unsubscribe();
   }
 
   get pixelRatioCap() {

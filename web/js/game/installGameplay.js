@@ -1,5 +1,6 @@
 import { createSession, createWeaponCatalog } from './createSession.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
+import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { ModeSwitch } from './modes/ModeSwitch.js';
@@ -56,6 +57,7 @@ export async function installGameplay(app) {
     window.removeEventListener('keydown', onRestartKey);
     modes.dispose();
     app.player.dispose();
+    app.quality.dispose();
   }, { once: true });
   if (app.options.debug) installDebug(app, modes);
 }
@@ -90,10 +92,14 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
-  app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id });
+  app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   app.gameViews = [enemies, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
-  app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, { lobby: lobbyScreen?.(document) ?? new MenuHud(document) });
+  const menuOptions = { settings: app.settings, qualityOverride: app.options.quality };
+  app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
+    lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions),
+    extra: [new PauseHud(document, app.settings, app.options.quality)],
+  });
   app.hud.onStartClick(() => app.player.requestLock());
   app.hud.updateGame(0, app.game, true);
   app.hud.setStartVisible(true);

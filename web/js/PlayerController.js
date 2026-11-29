@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER_BODY } from './player/PlayerBody.js';
 import { JumpMotion } from './player/JumpMotion.js';
+import { SETTINGS_DEFAULTS } from './core/Settings.js';
 import { PLAYER_SPEED } from './player/PlayerSpeed.js';
 
 // PlayerController: first-person walking. Pointer-lock mouse look + WASD,
@@ -10,7 +11,7 @@ const DEFAULTS = Object.freeze({
   walkSpeed: PLAYER_SPEED.walk,     // m/s
   sprintSpeed: PLAYER_SPEED.sprint, // m/s, hold Shift
   acceleration: 14, // how quickly velocity follows the keys (1/s)
-  sensitivity: 0.0022, // radians per pixel of mouse movement
+  sensitivity: SETTINGS_DEFAULTS.sensitivity, // radians per pixel of mouse movement
   maxPitch: 85,     // degrees
 });
 
@@ -143,7 +144,17 @@ export class PlayerController {
     };
   }
 
+  observeSettings(settings) {
+    this.options.sensitivity = settings.get('sensitivity');
+    this.invertY = settings.get('invertY');
+    this._settingsSubscriptions = [
+      settings.onChange('sensitivity', value => { this.options.sensitivity = value; }),
+      settings.onChange('invertY', value => { this.invertY = value; }),
+    ];
+  }
+
   dispose() {
+    for (const unsubscribe of this._settingsSubscriptions ?? []) unsubscribe();
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
     window.removeEventListener('blur', this._onBlur);
@@ -170,7 +181,7 @@ export class PlayerController {
     const o = this.options;
     const limit = THREE.MathUtils.degToRad(o.maxPitch);
     this.yaw -= dx * o.sensitivity;
-    this.pitch = Math.min(limit, Math.max(-limit, this.pitch - dy * o.sensitivity));
+    this.pitch = Math.min(limit, Math.max(-limit, this.pitch - dy * o.sensitivity * (this.invertY ? -1 : 1)));
   }
 
   /** Turns the view by a small amount (recoil); pitch stays within the usual limit. */
