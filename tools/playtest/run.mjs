@@ -9,6 +9,7 @@ import { startServer } from '../serve.mjs';
 import { RuleBasedBrain } from './RuleBasedBrain.mjs';
 import { LlmBrain } from './LlmBrain.mjs';
 import { contactSheet } from './contactSheet.mjs';
+import { summarizeFrameTimes } from './frameTimes.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -19,6 +20,8 @@ const { values } = parseArgs({
     debug: { type: 'boolean' },
     out: { type: 'string' },
     port: { type: 'string', default: '0' },
+    'warn-p95-ms': { type: 'string', default: '50' },
+    'fail-p99-ms': { type: 'string', default: '250' },
     'shot-every': { type: 'string', default: '5' },
     brain: { type: 'string', default: 'rules' },
   },
@@ -32,6 +35,10 @@ if (!['default', 'low', 'medium', 'high'].includes(quality)) throw new Error('In
 if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('--seconds must be positive');
 if (!Number.isFinite(shotEvery) || shotEvery <= 0) throw new Error('--shot-every must be positive');
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid --port');
+const warnP95Ms = Number(values['warn-p95-ms']);
+const failP99Ms = Number(values['fail-p99-ms']);
+if (!(Number.isFinite(warnP95Ms) && warnP95Ms > 0)) throw new Error('--warn-p95-ms must be positive');
+if (!(Number.isFinite(failP99Ms) && failP99Ms > 0)) throw new Error('--fail-p99-ms must be positive');
 const strategies = new Map([['rules', RuleBasedBrain], ['llm', LlmBrain]]);
 const Strategy = strategies.get(values.brain);
 if (!Strategy) throw new Error('--brain must be rules or llm');
@@ -133,7 +140,7 @@ try {
       continue;
     }
     const { state } = packet;
-    frameTimes.push(...packet.frameTimes.filter(ms => ms > 0));
+    frameTimes.push(...packet.frameTimes);
     for (const event of packet.events) {
       events.push({ ...event, level: state.level, seconds: roomStartedAt + event.seconds });
     }
@@ -180,19 +187,20 @@ try {
   }
 }
 
-const sortedFps = frameTimes.map(ms => 1000 / ms).sort((a, b) => a - b);
-const averageFps = frameTimes.length ? 1000 * frameTimes.length / frameTimes.reduce((a, b) => a + b, 0) : null;
-const p95Fps = sortedFps[Math.ceil(sortedFps.length * 0.95) - 1] ?? null;
+const timing = summarizeFrameTimes(frameTimes);
 const count = type => events.filter(event => event.type === type).length;
 const failures = ['runner-error', 'cleanup-error', 'page-error', 'out-of-map'].filter(count);
 const warnings = ['console-error', 'possible-wall-clip', 'stuck'].filter(count);
+if (timing.p99Ms > failP99Ms) failures.push('p99 frame time exceeded threshold');
+if (timing.p95Ms > warnP95Ms) warnings.push('p95 frame time exceeded threshold');
 if (previous?.state === 'game-over') warnings.push('player defeated');
 const summary = {
   status: failures.length ? 'FAIL' : warnings.length ? 'WARN' : 'PASS',
   reasons: [...failures, ...warnings],
   level, quality, seconds: previous?.seconds ?? null, requestedSeconds: seconds,
   end: previous?.state ?? null, timedOut: exhausted,
-  fps: { average: averageFps, p95: p95Fps, frameCount: frameTimes.length },
+  frameTimes: timing,
+  performanceThresholds: { warnP95Ms, failP99Ms },
   kills: events.filter(e => e.type === 'kill').reduce((n, e) => n + e.count, 0),
   damage: events.filter(e => e.type === 'damage').reduce((n, e) => n + e.amount, 0),
   downed: count('downed'), wave: previous?.wave ?? null,

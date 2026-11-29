@@ -30,11 +30,11 @@ export class AutoplaySession {
       }),
       app.events.on(EVENTS.WAVE_STARTED, ({ wave }) => this.record('wave', { wave })),
     ];
-    let last = this.startedAt;
+    let last;
     let frame;
     let downed = false;
     const sample = now => {
-      this.frameTimes.push(now - last);
+      if (last !== undefined) this.frameTimes.push(now - last);
       last = now;
       if (local.downed && !downed) this.record('downed');
       downed = local.downed;
