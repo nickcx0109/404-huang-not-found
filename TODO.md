@@ -13,8 +13,6 @@
 
 項目太大、一個 PR 做不完，就拆成幾項（例如 G8 拆成 G8a、G8b），各自認領。
 
-- [~] **T1 Automated playtest tool** (@nickcx0109, feat/playtest-bot)
-
 ---
 
 ## 優先：玩法
@@ -54,6 +52,7 @@
 
 ## 已完成
 
+- T1 Automated playtest with Playwright, strategy-driven input, recordings, screenshots, and diagnostics. See [playtest usage](tools/playtest/README.md).
 - D1 OOP 設計總覽（發表用）（PR #73）
 - B11a 固定效能測試場景（PR #70）
 - G8p 線上武士刀命中時刀光變亮（PR #69）
