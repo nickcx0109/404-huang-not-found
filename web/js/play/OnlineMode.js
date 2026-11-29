@@ -129,7 +129,7 @@ export class OnlineMode extends GameMode {
     this.effects = new EffectMirror();
     this.effectViews = EffectViews.standard(app.scene, this.effects, events);
     this.enemyViews = new RemoteEnemyViews(app.scene, app.style, { events });
-    this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId));
+    this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId), { players: room.players });
     this.audio = installAudio({ events, player, enemies: () => this.standIns.living, playerId: id, settings: app.settings,
       teammatePosition: ownerId => this.view.connection === 'open'
         && this.view.room?.players.some(p => p.id === ownerId && !p.away)
@@ -308,6 +308,7 @@ export class OnlineMode extends GameMode {
       return;
     }
     const renamed = this.view.applyRoom(room);
+    if (!this.view.latest) this.playerViews.setRoster(room.players);
     if (this.view.connection === 'reconnecting') {
       // Back in the seat after a dropped connection: the server restarted our input acks and
       // kept the player where they stood, so let the next snapshot place us and send at once.
