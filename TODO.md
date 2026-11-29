@@ -30,7 +30,6 @@
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [ ] **M1 主選單**：`MenuRouter`（State 模式）＋`MainMenuScreen`，單人、多人、設定三個按鈕，取代現在的 CLICK TO START；多人進現有的組隊畫面。
 - [ ] **M2 設定**：`Settings`＋`SettingsScreen`，滑鼠靈敏度、音量（主音量／音效／音樂）、畫質、反轉 Y 軸，存 localStorage；遊戲中 Esc 也能開。
 - [ ] **M3 語言**：`I18n` 字串表（繁中、英文），設定裡切換，既有畫面的字串搬進字串表。
 - [ ] **M4 玩家名字和遊戲 ID**：第一次進來輸入名字、產生 `NAME#1234`，線上隊友名單顯示 ID。
@@ -65,6 +64,7 @@
 
 ## 已完成
 
+- M1 主選單（PR #79）
 - S9 共用道具（PR #74）
 - S2 第一章資產（PR #71）
 - T1 自動試玩工具：Playwright bot、錄影、截圖、事件紀錄，用法見 [tools/playtest/README.md](tools/playtest/README.md)（PR #76）

@@ -67,6 +67,13 @@
   outline-offset: 4px;
 }
 
+.hud-menu-actions {
+  display: grid;
+  gap: 0.75em;
+  width: min(18em, 100%);
+  margin: 1.75em auto 0;
+}
+
 /* Online play (?server=): team buttons on the start screen, the team room and the connection screen. */
 .hud-net {
   margin: 2.2em auto 0;
