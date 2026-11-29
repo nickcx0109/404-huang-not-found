@@ -40,7 +40,6 @@
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
 - [~] **S9 共用道具**（`art/manifest/common.json`）：`fence`、`oil_barrel`、`trash_pile`。（進行中：@nickcx0109，分支 feat/art-common-props）
 - [ ] **S10 角色模型**：Boss、老黃、主角。
-  - [~] **S10a 殭屍模型**：共用本機與連線的低多邊形模型及程序式動畫，依 PERFORMANCE_PLAN 3.2 驗證效能。（進行中：@nickcx0109，分支 feat/zombie-model）
 
 ## 修 bug 與效能
 
@@ -55,6 +54,7 @@
 
 ## 已完成
 
+- S10a 殭屍模型（PR #77）
 - D1 OOP 設計總覽（發表用）（PR #73）
 - B11a 固定效能測試場景（PR #70）
 - G8p 線上武士刀命中時刀光變亮（PR #69）
