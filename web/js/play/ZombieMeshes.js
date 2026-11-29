@@ -76,7 +76,7 @@ function zombieMaterial(emissive = 0, emissiveIntensity = 0) {
   material.onBeforeCompile = shader => {
     // Keep a little more silhouette contrast in dense fog. Distant meshes still fade out.
     shader.vertexShader = shader.vertexShader
-      .replace('#include <fog_vertex>', THREE.ShaderChunk.fog_vertex.replace('-mvPosition.z', '-mvPosition.z * 0.85'))
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nfogDepth *= 0.85;\n#endif')
       .replace('#include <skinbase_vertex>', 'mat4 boneMatX = getBoneMatrix(skinIndex.x);')
       .replace('#include <skinnormal_vertex>',
         'objectNormal = (bindMatrixInverse * (boneMatX * (bindMatrix * vec4(objectNormal, 0.0)))).xyz;')
