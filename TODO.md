@@ -36,7 +36,7 @@
 - [ ] **M4 玩家名字和遊戲 ID**：第一次進來輸入名字、產生 `NAME#1234`，線上隊友名單顯示 ID。
 - [ ] **M5 開場標題動畫**：10 秒內、任意鍵跳過，不依賴過場內容。
 - [ ] **M6 單人選章節**：選章節後播該章開場過場再開打（等 C1；過場還沒好時直接開打）。
-- [ ] **M7 主角模型**：三位主角低多邊形人形（和殭屍同一套做法），隊友不再是膠囊。規格見 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。
+- [~] **M7 主角模型**：三位主角低多邊形人形（和殭屍同一套做法），隊友不再是膠囊。規格見 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。 (@nickcx0109, feat/hero-models)
 - [ ] **M8 多人選角**：房主開始後三人各選一位主角，server 防重複，隊友模型和 HUD 依角色。
 - [ ] **M9 介面美術**：選單背景、標題字、主角頭像（kyle），見 MODEL_WISHLIST.md「介面美術」。
 
