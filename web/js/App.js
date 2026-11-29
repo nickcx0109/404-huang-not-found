@@ -54,6 +54,7 @@ export class AppOptions {
     this.dummies = flag('dummies');
     this.bench = params.get('bench') === '1';
     this.play = !this.bench && params.get('play') === '1';
+    this.autoplay = this.play && this.debug && !this.shot && params.get('autoplay') === '1';
     this.quality = params.get('quality');
     // ?server=ws://host:port (or the page's own server, or DEFAULT_SERVER_URL) offers team play on
     // the start screen; null hides it.
@@ -154,7 +155,10 @@ export class App {
       return;
     }
 
-    this.player = new PlayerController(
+    const Controller = options.autoplay
+      ? (await import('./playtest/AutoplayController.js')).AutoplayController
+      : PlayerController;
+    this.player = new Controller(
       this.camera, this.renderer.domElement, this.built.collision
     );
     this.player.spawnAt(level.spawns.players[Math.min(options.spawn, level.spawns.players.length - 1)]);
@@ -167,6 +171,11 @@ export class App {
       // Ways out to other levels and the blocks in front of them; null when the level has none.
       const { installLevelFlow } = await import('./level/installLevelFlow.js');
       this.flow = installLevelFlow(this);
+    }
+
+    if (options.autoplay) {
+      const { AutoplaySession } = await import('./playtest/AutoplaySession.js');
+      window.__autoplay = new AutoplaySession(this);
     }
 
     this._resize();
