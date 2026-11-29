@@ -28,7 +28,7 @@ export class RuleBasedBrain extends Brain {
     const targetKey = target?.id ?? target;
     if (targetKey !== this.targetKey || time < this.lastTime) {
       this.targetKey = targetKey;
-      this.readyAt = time + 2 * this.error;
+      this.readyAt = time + this.error;
       this.lapseUntil = time;
     }
     this.lastTime = time;
@@ -44,7 +44,7 @@ export class RuleBasedBrain extends Brain {
     const slot = dry && spare >= 0 ? spare : !target && inventory[alternate]?.range > 0 &&
       alternate !== weapon.index ? alternate : undefined;
     if (target && time >= this.readyAt && time >= this.lapseUntil && this.error > 0 &&
-        this.random() < 0.18 * this.error) {
+        this.random() < 0.03 * this.error) {
       this.lapseUntil = time + 1.5 * this.error;
     }
     if (target && (time < this.readyAt || time < this.lapseUntil)) {
@@ -53,8 +53,8 @@ export class RuleBasedBrain extends Brain {
     }
 
     const aimError = target && this.error > 0 ? this.error : 0;
-    const yawError = aimError && (2 * this.random() - 1) * 0.75 * aimError;
-    const pitchError = aimError && (2 * this.random() - 1) * 0.45 * aimError;
+    const yawError = aimError && (2 * this.random() - 1) * 0.12 * aimError;
+    const pitchError = aimError && (2 * this.random() - 1) * 0.06 * aimError;
     const avoid = stuckFor >= 3;
     return {
       yaw: aim ? Math.atan2(position.x - aim.x, position.z - aim.z) + yawError : yaw,
