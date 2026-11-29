@@ -128,7 +128,7 @@ export class OnlineMode extends GameMode {
     this.effects = new EffectMirror();
     this.effectViews = EffectViews.standard(app.scene, this.effects, events);
     this.enemyViews = new RemoteEnemyViews(app.scene, app.style, { events });
-    this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId));
+    this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId), { players: room.players });
     this.audio = installAudio({ events, player, enemies: () => this.standIns.living, playerId: id,
       teammatePosition: ownerId => this.view.connection === 'open'
         && this.view.room?.players.some(p => p.id === ownerId && !p.away)
