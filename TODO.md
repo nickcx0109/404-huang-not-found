@@ -13,6 +13,8 @@
 
 項目太大、一個 PR 做不完，就拆成幾項（例如 G8 拆成 G8a、G8b），各自認領。
 
+- [~] **T1 Automated playtest tool** (@nickcx0109, feat/playtest-bot)
+
 ---
 
 ## 優先：玩法
