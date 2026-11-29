@@ -64,7 +64,7 @@
 
 ## 已完成
 
-- S10b 殭屍在暗處太亮
+- S10b 殭屍在暗處太亮 (PR #80)
 - S9 共用道具（PR #74）
 - S2 第一章資產（PR #71）
 - T1 自動試玩工具：Playwright bot、錄影、截圖、事件紀錄，用法見 [tools/playtest/README.md](tools/playtest/README.md)（PR #76）
