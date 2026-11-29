@@ -52,6 +52,7 @@
 
 ## 已完成
 
+- T1 自動試玩工具：Playwright bot、錄影、截圖、事件紀錄，用法見 [tools/playtest/README.md](tools/playtest/README.md)（PR #76）
 - S10a 殭屍模型（PR #77）
 - G29 地上武器用真模型（PR #75）
 - D1 OOP 設計總覽（發表用）（PR #73）
