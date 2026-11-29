@@ -1,5 +1,6 @@
 import { createSession, createWeaponCatalog } from './createSession.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
+import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { ModeSwitch } from './modes/ModeSwitch.js';
 import { LocalMode } from '../play/LocalMode.js';
@@ -63,8 +64,7 @@ export async function installGameplay(app) {
  * Builds one single-player run.
  * @param {App} app
  * @param {{lobbyScreen?: (doc: Document) => LobbyScreen, carryOver?: CarryOverState|null}} [options]
- *   lobbyScreen: start screen to use instead of the plain one (OnlineHost adds the team buttons this
- *   way); carryOver: what the player brought from the previous level, put on the new player, with a
+ *   lobbyScreen: start screen supplied by OnlineHost to wire the multiplayer entry; carryOver: what the player brought from the previous level, put on the new player, with a
  *   「點一下繼續」 screen instead of the start screen
  */
 export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } = {}) {
@@ -93,7 +93,7 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   app.gameViews = [enemies, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
-  app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, { lobby: lobbyScreen?.(document) ?? null });
+  app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, { lobby: lobbyScreen?.(document) ?? new MenuHud(document) });
   app.hud.onStartClick(() => app.player.requestLock());
   app.hud.updateGame(0, app.game, true);
   app.hud.setStartVisible(true);
