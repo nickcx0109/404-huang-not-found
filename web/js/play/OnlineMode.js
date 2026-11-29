@@ -127,7 +127,7 @@ export class OnlineMode extends GameMode {
     this.crateViews = new AmmoCrateViews(app.scene, this.crates, now);
     this.effects = new EffectMirror();
     this.effectViews = EffectViews.standard(app.scene, this.effects, events);
-    this.enemyViews = new RemoteEnemyViews(app.scene, app.style);
+    this.enemyViews = new RemoteEnemyViews(app.scene, app.style, { events });
     this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId));
     this.audio = installAudio({ events, player, enemies: () => this.standIns.living, playerId: id,
       teammatePosition: ownerId => this.view.connection === 'open'
@@ -217,7 +217,7 @@ export class OnlineMode extends GameMode {
     app.player.speedMultiplier = view.speed;
     if (this.reconciler.placed && view.canMove) this._sendPose(false);
     this.combat.update(dt);
-    this.enemyViews.update(sample?.enemies);
+    this.enemyViews.update(sample?.enemies, dt);
     this.playerViews.update(dt, sample?.players);
     this.crateViews.update(dt);
     this.effects.apply(sample?.effects);

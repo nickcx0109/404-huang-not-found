@@ -2890,6 +2890,37 @@ function weatheredSteel(factory, group) {
 }
 
 export class Ch1Props extends PropSet {
+  static extras = {
+    tree: Ch1Props.treeModel,
+    guardrail: (ctx) => Ch1Props.fitRailModel(ctx, 12),
+    guardrail_broken: (ctx) => Ch1Props.fitRailModel(ctx, 9),
+    escape_car: ({ factory, size, object }) => Ch1Props.addTailGlow(factory, size, object, 0.665),
+  };
+
+  static fitRailModel({ object, size }, nominalLength) {
+    const alongZ = size.d >= size.w;
+    object.rotation.y += alongZ ? 0 : Math.PI / 2;
+    object.scale.z *= (alongZ ? size.d : size.w) / nominalLength;
+  }
+
+  static treeModel({ object, factory, prop, size }) {
+    const forest = forestOf(factory);
+    if (forest.roads.length === 0) return;
+    const near = forest.nearest(prop.x, prop.z);
+    // Keep the procedural silhouettes in the distance and the decals on collidable trunks.
+    if (prop.collider || near.dist > 11.5 || forest.inGap(near, prop.x, prop.z)) {
+      object.clear();
+      object.add(Ch1Props.tree({ factory, prop, size }));
+      return;
+    }
+    object.add(forest.anchor(prop));
+    forest.populate();
+    const model = object.children[0];
+    const width = (0.7 + 0.7 * clamp01((Math.min(size.w, size.d) / 0.6 - 0.7) / 0.7));
+    model.scale.set(width, size.h / 8.2, width);
+    model.rotation.y = hash01(prop, 2) * Math.PI * 2;
+  }
+
   static id = 'ch1';
 
   static builders = {
@@ -3858,9 +3889,14 @@ export class Ch1Props extends PropSet {
     const { factory, size } = ctx;
     const colour = Palette.color(typeof factory.greybox.ch1EscapeCar === 'string' ? factory.greybox.ch1EscapeCar : '#7a8386');
     const { group, built } = Ch1Props.carOf(ctx, { color: colour, clean: true, taillamps: factory.emitters.accentMaterial() });
+    Ch1Props.addTailGlow(factory, size, group, built.lampY);
+    return group;
+  }
+
+  static addTailGlow(factory, size, group, lampY) {
     const glow = factory.emitters.accentLight();
     if (glow) {
-      glow.position.set(0, built.lampY, size.d / 2 + 0.7);
+      glow.position.set(0, lampY, size.d / 2 + 0.7);
       group.add(glow);
     }
     // the red of the lamps lying on the wet road behind it
@@ -3868,7 +3904,6 @@ export class Ch1Props extends PropSet {
     const light = pool.mesh(glowSheetMaterial(factory, 'ch1TailGlow', '#ff3b2f', 0.06));
     light.renderOrder = 7;
     group.add(light);
-    return group;
   }
 
   /** Traffic cone with a reflective band; some lie on their side. */
