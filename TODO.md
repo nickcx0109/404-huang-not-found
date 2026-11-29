@@ -37,7 +37,7 @@
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
 - [~] **S9 共用道具**（`art/manifest/common.json`）：`fence`、`oil_barrel`、`trash_pile`。（進行中：@nickcx0109，分支 feat/art-common-props）
-- [ ] **S10 角色模型**：殭屍、Boss、老黃、主角。殭屍先看 PERFORMANCE_PLAN 3.2 第 1 點（一隻一個 mesh 或 InstancedMesh），再決定做法。
+- [ ] **S10 角色模型**：Boss、老黃、主角。
 
 ## 修 bug 與效能
 
@@ -52,7 +52,9 @@
 
 ## 已完成
 
-- T1 Automated playtest with Playwright, strategy-driven input, recordings, screenshots, and diagnostics. See [playtest usage](tools/playtest/README.md) (PR #76).
+- T1 自動試玩工具：Playwright bot、錄影、截圖、事件紀錄，用法見 [tools/playtest/README.md](tools/playtest/README.md)（PR #76）
+- S10a 殭屍模型（PR #77）
+- G29 地上武器用真模型（PR #75）
 - D1 OOP 設計總覽（發表用）（PR #73）
 - B11a 固定效能測試場景（PR #70）
 - G8p 線上武士刀命中時刀光變亮（PR #69）
