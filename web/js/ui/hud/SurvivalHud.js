@@ -15,6 +15,7 @@ import { ObjectiveWidget } from './ObjectiveWidget.js';
 import { LobbyScreen } from './LobbyScreen.js';
 import { GameOverScreen } from './GameOverScreen.js';
 import { VictoryScreen } from './VictoryScreen.js';
+import { I18n } from '../../i18n/I18n.js';
 
 /**
  * The in-game HUD: a composite of HudWidget objects on one layer above the 3D view.
@@ -28,20 +29,26 @@ export class SurvivalHud extends Hud {
    * @param {EventBus} events    the game's event bus
    * @param {string} playerId    the player this screen belongs to
    */
-  constructor(root, events, playerId, status = new PlayerStatus()) {
+  constructor(root, events, playerId, status = new PlayerStatus(), { i18n = I18n.default } = {}) {
     super(root);
     const doc = root.ownerDocument;
     this.doc = doc;
     this.events = events;
     this.playerId = playerId;
     this.status = status;
+    this.i18n = i18n;
     this.widgets = [];
     this.layer = doc.createElement('div');
     this.layer.className = 'hud';
     this.assets = new HudAssets(doc).install(this.layer);
     root.appendChild(this.layer);
     const instructions = this.start.querySelector('p');
-    if (instructions) instructions.textContent = '滑鼠：視角／左鍵開火、使用　右鍵：治療隊友　WASD：移動　空白鍵：跳　R：換彈　E：撿起　1–7、滾輪：換武器';
+    if (instructions) instructions.textContent = i18n.t('hud.instructions');
+    this._unsubscribeHud = [
+      i18n.onChange(() => {
+        if (instructions) instructions.textContent = i18n.t('hud.instructions');
+      }),
+    ];
   }
 
   /**
@@ -108,6 +115,7 @@ export class SurvivalHud extends Hud {
   }
 
   dispose() {
+    for (const unsub of this._unsubscribeHud) unsub?.();
     if (this._startHandler) this.start.removeEventListener('click', this._startHandler);
     for (const widget of this.widgets) widget.dispose();
     this.widgets.length = 0;

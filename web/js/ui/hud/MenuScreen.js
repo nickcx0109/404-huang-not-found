@@ -9,7 +9,13 @@ export class MenuScreen extends HudWidget {
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-modal', 'true');
     this.el.setAttribute('aria-label', title);
-    this.part('h1', 'hud-screen-title').textContent = title;
+    this.titleEl = this.part('h1', 'hud-screen-title');
+    this.titleEl.textContent = title;
+  }
+
+  setTitle(title) {
+    this.titleEl.textContent = title;
+    this.el.setAttribute('aria-label', title);
   }
 
   addButton(label, action, parent = this.el, className = 'hud-screen-action') {

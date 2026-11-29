@@ -83,7 +83,7 @@
 }
 .hud-settings-row {
   display: grid;
-  grid-template-columns: minmax(7em, 1fr) minmax(0, 1.4fr) 5ch;
+  grid-template-columns: minmax(8.5em, 1.2fr) minmax(0, 1.4fr) 5ch;
   min-height: 2em;
   gap: 0.65em;
   align-items: center;
@@ -113,18 +113,19 @@
 
 /* Online play (?server=): team buttons on the start screen, the team room and the connection screen. */
 .hud-net {
-  margin: 2.2em auto 0;
-  padding-top: 1.4em;
-  border-top: 1px solid rgba(216, 210, 196, 0.25);
+  width: min(32em, 100%);
+  margin: 1.5em auto 0;
+  padding: 0;
+  border-top: none;
   font: 1em/1.6 var(--type);
 }
-.hud-net-label { margin: 0 0 0.8em; letter-spacing: 0.08em; }
+.hud-net-label { margin: 0 0 1.2em; letter-spacing: 0.08em; font-size: 1.1em; }
 .hud-net-row {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 0.6em;
-  margin: 0.6em 0;
+  gap: 0.75em;
+  margin: 0.9em 0;
 }
 .hud-net-input {
   color: var(--bone);
@@ -134,11 +135,21 @@
   font: 1.1em var(--num);
   letter-spacing: 0.08em;
   min-width: 0;
-  width: 12em;
+  flex: 1 1 12em;
+  max-width: 14em;
+  box-sizing: border-box;
 }
-.hud-net-code { text-transform: uppercase; width: 7em; text-align: center; letter-spacing: 0.3em; }
+.hud-net-code { text-transform: uppercase; text-align: center; letter-spacing: 0.25em; }
 .hud-net-input:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
-.hud-net-action { font-size: 1em; padding: 0.7em 1.2em; }
+.hud-net-action {
+  font-size: 1em;
+  padding: 0.7em 1.2em;
+  flex: 0 0 auto;
+  min-width: 11em;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.hud-net-back-action { margin-top: 1.8em; }
 .hud-screen-action:disabled { opacity: 0.5; cursor: default; }
 .hud-net-status { min-height: 1.6em; margin: 0.6em 0 0; }
 .hud-net-status.is-error { color: #ff7b6b; }

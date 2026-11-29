@@ -1,4 +1,5 @@
 import { LobbyScreen } from './LobbyScreen.js';
+import { I18n } from '../../i18n/I18n.js';
 
 /**
  * The start screen after walking to another level: the player keeps what they had (CarryOverState),
@@ -10,10 +11,14 @@ export class ContinueScreen extends LobbyScreen {
     this.el.onclick = handler;
   }
 
-  static describe(status) {
+  static describe(status, i18n = I18n.default) {
     if (status.state !== 'lobby') return null;
-    return { title: '點一下繼續', summary: status.goal ?? 'SURVIVE THE WAVES',
-      hint: 'HEALTH, AMMO AND ITEMS CAME WITH YOU', action: 'CLICK TO CONTINUE' };
+    return {
+      title: i18n.t('continue.title'),
+      summary: status.goal ?? i18n.t('lobby.summary'),
+      hint: i18n.t('continue.hint'),
+      action: i18n.t('continue.action'),
+    };
   }
 
   dispose() {

@@ -143,11 +143,11 @@ export class OnlineMode extends GameMode {
       get reloading() { return Boolean(mode.loadout.current?.reloading); },
       specOf: weaponId => this.specs.get(weaponId),
     });
-    this.teamScreen = new TeamRoomScreen(document);
-    this.connectionScreen = new ConnectionScreen(document);
-    this.hud = SurvivalHud.compose(new SurvivalHud(document.body, events, id, status), {
+    this.teamScreen = new TeamRoomScreen(document, { i18n: app.i18n });
+    this.connectionScreen = new ConnectionScreen(document, { i18n: app.i18n });
+    this.hud = SurvivalHud.compose(new SurvivalHud(document.body, events, id, status, { i18n: app.i18n }), {
       lobby: this.teamScreen, crosshair: new OnlineCrosshair(document),
-      extra: [new PauseHud(document, app.settings, app.options.quality), this.connectionScreen],
+      extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n }), this.connectionScreen],
     });
     app.hud = this.hud;
     this.hud.onStartClick(() => player.requestLock());

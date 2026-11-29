@@ -53,14 +53,14 @@ export class OnlineHost {
   localRunOptions() {
     return {
       lobbyScreen: doc => {
-        const lobby = new OnlineLobbyScreen(doc, { names: this.names });
+        const lobby = new OnlineLobbyScreen(doc, { names: this.names, i18n: this.app.i18n });
         lobby.onTeam({ create: name => this.create(name), join: (name, code) => this.join(name, code) });
         const notice = this._notice;
-        if (notice) lobby.setStatus(teamErrorText(notice), { error: true });
+        if (notice) lobby.setStatus(teamErrorText(notice, this.app.i18n), { error: true });
         this._notice = null;
         this.lobby = lobby;
         return new MenuHud(doc, lobby, {
-          openMultiplayer: Boolean(notice), settings: this.app.settings, qualityOverride: this.app.options.quality,
+          openMultiplayer: Boolean(notice), settings: this.app.settings, qualityOverride: this.app.options.quality, i18n: this.app.i18n,
         });
       },
     };

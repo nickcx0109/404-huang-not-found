@@ -1,8 +1,10 @@
 import { HudWidget } from './HudWidget.js';
+import { I18n } from '../../i18n/I18n.js';
 
 export class ScreenWidget extends HudWidget {
-  constructor(doc, name, command = null) {
+  constructor(doc, name, command = null, { i18n = I18n.default } = {}) {
     super(doc, name);
+    this.i18n = i18n;
     this.el.className += ' hud-screen';
     this.el.hidden = true;
     this.el.setAttribute('role', 'dialog');
@@ -16,6 +18,13 @@ export class ScreenWidget extends HudWidget {
     this.button.type = 'button';
     this.attention.pin(true);
     this._description = '';
+    this._lastStatus = null;
+    this._unsubscribeScreen = [
+      this.i18n.onChange(() => {
+        this._description = '';
+        if (this._lastStatus) this.sync(this._lastStatus);
+      }),
+    ];
   }
 
   bind(events) {
@@ -24,10 +33,11 @@ export class ScreenWidget extends HudWidget {
 
   get blocksStart() { return !this.el.hidden; }
 
-  static describe(status) { return null; }
+  static describe(status, i18n = I18n.default) { return null; }
 
   sync(status) {
-    const description = this.constructor.describe(status);
+    this._lastStatus = status;
+    const description = this.constructor.describe(status, this.i18n);
     const wasHidden = this.el.hidden;
     this.el.hidden = description === null;
     if (!description) return;
@@ -44,6 +54,7 @@ export class ScreenWidget extends HudWidget {
   }
 
   dispose() {
+    for (const unsub of this._unsubscribeScreen) unsub?.();
     this.button.onclick = null;
     super.dispose();
   }

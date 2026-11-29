@@ -1,9 +1,10 @@
 import { ResultScreen } from './ResultScreen.js';
+import { I18n } from '../../i18n/I18n.js';
 
 export class VictoryScreen extends ResultScreen {
-  constructor(doc) { super(doc, 'victory-screen'); }
+  constructor(doc, options) { super(doc, 'victory-screen', options); }
 
-  static describe(status) {
-    return status.state === 'victory' ? this.result('VICTORY', status) : null;
+  static describe(status, i18n = I18n.default) {
+    return status.state === 'victory' ? this.result(i18n.t('result.victory'), status, i18n) : null;
   }
 }

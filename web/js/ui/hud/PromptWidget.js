@@ -1,5 +1,6 @@
 import { EVENTS } from '../../game/events.js';
 import { HudWidget } from './HudWidget.js';
+import { I18n } from '../../i18n/I18n.js';
 
 const PICKUP_PROMPT = 'weapon-pickup';
 const ACTION_PROMPT = 'timed-action';
@@ -11,8 +12,9 @@ const ACTION_PROMPT = 'timed-action';
  *   { id, text: null }       take the prompt of that id away
  */
 export class PromptWidget extends HudWidget {
-  constructor(doc) {
+  constructor(doc, { i18n = I18n.default } = {}) {
     super(doc, 'prompt');
+    this.i18n = i18n;
     this.text = this.part('div', 'hud-prompt__text');
     const line = this.part('div', 'hud-prompt__line');
     this.fill = this.part('i', 'hud-prompt__fill', line);
@@ -20,6 +22,13 @@ export class PromptWidget extends HudWidget {
     this._text = null;
     this._progress = null;
     this._pickupText = null;
+    this._lastStatus = null;
+    this._unsubscribePrompt = [
+      this.i18n.onChange(() => {
+        this._pickupText = null;
+        if (this._lastStatus) this.sync(this._lastStatus);
+      }),
+    ];
   }
 
   bind(events) {
@@ -31,6 +40,7 @@ export class PromptWidget extends HudWidget {
    * line filling up) and, when there is none, the weapon on the ground the player stands at.
    */
   sync(status) {
+    this._lastStatus = status;
     if (status.action !== null) {
       this._pickupText = null;
       this.show({ id: ACTION_PROMPT, text: status.action, progress: status.actionProgress });
@@ -38,7 +48,9 @@ export class PromptWidget extends HudWidget {
     }
     if (this._id === ACTION_PROMPT) this.show({ id: ACTION_PROMPT, text: null });
     const text = status.pickup === null ? null : status.pickupNote ? status.pickup + '  ' + status.pickupNote :
-      'E  ' + (status.pickupVerb ?? (status.pickupSwap ? 'SWAP FOR' : 'PICK UP')) + ' ' + status.pickup;
+      (status.pickupVerb
+        ? 'E  ' + status.pickupVerb + ' ' + status.pickup
+        : this.i18n.t(status.pickupSwap ? 'prompt.swap' : 'prompt.pickup', { name: status.pickup }));
     if (text === this._pickupText) return;
     this._pickupText = text;
     this.show({ id: PICKUP_PROMPT, text });
@@ -66,5 +78,10 @@ export class PromptWidget extends HudWidget {
       this._progress = share;
       if (share !== null) this.fill.style.transform = 'scaleX(' + share.toFixed(4) + ')';
     }
+  }
+
+  dispose() {
+    for (const unsub of this._unsubscribePrompt) unsub?.();
+    super.dispose();
   }
 }
