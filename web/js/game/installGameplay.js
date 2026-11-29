@@ -3,7 +3,7 @@ import { CarryOverStore } from '../level/CarryOverStore.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { ModeSwitch } from './modes/ModeSwitch.js';
 import { LocalMode } from '../play/LocalMode.js';
-import { createEnemyBox } from '../play/enemyBox.js';
+import { LocalEnemyViews } from '../play/LocalEnemyViews.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { EVENTS } from './events.js';
 import { CombatPlayer } from '../player/CombatPlayer.js';
@@ -76,11 +76,6 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
     players: [{ id: 'player-local', controller: app.player }],
     collision: app.built.collision,
     events: app.events,
-    createEnemyView: (type, { pathFinder }) => {
-      const view = createEnemyBox(app.style, type, pathFinder);
-      app.scene.add(view);
-      return view;
-    },
   });
   const ctx = app.game.context;
   const [player] = ctx.players;
@@ -96,7 +91,8 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id });
-  app.gameViews = [app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
+  const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
+  app.gameViews = [enemies, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, { lobby: lobbyScreen?.(document) ?? null });
   app.hud.onStartClick(() => app.player.requestLock());
   app.hud.updateGame(0, app.game, true);
