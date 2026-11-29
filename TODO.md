@@ -52,7 +52,7 @@
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
 - [~] **S9 共用道具**（`art/manifest/common.json`）：`fence`、`oil_barrel`、`trash_pile`。（進行中：@nickcx0109，分支 feat/art-common-props）
 - [ ] **S10 角色模型**：Boss、老黃（主角是 M7）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。
-- [ ] **S10b 殭屍在暗處太亮**：PR #77 的殭屍在第三章暗處偏白、像在發光（自動試玩截圖看得到），顏色改暗、讓它吃場景光；第一章霧裡又幾乎看不到，兩邊一起調。
+- [~] **S10b 殭屍在暗處太亮**：PR #77 的殭屍在第三章暗處偏白、像在發光（自動試玩截圖看得到），顏色改暗、讓它吃場景光；第一章霧裡又幾乎看不到，兩邊一起調。（認領：@nickcx0109，分支 fix/zombie-brightness）
 
 ## 修 bug 與效能
 
