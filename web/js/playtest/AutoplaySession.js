@@ -110,6 +110,7 @@ export class AutoplaySession {
     const local = ctx.players[0];
     const { current, index, weapons } = local.weapons;
     const describe = weapon => weapon ? { id: weapon.id, ...weapon.ammoSnapshot(),
+      unlimitedReserve: weapon.reserve === Infinity,
       range: weapon.createShot !== Weapon.prototype.createShot ? weapon.createShot(ctx)?.range ?? 0 : 0 } : null;
     const { x, y, z } = player.camera.position;
     const enemies = ctx.enemies.filter(enemy => enemy.damageable.alive).map(enemy => {

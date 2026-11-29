@@ -13,7 +13,8 @@ export class RuleBasedBrain extends Brain {
     const dry = weapon.ammo === 0 && weapon.reserve === 0;
     const spare = inventory.findIndex((item, index) => item && index !== weapon.index &&
       (item.ammo > 0 || item.reserve > 0 || item.range > 0 && item.ammo === null));
-    const alternate = !target && Math.floor(time / 15) % 2 === 1 ? 1 : 0;
+    const combatSlots = inventory.flatMap((item, index) => item?.range > 0 ? [index] : []);
+    const alternate = combatSlots[Math.floor(time / 15) % combatSlots.length];
     const slot = dry && spare >= 0 ? spare : !target && inventory[alternate]?.range > 0 &&
       alternate !== weapon.index ? alternate : undefined;
     const avoid = stuckFor >= 3;

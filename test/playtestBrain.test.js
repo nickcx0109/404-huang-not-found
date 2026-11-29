@@ -29,7 +29,8 @@ test('reloads a dry magazine and switches when both ammo supplies run out', () =
 
 test('patrols, rotates weapons between fights, and strafes when stuck', () => {
   assert.equal(brain.decide(state).forward, true);
-  assert.equal(brain.decide({ ...state, time: 15 }).slot, 1);
+  assert.equal(brain.decide({ ...state, time: 15, weapon: { ...pistol, index: 1 },
+    inventory: [null, pistol, bat] }).slot, 2);
   const recovery = brain.decide({ ...state, stuckFor: 3 });
   assert.equal(recovery.forward, false);
   assert.equal(recovery.left, true);
