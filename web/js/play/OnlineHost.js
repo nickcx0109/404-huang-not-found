@@ -4,6 +4,7 @@ import { TeamCode } from '../net/TeamCode.js';
 import { PlayerName } from '../net/PlayerName.js';
 import { RejoinTickets } from '../net/RejoinTickets.js';
 import { teamErrorText } from '../net/teamErrors.js';
+import { MenuHud } from '../ui/hud/MenuHud.js';
 import { OnlineLobbyScreen } from '../ui/hud/OnlineLobbyScreen.js';
 import { OnlineMode } from './OnlineMode.js';
 
@@ -48,16 +49,17 @@ export class OnlineHost {
     }
   }
 
-  /** Options for createGameplayRun: the start screen with the team buttons. */
+  /** Options for createGameplayRun: the main menu with the wired multiplayer entry. */
   localRunOptions() {
     return {
       lobbyScreen: doc => {
         const lobby = new OnlineLobbyScreen(doc, { names: this.names });
         lobby.onTeam({ create: name => this.create(name), join: (name, code) => this.join(name, code) });
-        if (this._notice) lobby.setStatus(teamErrorText(this._notice), { error: true });
+        const notice = this._notice;
+        if (notice) lobby.setStatus(teamErrorText(notice), { error: true });
         this._notice = null;
         this.lobby = lobby;
-        return lobby;
+        return new MenuHud(doc, lobby, { openMultiplayer: Boolean(notice) });
       },
     };
   }

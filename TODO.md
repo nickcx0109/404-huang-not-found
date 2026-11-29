@@ -30,7 +30,6 @@
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [ ] **M1 主選單**：`MenuRouter`（State 模式）＋`MainMenuScreen`，單人、多人、設定三個按鈕，取代現在的 CLICK TO START；多人進現有的組隊畫面。
 - [ ] **M2 設定**：`Settings`＋`SettingsScreen`，滑鼠靈敏度、音量（主音量／音效／音樂）、畫質、反轉 Y 軸，存 localStorage；遊戲中 Esc 也能開。
 - [ ] **M3 語言**：`I18n` 字串表（繁中、英文），設定裡切換，既有畫面的字串搬進字串表。
 - [ ] **M4 玩家名字和遊戲 ID**：第一次進來輸入名字、產生 `NAME#1234`，線上隊友名單顯示 ID。
@@ -45,7 +44,6 @@
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
-- [~] **S4 第二章剩下的資產**（`art/manifest/ch2.json`）：`mvidia_sign`（標誌自己設計，不要仿真實公司的 logo）、`sandbags`、`hq_wall`。（進行中：@nickcx0109，分支 art/s4-ch2-assets）
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
@@ -65,6 +63,8 @@
 ## 已完成
 
 - S10b 殭屍在暗處太亮 (PR #80)
+- S4 第二章剩餘資產（PR #72）
+- M1 主選單（PR #79）
 - S9 共用道具（PR #74）
 - S2 第一章資產（PR #71）
 - T1 自動試玩工具：Playwright bot、錄影、截圖、事件紀錄，用法見 [tools/playtest/README.md](tools/playtest/README.md)（PR #76）
