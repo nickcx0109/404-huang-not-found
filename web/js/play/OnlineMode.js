@@ -306,6 +306,7 @@ export class OnlineMode extends GameMode {
       return;
     }
     const renamed = this.view.applyRoom(room);
+    if (!this.view.latest) this.playerViews.setRoster(room.players);
     if (this.view.connection === 'reconnecting') {
       // Back in the seat after a dropped connection: the server restarted our input acks and
       // kept the player where they stood, so let the next snapshot place us and send at once.

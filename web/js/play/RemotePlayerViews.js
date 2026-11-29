@@ -42,6 +42,10 @@ export class RemotePlayerViews {
     this._unsubscribe = events.on(EVENTS.WEAPON_FIRED, detail => this._flash(detail.ownerId));
   }
 
+  setRoster(players) {
+    this.heroById = assignHeroes(players);
+  }
+
   /** @param {Array<{id, x, y, z, yaw, downed, alive}>} records  SnapshotBuffer.sample(...).players */
   update(dt, records) {
     const seen = new Set();
