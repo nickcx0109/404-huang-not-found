@@ -2,9 +2,8 @@ import * as THREE from 'three';
 
 /**
  * The greybox look of a zombie: a box as wide as the path finder's radius and as tall as its
- * height, in the level's dummy colour, hidden until the zombie is active. Both the local run
- * (EnemyFactory views) and the online run (RemoteEnemyViews) draw zombies with it, so they look
- * the same either way. The caller owns the mesh: geometry and material are its own.
+ * height, in the level's dummy colour, hidden until active. EnemyViews uses it when a model
+ * is unavailable. The caller owns the mesh, geometry and material.
  *
  * @param {object} style  the resolved palette (`greybox.dummy`, `greybox.roughness`)
  * @param {string} type  registered enemy type, e.g. 'walker'
