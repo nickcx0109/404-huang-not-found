@@ -12,6 +12,7 @@ import { PlayerController } from './PlayerController.js';
 import { PathFinder } from './PathFinder.js';
 import { Hud } from './Hud.js';
 import { Settings } from './core/Settings.js';
+import { PlayerProfile } from './core/PlayerProfile.js';
 import { I18n } from './i18n/I18n.js';
 import { EventBus } from './core/EventBus.js';
 import { clampFrameTime } from './core/frameTime.js';
@@ -84,6 +85,7 @@ export class App {
   constructor(options, container, hud) {
     this.options = options;
     this.settings = options.play && !options.shot ? Settings.browser() : null;
+    this.profile = options.play && !options.shot ? PlayerProfile.browser() : null;
     this.i18n = I18n.default;
     this.quality = new RenderQuality(options.quality, this.settings, () => this._applyQuality());
     this.resolutionScaler = options.play && !options.shot && options.scale === null

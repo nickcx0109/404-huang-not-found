@@ -4,21 +4,31 @@ import { I18n } from '../../i18n/I18n.js';
 
 /**
  * The multiplayer entry offers 「建立隊伍」 and 「輸入編號加入」 with a name field (remembered by
- * PlayerName) and a 4-character code field. What the buttons do is set with `onTeam`.
+ * PlayerProfile / PlayerName) and a 4-character code field. What the buttons do is set with `onTeam`.
  */
 export class OnlineLobbyScreen extends MenuScreen {
-  /** @param {Document} doc  @param {{names: PlayerName, i18n?: I18n}} options */
-  constructor(doc, { names, i18n = I18n.default }) {
+  /** @param {Document} doc  @param {{names?: PlayerName, profile?: PlayerProfile, i18n?: I18n}} options */
+  constructor(doc, { names = null, profile = null, i18n = I18n.default }) {
     super(doc, i18n.t('online.title'));
     this.el.classList.add('hud-multiplayer-panel');
     this.i18n = i18n;
     this.names = names;
+    this.profile = profile;
     const team = this.part('div', 'hud-net');
     this.heading = this.part('p', 'hud-net-label', team);
     this.heading.textContent = i18n.t('online.heading');
     const row = this.part('div', 'hud-net-row', team);
     this.nameInput = this._input(row, 'hud-net-name', i18n.t('online.namePlaceholder'), 24);
-    this.nameInput.value = names.load();
+    this.nameInput.value = profile ? profile.name : (names?.load() ?? '');
+    this.tagEl = null;
+    if (profile) {
+      this.tagEl = this.part('span', 'hud-net-tag', row);
+      this.tagEl.textContent = '#' + profile.tag;
+      this._unsubscribe.push(profile.onChange(() => {
+        this.nameInput.value = profile.name;
+        this.tagEl.textContent = '#' + profile.tag;
+      }));
+    }
     this.createButton = this._button(row, i18n.t('online.createTeam'));
     const join = this.part('div', 'hud-net-row', team);
     this.codeInput = this._input(join, 'hud-net-code', i18n.t('online.codePlaceholder'), TEAM_CODE_LENGTH);
@@ -75,8 +85,22 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.joinButton.disabled = busy;
   }
 
+  enter() {
+    if (this.profile) {
+      this.nameInput.value = this.profile.name;
+      if (this.tagEl) this.tagEl.textContent = '#' + this.profile.tag;
+    }
+    super.enter();
+  }
+
   _create() {
     if (!this._handlers) return;
+    if (this.profile) {
+      const { name, displayId } = this.profile.resolve(this.nameInput.value);
+      this.nameInput.value = name;
+      this._handlers.create(name, displayId);
+      return;
+    }
     this._handlers.create(this.names.use(this.nameInput.value));
   }
 
@@ -86,6 +110,12 @@ export class OnlineLobbyScreen extends MenuScreen {
     if (!TeamCode.isValid(code)) {
       this.setStatus(i18n => i18n.t('online.badCode', { length: TEAM_CODE_LENGTH }), { error: true });
       this.codeInput.focus?.();
+      return;
+    }
+    if (this.profile) {
+      const { name, displayId } = this.profile.resolve(this.nameInput.value);
+      this.nameInput.value = name;
+      this._handlers.join(name, code, displayId);
       return;
     }
     this._handlers.join(this.names.use(this.nameInput.value), code);
