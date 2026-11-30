@@ -72,6 +72,22 @@ flowchart TD
 
 多人入口（`OnlineLobbyScreen`）上面是「你的名字」，下面並排兩種進房方式：「我要開隊」（建立隊伍）和「我有編號」（四碼＋加入隊伍），共用一條狀態列（連線中是琥珀燈閃爍、失敗是紅字）。組隊房間（`TeamRoomScreen`）由上到下是隊伍編號和複製鈕、怎麼把編號給隊友、三個座位、接下來會發生什麼；房主看到「開始遊戲」，其他人看到「等房主開始」。剪貼簿被瀏覽器擋住時，編號會被選取起來，按鈕改成提示按 Ctrl+C（Mac 是 ⌘C）。
 
+## 開場標題動畫（M5，已做）
+
+開啟遊戲時先播一段標題序列：黑底 → 雜訊 → MVIDIA 招牌閃爍 → `404 HUANG NOT FOUND`，共 8.5 秒，播完自動進下一個畫面，中途按任意鍵或點一下立刻跳過。第一次來的玩家接「建立玩家檔案」（M4），回訪玩家接主選單。
+
+| 類別 | 檔案 | 做什麼 |
+|---|---|---|
+| `IntroTimeline` | `web/js/ui/hud/logic/IntroTimeline.js` | 純邏輯：每一段幾秒、第幾秒在哪一段。總長超過 10 秒會直接丟錯（任務的上限寫在程式裡，不是靠人記） |
+| `SignFlicker` | `web/js/ui/hud/logic/SignFlicker.js` | 純邏輯：招牌點亮過程的亮度表（暗、閃幾下、亮） |
+| `IntroGate` | `web/js/ui/hud/logic/IntroGate.js` | 純邏輯：這次開頁面要不要播。同一個分頁只播一次（sessionStorage）；`debug=1`、`autoplay=1`、帶 `join=` 的邀請連結、換關卡重新載入都不播。`?intro=1` 一定播、`?intro=0` 一定不播 |
+| `IntroScreen` | `web/js/ui/hud/IntroScreen.js` | `MenuScreen` 子類別，註冊成 `intro`。自己跑時鐘（滑鼠沒鎖住時 HUD 不會每幀更新），雜訊畫在 96×54 的小 canvas 上放大 |
+
+- 招牌是遊戲實景：`web/assets/ui/intro-sign.jpg`（第二章大門招牌的正面特寫，手電筒關掉）。
+- `MenuScreen` 多了兩個可覆寫的方法：`onKey(event)`（回傳 true 表示這個畫面自己處理所有按鍵，`MenuHud` 就不管）和 `hidesHints`（這個畫面不顯示左下角按鍵提示）。之後有畫面要接管鍵盤，覆寫這兩個就好，不用在 `MenuHud` 加判斷。
+- 系統設定「減少動態效果」時只顯示標題 2.5 秒，沒有雜訊和閃爍。
+- 開場動畫不在返回路徑上：播完用 `MenuHud.replace()` 換畫面，Esc 回不去。
+
 ## 拆項（依順序）
 
 | 代號 | 內容 | 相依 | 大小 |
