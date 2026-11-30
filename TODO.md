@@ -23,8 +23,14 @@
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **G27b 一發一發裝的動畫**（等 G27）
   - 內容：現在左輪、霰彈槍的換彈動畫還是一整段，被拉長或縮短到剩下的時間。改成「打開 → 每發一個循環 → 關上」，聽 `ROUND_LOADED` 推進；裝到一半開火時直接收回。
-- [~] **G28 真實音效**（進行中：@big0527，分支 feat/real-sounds）
-  - 內容：還在用程式合成的音效（換彈、子彈打中、受傷、撿東西、丟東西、波次、補彈）換成真實錄音，授權要能用（CC0 優先），來源寫進 `web/assets/sfx/CREDITS.md`。
+- [ ] **G28b 電鋸錄音的來源和授權**：`chainsaw_*.ogg` 剪自 Tomas Herudek「Chainsaw revving in distance」，下載的網站和授權沒記到，`web/assets/sfx/CREDITS.md` 寫「待確認」。找到後補上；授權不能用就換掉。
+- [ ] **G30 換彈一開始就有聲音**：現在彈匣換彈的聲音（`reload`）在 `WEAPON_RELOADED`，也就是換完才播，換彈中間是安靜的。`WEAPON_RELOAD_STARTED` 已經有了（帶 `duration`），可以在開始時播退彈匣，結束時播上膛。改 `audio/WeaponSounds.js` 的事件和 `installAudio.js` 的 `WEAPON_CUES`，音檔用 `tools/audio/cut_sfx.py` 從 BigSoundBank 的 Gun loading／Pistol cocking 再剪；隊友那邊（`TeammateWeaponSounds`）一起改。加測試。
+- [ ] **G31 殭屍的打擊感（槍和近戰）**：現在子彈或刀打中殭屍只有 0.14 秒的受擊動作（`play/zombieMotion.js` 的 `ZOMBIE_TIMING.hit`，`EnemyViews` 聽 `ENTITY_DAMAGED`），看起來像沒打到。要做出「打中了」的感覺：
+  - 噴血：命中點噴一小團血霧和血滴，打頭更多、往子彈方向噴；地上或牆上留一點血跡，幾秒後淡掉（數量有上限，見 PERFORMANCE_PLAN）。做成新的效果類別（例如 `effects/BloodSpray.js`）聽事件產生，不寫進敵人或武器邏輯。
+  - 踉蹌：被打中時停頓或往後退一小步，傷害越大退越多，霰彈槍近距離可以打退；爆頭時頭往後仰。邏輯部分（停頓多久、退多遠）放在 `enemies/` 用 Strategy 或註冊加（例如 `HitReaction`），要有測試；畫面部分放 `play/`。Tank 這類重型殭屍退得少或不退。
+  - 近戰（武士刀、球棒、電鋸）也要有：武士刀砍中要有重擊感，殭屍明顯往後退一步、身體往後仰，打中瞬間畫面停一下（hit stop，約 0.05 秒）再加一點鏡頭震動；球棒退得更遠，電鋸是持續頓住、慢慢往後推。退多遠照武器登記（和 `SlashStyles` 一樣用註冊表），不在武器類別裡寫 `if`。
+  - 線上：踉蹌在 server 算、跟著快照同步；血是純畫面，由各自的瀏覽器聽轉送來的 `ENTITY_DAMAGED` 產生。
+  - 沒有 `play=1` 時畫面不變；截圖比對要過。
 
 ## 介面與流程
 
@@ -51,9 +57,18 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
+- [ ] **B19 純邏輯資料夾裡有畫面程式**：AGENTS.md 說 `game/`、`weapons/`、`pickups/` 不依賴 DOM，但 `game/installGameplay.js` 用了 `window`、`document`（鍵盤、滑鼠鎖定、`__gameDebug`），`weapons/WeaponRig.js`、`WeaponModel.js`、`weapons/models/`、`pickups/AmmoCrateViews.js`、`WeaponPickupViews.js`、`standardPickupModels.js` 用了 Three.js。把它們搬到 `play/` 或新的 `views/` 資料夾（`installGameplay` 拆成純設定和接瀏覽器的兩半），讓資料夾規則名符其實；只搬檔案和 import，不改行為，`npm test` 和截圖比對要過。
+- [ ] **B20 `ModelLibrary.glowMaterial` 用 `switch` 判斷種類**：違反「不在既有類別加 `switch`」。改成註冊表（`glow_<kind>` → 材質工廠），新的發光種類只加一行註冊。
+- [ ] **B21 沒有直接測試的純邏輯類別**：`pickups/PickupInteraction.js`、`weapons/MeleeSweep.js`、`weapons/ThrowFire.js`、`weapons/Throwable.js` 只透過子類或整局測試間接跑到。AGENTS.md 要求每個類別都有自己的測試，各補一個（命中範圍、牆擋、丟出位置、數量用完）。
+- [ ] **B22 `props/Ch1Props.js` 有 4000 多行**：一個檔案放整章道具，難改也容易衝突。照道具種類拆成幾個檔案（車輛、路面、植物……），用 `PropFactory` 的註冊接起來。只搬程式，`node tools/art/shots.mjs --level ch1` 改前改後要 `same`。
+- [ ] **B23 每次載入都有 favicon 404**：瀏覽器自己去要 `/favicon.ico`，主控台每次出現好幾行紅字，會蓋掉真的錯誤。`web/index.html`、`web/cutscene.html` 加 `<link rel="icon">`（可以用 data URL，不用新檔案）。
+
 ## 其他
 
 - [~] **C1 過場播放器**：在遊戲裡播劇情過場（`docs/story/cutscenes/`），先做開場打電話那段：老黃、三人接電話、斜切分割畫面（左邊三人、右邊老黃）加打字機字幕。鏡頭種類用繼承和註冊加（圖片、分割畫面），內容放 JSON；打字機和時間軸是純邏輯，要有測試。（進行中：@big0527，分支 feat/cutscene-player）
+- [ ] **O3 清掉已合併的遠端分支**：GitHub 上 90 個分支裡有 81 個已經合進 main。列出來給大家確認後刪掉（`git push origin --delete <分支>`），每個人本地再 `git fetch --prune`。之後 PR 合併時勾「刪除分支」。
+- [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
+- [ ] **O5 截圖比對工具只能拍目前資料夾**：`tools/art/shots.mjs` 用自己所在的位置當專案根目錄，要比對「main」和「我的分支」得另開 worktree，還要把 `node_modules` 連過去，agent 很容易拍成兩次同一份。加一個 `--root <資料夾>` 參數，或寫一個 `tools/art/compare-branch.mjs <分支>` 自動拍 main 和目前分支再比對。
 
 
 ---
@@ -97,6 +112,7 @@
 格式：`代號 標題（PR #編號）`。
 
 - G27 左輪和霰彈槍一發一發裝（`RoundByRoundWeapon`），所有槍換彈調慢（PR #86）
+- G28 真實音效：合成音效全部換成真實錄音（`web/assets/sfx/real/`）、電鋸換成真實錄音、開槍後有彈殼落地聲（PR #87）
 - G5 開始、結束、重開畫面（PR #31）
 - G6 第二章過關條件：守住大門 180 秒到開鎖（`Objective` 類別，關卡檔的 `objective`）（PR #32）
 

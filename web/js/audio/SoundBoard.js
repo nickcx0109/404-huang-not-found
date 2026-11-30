@@ -26,6 +26,7 @@ export class SoundBoard {
     this.cooldowns = new Map();
     this.lastPlayed = new Map();
     this.holds = new Map();
+    this.pending = [];
   }
 
   /** A cue played again within `seconds` of the last time is dropped (forty zombies dying at once). */
@@ -60,6 +61,14 @@ export class SoundBoard {
   }
 
   /**
+   * Plays `cue` `seconds` from now on the board's clock (a spent case landing after the shot), so it waits
+   * while the game is paused. Cooldown and distance are checked when it plays.
+   */
+  later(seconds, cue, options = {}) {
+    this.pending.push({ at: this.time + seconds, cue, options });
+  }
+
+  /**
    * Keeps loop `key` playing `cue` for another `seconds`. When no call renews it, the loop goes back to
    * `then` (the chainsaw idling again after a cut) or stops.
    */
@@ -84,6 +93,11 @@ export class SoundBoard {
 
   update(dt) {
     this.time += dt;
+    if (this.pending.length) {
+      const due = this.pending.filter(entry => this.time >= entry.at - 1e-9);
+      this.pending = this.pending.filter(entry => this.time < entry.at - 1e-9);
+      for (const entry of due) this.play(entry.cue, entry.options);
+    }
     for (const [key, hold] of this.holds) {
       if (this.time < hold.until - 1e-9) continue;
       if (hold.then) {
@@ -101,6 +115,7 @@ export class SoundBoard {
     for (const rule of this.rules) rule.dispose();
     for (const key of this.holds.keys()) this.output.setLoop(key, null);
     this.holds.clear();
+    this.pending.length = 0;
     this.rules.length = 0;
   }
 }
