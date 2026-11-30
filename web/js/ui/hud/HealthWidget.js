@@ -2,18 +2,26 @@ import { EVENTS } from '../../game/events.js';
 import { HudWidget } from './HudWidget.js';
 import { HealthMeter } from './logic/HealthMeter.js';
 import { BrushStroke } from './logic/BrushStroke.js';
+import { I18n } from '../../i18n/I18n.js';
 
 const HIT_FLASH_SECONDS = 0.22;
 
 /**
- * Health, bottom right: a number and one brush stroke.
+ * Your health, bottom left under your teammates: a number and one brush stroke.
  * When hurt the stroke drops at once and leaves a dark red piece behind that drains away;
  * below the low-health threshold the number turns red and throbs.
+ * While you are down a line above it says so in words, next to the same mark teammates get.
  */
 export class HealthWidget extends HudWidget {
-  constructor(doc, { meter = new HealthMeter(), stroke = new BrushStroke({ width: 250, height: 27, seed: 23 }) } = {}) {
+  constructor(doc, { meter = new HealthMeter(), stroke = new BrushStroke({ width: 250, height: 27, seed: 23 }), i18n = I18n.default } = {}) {
     super(doc, 'health', { holdSeconds: 4 });
     this.meter = meter;
+    this.i18n = i18n;
+    this.downLine = this.part('div', 'hud-health__down hud-down');
+    this.downLine.hidden = true;
+    this.downLine.textContent = i18n.t('health.down');
+    this._down = false;
+    this._unsubscribe.push(i18n.onChange(() => { this.downLine.textContent = this.i18n.t('health.down'); }));
     this.number = this.part('div', 'hud-health__num hud-num');
     const shadow = this.part('div', 'hud-health__stroke');
     this.bar = this.part('div', 'hud-health__bar', shadow);
@@ -32,6 +40,15 @@ export class HealthWidget extends HudWidget {
 
   sync(status) {
     this.show(status.health, status.maxHealth);
+    const down = Boolean(status.down);
+    if (down !== this._down) {
+      this._down = down;
+      this.downLine.hidden = !down;
+      this.el.classList.toggle('is-down', down);
+      this.attention.poke();
+    }
+    // Being down must stay on screen; low health pins the widget as well (show()).
+    if (down) this.attention.pin(true);
   }
 
   show(health, max) {
