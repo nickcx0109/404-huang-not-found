@@ -4,6 +4,11 @@ import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { IntroGate } from '../ui/hud/logic/IntroGate.js';
+import { ChapterStartScreen } from '../ui/hud/ChapterStartScreen.js';
+import { ChapterCatalog } from '../level/ChapterCatalog.js';
+import { ChapterOpenings } from '../level/ChapterOpenings.js';
+import { ChapterTicket } from '../level/ChapterTicket.js';
+import { ChapterLauncher } from '../level/ChapterLauncher.js';
 import { ModeSwitch } from './modes/ModeSwitch.js';
 import { LocalMode } from '../play/LocalMode.js';
 import { LocalEnemyViews } from '../play/LocalEnemyViews.js';
@@ -40,15 +45,31 @@ export async function installGameplay(app) {
   }
   // What the player brought from the previous level (installLevelFlow saved it); the first run only.
   let arrival = new CarryOverStore().take(app.level.name);
+  // Single player chooses a chapter in the menu. Another chapter is another page, so the choice
+  // travels in a ticket: the page that holds it opens on 「點一下開始」 for that chapter.
+  const catalog = ChapterCatalog.standard();
+  const openings = new ChapterOpenings();
+  const tickets = new ChapterTicket(ChapterTicket.tabStore());
+  openings.probe(catalog.list());
+  app.chapters = {
+    catalog, openings, currentLevel: app.level.name,
+    launcher: new ChapterLauncher({
+      currentLevel: app.level.name, tickets, openings,
+      navigate: url => { window.location.href = url; },
+    }),
+  };
+  let chosen = tickets.take(app.level.name) && !arrival ? catalog.ofLevel(app.level.name) : null;
   // The title sequence plays once, when the game is opened: not on a debug or automatic run, and
-  // not on a page that continues a level or is about to join a team.
+  // not on a page that continues a level, starts a chosen chapter or is about to join a team.
   app.intro = new IntroGate(IntroGate.tabStore(), {
     param: app.options.intro,
-    quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(host?.joinCode()),
+    quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.joinCode()),
   });
   const playAlone = () => modes.use(() => {
-    const mode = new LocalMode(app, host ? host.localRunOptions() : {}, arrival);
+    const options = host ? host.localRunOptions() : {};
+    const mode = new LocalMode(app, chosen ? startingChapter(chosen, options, app.i18n) : options, arrival);
     arrival = null;
+    chosen = null;
     return mode;
   });
   host?.onReturn(playAlone);
@@ -69,6 +90,22 @@ export async function installGameplay(app) {
     app.quality.dispose();
   }, { once: true });
   if (app.options.debug) installDebug(app, modes);
+}
+
+/**
+ * Run options whose first start screen is the chosen chapter's; a restart gets the usual one again.
+ * @param {{id: string, number: number}} chapter  @param {object} options  what the run would use otherwise
+ */
+function startingChapter(chapter, options, i18n) {
+  let first = true;
+  return {
+    ...options,
+    lobbyScreen: doc => {
+      if (!first) return options.lobbyScreen?.(doc) ?? null;
+      first = false;
+      return new ChapterStartScreen(doc, chapter, { i18n });
+    },
+  };
 }
 
 /**
@@ -107,7 +144,7 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   // Built only when this run opens with the menu: taking the intro is a one-time thing.
   const menuOptions = () => ({
     settings: app.settings, qualityOverride: app.options.quality, i18n: app.i18n, profile: app.profile,
-    intro: app.intro?.take() ?? false,
+    intro: app.intro?.take() ?? false, chapters: app.chapters ?? null,
   });
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
     i18n: app.i18n,
