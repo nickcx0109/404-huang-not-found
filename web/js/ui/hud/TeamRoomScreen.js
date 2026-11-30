@@ -99,6 +99,11 @@ export class TeamRoomScreen extends ScreenWidget {
     if (this.error.textContent !== notice) this.error.textContent = notice;
   }
 
+  /** The keys that copy a selection on this machine: ⌘C on Apple systems, Ctrl+C elsewhere. */
+  static copyKeys(platform = globalThis.navigator?.platform ?? '') {
+    return /Mac|iPhone|iPad/.test(platform) ? '\u2318C' : 'Ctrl+C';
+  }
+
   /** Copies the code to the clipboard, or selects it where the clipboard is not allowed. */
   async copy() {
     const code = this._code;
@@ -115,7 +120,7 @@ export class TeamRoomScreen extends ScreenWidget {
         selection.removeAllRanges();
         selection.addRange(range);
       }
-      this.copyButton.textContent = this.i18n.t('team.copyFailed');
+      this.copyButton.textContent = this.i18n.t('team.copyFailed', { keys: TeamRoomScreen.copyKeys() });
       return false;
     }
   }

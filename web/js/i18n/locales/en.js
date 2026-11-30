@@ -62,7 +62,7 @@ export const en = Object.freeze({
   'team.codeTitle': 'TEAM CODE',
   'team.copy': 'Copy Code',
   'team.copied': 'Copied',
-  'team.copyFailed': 'Press Ctrl+C to copy',
+  'team.copyFailed': 'Press {keys} to copy',
   'team.leave': 'Leave Team',
   'team.summary': 'Send this code to your teammates. They enter it under Multiplayer.',
   'team.starting': 'Starting game...',

@@ -62,7 +62,7 @@ export const zhTW = Object.freeze({
   'team.codeTitle': '隊伍編號',
   'team.copy': '複製編號',
   'team.copied': '已複製',
-  'team.copyFailed': '按 Ctrl+C 複製',
+  'team.copyFailed': '按 {keys} 複製',
   'team.leave': '離開隊伍',
   'team.summary': '把編號傳給隊友，他們在「多人模式」輸入就能加入。',
   'team.starting': '遊戲開始中…',

@@ -105,6 +105,34 @@ test('only the host sees the start button; the others read 等房主開始', () 
   assert.deepEqual(screen.seats.map(seat => seat.el.classList.contains('is-empty')), [false, true, true]);
 });
 
+test('the copy button copies the team code, or selects it and names the keys when the clipboard is refused', async () => {
+  const screen = new TeamRoomScreen({ createElement: fakeNode });
+  assert.equal(await screen.copy(), false, 'no code yet: nothing to copy');
+  screen.sync(status(new NetworkedSession({ you: 'p2', room })));
+  assert.equal(screen.codeLabel.textContent, '隊伍編號');
+  assert.equal(screen.title.textContent, 'AB2C');
+
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const written = [];
+  try {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true,
+      value: { platform: 'Win32', clipboard: { writeText: async text => { written.push(text); } } } });
+    assert.equal(await screen.copy(), true);
+    assert.deepEqual(written, ['AB2C']);
+    assert.equal(screen.copyButton.textContent, '已複製');
+
+    Object.defineProperty(globalThis, 'navigator', { configurable: true,
+      value: { platform: 'Win32', clipboard: { writeText: async () => { throw new Error('refused'); } } } });
+    assert.equal(await screen.copy(), false);
+    assert.equal(screen.copyButton.textContent, '按 Ctrl+C 複製', 'the code stays on screen to copy by hand');
+  } finally {
+    if (real) Object.defineProperty(globalThis, 'navigator', real);
+    else delete globalThis.navigator;
+  }
+  assert.equal(TeamRoomScreen.copyKeys('MacIntel'), '\u2318C');
+  assert.equal(TeamRoomScreen.copyKeys('Linux x86_64'), 'Ctrl+C');
+});
+
 test('not-host has its own text', () => {
   assert.match(teamErrorText('not-host'), /房主/);
 });
