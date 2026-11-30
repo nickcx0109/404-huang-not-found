@@ -34,7 +34,7 @@
 - [ ] **M5 開場標題動畫**：10 秒內、任意鍵跳過，不依賴過場內容。
 - [ ] **M6 單人選章節**：選章節後播該章開場過場再開打（等 C1；過場還沒好時直接開打）。
 - [ ] **M8 多人選角**：房主開始後三人各選一位主角，server 防重複，隊友模型和 HUD 依角色。
-- [ ] **M9 介面美術**：選單背景、標題字、主角頭像（kyle），見 MODEL_WISHLIST.md「介面美術」。
+- [ ] **M9b 介面美術（第二批）**：設定分頁（一般、操作、音訊、畫面）、戰鬥 HUD 排版、正式的漫畫主視覺（換掉 `web/assets/ui/menu-gate.jpg` 就好）、主角頭像（kyle），見 MODEL_WISHLIST.md「介面美術」。沿用 M9a 的元件和顏色規則（[MENU_FLOW.md](docs/tech/MENU_FLOW.md)「選單的長相」）。
 
 ## 場景與美術
 
@@ -143,3 +143,4 @@
 - G8o Teammate positional chainsaw loops and reload audio; per-player moving mixes and lifecycle cleanup (PR #63)
 - G8j 聽得到隊友的槍聲：`TeammateWeaponSounds` 在隊友的位置播他那把武器的槍聲（左右聲道、60 m 衰減），自己的槍不會播兩次（PR #56）
 - S9 共用道具（PR #74）
+- M9a 主選單、多人入口、組隊房間改版：左欄排版加第二章大門主視覺、琥珀色焦點、按鍵提示，`MenuEntry`、`KeyHints`、`TeamSeats`、`SeatCard`（PR #85）
