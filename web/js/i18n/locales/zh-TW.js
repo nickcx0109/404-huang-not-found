@@ -73,6 +73,9 @@ export const zhTW = Object.freeze({
   'team.hostSuffix': '（房主）',
   'team.youSuffix': '（你）',
   'team.waitingTeammate': '等待隊友…',
+  'team.seat.host': '房主',
+  'team.seat.you': '你',
+  'team.seat.empty': '等待加入…',
   'team.down': '倒地',
   'team.carriesHealing': '持有治療用品',
 

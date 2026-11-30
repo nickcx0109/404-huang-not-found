@@ -73,6 +73,9 @@ export const en = Object.freeze({
   'team.hostSuffix': ' (Host)',
   'team.youSuffix': ' (You)',
   'team.waitingTeammate': 'Waiting for teammate...',
+  'team.seat.host': 'HOST',
+  'team.seat.you': 'YOU',
+  'team.seat.empty': 'Waiting to join…',
   'team.down': 'DOWN',
   'team.carriesHealing': 'Carries healing supplies',
 

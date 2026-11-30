@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TeamSeats, TEAM_SIZE } from '../web/js/ui/hud/logic/TeamSeats.js';
+import { SeatCard } from '../web/js/ui/hud/menu/SeatCard.js';
 import { MenuEntry } from '../web/js/ui/hud/menu/MenuEntry.js';
 import { KeyHints } from '../web/js/ui/hud/menu/KeyHints.js';
 import { MainMenuScreen } from '../web/js/ui/hud/MainMenuScreen.js';
@@ -40,6 +42,48 @@ function fakeDoc() {
     },
   };
 }
+
+test('TeamSeats gives every place of the room a seat: you, a teammate, or empty', () => {
+  assert.equal(TEAM_SIZE, 3);
+  const seats = TeamSeats.arrange([
+    { id: 'p1', name: 'Ann', host: true, you: false },
+    { id: 'p2', name: 'Bo', host: false, you: true },
+  ]);
+  assert.deepEqual(seats, [
+    { slot: 1, state: 'mate', name: 'Ann', host: true },
+    { slot: 2, state: 'you', name: 'Bo', host: false },
+    { slot: 3, state: 'empty', name: '', host: false },
+  ]);
+  assert.equal(TeamSeats.free(seats), 1);
+  assert.equal(TeamSeats.free(TeamSeats.arrange(null)), 3, 'no roster yet: every seat is free');
+  assert.equal(TeamSeats.arrange([{ name: 'Ann', displayId: 'ANN#0042' }])[0].name, 'ANN#0042', 'a game ID is shown instead of the name');
+  assert.equal(TeamSeats.arrange([{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }]).length, 3, 'a fourth player has no seat');
+  assert.equal(TeamSeats.arrange([], 2).length, 2);
+});
+
+test('SeatCard prints the name and the host and you tags, or that the seat waits for someone', () => {
+  const i18n = new I18n();
+  const [host, you, empty] = TeamSeats.arrange([{ name: 'Ann', host: true }, { name: 'Bo', you: true }]);
+  assert.deepEqual(SeatCard.describe(host, i18n), { name: 'Ann', host: '房主', you: '' });
+  assert.deepEqual(SeatCard.describe(you, i18n), { name: 'Bo', host: '', you: '你' });
+  assert.deepEqual(SeatCard.describe(empty, i18n), { name: '等待加入…', host: '', you: '' });
+  i18n.setLocale('en');
+  assert.deepEqual(SeatCard.describe({ slot: 1, state: 'you', name: 'Bo', host: true }, i18n), { name: 'Bo', host: 'HOST', you: 'YOU' });
+
+  const card = new SeatCard(fakeDoc(), 2);
+  assert.equal(card.number.textContent, '2');
+  assert.equal(card.el.className, 'hud-seat hud-net-player is-slot-2');
+  card.show(you, i18n, 'Bo (You)');
+  assert.equal(card.name.textContent, 'Bo');
+  assert.deepEqual([card.host.hidden, card.you.hidden], [true, false]);
+  assert.equal(card.el.classList.contains('is-you'), true);
+  assert.equal(card.el.attributes['aria-label'], 'Bo (You)');
+  card.show(empty, i18n, 'Waiting to join…');
+  assert.equal(card.name.textContent, 'Waiting to join…');
+  assert.deepEqual([card.host.hidden, card.you.hidden], [true, true]);
+  assert.equal(card.el.classList.contains('is-empty'), true);
+  assert.equal(card.el.classList.contains('is-you'), false, 'the seat forgets who sat there');
+});
 
 test('MenuEntry shows the name of an action and its note, and follows the language', () => {
   const i18n = new I18n();
