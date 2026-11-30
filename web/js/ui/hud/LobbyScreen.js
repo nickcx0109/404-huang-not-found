@@ -11,8 +11,8 @@ export class LobbyScreen extends ScreenWidget {
   static describe(status, i18n = I18n.default) {
     if (status.state !== 'lobby') return null;
     return {
-      title: '404 HUANG NOT FOUND',
-      summary: status.goal ?? i18n.t('lobby.summary'),
+      title: i18n.t('lobby.title'),
+      summary: i18n.t(status.goal ?? 'lobby.summary'),
       hint: i18n.t('lobby.hint'),
       action: i18n.t('lobby.action'),
     };

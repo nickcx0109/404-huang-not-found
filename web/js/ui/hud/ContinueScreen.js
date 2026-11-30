@@ -15,7 +15,7 @@ export class ContinueScreen extends LobbyScreen {
     if (status.state !== 'lobby') return null;
     return {
       title: i18n.t('continue.title'),
-      summary: status.goal ?? i18n.t('lobby.summary'),
+      summary: i18n.t(status.goal ?? 'lobby.summary'),
       hint: i18n.t('continue.hint'),
       action: i18n.t('continue.action'),
     };

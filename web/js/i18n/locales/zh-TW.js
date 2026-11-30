@@ -1,7 +1,10 @@
 export const zhTW = Object.freeze({
   // Main Menu & HUD
   'menu.title': '404 HUANG NOT FOUND',
-  'menu.summary': 'SURVIVE THE WAVES',
+  'menu.summary': '撐過屍潮',
+  'SURVIVE THE WAVES': '撐過屍潮',
+  'HOLD THE GATE UNTIL THE LOCK OPENS': '守住大門直到門鎖解除',
+  'GATE OPENS IN': '大門開啟倒數',
   'menu.solo': '單人模式',
   'menu.multiplayer': '多人模式',
   'menu.settings': '設定',
@@ -39,6 +42,8 @@ export const zhTW = Object.freeze({
   'online.joinTeam': '輸入編號加入',
   'online.back': '返回',
   'online.badCode': '隊伍編號是 {length} 個英文字母或數字。',
+  'online.creating': '建立隊伍中…',
+  'online.joining': '加入隊伍 {code} 中…',
 
   // Team Room
   'team.codeTitle': '隊伍編號',
@@ -55,6 +60,8 @@ export const zhTW = Object.freeze({
   'team.hostSuffix': '（房主）',
   'team.youSuffix': '（你）',
   'team.waitingTeammate': '等待隊友…',
+  'team.down': '倒地',
+  'team.carriesHealing': '持有治療用品',
 
   // Connection Screen
   'connection.reconnectingTitle': '連線中斷',
@@ -82,29 +89,48 @@ export const zhTW = Object.freeze({
 
   // Lobby & Continue
   'lobby.title': '404 HUANG NOT FOUND',
-  'lobby.summary': 'SURVIVE THE WAVES',
-  'lobby.hint': 'WASD MOVE / MOUSE AIM & FIRE / R RELOAD / E PICK UP / 1-7 ITEMS / ESC PAUSE',
-  'lobby.action': 'CLICK TO START',
+  'lobby.summary': '撐過屍潮',
+  'lobby.hint': 'WASD 移動／滑鼠瞄準和開火／R 換彈／E 拾取／1–7 道具／Esc 暫停',
+  'lobby.action': '點一下開始',
   'continue.title': '點一下繼續',
-  'continue.hint': 'HEALTH, AMMO AND ITEMS CAME WITH YOU',
-  'continue.action': 'CLICK TO CONTINUE',
+  'continue.hint': '已保留生命值、彈藥和道具',
+  'continue.action': '繼續',
 
   // Game Over & Victory
-  'result.gameOver': 'GAME OVER',
-  'result.victory': 'VICTORY',
-  'result.summary': 'WAVE REACHED  {wave}  /  KILLS  {kills}',
-  'result.hint': 'PRESS ENTER OR CLICK TO RETURN TO THE LOBBY',
-  'result.restart': 'RESTART',
+  'result.gameOver': '遊戲結束',
+  'result.victory': '勝利',
+  'result.summary': '撐到第 {wave} 波／擊殺 {kills}',
+  'result.hint': '按 Enter 或點擊按鈕返回大廳',
+  'result.restart': '重新開始',
 
   // Status Line
-  'status.restart': 'CLICK RESTART OR PRESS ENTER',
-  'status.lobby': 'CLICK TO START',
-  'status.waveBreak': 'NEXT WAVE IN {seconds}',
-  'status.enemiesLeft': '{enemies} LEFT',
+  'status.restart': '點擊重新開始或按 Enter',
+  'status.lobby': '點一下開始',
+  'status.waveBreak': '下一波倒數 {seconds} 秒',
+  'status.enemiesLeft': '剩餘 {enemies} 隻',
 
   // Prompts
-  'prompt.swap': 'E  SWAP FOR {name}',
-  'prompt.pickup': 'E  PICK UP {name}',
+  'prompt.swap': 'E　換成 {name}',
+  'prompt.pickup': 'E　拾取 {name}',
+  'prompt.clearWay': '按住 E 搬開障礙物',
+  'prompt.travel': '按 E 與隊友前往下一區',
+  'prompt.readyIn': '{seconds} 秒後可補充',
+  'AMMO': '彈藥',
+  'PICK UP': '拾取',
+  'SWAP FOR': '換成',
+  'REFILL': '補充',
+  'HOLD TO REVIVE': '按住以救起',
+  'FULL': '已滿',
+
+  'action.healSelf': '自我治療',
+  'action.healOther': '正在治療 {name}',
+  'action.healedBy': '{name} 正在治療你',
+  'action.revive': '正在救起 {name}',
+  'ammo.reload': 'R　換彈',
+  'ammo.reloading': '換彈中',
+  'ammo.out': '彈藥用盡',
+  'card.clear': '屍潮已清除',
+  'card.died': '你已死亡',
 
   // Survival HUD instructions
   'hud.instructions': '滑鼠：視角／左鍵開火、使用　右鍵：治療隊友　WASD：移動　空白鍵：跳　R：換彈　E：撿起　1–7、滾輪：換武器',

@@ -56,7 +56,7 @@ export class OnlineHost {
         const lobby = new OnlineLobbyScreen(doc, { names: this.names, i18n: this.app.i18n });
         lobby.onTeam({ create: name => this.create(name), join: (name, code) => this.join(name, code) });
         const notice = this._notice;
-        if (notice) lobby.setStatus(teamErrorText(notice, this.app.i18n), { error: true });
+        if (notice) lobby.setStatus(i18n => teamErrorText(notice, i18n), { error: true });
         this._notice = null;
         this.lobby = lobby;
         return new MenuHud(doc, lobby, {
@@ -78,17 +78,17 @@ export class OnlineHost {
   }
 
   create(name) {
-    return this._connect(team => team.create(name, this.app.options.level), '建立隊伍中…');
+    return this._connect(team => team.create(name, this.app.options.level), i18n => i18n.t('online.creating'));
   }
 
   join(name, code) {
-    return this._connect(team => team.join(name, code, this.tickets.tokenFor(code)), '加入隊伍 ' + code + ' 中…');
+    return this._connect(team => team.join(name, code, this.tickets.tokenFor(code)), i18n => i18n.t('online.joining', { code }));
   }
 
-  async _connect(request, text) {
+  async _connect(request, message) {
     if (this.busy) return false;
     this.busy = true;
-    this.lobby?.setStatus(text, { busy: true });
+    this.lobby?.setStatus(message, { busy: true });
     const client = new NetClient({ url: this.url });
     try {
       const room = await request(new TeamConnector(client));
@@ -108,7 +108,7 @@ export class OnlineHost {
       this.busy = false;
       const code = error?.code ?? 'connection-failed';
       if (!error?.code) console.warn('[net] ' + (error?.message ?? error));
-      this.lobby?.setStatus(teamErrorText(code), { error: true });
+      this.lobby?.setStatus(i18n => teamErrorText(code, i18n), { error: true });
       return false;
     }
   }

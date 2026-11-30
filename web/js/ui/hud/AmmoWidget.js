@@ -1,11 +1,12 @@
 import { EVENTS } from '../../game/events.js';
 import { HudWidget } from './HudWidget.js';
 import { AmmoMeter } from './logic/AmmoMeter.js';
+import { I18n } from '../../i18n/I18n.js';
 
 const NOTICES = Object.freeze({
-  reload: { text: 'R  RELOAD', className: 'is-urgent' },
-  reloading: { text: 'RELOADING', className: 'is-quiet' },
-  out: { text: 'NO AMMO', className: 'is-dry' },
+  reload: { key: 'ammo.reload', className: 'is-urgent' },
+  reloading: { key: 'ammo.reloading', className: 'is-quiet' },
+  out: { key: 'ammo.out', className: 'is-dry' },
 });
 const NOTICE_CLASSES = Object.values(NOTICES).map(notice => notice.className);
 const RECOIL_SECONDS = 0.09;
@@ -16,9 +17,10 @@ const REFILL_SECONDS = 0.7;
  * one row of cartridge icons that go dark as they are fired, and a notice when the magazine is empty.
  */
 export class AmmoWidget extends HudWidget {
-  constructor(doc, { meter = new AmmoMeter() } = {}) {
+  constructor(doc, { meter = new AmmoMeter(), i18n = I18n.default } = {}) {
     super(doc, 'ammo', { holdSeconds: 3 });
     this.meter = meter;
+    this.i18n = i18n;
     const count = this.part('div', 'hud-ammo__count');
     this.magazine = this.part('b', 'hud-ammo__mag hud-num', count);
     this.reserve = this.part('span', 'hud-ammo__reserve', count);
@@ -27,6 +29,7 @@ export class AmmoWidget extends HudWidget {
     this.rounds = [];
     this._lit = 0;
     this._notice = null;
+    this._unsubscribe.push(i18n.onChange(() => this._translateNotice()));
   }
 
   bind(events, playerId) {
@@ -93,6 +96,11 @@ export class AmmoWidget extends HudWidget {
     const notice = kind ? NOTICES[kind] : null;
     for (const className of NOTICE_CLASSES) this.notice.classList.toggle(className, className === notice?.className);
     this.notice.classList.toggle('is-on', notice !== null);
-    if (notice) this.notice.textContent = notice.text;
+    this._translateNotice();
+  }
+
+  _translateNotice() {
+    const notice = NOTICES[this._notice];
+    this.notice.textContent = notice ? this.i18n.t(notice.key) : '';
   }
 }

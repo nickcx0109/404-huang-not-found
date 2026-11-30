@@ -85,7 +85,6 @@ export class App {
     this.options = options;
     this.settings = options.play && !options.shot ? Settings.browser() : null;
     this.i18n = I18n.default;
-    if (this.settings) this.i18n.bindSettings(this.settings);
     this.quality = new RenderQuality(options.quality, this.settings, () => this._applyQuality());
     this.resolutionScaler = options.play && !options.shot && options.scale === null
       ? new ResolutionScaler()

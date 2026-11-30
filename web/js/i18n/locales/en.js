@@ -2,6 +2,9 @@ export const en = Object.freeze({
   // Main Menu & HUD
   'menu.title': '404 HUANG NOT FOUND',
   'menu.summary': 'SURVIVE THE WAVES',
+  'SURVIVE THE WAVES': 'SURVIVE THE WAVES',
+  'HOLD THE GATE UNTIL THE LOCK OPENS': 'HOLD THE GATE UNTIL THE LOCK OPENS',
+  'GATE OPENS IN': 'GATE OPENS IN',
   'menu.solo': 'Solo Play',
   'menu.multiplayer': 'Multiplayer',
   'menu.settings': 'Settings',
@@ -39,6 +42,8 @@ export const en = Object.freeze({
   'online.joinTeam': 'Join with Code',
   'online.back': 'Back',
   'online.badCode': 'Team code must be {length} alphanumeric characters.',
+  'online.creating': 'Creating team…',
+  'online.joining': 'Joining team {code}…',
 
   // Team Room
   'team.codeTitle': 'TEAM CODE',
@@ -55,6 +60,8 @@ export const en = Object.freeze({
   'team.hostSuffix': ' (Host)',
   'team.youSuffix': ' (You)',
   'team.waitingTeammate': 'Waiting for teammate...',
+  'team.down': 'DOWN',
+  'team.carriesHealing': 'Carries healing supplies',
 
   // Connection Screen
   'connection.reconnectingTitle': 'CONNECTION LOST',
@@ -105,6 +112,25 @@ export const en = Object.freeze({
   // Prompts
   'prompt.swap': 'E  SWAP FOR {name}',
   'prompt.pickup': 'E  PICK UP {name}',
+  'prompt.clearWay': 'HOLD E   CLEAR THE WAY',
+  'prompt.travel': 'E   TRAVEL WITH TEAM',
+  'prompt.readyIn': 'READY IN {seconds}s',
+  'AMMO': 'AMMO',
+  'PICK UP': 'PICK UP',
+  'SWAP FOR': 'SWAP FOR',
+  'REFILL': 'REFILL',
+  'HOLD TO REVIVE': 'HOLD TO REVIVE',
+  'FULL': 'FULL',
+
+  'action.healSelf': 'HEALING YOURSELF',
+  'action.healOther': 'HEALING {name}',
+  'action.healedBy': '{name} IS HEALING YOU',
+  'action.revive': 'REVIVING {name}',
+  'ammo.reload': 'R  RELOAD',
+  'ammo.reloading': 'RELOADING',
+  'ammo.out': 'NO AMMO',
+  'card.clear': 'CLEAR',
+  'card.died': 'YOU DIED',
 
   // Survival HUD instructions
   'hud.instructions': 'Mouse: Look / Left click: Fire, Use  Right click: Heal teammate  WASD: Move  Space: Jump  R: Reload  E: Pick up  1-7, Wheel: Switch weapon',

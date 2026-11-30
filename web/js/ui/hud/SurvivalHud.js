@@ -55,9 +55,9 @@ export class SurvivalHud extends Hud {
    * The HUD with every finished widget.
    * @param {{lobby?: LobbyScreen|null}} [options]  start screen to use instead of the plain one
    */
-  static standard(root, events, playerId, { lobby = null, extra = [] } = {}) {
-    return SurvivalHud.compose(new SurvivalHud(root, events, playerId), {
-      lobby: lobby ?? new LobbyScreen(root.ownerDocument), extra,
+  static standard(root, events, playerId, { lobby = null, extra = [], i18n = I18n.default } = {}) {
+    return SurvivalHud.compose(new SurvivalHud(root, events, playerId, undefined, { i18n }), {
+      lobby: lobby ?? new LobbyScreen(root.ownerDocument, { i18n }), extra,
     });
   }
 
@@ -68,21 +68,22 @@ export class SurvivalHud extends Hud {
    */
   static compose(hud, { lobby, crosshair = null, extra = [] }) {
     const doc = hud.doc;
+    const language = { i18n: hud.i18n };
     // The overlay goes first so every other widget is drawn on top of it.
     hud.add(new DamageOverlay(doc))
       .add(new HealthWidget(doc))
-      .add(new AmmoWidget(doc))
-      .add(new StatusLine(doc))
+      .add(new AmmoWidget(doc, language))
+      .add(new StatusLine(doc, language))
       .add(crosshair ?? new CrosshairWidget(doc))
-      .add(new PromptWidget(doc))
-      .add(new EventCard(doc))
-      .add(new TeamWidget(doc))
+      .add(new PromptWidget(doc, language))
+      .add(new EventCard(doc, language))
+      .add(new TeamWidget(doc, language))
       .add(new InventoryWidget(doc))
       .add(new SlashWidget(doc))
-      .add(new ObjectiveWidget(doc))
+      .add(new ObjectiveWidget(doc, language))
       .add(lobby)
-      .add(new GameOverScreen(doc))
-      .add(new VictoryScreen(doc));
+      .add(new GameOverScreen(doc, language))
+      .add(new VictoryScreen(doc, language));
     for (const widget of extra) hud.add(widget);
     return hud;
   }

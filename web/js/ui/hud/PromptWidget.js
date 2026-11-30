@@ -8,7 +8,7 @@ const ACTION_PROMPT = 'timed-action';
 /**
  * Prompt, bottom centre: one small line of text ("HOLD E ...") and, when the action takes time,
  * a thin line that fills up. Anyone can show one by emitting EVENTS.PROMPT_CHANGED:
- *   { id, text, progress }   show or update; progress is 0..1, leave it out for no line
+ *   { id, text, key, params, progress }   show or update; key and params are optional
  *   { id, text: null }       take the prompt of that id away
  */
 export class PromptWidget extends HudWidget {
@@ -23,12 +23,11 @@ export class PromptWidget extends HudWidget {
     this._progress = null;
     this._pickupText = null;
     this._lastStatus = null;
-    this._unsubscribePrompt = [
-      this.i18n.onChange(() => {
-        this._pickupText = null;
-        if (this._lastStatus) this.sync(this._lastStatus);
-      }),
-    ];
+    this._localizedPrompt = null;
+    this._unsubscribe.push(i18n.onChange(() => {
+      if (this._localizedPrompt) this.show(this._localizedPrompt);
+      else if (this._lastStatus) this.sync(this._lastStatus);
+    }));
   }
 
   bind(events) {
@@ -43,27 +42,43 @@ export class PromptWidget extends HudWidget {
     this._lastStatus = status;
     if (status.action !== null) {
       this._pickupText = null;
-      this.show({ id: ACTION_PROMPT, text: status.action, progress: status.actionProgress });
+      this.show({ id: ACTION_PROMPT, text: status.action, key: status.actionKey, params: { name: status.actionName }, progress: status.actionProgress });
       return;
     }
     if (this._id === ACTION_PROMPT) this.show({ id: ACTION_PROMPT, text: null });
-    const text = status.pickup === null ? null : status.pickupNote ? status.pickup + '  ' + status.pickupNote :
-      (status.pickupVerb
-        ? 'E  ' + status.pickupVerb + ' ' + status.pickup
-        : this.i18n.t(status.pickupSwap ? 'prompt.swap' : 'prompt.pickup', { name: status.pickup }));
+    const text = this._formatPickup(status);
     if (text === this._pickupText) return;
     this._pickupText = text;
     this.show({ id: PICKUP_PROMPT, text });
   }
 
-  show({ id, text = null, progress = null }) {
+  _formatPickup(status) {
+    if (status.pickup === null) return null;
+    const name = status.pickupVerb === 'REFILL' ? this.i18n.t(status.pickup) : status.pickup;
+    if (status.pickupNote) {
+      const cooldown = /^READY IN (\d+)s$/.exec(status.pickupNote);
+      const note = cooldown ? this.i18n.t('prompt.readyIn', { seconds: cooldown[1] }) : this.i18n.t(status.pickupNote);
+      return name + '  ' + note;
+    }
+    if (status.pickupVerb) return 'E  ' + this.i18n.t(status.pickupVerb) + ' ' + name;
+    return this.i18n.t(status.pickupSwap ? 'prompt.swap' : 'prompt.pickup', { name });
+  }
+
+  show(message) {
+    let { id, text = null, key, params, progress = null } = message;
+    if (key) {
+      const translated = this.i18n.t(key, params);
+      text = translated === key ? text : translated;
+    }
     if (text === null) {
       // Only the one who put the prompt up can take it down.
       if (id !== this._id) return;
       this._id = null;
+      this._localizedPrompt = null;
       this.el.classList.remove('is-on');
       return;
     }
+    this._localizedPrompt = key ? message : null;
     if (id !== this._id) {
       this._id = id;
       this.el.classList.add('is-on');
@@ -78,10 +93,5 @@ export class PromptWidget extends HudWidget {
       this._progress = share;
       if (share !== null) this.fill.style.transform = 'scaleX(' + share.toFixed(4) + ')';
     }
-  }
-
-  dispose() {
-    for (const unsub of this._unsubscribePrompt) unsub?.();
-    super.dispose();
   }
 }

@@ -56,8 +56,8 @@ test('levels read an optional objective; chapter two holds the gate', () => {
 
 test('ObjectiveWidget shows the countdown only during a run', () => {
   const objective = { label: 'GATE OPENS IN', seconds: 155 };
-  assert.equal(ObjectiveWidget.describe({ state: 'playing', objective }), 'GATE OPENS IN 2:35');
-  assert.equal(ObjectiveWidget.describe({ state: 'wave-break', objective: { ...objective, seconds: 9 } }), 'GATE OPENS IN 0:09');
+  assert.equal(ObjectiveWidget.describe({ state: 'playing', objective }), '大門開啟倒數 2:35');
+  assert.equal(ObjectiveWidget.describe({ state: 'wave-break', objective: { ...objective, seconds: 9 } }), '大門開啟倒數 0:09');
   assert.equal(ObjectiveWidget.describe({ state: 'lobby', objective }), null);
   assert.equal(ObjectiveWidget.describe({ state: 'playing', objective: null }), null);
   assert.equal(ObjectiveWidget.clock(60), '1:00');

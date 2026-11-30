@@ -14,6 +14,6 @@ test('ContinueScreen asks for the click that locks the mouse again', () => {
   const lobby = ContinueScreen.describe({ state: 'lobby', goal: 'REACH THE ROOF' });
   assert.equal(lobby.title, '點一下繼續');
   assert.equal(lobby.summary, 'REACH THE ROOF');
-  assert.equal(lobby.action, 'CLICK TO CONTINUE');
+  assert.equal(lobby.action, '繼續');
   assert.equal(ContinueScreen.describe({ state: 'playing' }), null);
 });

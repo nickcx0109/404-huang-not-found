@@ -271,7 +271,7 @@ export class OnlineMode extends GameMode {
     if (!this.view.applySnapshot(snapshot)) return;
     this.flowMirror?.apply(snapshot.cleared);
     this.app.events.emit(EVENTS.PROMPT_CHANGED, snapshot.flow
-      ? { id: 'online-level-flow', text: snapshot.flow.kind === 'exit' ? 'E   TRAVEL WITH TEAM' : 'HOLD E   CLEAR THE WAY', progress: snapshot.flow.progress }
+      ? { id: 'online-level-flow', key: snapshot.flow.kind === 'exit' ? 'prompt.travel' : 'prompt.clearWay', progress: snapshot.flow.progress }
       : { id: 'online-level-flow', text: null });
     const changed = this.pickups.apply(snapshot.pickups);
     for (const pickupId of changed) this.pickupViews.refresh(pickupId);

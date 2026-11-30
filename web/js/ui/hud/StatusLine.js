@@ -11,12 +11,9 @@ export class StatusLine extends HudWidget {
     this.i18n = i18n;
     this._text = '';
     this._lastStatus = null;
-    this._unsubscribe = [
-      this.i18n.onChange(() => {
-        this._text = '';
-        if (this._lastStatus) this.sync(this._lastStatus);
-      }),
-    ];
+    this._unsubscribe.push(i18n.onChange(() => {
+      if (this._lastStatus) this.sync(this._lastStatus);
+    }));
   }
 
   sync(status) {
@@ -34,10 +31,5 @@ export class StatusLine extends HudWidget {
     if (status.state === 'lobby') return i18n.t('status.lobby');
     if (status.state === 'wave-break') return i18n.t('status.waveBreak', { seconds: status.breakSeconds });
     return i18n.t('status.enemiesLeft', { enemies: status.enemies });
-  }
-
-  dispose() {
-    for (const unsub of this._unsubscribe) unsub?.();
-    super.dispose();
   }
 }

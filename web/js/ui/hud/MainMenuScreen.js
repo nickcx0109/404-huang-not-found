@@ -15,27 +15,20 @@ export class MainMenuScreen extends MenuScreen {
       const btn = this.addButton(label, action.activate, buttons);
       this._actionButtons.push({ btn, action });
     }
-    this._unsubscribe = [
-      i18n.onChange(() => this.retranslate()),
-    ];
+    this._unsubscribe.push(i18n.onChange(() => this.retranslate()));
   }
 
   sync(status) {
     this._statusGoal = status.goal;
-    const goal = status.goal ?? this.i18n.t('menu.summary');
+    const goal = this.i18n.t(status.goal ?? 'menu.summary');
     if (this.goal.textContent !== goal) this.goal.textContent = goal;
   }
 
   retranslate() {
     this.setTitle(this.i18n.t('menu.title'));
-    this.goal.textContent = this._statusGoal ?? this.i18n.t('menu.summary');
+    this.goal.textContent = this.i18n.t(this._statusGoal ?? 'menu.summary');
     for (const { btn, action } of this._actionButtons) {
       btn.textContent = action.labelKey ? this.i18n.t(action.labelKey) : action.label;
     }
-  }
-
-  dispose() {
-    for (const unsub of this._unsubscribe) unsub?.();
-    super.dispose();
   }
 }

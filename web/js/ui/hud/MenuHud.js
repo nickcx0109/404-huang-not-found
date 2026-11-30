@@ -10,7 +10,6 @@ export class MenuHud extends HudWidget {
   #router = new MenuRouter();
   #screens = new Map();
   #start = null;
-  #unsubscribe = [];
 
   constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default } = {}) {
     super(doc, 'menu');
@@ -18,10 +17,6 @@ export class MenuHud extends HudWidget {
     this.el.hidden = true;
     this.attention.pin(true);
     this.i18n = i18n;
-
-    if (settings) {
-      this.#unsubscribe.push(i18n.bindSettings(settings));
-    }
 
     const back = () => this.back();
     const actions = [
@@ -38,7 +33,7 @@ export class MenuHud extends HudWidget {
       const summary = multiplayer.part('p', 'hud-screen-summary');
       summary.textContent = i18n.t('menu.noServer');
       const backBtn = multiplayer.addButton(i18n.t('menu.back'), back);
-      this.#unsubscribe.push(i18n.onChange(() => {
+      this._unsubscribe.push(i18n.onChange(() => {
         multiplayer.setTitle(i18n.t('menu.multiplayer'));
         summary.textContent = i18n.t('menu.noServer');
         backBtn.textContent = i18n.t('menu.back');
@@ -94,7 +89,6 @@ export class MenuHud extends HudWidget {
 
   dispose() {
     this.doc.removeEventListener?.('keydown', this.handleKey, true);
-    for (const unsub of this.#unsubscribe) unsub?.();
     for (const screen of this.#screens.values()) screen.dispose();
     super.dispose();
   }

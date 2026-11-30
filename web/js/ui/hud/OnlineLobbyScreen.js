@@ -10,6 +10,7 @@ export class OnlineLobbyScreen extends MenuScreen {
   /** @param {Document} doc  @param {{names: PlayerName, i18n?: I18n}} options */
   constructor(doc, { names, i18n = I18n.default }) {
     super(doc, i18n.t('online.title'));
+    this.el.classList.add('hud-multiplayer-panel');
     this.i18n = i18n;
     this.names = names;
     const team = this.part('div', 'hud-net');
@@ -25,6 +26,7 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.joinButton = this._button(join, i18n.t('online.joinTeam'));
     this.status = this.part('p', 'hud-net-status', team);
     this.status.setAttribute('aria-live', 'polite');
+    this._statusMessage = null;
     this.backButton = this.addButton(i18n.t('online.back'), () => this._back?.());
     this.backButton.classList.add('hud-net-back-action');
     this.codeInput.addEventListener('input', () => {
@@ -38,9 +40,7 @@ export class OnlineLobbyScreen extends MenuScreen {
       if (event.key === 'Enter') this._join();
     });
 
-    this._unsubscribe = [
-      i18n.onChange(() => this.retranslate()),
-    ];
+    this._unsubscribe.push(i18n.onChange(() => this.retranslate()));
   }
 
   retranslate() {
@@ -53,6 +53,7 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.codeInput.setAttribute('aria-label', this.i18n.t('online.codePlaceholder'));
     this.joinButton.textContent = this.i18n.t('online.joinTeam');
     this.backButton.textContent = this.i18n.t('online.back');
+    this.status.textContent = this._statusMessage?.(this.i18n) ?? '';
   }
 
   onBack(handler) { this._back = handler; }
@@ -64,9 +65,10 @@ export class OnlineLobbyScreen extends MenuScreen {
     this._handlers = handlers;
   }
 
-  /** Shows a line under the buttons; `busy` greys the buttons out while a request is on its way. */
-  setStatus(text, { busy = false, error = false } = {}) {
-    this.status.textContent = text ?? '';
+  /** Keeps the message renderer so visible status text can follow language changes. */
+  setStatus(message, { busy = false, error = false } = {}) {
+    this._statusMessage = typeof message === 'function' ? message : () => message;
+    this.status.textContent = this._statusMessage(this.i18n) ?? '';
     this.status.classList.toggle('is-error', error);
     this.backButton.disabled = busy;
     this.createButton.disabled = busy;
@@ -82,7 +84,7 @@ export class OnlineLobbyScreen extends MenuScreen {
     if (!this._handlers || this.joinButton.disabled) return;
     const code = TeamCode.normalize(this.codeInput.value);
     if (!TeamCode.isValid(code)) {
-      this.setStatus(this.i18n.t('online.badCode', { length: TEAM_CODE_LENGTH }), { error: true });
+      this.setStatus(i18n => i18n.t('online.badCode', { length: TEAM_CODE_LENGTH }), { error: true });
       this.codeInput.focus?.();
       return;
     }
@@ -110,7 +112,6 @@ export class OnlineLobbyScreen extends MenuScreen {
   }
 
   dispose() {
-    for (const unsub of this._unsubscribe) unsub?.();
     this.createButton.onclick = null;
     this.joinButton.onclick = null;
     this._handlers = null;

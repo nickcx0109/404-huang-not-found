@@ -50,6 +50,8 @@ export class SnapshotStatus extends PlayerStatus {
     this._copySlots(me);
     this.action = me?.action ? me.action.text : null;
     this.actionProgress = me?.action ? me.action.fraction : 0;
+    this.actionKey = me?.action?.key ?? null;
+    this.actionName = me?.action?.name ?? null;
     this.state = view.state;
     this.canRestart = view.canRestart;
     this.wave = view.wave;
