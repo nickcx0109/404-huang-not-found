@@ -30,7 +30,7 @@
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [ ] **M9b 介面美術（第二批）**：設定分頁（一般、操作、音訊、畫面）、戰鬥 HUD 排版、正式的漫畫主視覺（換掉 `web/assets/ui/menu-gate.jpg` 就好）、主角頭像（kyle），見 MODEL_WISHLIST.md「介面美術」。沿用 M9a 的元件和顏色規則（[MENU_FLOW.md](docs/tech/MENU_FLOW.md)「選單的長相」）。
+- [ ] **M9c 介面美術素材（kyle 畫）**：正式的漫畫主視覺（1920×1080，換掉 `web/assets/ui/menu-gate.jpg`，程式不用改）、三位主角的頭像（正方形 512 px、透明背景，畫好後讓 `web/js/ui/hud/menu/HeroPortrait.js` 改讀圖片，選角卡片和 HUD 隊友頭像會一起換）。規格見 MODEL_WISHLIST.md「介面美術」和「主角頭像」。
 
 ## 場景與美術
 
@@ -45,6 +45,8 @@
 ## 修 bug 與效能
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
+
+- [ ] **B19** `tools/hud-overlap.mjs` 每個尺寸都回報 `ammo box not visible`：`debug.start()` 之後滑鼠沒鎖住，暫停畫面（M2 的 `PauseHud`）蓋在上面，HUD 元件變成 `visibility: hidden`，工具就判定彈藥看不見。位置的數字是對的（各尺寸彈藥和道具欄都沒重疊），壞的只有「看不看得見」這個檢查。修法：量之前先把 `.hud-pause` 藏起來，或檢查改成只看位置。
 
 ## 其他
 
@@ -144,3 +146,4 @@
 - M5 開場標題動畫：黑底、雜訊、MVIDIA 招牌閃爍、標題，8.5 秒、任意鍵跳過；`IntroTimeline`、`SignFlicker`、`IntroGate`、`IntroScreen`（PR #86）
 - M6 單人選章節：三張章節卡片、選完直接開打或換關卡，有過場就先播；`ChapterCatalog`、`ChapterLauncher`、`ChapterOpenings`、`ChapterTicket`、`ChapterSelectScreen`、`ChapterStartScreen`（PR #87）。PR #65 合併後要把 `web/js/level/chapters.js` 第一章的 `opening` 改成 `'opening'`
 - M8 多人選角：房主按開始後三人各選一位主角，server 裁定不重複（`StartGate`、`HeroSelectGate`、`HeroPicks`、`pick` 訊息），`HeroSelectScreen`、`HeroCard`、`HeroPortrait`；隊友模型和 HUD 頭像跟著選的角色（PR #88）。正式頭像等 kyle 畫好後換掉 `HeroPortrait`
+- M9b 設定分頁（一般、操作、音訊、畫面）、靈敏度顯示成倍率、戰鬥 HUD 排版（任務倒數在上、自己和隊友的生命在左下、武器和彈量在右下、倒地有標記加文字）；`TabStrip`、`SensitivityScale`（PR #89）
