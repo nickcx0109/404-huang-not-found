@@ -7,19 +7,21 @@ import { SoundRule } from './SoundRule.js';
  * - `hit`: also played when that use hit something (the katana's clang);
  * - `held` + `working`: one loop that plays `held` while the weapon is in hand and switches to `working`
  *   while it keeps firing (the chainsaw idling, then cutting), back to `held` a moment after the last use.
+ * - `casing`: a spent case hitting the ground `casingSeconds` after each shot.
  * Weapons that are not registered make no sound, so a new gun only adds one `register` line.
  */
 export class WeaponSounds extends SoundRule {
-  constructor(events, ownerId, { workingSeconds = 0.2 } = {}) {
+  constructor(events, ownerId, { workingSeconds = 0.2, casingSeconds = 0.45 } = {}) {
     super(events);
     this.ownerId = ownerId;
     this.workingSeconds = workingSeconds;
+    this.casingSeconds = casingSeconds;
     this.table = new Map();
     this.inHand = null;
   }
 
-  register(weaponId, { fire = null, hit = null, held = null, working = null } = {}) {
-    this.table.set(weaponId, Object.freeze({ fire, hit, held, working }));
+  register(weaponId, { fire = null, hit = null, held = null, working = null, casing = null } = {}) {
+    this.table.set(weaponId, Object.freeze({ fire, hit, held, working, casing }));
     return this;
   }
 
@@ -31,6 +33,7 @@ export class WeaponSounds extends SoundRule {
       if (sound.working) this.board.hold('weapon', sound.working, this.workingSeconds, { then: sound.held });
       if (sound.fire) this.board.play(sound.fire);
       if (sound.hit && detail.hit) this.board.play(sound.hit);
+      if (sound.casing) this.board.later(this.casingSeconds, sound.casing);
     });
     this.listen(EVENTS.WEAPON_CHANGED, detail => {
       if (detail.ownerId === this.ownerId) this.changeTo(detail.weaponId);

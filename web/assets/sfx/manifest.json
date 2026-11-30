@@ -14,8 +14,8 @@
     "katana_hit_5.ogg"
   ],
   "explosion": "explosion.flac",
-  "chainsaw_idle": "chainsaw_idle.wav",
-  "chainsaw_cut": "chainsaw_cut.wav",
+  "chainsaw_idle": "chainsaw_idle.ogg",
+  "chainsaw_cut": "chainsaw_cut.ogg",
   "zombie_groan": [
     "zombie/z01.wav",
     "zombie/z02.wav",
@@ -57,5 +57,54 @@
   "shot_revolver": "gun/revolver.ogg",
   "shot_rifle": "gun/rifle.ogg",
   "shot_smg": "gun/smg.ogg",
-  "shot_shotgun": "gun/shotgun.ogg"
+  "shot_shotgun": "gun/shotgun.ogg",
+  "ammo_refill": "real/ammo_refill.ogg",
+  "bat_hit": "real/bat_hit.ogg",
+  "casing_9mm": [
+    "real/casing_9mm_1.ogg",
+    "real/casing_9mm_2.ogg",
+    "real/casing_9mm_3.ogg"
+  ],
+  "casing_rifle": [
+    "real/casing_rifle_1.ogg",
+    "real/casing_rifle_2.ogg",
+    "real/casing_rifle_3.ogg"
+  ],
+  "game_over": "real/game_over.ogg",
+  "headshot": [
+    "real/headshot_1.ogg",
+    "real/headshot_2.ogg"
+  ],
+  "heal": "real/heal.ogg",
+  "hit": [
+    "real/hit_1.ogg",
+    "real/hit_2.ogg",
+    "real/hit_3.ogg",
+    "real/hit_4.ogg"
+  ],
+  "hurt": [
+    "real/hurt_1.ogg",
+    "real/hurt_2.ogg",
+    "real/hurt_3.ogg",
+    "real/hurt_4.ogg",
+    "real/hurt_5.ogg"
+  ],
+  "kill": "real/kill.ogg",
+  "pickup_gun": "real/pickup_gun.ogg",
+  "pickup_item": "real/pickup_item.ogg",
+  "pickup_melee": [
+    "real/pickup_melee_1.ogg",
+    "real/pickup_melee_2.ogg"
+  ],
+  "reload": [
+    "real/reload_1.ogg",
+    "real/reload_2.ogg"
+  ],
+  "swing": "real/swing.ogg",
+  "throw": [
+    "real/throw_1.ogg",
+    "real/throw_2.ogg"
+  ],
+  "wave_clear": "real/wave_clear.ogg",
+  "wave_start": "real/wave_start.ogg"
 }
