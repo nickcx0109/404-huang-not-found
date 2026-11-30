@@ -43,6 +43,95 @@
   margin: 0 0 0.35em;
 }
 
+/* ---- main menu ------------------------------------------------------------ */
+.hud-main-menu .hud-screen-title {
+  display: grid;
+  font-size: 1em;
+  line-height: 1;
+  letter-spacing: 0;
+  margin: 0;
+}
+.hud-title-code {
+  font: 700 8.4em/0.8 var(--num);
+  letter-spacing: 0.02em;
+  -webkit-text-stroke: 0.012em rgba(var(--ink), 0.6);
+  paint-order: stroke fill;
+  filter: var(--hud-rough, none);
+}
+.hud-title-name {
+  margin-top: 0.3em;
+  font: 700 min(2.3em, 7.4vw)/1.1 var(--num);
+  letter-spacing: 0.15em;
+}
+.hud-main-menu .hud-screen-summary {
+  margin: 1.5em 0 0;
+  padding-top: 1.05em;
+  border-top: 1px solid rgba(216, 210, 196, 0.3);
+  font: 1.05em/1.5 var(--type);
+  letter-spacing: 0.14em;
+  color: rgba(216, 210, 196, 0.82);
+}
+.hud-main-menu .hud-menu-actions {
+  gap: 0.15em;
+  width: 100%;
+  margin: 1.6em 0 0;
+}
+
+/* One line of the main menu: a lamp, the name and a note. The lamp lights on the selected line. */
+.hud-menu-entry {
+  display: grid;
+  grid-template-columns: 0.6em minmax(0, 1fr);
+  column-gap: 1em;
+  align-items: center;
+  width: 100%;
+  padding: 0.62em 1em 0.62em 0.85em;
+  cursor: pointer;
+  text-align: start;
+  color: var(--bone);
+  background: none;
+  border: 0;
+  border-left: 3px solid transparent;
+  font: inherit;
+}
+.hud-menu-entry::before {
+  content: "";
+  grid-row: 1 / span 2;
+  width: 0.6em;
+  height: 0.6em;
+  box-sizing: border-box;
+  border: 1px solid rgba(216, 210, 196, 0.5);
+}
+.hud-menu-entry__label {
+  font: 700 1.6em/1.2 var(--num);
+  letter-spacing: 0.12em;
+  text-shadow: var(--edge);
+}
+.hud-menu-entry__note {
+  grid-column: 2;
+  font: 0.92em/1.5 var(--type);
+  letter-spacing: 0.04em;
+  color: rgba(216, 210, 196, 0.62);
+}
+.hud-menu-entry:hover,
+.hud-menu-entry:focus {
+  outline: none;
+  color: var(--amber);
+  border-left-color: var(--amber);
+  background: linear-gradient(90deg, rgba(var(--glow), 0.2), rgba(var(--glow), 0) 88%);
+}
+.hud-menu-entry:hover::before,
+.hud-menu-entry:focus::before {
+  border-color: var(--amber);
+  background: var(--amber);
+  box-shadow: 0 0 0.7em rgba(var(--glow), 0.85);
+}
+.hud-menu-entry:hover .hud-menu-entry__note,
+.hud-menu-entry:focus .hud-menu-entry__note { color: rgba(216, 210, 196, 0.88); }
+.hud-menu-entry:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
 /* Online play (?server=): team buttons on the start screen, the team room and the connection screen. */
 .hud-net {
   width: min(32em, 100%);

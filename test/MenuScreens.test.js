@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MenuEntry } from '../web/js/ui/hud/menu/MenuEntry.js';
+import { MainMenuScreen } from '../web/js/ui/hud/MainMenuScreen.js';
 import { I18n } from '../web/js/i18n/I18n.js';
 
 /** A stand-in for a DOM node: enough for the menu classes, which only build and label nodes. */
@@ -60,4 +61,26 @@ test('MenuEntry shows the name of an action and its note, and follows the langua
   assert.match(entry.note.textContent, /Up to 3 players/);
   entry.dispose();
   assert.equal(entry.el.onclick, null);
+});
+
+test('MainMenuScreen sets the name in two parts and has one entry per action', () => {
+  assert.deepEqual(MainMenuScreen.splitTitle('404 HUANG NOT FOUND'), { code: '404', name: 'HUANG NOT FOUND' });
+  assert.deepEqual(MainMenuScreen.splitTitle('TITLE'), { code: '', name: 'TITLE' });
+  assert.deepEqual(MainMenuScreen.splitTitle(null), { code: '', name: '' });
+
+  const i18n = new I18n();
+  const actions = [
+    { id: 'solo', labelKey: 'menu.solo', activate() {} },
+    { id: 'settings', labelKey: 'menu.settings', activate() {} },
+  ];
+  const screen = new MainMenuScreen(fakeDoc(), actions, { i18n });
+  assert.equal(screen.titleCode.textContent, '404');
+  assert.equal(screen.titleName.textContent, 'HUANG NOT FOUND');
+  assert.equal(screen.el.attributes['aria-label'], '404 HUANG NOT FOUND');
+  assert.deepEqual(screen.entries.map(entry => entry.label.textContent), ['單人模式', '設定']);
+  screen.sync({ goal: 'HOLD THE GATE UNTIL THE LOCK OPENS' });
+  assert.equal(screen.goal.textContent, '守住大門直到門鎖解除');
+  i18n.setLocale('en');
+  assert.deepEqual(screen.entries.map(entry => entry.label.textContent), ['Solo Play', 'Settings']);
+  assert.equal(screen.goal.textContent, 'HOLD THE GATE UNTIL THE LOCK OPENS');
 });
