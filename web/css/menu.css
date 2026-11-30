@@ -412,3 +412,28 @@
 /* ---- settings inside the menu: same column, nothing else changes -------- */
 .hud-menu > .hud-settings-panel { width: min(38em, 100%); }
 
+/* ---- narrow and short windows --------------------------------------------- */
+@media (max-width: 760px) {
+  .hud-menu,
+  .hud-team-screen {
+    place-items: start stretch;
+    padding: 1.6em 1.25em;
+    background:
+      repeating-linear-gradient(0deg, rgba(var(--ink), 0.2) 0 1px, rgba(var(--ink), 0) 1px 3px),
+      linear-gradient(180deg, rgba(var(--ink), 0.78) 0%, rgba(var(--ink), 0.9) 45%, rgba(var(--ink), 0.96) 100%),
+      url("../assets/ui/menu-gate.jpg") 74% center / cover no-repeat,
+      rgb(var(--ink));
+  }
+  .hud-title-code { font-size: 6.4em; }
+  .hud-key-hints { display: none; }
+  .hud-net-choices { grid-template-columns: minmax(0, 1fr); }
+  .hud-net-or { justify-self: center; }
+  .hud-net-roster { grid-template-columns: minmax(0, 1fr); }
+  .hud-seat { min-height: 0; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; }
+  .hud-seat__no { grid-row: 1; align-self: center; }
+  .hud-seat__tags { grid-column: 3; min-height: 0; }
+}
+@media (max-height: 520px) {
+  .hud-title-code { font-size: 5.4em; }
+  .hud-key-hints { display: none; }
+}
