@@ -1,14 +1,16 @@
 import { RoomGame } from './RoomGame.js';
 import { ErrorCode } from '../protocol/ErrorCodes.js';
 import { RejoinTokens } from './RejoinTokens.js';
+import { StartGate, GateResult } from './StartGate.js';
 
-export const RoomState = Object.freeze({ LOBBY: 'lobby', PLAYING: 'playing' });
+/** `picking`: the host pressed start and the room's StartGate holds the game until everyone has a hero. */
+export const RoomState = Object.freeze({ LOBBY: 'lobby', PICKING: 'picking', PLAYING: 'playing' });
 
 /** Why a room refuses a new member; the values are the protocol's error codes. */
 export const AdmitRefusal = Object.freeze({ FULL: 'full', STARTED: 'started' });
 
 /** Outcome of Room.start(). */
-export const StartResult = Object.freeze({ STARTED: 'started', ALREADY_PLAYING: 'already-playing', FAILED: 'failed' });
+export const StartResult = Object.freeze({ STARTED: 'started', HELD: 'held', ALREADY_PLAYING: 'already-playing', FAILED: 'failed' });
 
 /**
  * One team: up to three members and a lobby that becomes a game on `start()`.
@@ -22,9 +24,11 @@ export const StartResult = Object.freeze({ STARTED: 'started', ALREADY_PLAYING: 
 export class Room {
   static CAPACITY = 3;
 
-  constructor(code, level, game = new RoomGame(), { logger = console, tokens = new RejoinTokens() } = {}) {
+  constructor(code, level, game = new RoomGame(), { logger = console, tokens = new RejoinTokens(), gate = new StartGate() } = {}) {
     this.logger = logger;
     this.tokens = tokens;
+    /** Decides what happens between start and the game (nothing by default; hero select on the real server). */
+    this.gate = gate;
     this.code = code;
     this.level = level;
     this.game = game;
@@ -37,12 +41,14 @@ export class Room {
   get isFull() { return this.members.size >= Room.CAPACITY; }
   get isPlaying() { return this.state === RoomState.PLAYING; }
 
-  /** Player list in join order, as sent in `room` messages; a held seat says `away: true`. */
+  /** Player list in join order, as sent in `room` messages; a held seat says `away: true`, a picked hero is `hero`. */
   get players() {
     return [...this.members.values()].map(({ id, name, displayId, awayUntil }) => {
       const entry = { id, name };
       if (displayId) entry.displayId = displayId;
       if (awayUntil !== null) entry.away = true;
+      const hero = this.gate.heroOf(id);
+      if (hero) entry.hero = hero;
       return entry;
     });
   }
@@ -67,7 +73,8 @@ export class Room {
 
   /** null when a new member may join, otherwise the refusal code. */
   admitRefusal() {
-    if (this.isPlaying) return AdmitRefusal.STARTED;
+    // Once start was pressed the team is set, also while it is still choosing heroes.
+    if (this.state !== RoomState.LOBBY) return AdmitRefusal.STARTED;
     if (this.isFull) return AdmitRefusal.FULL;
     return null;
   }
@@ -85,9 +92,10 @@ export class Room {
   /** Removes a member; returns false when the id was not in the room. */
   remove(playerId) {
     if (!this.members.delete(playerId)) return false;
+    this.gate.memberLeft(this, playerId);
     this.game.memberLeft(this, playerId);
     if (this.isEmpty) this.game.end(this);
-    else this.announce();
+    else if (!this.beginWhenReady()) this.announce();
     return true;
   }
 
@@ -148,13 +156,44 @@ export class Room {
   }
 
   /**
-   * Lobby to playing, only once the game has started. If the game refuses
-   * (returns false) or throws, the room stays in the lobby and every member
-   * gets `error` `start-failed`.
+   * The host pressed start. In the lobby the room's gate may hold the game (`picking`); pressed
+   * again while held, the gate settles what is undecided and the game begins.
+   * The game begins only if it starts: if it refuses (returns false) or throws, the room goes
+   * back to the lobby and every member gets `error` `start-failed`.
    * @returns {string} a StartResult value
    */
   start() {
     if (this.isPlaying) return StartResult.ALREADY_PLAYING;
+    if (this.state === RoomState.LOBBY && !this.gate.open(this)) {
+      this.state = RoomState.PICKING;
+      this.announce();
+      return StartResult.HELD;
+    }
+    if (this.state === RoomState.PICKING) this.gate.force(this);
+    return this.begin();
+  }
+
+  /**
+   * A member asks to play `hero`. Everyone is told the new roster; when that was the last pick
+   * the game begins.
+   * @returns {string} a GateResult: 'ok', 'taken', 'unknown', or 'closed' when the room is not choosing
+   */
+  pick(playerId, hero) {
+    if (this.state !== RoomState.PICKING || !this.members.has(playerId)) return GateResult.CLOSED;
+    const result = this.gate.pick(this, playerId, hero);
+    if (result === GateResult.OK && !this.beginWhenReady()) this.announce();
+    return result;
+  }
+
+  /** Begins the game when the room is held and its gate has nothing left to wait for. Returns true when it tried. */
+  beginWhenReady() {
+    if (this.state !== RoomState.PICKING || this.isEmpty || !this.gate.ready(this)) return false;
+    this.begin();
+    return true;
+  }
+
+  /** Starts the game and moves the room to playing; on failure back to the lobby with `start-failed`. */
+  begin() {
     let started;
     try {
       started = this.game.start(this) !== false;
@@ -163,7 +202,11 @@ export class Room {
       started = false;
     }
     if (!started) {
+      const wasHeld = this.state === RoomState.PICKING;
+      this.state = RoomState.LOBBY;
+      this.gate.reset(this);
       this.broadcast({ t: 'error', code: ErrorCode.START_FAILED });
+      if (wasHeld) this.announce();
       return StartResult.FAILED;
     }
     this.state = RoomState.PLAYING;
