@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MenuEntry } from '../web/js/ui/hud/menu/MenuEntry.js';
+import { KeyHints } from '../web/js/ui/hud/menu/KeyHints.js';
 import { MainMenuScreen } from '../web/js/ui/hud/MainMenuScreen.js';
+import { MenuHud } from '../web/js/ui/hud/MenuHud.js';
+import { Settings } from '../web/js/core/Settings.js';
 import { I18n } from '../web/js/i18n/I18n.js';
 
 /** A stand-in for a DOM node: enough for the menu classes, which only build and label nodes. */
@@ -63,6 +66,25 @@ test('MenuEntry shows the name of an action and its note, and follows the langua
   assert.equal(entry.el.onclick, null);
 });
 
+test('KeyHints lists the keys with their meaning and can hide one', () => {
+  const i18n = new I18n();
+  const hints = new KeyHints(fakeDoc(), [
+    { id: 'move', keys: ['↑', '↓'], labelKey: 'menu.hint.move' },
+    { id: 'back', keys: ['Esc'], labelKey: 'menu.hint.back' },
+  ], i18n);
+  const [move, back] = hints.el.children;
+  assert.deepEqual(move.children.map(node => node.textContent), ['↑', '↓', '選擇']);
+  assert.deepEqual(back.children.map(node => node.textContent), ['Esc', '返回']);
+  hints.show('back', false);
+  assert.equal(back.hidden, true);
+  hints.show('back', true);
+  assert.equal(back.hidden, false);
+  hints.show('no-such-hint', false);
+  i18n.setLocale('en');
+  hints.retranslate();
+  assert.equal(move.children.at(-1).textContent, 'Select');
+});
+
 test('MainMenuScreen sets the name in two parts and has one entry per action', () => {
   assert.deepEqual(MainMenuScreen.splitTitle('404 HUANG NOT FOUND'), { code: '404', name: 'HUANG NOT FOUND' });
   assert.deepEqual(MainMenuScreen.splitTitle('TITLE'), { code: '', name: 'TITLE' });
@@ -83,4 +105,27 @@ test('MainMenuScreen sets the name in two parts and has one entry per action', (
   i18n.setLocale('en');
   assert.deepEqual(screen.entries.map(entry => entry.label.textContent), ['Solo Play', 'Settings']);
   assert.equal(screen.goal.textContent, 'HOLD THE GATE UNTIL THE LOCK OPENS');
+});
+
+test('MenuHud shows the Esc hint only where there is a way back', () => {
+  const doc = fakeDoc();
+  const store = new Map();
+  const settings = new Settings({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
+  const i18n = new I18n();
+  const menu = new MenuHud(doc, null, { settings, i18n });
+  const back = menu.hints.el.children.at(-1);
+  menu.sync({ state: 'lobby' });
+  assert.equal(menu.el.hidden, false);
+  assert.equal(back.hidden, true, 'the first screen has nowhere to go back to');
+  menu.go('settings');
+  menu.sync({ state: 'lobby' });
+  assert.equal(back.hidden, false);
+  assert.equal(doc.key('Escape').prevented, true);
+  menu.sync({ state: 'lobby' });
+  assert.equal(back.hidden, true, 'Esc went back to the first screen');
+  i18n.setLocale('en');
+  assert.equal(back.children.at(-1).textContent, 'Back');
+  menu.sync({ state: 'playing' });
+  assert.equal(menu.el.hidden, true);
+  menu.dispose();
 });

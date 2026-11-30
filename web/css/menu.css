@@ -132,6 +132,31 @@
   outline-offset: 2px;
 }
 
+/* ---- key hints, bottom left of every menu ------------------------------- */
+.hud-key-hints {
+  position: absolute;
+  left: clamp(1.25em, 6vw, 7em);
+  bottom: 1.5em;
+  display: flex;
+  gap: 1.6em;
+  margin: 0;
+  font: 0.85em/1 var(--type);
+  letter-spacing: 0.06em;
+  color: rgba(216, 210, 196, 0.62);
+  pointer-events: none;
+}
+.hud-key-hint { display: inline-flex; align-items: center; gap: 0.35em; }
+.hud-key-hint[hidden] { display: none; }
+.hud-key {
+  min-width: 1.2em;
+  padding: 0.28em 0.4em 0.2em;
+  border: 1px solid rgba(216, 210, 196, 0.45);
+  font: inherit;
+  text-align: center;
+  color: var(--bone);
+}
+.hud-key-hint__label { margin-left: 0.3em; }
+
 /* Online play (?server=): team buttons on the start screen, the team room and the connection screen. */
 .hud-net {
   width: min(32em, 100%);

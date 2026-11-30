@@ -13,6 +13,9 @@ export const en = Object.freeze({
   'menu.solo.note': 'Hold out on your own',
   'menu.multiplayer.note': 'Up to 3 players. Start a team or join with a code',
   'menu.settings.note': 'Language, mouse, volume, graphics',
+  'menu.hint.move': 'Select',
+  'menu.hint.confirm': 'Confirm',
+  'menu.hint.back': 'Back',
 
   // Settings
   'settings.title': 'SETTINGS',

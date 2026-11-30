@@ -2,6 +2,7 @@ import { HudWidget } from './HudWidget.js';
 import { MenuScreen } from './MenuScreen.js';
 import { MainMenuScreen } from './MainMenuScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
+import { KeyHints } from './menu/KeyHints.js';
 import { MenuRouter } from './logic/MenuRouter.js';
 import { I18n } from '../../i18n/I18n.js';
 
@@ -41,6 +42,15 @@ export class MenuHud extends HudWidget {
     }
     this.register('multiplayer', multiplayer);
 
+    // Under every screen: what the keys do.
+    this.hints = new KeyHints(doc, [
+      { id: 'move', keys: ['\u2191', '\u2193'], labelKey: 'menu.hint.move' },
+      { id: 'confirm', keys: ['Enter'], labelKey: 'menu.hint.confirm' },
+      { id: 'back', keys: ['Esc'], labelKey: 'menu.hint.back' },
+    ], i18n);
+    this.el.appendChild(this.hints.el);
+    this._unsubscribe.push(i18n.onChange(() => this.hints.retranslate()));
+
     this.go('main');
     if (openMultiplayer) this.go('multiplayer');
 
@@ -67,11 +77,22 @@ export class MenuHud extends HudWidget {
     this.#screens.set(id, screen.mount(this.el));
   }
 
-  go(id) { return this.#router.go(id); }
+  go(id) {
+    const moved = this.#router.go(id);
+    this.#showHints();
+    return moved;
+  }
 
   back() {
     if (this.#screens.get(this.#router.current)?.blocksBack) return false;
-    return this.#router.back();
+    const moved = this.#router.back();
+    this.#showHints();
+    return moved;
+  }
+
+  /** Esc has nowhere to go from the first screen, so its hint is shown on the others only. */
+  #showHints() {
+    this.hints?.show('back', this.#router.current !== 'main');
   }
 
   onStartClick(handler) { this.#start = handler; }
@@ -83,6 +104,7 @@ export class MenuHud extends HudWidget {
     this.el.hidden = status.state !== 'lobby';
     if (this.el.hidden) return;
     const screen = this.#screens.get(this.#router.current);
+    this.#showHints();
     screen.sync(status);
     if (wasHidden) screen.focus();
   }

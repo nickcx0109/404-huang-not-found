@@ -13,6 +13,9 @@ export const zhTW = Object.freeze({
   'menu.solo.note': '一個人撐過屍潮',
   'menu.multiplayer.note': '最多 3 人，開隊或輸入編號加入',
   'menu.settings.note': '語言、滑鼠、音量、畫質',
+  'menu.hint.move': '選擇',
+  'menu.hint.confirm': '確認',
+  'menu.hint.back': '返回',
 
   // Settings
   'settings.title': '設定',
