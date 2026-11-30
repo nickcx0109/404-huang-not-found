@@ -7,7 +7,7 @@ import { I18n } from '../../i18n/I18n.js';
  * all in the left column so the key art on the right stays in view.
  */
 export class MainMenuScreen extends MenuScreen {
-  constructor(doc, actions, { i18n = I18n.default } = {}) {
+  constructor(doc, actions, { i18n = I18n.default, profile = null } = {}) {
     super(doc, i18n.t('menu.title'));
     this.i18n = i18n;
     this.el.classList.add('hud-main-menu');
@@ -16,9 +16,16 @@ export class MainMenuScreen extends MenuScreen {
     this.titleCode = this.part('span', 'hud-title-code', this.titleEl);
     this.titleName = this.part('span', 'hud-title-name', this.titleEl);
     this.setTitle(i18n.t('menu.title'));
+    this.profile = profile;
     this.goal = this.part('p', 'hud-screen-summary');
     this.goal.textContent = i18n.t('menu.summary');
     this._statusGoal = null;
+    this.profileEl = null;
+    if (profile) {
+      this.profileEl = this.part('p', 'hud-menu-profile');
+      this._updateProfile();
+      this._unsubscribe.push(profile.onChange(() => this._updateProfile()));
+    }
     const buttons = this.part('div', 'hud-menu-actions');
     this.entries = [];
     for (const action of actions) {
@@ -43,20 +50,35 @@ export class MainMenuScreen extends MenuScreen {
     this.el.setAttribute('aria-label', title);
   }
 
+  enter() {
+    this._updateProfile();
+    super.enter();
+  }
+
   sync(status) {
     this._statusGoal = status.goal;
     const goal = this.i18n.t(status.goal ?? 'menu.summary');
     if (this.goal.textContent !== goal) this.goal.textContent = goal;
+    this._updateProfile();
   }
 
   retranslate() {
     this.setTitle(this.i18n.t('menu.title'));
     this.goal.textContent = this.i18n.t(this._statusGoal ?? 'menu.summary');
+    this._updateProfile();
     for (const entry of this.entries) entry.retranslate(this.i18n);
   }
 
   dispose() {
     for (const entry of this.entries) entry.dispose();
     super.dispose();
+  }
+
+  _updateProfile() {
+    if (!this.profileEl || !this.profile) return;
+    const id = this.profile.displayId;
+    this.profileEl.hidden = !id;
+    const text = id ? this.i18n.t('menu.profileId', { id }) : '';
+    if (this.profileEl.textContent !== text) this.profileEl.textContent = text;
   }
 }

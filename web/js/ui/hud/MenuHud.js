@@ -1,6 +1,7 @@
 import { HudWidget } from './HudWidget.js';
 import { MenuScreen } from './MenuScreen.js';
 import { MainMenuScreen } from './MainMenuScreen.js';
+import { ProfileScreen } from './ProfileScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
 import { KeyHints } from './menu/KeyHints.js';
 import { MenuRouter } from './logic/MenuRouter.js';
@@ -12,12 +13,13 @@ export class MenuHud extends HudWidget {
   #screens = new Map();
   #start = null;
 
-  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default } = {}) {
+  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null } = {}) {
     super(doc, 'menu');
     this.el.className += ' hud-screen';
     this.el.hidden = true;
     this.attention.pin(true);
     this.i18n = i18n;
+    this.profile = profile;
 
     const back = () => this.back();
     const actions = [
@@ -25,7 +27,10 @@ export class MenuHud extends HudWidget {
       { id: 'multiplayer', labelKey: 'menu.multiplayer', label: '多人模式', activate: () => this.go('multiplayer') },
       { id: 'settings', labelKey: 'menu.settings', label: '設定', activate: () => this.go('settings') },
     ];
-    this.register('main', new MainMenuScreen(doc, actions, { i18n }));
+    if (profile) {
+      this.register('profile', new ProfileScreen(doc, profile, () => this.#router.replace('main'), { i18n }));
+    }
+    this.register('main', new MainMenuScreen(doc, actions, { i18n, profile }));
     this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
     if (multiplayer) {
       multiplayer.onBack(back);
@@ -51,8 +56,14 @@ export class MenuHud extends HudWidget {
     this.el.appendChild(this.hints.el);
     this._unsubscribe.push(i18n.onChange(() => this.hints.retranslate()));
 
-    this.go('main');
-    if (openMultiplayer) this.go('multiplayer');
+    if (openMultiplayer) {
+      this.go('main');
+      this.go('multiplayer');
+    } else if (profile && !profile.hasName) {
+      this.go('profile');
+    } else {
+      this.go('main');
+    }
 
     this.handleKey = event => {
       if (this.el.hidden || event.isComposing) return;

@@ -16,6 +16,15 @@ export const en = Object.freeze({
   'menu.hint.move': 'Select',
   'menu.hint.confirm': 'Confirm',
   'menu.hint.back': 'Back',
+  'menu.profileId': 'Player ID: {id}',
+
+  // Profile Setup
+  'profile.title': 'PLAYER PROFILE',
+  'profile.prompt': 'First visit — enter your name to create your player ID',
+  'profile.namePlaceholder': 'Enter your name',
+  'profile.preview': 'Your Player ID: {id}',
+  'profile.confirm': 'Continue',
+  'profile.emptyName': 'Please enter a valid name.',
 
   // Settings
   'settings.title': 'SETTINGS',

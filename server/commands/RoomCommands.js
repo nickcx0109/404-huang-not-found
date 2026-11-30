@@ -10,11 +10,11 @@ import { StartResult } from '../rooms/Room.js';
 export class CreateCommand extends Command {
   constructor() { super('create'); }
 
-  execute(server, client, { name, level }) {
+  execute(server, client, { name, level, displayId }) {
     if (!server.levels.has(level)) return server.fail(client, ErrorCode.BAD_LEVEL);
     const room = server.openRoom(level);
     server.leaveRoom(client);
-    server.seat(client, room, name);
+    server.seat(client, room, name, displayId);
   }
 }
 
@@ -25,7 +25,7 @@ export class CreateCommand extends Command {
 export class JoinCommand extends Command {
   constructor() { super('join'); }
 
-  execute(server, client, { name, code, token }) {
+  execute(server, client, { name, code, token, displayId }) {
     const room = server.findRoom(code);
     if (!room) return server.fail(client, ErrorCode.NO_ROOM);
     if (client.room === room) return client.send(room.describeFor(client.playerId));
@@ -33,7 +33,7 @@ export class JoinCommand extends Command {
     const refusal = room.admitRefusal();
     if (refusal) return server.fail(client, refusal);
     server.leaveRoom(client);
-    server.seat(client, room, name);
+    server.seat(client, room, name, displayId);
   }
 }
 

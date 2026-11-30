@@ -114,6 +114,41 @@
   width: min(18em, 100%);
   margin: 1.75em auto 0;
 }
+.hud-menu-profile {
+  margin: 0.6em 0 0;
+  font: 1em var(--type);
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  opacity: 0.82;
+}
+.hud-profile-panel {
+  width: min(32em, 100%);
+}
+.hud-profile-form {
+  display: grid;
+  justify-items: center;
+  gap: 0.85em;
+  margin: 1.5em auto 0;
+}
+.hud-profile-input {
+  width: min(18em, 100%);
+  max-width: 18em;
+  text-align: center;
+}
+.hud-profile-preview {
+  margin: 0;
+  font: 1.05em var(--type);
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  opacity: 0.88;
+}
+.hud-net-tag {
+  font: 1.1em var(--num);
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  opacity: 0.8;
+  white-space: nowrap;
+}
 
 .hud-screen-action:disabled { opacity: 0.5; cursor: default; }
 /* The menus before a game (main menu, multiplayer entry) and the team room are styled in menu.css. */

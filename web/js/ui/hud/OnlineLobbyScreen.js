@@ -3,25 +3,35 @@ import { TeamCode, TEAM_CODE_LENGTH } from '../../net/TeamCode.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
- * The multiplayer entry. On top it shows who you will be in the room (the name, remembered by
- * PlayerName); under it the two ways in stand side by side: 「我要開隊」 with 「建立隊伍」, and
+ * The multiplayer entry. On top it shows who you will be in the room (the name and, with a
+ * PlayerProfile, the #1234 tag of the game ID); under it the two ways in stand side by side: 「我要開隊」 with 「建立隊伍」, and
  * 「我有編號」 with a 4-character code field and 「加入隊伍」. One status line under both says what
  * the server is doing or why it said no. What the buttons do is set with `onTeam`.
  */
 export class OnlineLobbyScreen extends MenuScreen {
-  /** @param {Document} doc  @param {{names: PlayerName, i18n?: I18n}} options */
-  constructor(doc, { names, i18n = I18n.default }) {
+  /** @param {Document} doc  @param {{names?: PlayerName, profile?: PlayerProfile, i18n?: I18n}} options */
+  constructor(doc, { names = null, profile = null, i18n = I18n.default }) {
     super(doc, i18n.t('online.title'));
     this.el.classList.add('hud-multiplayer-panel');
     this.i18n = i18n;
     this.names = names;
+    this.profile = profile;
     const team = this.part('div', 'hud-net');
     this.heading = this.part('p', 'hud-net-label', team);
     this.heading.textContent = i18n.t('online.heading');
     const row = this.part('div', 'hud-net-row hud-net-identity', team);
     this.nameLabel = this.part('span', 'hud-net-field-label', row);
     this.nameInput = this._input(row, 'hud-net-name', i18n.t('online.namePlaceholder'), 24);
-    this.nameInput.value = names.load();
+    this.nameInput.value = profile ? profile.name : (names?.load() ?? '');
+    this.tagEl = null;
+    if (profile) {
+      this.tagEl = this.part('span', 'hud-net-tag', row);
+      this.tagEl.textContent = '#' + profile.tag;
+      this._unsubscribe.push(profile.onChange(() => {
+        this.nameInput.value = profile.name;
+        this.tagEl.textContent = '#' + profile.tag;
+      }));
+    }
     this.nameNote = this.part('p', 'hud-net-note', team);
     const choices = this.part('div', 'hud-net-choices', team);
     this.createChoice = this._choice(choices);
@@ -68,7 +78,7 @@ export class OnlineLobbyScreen extends MenuScreen {
   /** The words that explain the screen: who you are in the room and what each way in does. */
   _describe() {
     const t = key => this.i18n.t(key);
-    const fallback = this.names?.fallback ?? 'PLAYER';
+    const fallback = this.profile?.fallback ?? this.names?.fallback ?? 'PLAYER';
     this.nameLabel.textContent = t('online.nameLabel');
     // The empty field shows the name you get without typing one.
     this.nameInput.placeholder = fallback;
@@ -100,8 +110,22 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.joinButton.disabled = busy;
   }
 
+  enter() {
+    if (this.profile) {
+      this.nameInput.value = this.profile.name;
+      if (this.tagEl) this.tagEl.textContent = '#' + this.profile.tag;
+    }
+    super.enter();
+  }
+
   _create() {
     if (!this._handlers) return;
+    if (this.profile) {
+      const { name, displayId } = this.profile.resolve(this.nameInput.value);
+      this.nameInput.value = name;
+      this._handlers.create(name, displayId);
+      return;
+    }
     this._handlers.create(this.names.use(this.nameInput.value));
   }
 
@@ -111,6 +135,12 @@ export class OnlineLobbyScreen extends MenuScreen {
     if (!TeamCode.isValid(code)) {
       this.setStatus(i18n => i18n.t('online.badCode', { length: TEAM_CODE_LENGTH }), { error: true });
       this.codeInput.focus?.();
+      return;
+    }
+    if (this.profile) {
+      const { name, displayId } = this.profile.resolve(this.nameInput.value);
+      this.nameInput.value = name;
+      this._handlers.join(name, code, displayId);
       return;
     }
     this._handlers.join(this.names.use(this.nameInput.value), code);

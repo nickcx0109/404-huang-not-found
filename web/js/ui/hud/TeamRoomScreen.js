@@ -66,9 +66,10 @@ export class TeamRoomScreen extends ScreenWidget {
     };
   }
 
-  /** One player as a sentence (read by screen readers): the name, then who hosts and who you are. */
+  /** One player as a sentence (read by screen readers): the game ID or name, then who hosts and who you are. */
   static label(player, i18n = I18n.default) {
-    return player.name + (player.host ? i18n.t('team.hostSuffix') : '') + (player.you ? i18n.t('team.youSuffix') : '');
+    const display = player.displayId || player.name;
+    return display + (player.host ? i18n.t('team.hostSuffix') : '') + (player.you ? i18n.t('team.youSuffix') : '');
   }
 
   /** @param {() => void} handler  the start button (it also takes the mouse, like single player) */
