@@ -121,6 +121,25 @@ flowchart TD
 - 鍵盤：卡片排成一排，所以 ← → 也能移動焦點（在文字輸入框裡 ← → 還是移動游標）。
 - `ScreenWidget` 多了實例方法 `describe(status)`（預設呼叫原本的靜態 `describe`），讓需要知道 status 以外資訊的畫面（這裡是「哪一章」）可以覆寫。
 
+## 多人選角（M8，已做）
+
+房主在組隊房間按「開始遊戲」後，三位玩家各自看到三張角色卡（`HeroSelectScreen`）：人像、代號（A、B、C）、外觀、代表武器，以及「可選」「你的角色」或「某某 選了」。全員選好自動開始；房主另有「不等了，直接開始」。連線協定和 server 的做法寫在 [NETWORK.md](NETWORK.md)「選角（M8）」。
+
+| 類別 | 檔案 | 做什麼 |
+|---|---|---|
+| `HEROES` | `web/js/game/heroes/heroes.js` | 三位主角的資料（代號、代表武器），server 和瀏覽器共用。名字和外觀描述在字串表 `hero.<id>.name`、`hero.<id>.look` |
+| `HeroPicks` | `web/js/game/heroes/HeroPicks.js` | 純邏輯：誰選了誰、先到先得、補滿沒選的人 |
+| `StartGate`／`HeroSelectGate` | `server/rooms/StartGate.js` | server 端的 Strategy：按開始到遊戲開始之間要不要先選角 |
+| `PickCommand` | `server/commands/RoomCommands.js` | 處理 `pick` 訊息 |
+| `HeroLineup` | `web/js/ui/hud/logic/HeroLineup.js` | 純邏輯：從名單算出每張卡的狀態、還在等誰 |
+| `HeroPortrait` | `web/js/ui/hud/menu/HeroPortrait.js` | 用 3D 模型的同一組零件（`web/js/play/heroParts.js`）畫正面人像；`crop: 'head'` 只取臉，給 HUD 用 |
+| `HeroCard` | `web/js/ui/hud/menu/HeroCard.js` | 一張角色卡 |
+| `HeroSelectScreen` | `web/js/ui/hud/HeroSelectScreen.js` | `ScreenWidget` 子類別，`hero-select` 狀態時顯示 |
+
+- **人像是暫代的**：現在是程式依模型畫的色塊人形。正式的漫畫頭像（kyle，規格見 MODEL_WISHLIST.md「主角頭像」）畫好後，只要改 `HeroPortrait`（或讓它改讀圖片），卡片和 HUD 都會跟著換。
+- **代表武器只用來介紹**，不影響開局拿什麼。
+- 選了之後，隊友看到的模型是你選的那位，HUD 左下隊友列的圓形頭像也換成那位的臉。
+
 ## 拆項（依順序）
 
 | 代號 | 內容 | 相依 | 大小 |
