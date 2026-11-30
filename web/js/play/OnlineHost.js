@@ -2,6 +2,7 @@ import { NetClient } from '../net/NetClient.js';
 import { TeamConnector } from '../net/TeamConnector.js';
 import { TeamCode } from '../net/TeamCode.js';
 import { PlayerName } from '../net/PlayerName.js';
+import { PlayerProfile } from '../core/PlayerProfile.js';
 import { RejoinTickets } from '../net/RejoinTickets.js';
 import { teamErrorText } from '../net/teamErrors.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
@@ -24,6 +25,7 @@ export class OnlineHost {
     this.modes = modes;
     this.url = app.options.server;
     this.names = new PlayerName(OnlineHost.storage());
+    this.profile = app.profile ?? new PlayerProfile(OnlineHost.storage());
     this.tickets = new RejoinTickets(OnlineHost.tabStorage());
     this.lobby = null;
     this.busy = false;
@@ -53,14 +55,21 @@ export class OnlineHost {
   localRunOptions() {
     return {
       lobbyScreen: doc => {
-        const lobby = new OnlineLobbyScreen(doc, { names: this.names, i18n: this.app.i18n });
-        lobby.onTeam({ create: name => this.create(name), join: (name, code) => this.join(name, code) });
+        const lobby = new OnlineLobbyScreen(doc, { names: this.names, profile: this.profile, i18n: this.app.i18n });
+        lobby.onTeam({
+          create: (name, displayId) => this.create(name, displayId),
+          join: (name, code, displayId) => this.join(name, code, displayId),
+        });
         const notice = this._notice;
         if (notice) lobby.setStatus(i18n => teamErrorText(notice, i18n), { error: true });
         this._notice = null;
         this.lobby = lobby;
         return new MenuHud(doc, lobby, {
-          openMultiplayer: Boolean(notice), settings: this.app.settings, qualityOverride: this.app.options.quality, i18n: this.app.i18n,
+          openMultiplayer: Boolean(notice),
+          settings: this.app.settings,
+          qualityOverride: this.app.options.quality,
+          i18n: this.app.i18n,
+          profile: this.profile,
         });
       },
     };
@@ -74,15 +83,18 @@ export class OnlineHost {
   autoJoin() {
     const linked = TeamCode.normalize(new URLSearchParams(globalThis.location?.search ?? '').get('join'));
     const code = TeamCode.isValid(linked) ? linked : this.tickets.load()?.code;
-    if (TeamCode.isValid(code)) this.join(this.names.use(this.names.load()), code);
+    if (TeamCode.isValid(code)) {
+      const identity = this.profile.resolve(this.profile.name);
+      this.join(identity.name, code, identity.displayId);
+    }
   }
 
-  create(name) {
-    return this._connect(team => team.create(name, this.app.options.level), i18n => i18n.t('online.creating'));
+  create(name, displayId = this.profile.format(name)) {
+    return this._connect(team => team.create(name, this.app.options.level, displayId), i18n => i18n.t('online.creating'));
   }
 
-  join(name, code) {
-    return this._connect(team => team.join(name, code, this.tickets.tokenFor(code)), i18n => i18n.t('online.joining', { code }));
+  join(name, code, displayId = this.profile.format(name)) {
+    return this._connect(team => team.join(name, code, this.tickets.tokenFor(code), displayId), i18n => i18n.t('online.joining', { code }));
   }
 
   async _connect(request, message) {

@@ -45,8 +45,9 @@ const isNumberOrNull = (value) => value === null || isFiniteNumber(value);
 const isList = (value, isItem) => isArray(value) && value.every((item) => isObject(item) && isItem(item));
 const allFinite = (record, keys) => keys.every((key) => isFiniteNumber(record[key]));
 
-/** `room.players` entry: `{ id, name }`. */
-const isRosterEntry = (p) => isString(p.id) && isString(p.name);
+/** `room.players` entry: `{ id, name, displayId? }`. */
+const isRosterEntry = (p) => isString(p.id) && isString(p.name)
+  && (p.displayId === undefined || p.displayId === null || isString(p.displayId));
 
 /**
  * Snapshot player: `{ id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve }`.

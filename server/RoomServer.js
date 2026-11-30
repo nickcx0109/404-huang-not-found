@@ -115,8 +115,8 @@ export class RoomServer {
     return this.rooms.get(code) ?? null;
   }
 
-  seat(client, room, name) {
-    client.enter(room, room.add(client, name));
+  seat(client, room, name, displayId = null) {
+    client.enter(room, room.add(client, name, displayId));
   }
 
   /**

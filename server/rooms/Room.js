@@ -39,8 +39,12 @@ export class Room {
 
   /** Player list in join order, as sent in `room` messages; a held seat says `away: true`. */
   get players() {
-    return [...this.members.values()].map(({ id, name, awayUntil }) =>
-      (awayUntil === null ? { id, name } : { id, name, away: true }));
+    return [...this.members.values()].map(({ id, name, displayId, awayUntil }) => {
+      const entry = { id, name };
+      if (displayId) entry.displayId = displayId;
+      if (awayUntil !== null) entry.away = true;
+      return entry;
+    });
   }
 
   /** True while the player's seat is held for a rejoin. */
@@ -69,11 +73,11 @@ export class Room {
   }
 
   /** Adds a member, tells everyone, and returns the new player id ("p1".."p3"). */
-  add(member, name) {
+  add(member, name, displayId = null) {
     const refusal = this.admitRefusal();
     if (refusal) throw new Error(`Room ${this.code} refused a member: ${refusal}`);
     const id = this.freePlayerId();
-    this.members.set(id, { id, name, member, token: this.tokens.issue(), awayUntil: null });
+    this.members.set(id, { id, name, displayId: displayId ?? null, member, token: this.tokens.issue(), awayUntil: null });
     this.announce();
     return id;
   }
