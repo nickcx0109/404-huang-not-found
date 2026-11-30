@@ -64,7 +64,7 @@ export const en = Object.freeze({
   'team.copied': 'Copied',
   'team.copyFailed': 'Press Ctrl+C to copy',
   'team.leave': 'Leave Team',
-  'team.summary': 'Team code: Share with teammates to enter on the start screen',
+  'team.summary': 'Send this code to your teammates. They enter it under Multiplayer.',
   'team.starting': 'Starting game...',
   'team.waitingHostReady': 'Press start when all players join (up to 3 players)',
   'team.waitingHost': 'Waiting for host to start (up to 3 players)',

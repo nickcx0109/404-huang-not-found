@@ -1,32 +1,50 @@
 import { ScreenWidget } from './ScreenWidget.js';
 import { teamErrorText } from '../../net/teamErrors.js';
 import { I18n } from '../../i18n/I18n.js';
+import { SeatCard } from './menu/SeatCard.js';
+import { TeamSeats, TEAM_SIZE } from './logic/TeamSeats.js';
 
 /**
- * The team room (online only): the team code, big and easy to copy, who has joined, and the
- * start and leave buttons. Shown until the server's game is running (states 'team-lobby' and
- * 'starting' of NetworkedSession). Only the host (room.host) sees the start button.
+ * The team room (online only). From the top: the team code, big, with a copy button; how to pass
+ * it on; the three seats (who sits there, who hosts, which one is you, or 「等待加入」); then what
+ * happens next. Only the host (room.host) gets the start button, the others read 「等房主開始」.
+ * Shown until the server's game is running (states 'team-lobby' and 'starting' of NetworkedSession).
  */
 export class TeamRoomScreen extends ScreenWidget {
   constructor(doc, { i18n = I18n.default } = {}) {
     super(doc, 'team-screen', null, { i18n });
     this.title.classList.add('hud-net-code-text');
-    this.copyButton = this.part('button', 'hud-net-copy', this.panel);
+    this.codeLabel = this.part('p', 'hud-room-label', this.panel);
+    this.codeLabel.textContent = this.i18n.t('team.codeTitle');
+    const code = this.part('div', 'hud-room-code', this.panel);
+    this.copyButton = this.part('button', 'hud-net-copy', code);
     this.copyButton.type = 'button';
     this.copyButton.textContent = this.i18n.t('team.copy');
-    this.panel.insertBefore?.(this.copyButton, this.summary);
     this.roster = this.part('ol', 'hud-net-roster', this.panel);
-    this.panel.insertBefore?.(this.roster, this.hint);
+    this.seats = [];
+    for (let slot = 1; slot <= TEAM_SIZE; slot++) {
+      const seat = new SeatCard(doc, slot);
+      this.roster.appendChild(seat.el);
+      this.seats.push(seat);
+    }
     this.error = this.part('p', 'hud-net-status is-error', this.panel);
     this.error.setAttribute('aria-live', 'polite');
-    this.leaveButton = this.part('button', 'hud-net-leave', this.panel);
+    const actions = this.part('div', 'hud-room-actions', this.panel);
+    this.leaveButton = this.part('button', 'hud-net-leave', actions);
     this.leaveButton.type = 'button';
     this.leaveButton.textContent = this.i18n.t('team.leave');
+    // ScreenWidget made the title, the summary, the hint and the button; put everything in reading order.
+    code.insertBefore?.(this.title, this.copyButton);
+    actions.insertBefore?.(this.button, this.leaveButton);
+    for (const node of [this.codeLabel, code, this.summary, this.roster, this.error, this.hint, actions]) {
+      this.panel.appendChild(node);
+    }
     this._code = '';
     this._roster = '';
     this.copyButton.onclick = () => this.copy();
 
     this._unsubscribeScreen.push(this.i18n.onChange(() => {
+      this.codeLabel.textContent = this.i18n.t('team.codeTitle');
       this.copyButton.textContent = this.i18n.t('team.copy');
       this.leaveButton.textContent = this.i18n.t('team.leave');
       this._roster = '';
@@ -48,7 +66,7 @@ export class TeamRoomScreen extends ScreenWidget {
     };
   }
 
-  /** Roster line for one player: the name, then who hosts and who you are. */
+  /** One player as a sentence (read by screen readers): the name, then who hosts and who you are. */
   static label(player, i18n = I18n.default) {
     return player.name + (player.host ? i18n.t('team.hostSuffix') : '') + (player.you ? i18n.t('team.youSuffix') : '');
   }
@@ -65,15 +83,16 @@ export class TeamRoomScreen extends ScreenWidget {
     this.button.disabled = status.state === 'starting';
     // Only the host may start; the others read 「等房主開始」 in the hint instead of a button.
     this.button.hidden = status.isHost === false;
+    // The lamp before the hint beats while this player can only wait: for the host, or for the server.
+    this.hint.classList.toggle('is-waiting', this.button.hidden || this.button.disabled);
     const roster = JSON.stringify(status.roster) + '_' + this.i18n.locale;
     if (roster !== this._roster) {
       this._roster = roster;
-      this.roster.textContent = '';
-      for (let slot = 0; slot < 3; slot++) {
-        const player = status.roster?.[slot];
-        const item = this.part('li', 'hud-net-player is-slot-' + (slot + 1), this.roster);
-        item.textContent = player ? TeamRoomScreen.label(player, this.i18n) : this.i18n.t('team.waitingTeammate');
-        if (!player) item.classList.add('is-empty');
+      const seats = TeamSeats.arrange(status.roster, this.seats.length);
+      for (let index = 0; index < seats.length; index++) {
+        const player = status.roster?.[index];
+        const label = player ? TeamRoomScreen.label(player, this.i18n) : this.i18n.t('team.seat.empty');
+        this.seats[index].show(seats[index], this.i18n, label);
       }
     }
     const notice = status.notice ? teamErrorText(status.notice, this.i18n) : '';

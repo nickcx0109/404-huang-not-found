@@ -86,16 +86,23 @@ test('only the host sees the start button; the others read 等房主開始', () 
   assert.equal(screen.el.hidden, false);
   assert.equal(screen.button.hidden, true, 'no start button for a guest');
   assert.equal(screen.hint.textContent, TeamRoomScreen.describe(guest).hint);
-  assert.equal(screen.roster.children[0].textContent, 'Ann（房主）');
+  assert.equal(screen.hint.classList.contains('is-waiting'), true, 'a guest can only wait');
+  assert.equal(screen.roster.children.length, 3, 'three seats, taken or not');
+  assert.deepEqual(screen.seats.map(seat => seat.name.textContent), ['Ann', 'Bo', '等待加入…']);
+  assert.deepEqual(screen.seats.map(seat => seat.host.textContent), ['房主', '', '']);
+  assert.deepEqual(screen.seats.map(seat => seat.you.hidden), [true, false, true]);
+  assert.equal(screen.seats[0].el.attributes['aria-label'], 'Ann（房主）');
+  assert.equal(screen.seats[2].el.classList.contains('is-empty'), true);
   screen.sync(host);
   assert.equal(screen.button.hidden, false);
+  assert.equal(screen.hint.classList.contains('is-waiting'), false, 'the host decides when to start');
 
   // The host leaves: the server names p2, who now gets the button.
   guestView.applyRoom({ ...hosted, host: 'p2', players: [{ id: 'p2', name: 'Bo' }] });
   screen.sync(status(guestView));
   assert.equal(screen.button.hidden, false);
-  // The fake node keeps old children when textContent is cleared; the newest three are the list.
-  assert.equal(screen.roster.children.at(-3).textContent, 'Bo（房主）（你）');
+  assert.equal(screen.seats[0].el.attributes['aria-label'], 'Bo（房主）（你）');
+  assert.deepEqual(screen.seats.map(seat => seat.el.classList.contains('is-empty')), [false, true, true]);
 });
 
 test('not-host has its own text', () => {

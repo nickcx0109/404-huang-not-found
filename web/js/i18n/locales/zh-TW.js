@@ -64,7 +64,7 @@ export const zhTW = Object.freeze({
   'team.copied': '已複製',
   'team.copyFailed': '按 Ctrl+C 複製',
   'team.leave': '離開隊伍',
-  'team.summary': '隊伍編號：把它告訴隊友，他們在開始畫面輸入編號加入',
+  'team.summary': '把編號傳給隊友，他們在「多人模式」輸入就能加入。',
   'team.starting': '遊戲開始中…',
   'team.waitingHostReady': '人到齊後按開始（最多 3 人）',
   'team.waitingHost': '等房主開始（最多 3 人）',

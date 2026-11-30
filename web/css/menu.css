@@ -289,35 +289,125 @@
 .hud-net-join .hud-net-action { flex: 1 1 auto; width: auto; white-space: nowrap; }
 .hud-net-back-action { margin-top: 1.4em; }
 
-/* ---- team room (old look, rebuilt next) ---------------------------------- */
-.hud-net-code-text {
-  font-size: clamp(3em, 12vw, 6.5em);
-  letter-spacing: 0.25em;
+/* ---- team room ------------------------------------------------------------ */
+.hud-team-screen > .hud-screen-panel { width: min(44em, 100%); }
+.hud-room-label {
+  margin: 0 0 0.5em;
+  font: 1em var(--type);
+  letter-spacing: 0.16em;
+  color: rgba(216, 210, 196, 0.7);
+}
+.hud-room-code { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2em; }
+/* The code is cut like a stamped pass: big enough to read out across a room, selectable by hand. */
+.hud-team-screen .hud-net-code-text {
+  margin: 0;
+  padding: 0.14em 0.1em 0.08em 0.32em;
+  border: 1px solid rgba(216, 210, 196, 0.4);
+  background: rgba(var(--ink), 0.66);
+  font-size: min(5.4em, 17vw);
+  line-height: 1;
+  letter-spacing: 0.22em;
   user-select: all;
+  -webkit-user-select: all;
 }
-.hud-net-copy, .hud-net-leave {
-  cursor: pointer;
-  color: var(--bone);
-  background: transparent;
-  border: 1px solid rgba(216, 210, 196, 0.5);
-  padding: 0.5em 1em;
-  font: 0.95em var(--type);
+.hud-team-screen .hud-screen-summary {
+  margin: 0.9em 0 0;
+  font: 1em/1.6 var(--type);
+  letter-spacing: 0.04em;
+  color: rgba(216, 210, 196, 0.8);
 }
-.hud-net-leave { display: block; margin: 1.2em auto 0; }
+
 .hud-net-roster {
   list-style: none;
-  padding: 0;
-  margin: 1.4em auto 0;
   display: grid;
-  gap: 0.35em;
-  font: 1.2em var(--num);
-  letter-spacing: 0.06em;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75em;
+  padding: 0;
+  margin: 1.6em 0 0;
 }
-.hud-net-player::before { content: "■ "; }
-.hud-net-player.is-slot-1::before { color: #4fa3ff; }
-.hud-net-player.is-slot-2::before { color: #ffb03a; }
-.hud-net-player.is-slot-3::before { color: #7dff6a; }
-.hud-net-player.is-empty { opacity: 0.45; }
+.hud-seat {
+  --seat: #4fa3ff;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 0.7em;
+  row-gap: 0.45em;
+  align-content: start;
+  min-height: 5.6em;
+  box-sizing: border-box;
+  padding: 0.8em 0.85em;
+  border: 1px solid rgba(216, 210, 196, 0.38);
+  background: rgba(var(--ink), 0.66);
+}
+.hud-seat.is-slot-2 { --seat: #ffb03a; }
+.hud-seat.is-slot-3 { --seat: #7dff6a; }
+/* The seat number wears the colour that player has in the game. */
+.hud-seat__no {
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 1.5em;
+  padding: 0.2em 0 0.1em;
+  font: 700 1.2em/1 var(--num);
+  text-align: center;
+  color: rgb(var(--ink));
+  background: var(--seat);
+}
+.hud-seat__name {
+  align-self: center;
+  font: 700 1.25em/1.2 var(--num);
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+.hud-seat__tags { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.4em; min-height: 1.5em; }
+.hud-seat__tag {
+  padding: 0.12em 0.5em 0.05em;
+  border: 1px solid rgba(216, 210, 196, 0.7);
+  font: 0.82em/1.4 var(--type);
+  letter-spacing: 0.08em;
+}
+.hud-seat__tag[hidden] { display: none; }
+.hud-seat__tag.is-you { color: rgb(var(--ink)); background: var(--bone); border-color: var(--bone); }
+.hud-seat.is-you { border-color: var(--bone); }
+.hud-seat.is-empty { border-style: dashed; background: rgba(var(--ink), 0.4); }
+.hud-seat.is-empty .hud-seat__no { color: rgba(216, 210, 196, 0.6); background: none; outline: 1px dashed rgba(216, 210, 196, 0.45); }
+.hud-seat.is-empty .hud-seat__name { font: 1em/1.6 var(--type); letter-spacing: 0.06em; color: rgba(216, 210, 196, 0.6); }
+
+.hud-team-screen .hud-net-status { margin-top: 1em; }
+.hud-team-screen .hud-net-status:empty { display: none; }
+/* What happens next, with a lamp: steady for the host who decides, beating for whoever waits. */
+.hud-team-screen .hud-screen-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  margin: 1.5em 0 0;
+  font: 1.1em/1.6 var(--type);
+  letter-spacing: 0.05em;
+}
+.hud-team-screen .hud-screen-hint::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  background: rgba(216, 210, 196, 0.7);
+}
+.hud-team-screen .hud-screen-hint.is-waiting::before {
+  background: var(--amber);
+  box-shadow: 0 0 0.6em rgba(var(--glow), 0.85);
+  animation: hud-blink 1.2s steps(1) infinite;
+}
+.hud-room-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1em; margin: 1em 0 0; }
+.hud-room-actions .hud-screen-action[hidden] { display: none; }
+/* The one action that moves the whole team on is the only filled button. */
+.hud-room-actions .hud-screen-action {
+  color: rgb(var(--ink));
+  background: var(--bone);
+  text-shadow: none;
+}
+.hud-room-actions .hud-screen-action:hover,
+.hud-room-actions .hud-screen-action:focus-visible {
+  color: rgb(var(--ink));
+  background: var(--amber);
+}
 
 /* ---- settings inside the menu: same column, nothing else changes -------- */
 .hud-menu > .hud-settings-panel { width: min(38em, 100%); }
