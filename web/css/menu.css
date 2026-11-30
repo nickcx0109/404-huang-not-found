@@ -157,59 +157,139 @@
 }
 .hud-key-hint__label { margin-left: 0.3em; }
 
-/* Online play (?server=): team buttons on the start screen, the team room and the connection screen. */
-.hud-net {
-  width: min(32em, 100%);
-  margin: 1.5em auto 0;
-  padding: 0;
-  border-top: none;
-  font: 1em/1.6 var(--type);
+/* ---- shared parts: quiet buttons, text fields, status line -------------- */
+.hud-net-copy,
+.hud-net-leave,
+.hud-net-back-action {
+  cursor: pointer;
+  color: var(--bone);
+  background: transparent;
+  border: 1px solid rgba(216, 210, 196, 0.45);
+  padding: 0.6em 1.1em;
+  font: 0.95em var(--type);
+  letter-spacing: 0.06em;
 }
-.hud-net-label { margin: 0 0 1.2em; letter-spacing: 0.08em; font-size: 1.1em; }
-.hud-net-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75em;
-  margin: 0.9em 0;
+.hud-net-copy:hover, .hud-net-copy:focus-visible,
+.hud-net-leave:hover, .hud-net-leave:focus-visible,
+.hud-net-back-action:hover, .hud-net-back-action:focus-visible {
+  color: var(--amber);
+  border-color: var(--amber);
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
 }
 .hud-net-input {
+  box-sizing: border-box;
+  min-width: 0;
   color: var(--bone);
-  background: rgba(8, 6, 5, 0.6);
-  border: 1px solid rgba(216, 210, 196, 0.6);
+  background: rgba(var(--ink), 0.7);
+  border: 1px solid rgba(216, 210, 196, 0.55);
   padding: 0.7em 0.9em;
   font: 1.1em var(--num);
   letter-spacing: 0.08em;
-  min-width: 0;
-  flex: 1 1 12em;
-  max-width: 14em;
-  box-sizing: border-box;
 }
-.hud-net-code { text-transform: uppercase; text-align: center; letter-spacing: 0.25em; }
-.hud-net-input:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+.hud-net-input::placeholder { color: rgba(216, 210, 196, 0.38); }
+.hud-net-input:focus-visible {
+  border-color: var(--amber);
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+/* A lamp before the words: off when there is nothing to say, amber and beating while the server
+   is asked, red when it said no. */
+.hud-net-status {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  min-height: 1.7em;
+  margin: 1em 0 0;
+  font: 1em/1.6 var(--type);
+}
+.hud-net-status:empty::before { visibility: hidden; }
+.hud-net-status::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  background: rgba(216, 210, 196, 0.7);
+}
+.hud-net-status.is-busy::before {
+  background: var(--amber);
+  box-shadow: 0 0 0.6em rgba(var(--glow), 0.85);
+  animation: hud-blink 0.9s steps(1) infinite;
+}
+.hud-net-status.is-error { color: var(--alarm); }
+.hud-net-status.is-error::before { background: var(--alarm); }
+
+/* ---- multiplayer entry ---------------------------------------------------- */
+.hud-menu > .hud-multiplayer-panel { width: min(42em, 100%); }
+.hud-net { width: 100%; margin: 0; font: 1em/1.6 var(--type); }
+.hud-net-label {
+  margin: 0 0 1.5em;
+  letter-spacing: 0.1em;
+  color: rgba(216, 210, 196, 0.7);
+}
+.hud-net-row { display: flex; align-items: center; gap: 0.75em; margin: 0; }
+/* Who you are in the room. */
+.hud-net-identity { flex-wrap: wrap; }
+.hud-net-field-label { flex: none; letter-spacing: 0.08em; }
+.hud-net-name { flex: 1 1 10em; max-width: 18em; }
+.hud-net-note { margin: 0.5em 0 0; font-size: 0.9em; color: rgba(216, 210, 196, 0.62); }
+
+/* The two ways in, side by side: start a team, or enter a code. */
+.hud-net-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1.1em;
+  align-items: stretch;
+  margin: 1.6em 0 0;
+}
+.hud-net-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 1.1em;
+  border: 1px solid rgba(216, 210, 196, 0.3);
+  background: rgba(var(--ink), 0.62);
+}
+.hud-net-choice:focus-within { border-color: rgba(var(--glow), 0.75); }
+.hud-net-choice__title {
+  margin: 0;
+  font: 700 1.3em/1.2 var(--num);
+  letter-spacing: 0.1em;
+}
+.hud-net-choice__note {
+  flex: 1 0 auto;
+  margin: 0 0 0.5em;
+  font-size: 0.92em;
+  color: rgba(216, 210, 196, 0.7);
+}
+.hud-net-or {
+  align-self: center;
+  font: 0.95em var(--type);
+  letter-spacing: 0.1em;
+  color: rgba(216, 210, 196, 0.55);
+}
 .hud-net-action {
-  font-size: 1em;
-  padding: 0.7em 1.2em;
-  flex: 0 0 auto;
-  min-width: 11em;
-  white-space: nowrap;
   box-sizing: border-box;
+  width: 100%;
+  padding: 0.75em 1em;
+  font-size: 1.05em;
 }
-.hud-net-back-action { margin-top: 1.8em; }
-@media (max-width: 480px) {
-  .hud-multiplayer-panel { width: 100%; min-width: 0; }
-  .hud-multiplayer-panel .hud-screen-title { overflow-wrap: anywhere; }
-  .hud-net-row { flex-direction: column; }
-  .hud-net-input, .hud-net-action {
-    flex: none;
-    width: 100%;
-    min-width: 0;
-    max-width: none;
-  }
-  .hud-net-action { white-space: normal; }
+.hud-net-join { align-items: stretch; }
+.hud-net-code {
+  flex: 1 1 6.5em;
+  width: 6.5em;
+  padding-left: 0.5em;
+  padding-right: 0.25em;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
 }
-.hud-net-status { min-height: 1.6em; margin: 0.6em 0 0; }
-.hud-net-status.is-error { color: #ff7b6b; }
+/* The placeholder is a label, not a code: it is set tighter so 「TEAM CODE」 fits the field. */
+.hud-net-code::placeholder { letter-spacing: 0.04em; font-size: 0.82em; }
+.hud-net-join .hud-net-action { flex: 1 1 auto; width: auto; white-space: nowrap; }
+.hud-net-back-action { margin-top: 1.4em; }
+
+/* ---- team room (old look, rebuilt next) ---------------------------------- */
 .hud-net-code-text {
   font-size: clamp(3em, 12vw, 6.5em);
   letter-spacing: 0.25em;

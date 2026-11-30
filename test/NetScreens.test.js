@@ -149,4 +149,25 @@ test('OnlineLobbyScreen remembers the name, cleans the code and keeps typing awa
   screen.setStatus('建立隊伍中…', { busy: true });
   assert.equal(screen.createButton.disabled, true);
   assert.equal(screen.joinButton.disabled, true);
+  assert.equal(screen.status.classList.contains('is-busy'), true, 'the status lamp beats while the server is asked');
+  screen.setStatus('', {});
+  assert.equal(screen.status.classList.contains('is-busy'), false);
+});
+
+test('OnlineLobbyScreen says who you are in the room and what each way in does, in both languages', () => {
+  const names = new PlayerName(null);
+  const i18n = new I18n();
+  const screen = new OnlineLobbyScreen({ createElement: fakeNode }, { names, i18n });
+  assert.equal(screen.nameLabel.textContent, '你的名字');
+  assert.equal(screen.nameInput.placeholder, 'PLAYER', 'the empty field shows the name you get without typing');
+  assert.match(screen.nameNote.textContent, /PLAYER/);
+  assert.equal(screen.createChoice.title.textContent, '我要開隊');
+  assert.equal(screen.joinChoice.title.textContent, '我有編號');
+  assert.equal(screen.joinButton.textContent, '加入隊伍');
+  i18n.setLocale('en');
+  assert.equal(screen.nameLabel.textContent, 'Your name');
+  assert.equal(screen.createChoice.title.textContent, 'Start a team');
+  assert.match(screen.joinChoice.note.textContent, /4-character code/);
+  assert.equal(screen.or.textContent, 'or');
+  assert.equal(screen.joinButton.textContent, 'Join Team');
 });

@@ -3,8 +3,10 @@ import { TeamCode, TEAM_CODE_LENGTH } from '../../net/TeamCode.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
- * The multiplayer entry offers 「建立隊伍」 and 「輸入編號加入」 with a name field (remembered by
- * PlayerName) and a 4-character code field. What the buttons do is set with `onTeam`.
+ * The multiplayer entry. On top it shows who you will be in the room (the name, remembered by
+ * PlayerName); under it the two ways in stand side by side: 「我要開隊」 with 「建立隊伍」, and
+ * 「我有編號」 with a 4-character code field and 「加入隊伍」. One status line under both says what
+ * the server is doing or why it said no. What the buttons do is set with `onTeam`.
  */
 export class OnlineLobbyScreen extends MenuScreen {
   /** @param {Document} doc  @param {{names: PlayerName, i18n?: I18n}} options */
@@ -16,11 +18,17 @@ export class OnlineLobbyScreen extends MenuScreen {
     const team = this.part('div', 'hud-net');
     this.heading = this.part('p', 'hud-net-label', team);
     this.heading.textContent = i18n.t('online.heading');
-    const row = this.part('div', 'hud-net-row', team);
+    const row = this.part('div', 'hud-net-row hud-net-identity', team);
+    this.nameLabel = this.part('span', 'hud-net-field-label', row);
     this.nameInput = this._input(row, 'hud-net-name', i18n.t('online.namePlaceholder'), 24);
     this.nameInput.value = names.load();
-    this.createButton = this._button(row, i18n.t('online.createTeam'));
-    const join = this.part('div', 'hud-net-row', team);
+    this.nameNote = this.part('p', 'hud-net-note', team);
+    const choices = this.part('div', 'hud-net-choices', team);
+    this.createChoice = this._choice(choices);
+    this.createButton = this._button(this.createChoice.el, i18n.t('online.createTeam'));
+    this.or = this.part('span', 'hud-net-or', choices);
+    this.joinChoice = this._choice(choices);
+    const join = this.part('div', 'hud-net-row hud-net-join', this.joinChoice.el);
     this.codeInput = this._input(join, 'hud-net-code', i18n.t('online.codePlaceholder'), TEAM_CODE_LENGTH);
     this.codeInput.setAttribute('autocapitalize', 'characters');
     this.joinButton = this._button(join, i18n.t('online.joinTeam'));
@@ -28,7 +36,8 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.status.setAttribute('aria-live', 'polite');
     this._statusMessage = null;
     this.backButton = this.addButton(i18n.t('online.back'), () => this._back?.());
-    this.backButton.classList.add('hud-net-back-action');
+    this.backButton.className = 'hud-net-back-action';
+    this._describe();
     this.codeInput.addEventListener('input', () => {
       const code = TeamCode.normalize(this.codeInput.value);
       if (code !== this.codeInput.value) this.codeInput.value = code;
@@ -46,7 +55,6 @@ export class OnlineLobbyScreen extends MenuScreen {
   retranslate() {
     this.setTitle(this.i18n.t('online.title'));
     this.heading.textContent = this.i18n.t('online.heading');
-    this.nameInput.placeholder = this.i18n.t('online.namePlaceholder');
     this.nameInput.setAttribute('aria-label', this.i18n.t('online.namePlaceholder'));
     this.createButton.textContent = this.i18n.t('online.createTeam');
     this.codeInput.placeholder = this.i18n.t('online.codePlaceholder');
@@ -54,6 +62,22 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.joinButton.textContent = this.i18n.t('online.joinTeam');
     this.backButton.textContent = this.i18n.t('online.back');
     this.status.textContent = this._statusMessage?.(this.i18n) ?? '';
+    this._describe();
+  }
+
+  /** The words that explain the screen: who you are in the room and what each way in does. */
+  _describe() {
+    const t = key => this.i18n.t(key);
+    const fallback = this.names?.fallback ?? 'PLAYER';
+    this.nameLabel.textContent = t('online.nameLabel');
+    // The empty field shows the name you get without typing one.
+    this.nameInput.placeholder = fallback;
+    this.nameNote.textContent = this.i18n.t('online.nameNote', { fallback });
+    this.createChoice.title.textContent = t('online.create.title');
+    this.createChoice.note.textContent = t('online.create.note');
+    this.or.textContent = t('online.or');
+    this.joinChoice.title.textContent = t('online.join.title');
+    this.joinChoice.note.textContent = t('online.join.note');
   }
 
   onBack(handler) { this._back = handler; }
@@ -70,6 +94,7 @@ export class OnlineLobbyScreen extends MenuScreen {
     this._statusMessage = typeof message === 'function' ? message : () => message;
     this.status.textContent = this._statusMessage(this.i18n) ?? '';
     this.status.classList.toggle('is-error', error);
+    this.status.classList.toggle('is-busy', busy);
     this.backButton.disabled = busy;
     this.createButton.disabled = busy;
     this.joinButton.disabled = busy;
@@ -102,6 +127,12 @@ export class OnlineLobbyScreen extends MenuScreen {
     input.addEventListener('keydown', event => event.stopPropagation());
     input.addEventListener('keyup', event => event.stopPropagation());
     return input;
+  }
+
+  /** One of the two ways in: a boxed title and note; its controls are added by the caller. */
+  _choice(parent) {
+    const el = this.part('section', 'hud-net-choice', parent);
+    return { el, title: this.part('h2', 'hud-net-choice__title', el), note: this.part('p', 'hud-net-choice__note', el) };
   }
 
   _button(parent, text) {
