@@ -21,8 +21,8 @@
 
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
-- [ ] **G27 左輪和霰彈槍一發一發裝**
-  - 做過一版（PR #86，已關閉）：`RoundByRoundWeapon`、`ROUND_LOADED` 事件、裝到一半可以開火。組員之後改了換彈（腎上腺素、線上），決定先不合。要做的人可以從那個 PR 撿。
+- [ ] **G27b 一發一發裝的動畫**（等 G27）
+  - 內容：現在左輪、霰彈槍的換彈動畫還是一整段，被拉長或縮短到剩下的時間。改成「打開 → 每發一個循環 → 關上」，聽 `ROUND_LOADED` 推進；裝到一半開火時直接收回。
 - [ ] **G28b 電鋸錄音的來源和授權**：`chainsaw_*.ogg` 剪自 Tomas Herudek「Chainsaw revving in distance」，下載的網站和授權沒記到，`web/assets/sfx/CREDITS.md` 寫「待確認」。找到後補上；授權不能用就換掉。
 - [ ] **G30 換彈一開始就有聲音**：現在彈匣換彈的聲音（`reload`）在 `WEAPON_RELOADED`，也就是換完才播，換彈中間是安靜的。`WEAPON_RELOAD_STARTED` 已經有了（帶 `duration`），可以在開始時播退彈匣，結束時播上膛。改 `audio/WeaponSounds.js` 的事件和 `installAudio.js` 的 `WEAPON_CUES`，音檔用 `tools/audio/cut_sfx.py` 從 BigSoundBank 的 Gun loading／Pistol cocking 再剪；隊友那邊（`TeammateWeaponSounds`）一起改。加測試。
 - [ ] **G31 殭屍的打擊感（槍和近戰）**：現在子彈或刀打中殭屍只有 0.14 秒的受擊動作（`play/zombieMotion.js` 的 `ZOMBIE_TIMING.hit`，`EnemyViews` 聽 `ENTITY_DAMAGED`），看起來像沒打到。要做出「打中了」的感覺：
@@ -111,6 +111,7 @@
 
 格式：`代號 標題（PR #編號）`。
 
+- G27 左輪和霰彈槍一發一發裝（`RoundByRoundWeapon`），所有槍換彈調慢（PR #86）
 - G28 真實音效：合成音效全部換成真實錄音（`web/assets/sfx/real/`）、電鋸換成真實錄音、開槍後有彈殼落地聲（PR #87）
 - G5 開始、結束、重開畫面（PR #31）
 - G6 第二章過關條件：守住大門 180 秒到開鎖（`Objective` 類別，關卡檔的 `objective`）（PR #32）

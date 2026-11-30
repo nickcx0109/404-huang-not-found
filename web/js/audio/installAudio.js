@@ -17,11 +17,11 @@ const MANIFEST_URL = new URL('../../assets/sfx/manifest.json', import.meta.url).
 /** What each weapon sounds like, for your own (WeaponSounds) and your teammates' (TeammateWeaponSounds). */
 const WEAPON_CUES = [
   ['pistol', { fire: 'shot_pistol', casing: 'casing_9mm' }],
-  ['revolver', { fire: 'shot_revolver' }],
+  ['revolver', { fire: 'shot_revolver', round: 'round_revolver', reload: 'revolver_close' }],
   ['rifle', { fire: 'shot_rifle', casing: 'casing_rifle' }],
   ['sniper', { fire: 'shot_revolver', casing: 'casing_rifle' }],
   ['smg', { fire: 'shot_smg', casing: 'casing_9mm' }],
-  ['shotgun', { fire: 'shot_shotgun' }],
+  ['shotgun', { fire: 'shot_shotgun', round: 'shell_insert', reload: 'shotgun_pump' }],
   ['bat', { fire: 'swing', hit: 'bat_hit' }],
   ['katana', { fire: 'katana_swing', hit: 'katana_hit' }],
   ['chainsaw', { held: 'chainsaw_idle', working: 'chainsaw_cut' }],

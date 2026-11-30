@@ -65,24 +65,13 @@ export class Weapon {
   reload(ctx) {
     this.update(0, ctx);
     if (!this.usesAmmo || this.reloading || this.ammo === this.magazine || this.reserve === 0) return false;
-    this.reloadEndsAt = ctx.time + this.reloadSeconds;
-    this._reloadUpdatedAt = ctx.time;
-    this._reloadEffects = this._ownerEffects(ctx);
-    ctx.events.emit(EVENTS.WEAPON_RELOAD_STARTED, {
-      ownerId: this.ownerId, weaponId: this.id, ...this.ammoSnapshot(),
-      duration: this.reloadSecondsLeft(ctx.time),
-    });
+    this._startReload(ctx, this.reloadSeconds);
     return true;
   }
 
   update(dt, ctx) {
     if (!this.reloading) return;
-    const effects = this._ownerEffects(ctx);
-    this._reloadEffects = effects;
-    const from = this._reloadUpdatedAt ?? ctx.time;
-    const elapsed = effects?.elapsed('reloadRate', from, ctx.time) ?? ctx.time - from;
-    this.reloadEndsAt -= elapsed - (ctx.time - from);
-    this._reloadUpdatedAt = ctx.time;
+    this._advanceReloadClock(ctx);
     if (ctx.time + 1e-9 < this.reloadEndsAt) return;
     const amount = Math.min(this.magazine - this.ammo, this.reserve);
     this.ammo += amount;
@@ -99,6 +88,30 @@ export class Weapon {
     if (!this.reloading) return null;
     const work = Math.max(0, this.reloadEndsAt - time);
     return this._reloadEffects ? this._reloadEffects.timeToAccumulate('reloadRate', time, work) : work;
+  }
+
+  /**
+   * Pulls `reloadEndsAt` closer by however much the owner's reload-rate effects sped up the time since the
+   * last update, so a buffed reload finishes early. Subclasses that reload differently call it too.
+   */
+  _advanceReloadClock(ctx) {
+    const effects = this._ownerEffects(ctx);
+    this._reloadEffects = effects;
+    const from = this._reloadUpdatedAt ?? ctx.time;
+    const elapsed = effects?.elapsed('reloadRate', from, ctx.time) ?? ctx.time - from;
+    this.reloadEndsAt -= elapsed - (ctx.time - from);
+    this._reloadUpdatedAt = ctx.time;
+  }
+
+  /** Starts the reload clock and announces the reload with how long it will really take. */
+  _startReload(ctx, seconds) {
+    this.reloadEndsAt = ctx.time + seconds;
+    this._reloadUpdatedAt = ctx.time;
+    this._reloadEffects = this._ownerEffects(ctx);
+    ctx.events.emit(EVENTS.WEAPON_RELOAD_STARTED, {
+      ownerId: this.ownerId, weaponId: this.id, ...this.ammoSnapshot(),
+      duration: this.reloadSecondsLeft(ctx.time),
+    });
   }
 
   _ownerEffects(ctx) {

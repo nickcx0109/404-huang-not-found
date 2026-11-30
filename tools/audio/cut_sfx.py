@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[2] / 'web' / 'assets' / 'sfx' / 'real'
+SHELLS = 'oga/shotgun/ShotgunSounds'
 
 
 def pitch(factor):
@@ -27,6 +28,14 @@ LOUD = 'agate=threshold=0.015:ratio=8:attack=0.5:release=40,acompressor=threshol
 
 
 CUTS = [
+    # Revolver and shotgun, one round at a time (G27).
+    ('shell_insert_1', f'{SHELLS}/Subsequent Shells.mp3', 0.62, 0.36, -1, LOUD),
+    ('shell_insert_2', f'{SHELLS}/Subsequent Shells.mp3', 0.98, 0.36, -1, LOUD),
+    ('shell_insert_3', f'{SHELLS}/First Shell.mp3', 0.30, 0.32, -1, LOUD),
+    ('shotgun_pump', f'{SHELLS}/Rack.mp3', 0.58, 0.55, -1, LOUD),
+    ('round_revolver_1', f'{SHELLS}/Subsequent Shells.mp3', 0.62, 0.36, -1, pitch(1.6) + ',' + LOUD),
+    ('round_revolver_2', f'{SHELLS}/First Shell.mp3', 0.30, 0.32, -1, pitch(1.7) + ',' + LOUD),
+    ('revolver_close', 'bsb/1985.ogg', 0.28, 0.2, -1, LOUD),
     # Magazine guns: the reload is done; topping up at an ammo box.
     ('ammo_refill', 'bsb/1989.ogg', 0.08, 0.67, -1, LOUD),
     # A spent case falling on the ground a moment after each shot.

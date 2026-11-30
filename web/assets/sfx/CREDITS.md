@@ -14,11 +14,13 @@
 | `gun/rifle.ogg` | AK-47 | 同上 | 同上 | https://gunsoundeffect.com/weapon/4-ak47/ |
 | `gun/smg.ogg` | MP5 | 同上 | 同上 | https://gunsoundeffect.com/weapon/68-mp5/ |
 | `gun/shotgun.ogg` | Remington 870 | 同上 | 同上 | https://gunsoundeffect.com/weapon/57-m870/ |
+| `real/shell_insert_*`、`real/shotgun_pump`、`real/round_revolver_*` | `Subsequent Shells.mp3`、`First Shell.mp3`、`Rack.mp3`（左輪是塞霰彈的聲音調高音調） | zer0_sol | CC0 | https://opengameart.org/content/shotgun-reload-sound-effects |
 | `real/hit_*`、`real/headshot_*`、`real/kill` | `squish_01~04 / 06`、`squishsplat_impact`、`squishpop` | EZduzziteh | CC0 | https://opengameart.org/content/squish-sounds-effects |
 | `real/hurt_*` | `slightscream-01 / 03 / 06 / 08 / 12.flac` | qubodup | CC0 | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds |
 | `real/reload_1~2` | Gun, loading #1／#2 接上 Pistol, cocking #1／#2（推入彈匣、放開滑套） | Joseph Sardin（BigSoundBank） | CC0 | https://bigsoundbank.com/gun-loading-1-s1988.html（s1989、s1984、s1985） |
 | `real/ammo_refill` | Gun, loading #2 | 同上 | CC0 | https://bigsoundbank.com/gun-loading-2-s1989.html |
 | `real/pickup_gun` | Pistol, cocking #1 | 同上 | CC0 | https://bigsoundbank.com/pistol-cocking-1-s1984.html |
+| `real/revolver_close` | Pistol, cocking #2 | 同上 | CC0 | https://bigsoundbank.com/pistol-cocking-2-s1985.html |
 | `real/casing_9mm_1~3` | Bullet case 9 mm on concrete #1~3 | 同上 | CC0 | https://bigsoundbank.com/bullet-case-9-mm-on-concrete-1-s1355.html（#2 s1356、#3 s1357） |
 | `real/casing_rifle_1~3` | Bullet case 5.56mm #1、#2，7.62mm #1 on concrete | 同上 | CC0 | https://bigsoundbank.com/bullet-case-5-56mm-on-concrete-1-s1361.html（s1362、s1367） |
 | `real/bat_hit` | Punch #5 | 同上 | CC0 | https://bigsoundbank.com/punch-5-s2460.html |
@@ -34,7 +36,7 @@
 
 **槍聲（`gun/`）**處理方式：ffmpeg 切掉開頭空白、剪成一發（0.35～1.1 秒）、尾巴淡出、轉單聲道 44.1 kHz ogg、音量壓到 -1 dB 左右。
 
-`manifest.json` 的 key 是音效名稱，value 是檔名（陣列就每次隨機挑一個）。`real/` 裡的檔案（G28，2026-11-22 在原始頁面確認授權）用 `tools/audio/cut_sfx.py` 從原始檔剪出來：每個切成一發、濾掉低頻、去掉開頭空白、尾巴淡出、調到固定的峰值音量、轉單聲道 44.1 kHz ogg。換彈的聲音另外過 noise gate 和壓縮器，短短一聲也夠大聲。要換或重剪就改那支腳本的表。
+`manifest.json` 的 key 是音效名稱，value 是檔名（陣列就每次隨機挑一個）。`real/` 裡的檔案（G28，2026-11-22 在原始頁面確認授權）用 `tools/audio/cut_sfx.py` 從原始檔剪出來：每個切成一發、濾掉低頻、去掉開頭空白、尾巴淡出、調到固定的峰值音量、轉單聲道 44.1 kHz ogg。換彈和裝子彈的聲音另外過 noise gate 和壓縮器，短短一聲也夠大聲。要換或重剪就改那支腳本的表。
 
 程式合成的音效（`web/js/audio/SynthSounds.js`）只在檔案還沒載入或載入失敗時出現。
 

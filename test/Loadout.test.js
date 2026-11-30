@@ -28,7 +28,7 @@ test('StarterPistol never runs out of reserve but still reloads its magazine', (
   assert.equal(pistol.fire(ctx), false, 'an empty magazine still has to be reloaded');
   for (let round = 0; round < 20; round++) {
     assert.equal(pistol.reload(ctx), true);
-    ctx.time += 1.1;
+    ctx.time += pistol.reloadSeconds;
     pistol.update(0, ctx);
     assert.equal(pistol.ammo, 12);
     pistol.ammo = 0;

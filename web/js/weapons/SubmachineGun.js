@@ -6,7 +6,7 @@ const SHOT = Object.freeze({ damage: 13, range: 45, pellets: 1, spread: 0.02 });
 
 export class SubmachineGun extends Weapon {
   constructor(fireMode = new SpreadFire()) {
-    super({ id: 'smg', magazine: 40, reserve: 240, reloadSeconds: 1.6, cooldownSeconds: 0.06, fireMode });
+    super({ id: 'smg', magazine: 40, reserve: 240, reloadSeconds: 2.4, cooldownSeconds: 0.06, fireMode });
     this.automatic = true;
   }
 

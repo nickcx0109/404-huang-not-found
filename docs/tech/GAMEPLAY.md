@@ -189,7 +189,8 @@ classDiagram
 | `EXPLODED` | `effect.exploded` | `{kind,x,y,z,radius,ownerId}`；手榴彈爆炸通知，`EffectViews` 畫閃光 |
 | `ENEMY_SPAWNED` | `enemy.spawned` | `{enemy,wave}`；Session 通知 |
 | `WEAPON_FIRED` | `weapon.fired` | `{ownerId,weaponId,ammo,reserve,count?,hit}`；Weapon 通知，miss 時 hit 為 null |
-| `WEAPON_RELOADED` | `weapon.reloaded` | `{ownerId,weaponId,ammo,reserve,count?}`；Weapon 換彈完成通知 |
+| `WEAPON_RELOADED` | `weapon.reloaded` | `{ownerId,weaponId,ammo,reserve,count?,interrupted?}`；Weapon 換彈完成通知。一發一發裝的槍裝到一半開火時也會發，帶 `interrupted: true` |
+| `ROUND_LOADED` | `weapon.round-loaded` | `{ownerId,weaponId,ammo,reserve}`；一發一發裝的槍每裝進一發發一次（線上也轉送） |
 | `WEAPON_RELOAD_STARTED` | `weapon.reload-started` | `{ownerId,weaponId,ammo,reserve,count?,duration}`; real seconds at start, including buffs and expiry |
 | `WEAPON_REFILLED` | `weapon.refilled` | `{ownerId,weaponId,ammo,reserve,count?}`; emitted by refill(ctx) only when ammunition changes |
 | `WEAPON_CHANGED` | `weapon.changed` | `{ownerId,weaponId,ammo,reserve,count?}`；WeaponHolder 通知 |
@@ -228,7 +229,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 ## 開局裝備和地上的槍（G11）
 
 - 玩家用 `LoadoutHolder`（`WeaponHolder` 子類），固定七格，順序也是數字鍵：1 `primary`（槍）、2 `sidearm`（手槍）、3 `melee`（球棒）、4 `special`（撿到的近戰）、5 `throwable`、6 `healing`、7 `booster`。`cycle(step)` 是滾輪：往前或往後跳到下一個有東西的格子，會繞回來；`CYCLE_REQUESTED` 由 Session 檢查後呼叫。右側的 `InventoryWidget` 從 `PlayerStatus.slots`／`selected` 畫每一格，圖示是 `hud.css` 裡依物品 id 的 mask，沒有 mask 的物品就印名字。武器用 `slot` getter 說自己放哪一格，`Weapon` 預設是 `primary`，所以 `Rifle`、`Shotgun` 不用改。
-- 開局只有 `StarterPistol`（繼承 `Pistol`，備彈 `Infinity`，彈匣打完還是要換彈）和 `Bat`，手上拿手槍。這兩格永遠不會丟。
+- 開局只有 `StarterPistol`（繼承 `Pistol`，備彈 `Infinity`，彈匣打完還是要換彈，換彈 1.6 秒，比 `Pistol` 範例的 1.1 秒慢）和 `Bat`，手上拿手槍。這兩格永遠不會丟。
 - `MeleeWeapon` 是近戰基底：`usesAmmo` 為 false，`fire` 不扣子彈、`reload` 不做事，冷卻照舊。`Bat`：傷害 45、距離 2.2 m（算到敵人身體邊緣）、前方 90 度、冷卻 0.6 秒。命中用 `MeleeSwing` Strategy：最近、在前方扇形內、沒被牆擋的活敵人，送 `kind: 'melee'` 的 `DAMAGE_REQUESTED`，打的是身體，不算爆頭。
 - 地上的槍是關卡 `type: "weapon"` marker。位置固定；`item` 寫了就放那一把，**不寫就每局用 `ctx.rng` 從 `WeaponCatalog` 發一把**（`installGameplay` 註冊 `rifle`、`shotgun`、`smg`、`revolver`）。發法是 `ItemDeck`：每個 pool 像洗好的一副牌，每種都先出現一次才會重複，所以點數夠的話每種武器地上都有一把，只是每局位置不同。**規則：所有撿得到的武器（槍和撿來的近戰）都要在這份名單裡**，新武器在 `WeaponCatalog` 註冊就會自動加入。開局就有、不會丟的手槍和球棒不在名單裡。**投擲物和治療物不放進這份名單**：之後各有自己的清單和 marker 種類（`throwable`、`healing`），三種分開抽。**每個場景（每個關卡檔）至少 8 個 `weapon`、4 個 `healing`、4 個 `throwable`、2 個 `melee` marker 和 3 個 `ammo` 彈藥箱**，`test/LevelPickupSpots.test.js` 會檢查；`healing`、`throwable` 的點從各自的 pool 抽（見下一節）。`PickupField.fromLevel` 每個 marker 建一個 `WeaponPickup`，裡面放的是真的 Weapon 物件。
 - E 送 `PICKUP_REQUESTED`；Session 在玩家能移動時（Playing、WaveBreak）呼叫 `PickupField.take`：撿最近、搆得到的那把，用 `LoadoutHolder.equip` 放進主武器格並拿在手上，原本那把留在同一個位置，子彈數不變。撿到同款的槍也是交換，**不會補子彈**。成功發 `WEAPON_PICKED_UP`。
@@ -258,8 +259,8 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - 只有 `play=1` 才裝：`installGameplay` 呼叫 `audio/installAudio.js`，它回傳的物件放進 `gameViews` 每幀 `update`。瀏覽器規定要先點一下或按鍵才會出聲，`WebAudioOutput.unlock()` 在第一次 `pointerdown`／`keydown` 才建立 AudioContext。遊戲暫停（滑鼠解鎖）時 `installAudio` 聽 `pointerlockchange` 呼叫 `pause()` 讓 AudioContext 停住，電鋸的循環聲和正在播的音效一起停，暫停中按鍵也不會喚醒；鎖回滑鼠時 `resume()`。
 - 分兩層：`SoundBoard`（純邏輯，有測試）決定播什麼、多大聲、左右聲道；`WebAudioOutput`（瀏覽器）決定聽起來怎樣。`SoundBoard` 用 `SpatialMix` 把世界座標換成左右 pan 和距離音量（30 m 外聽不到），`cooldown` 防止同一個音效疊太多次，`hold`／`loop` 管電鋸這種持續的聲音。
-- 規則都是 `SoundRule` 子類，只聽事件：`WeaponSounds`（自己的 `WEAPON_FIRED`、`WEAPON_CHANGED`、`WEAPON_RELOADED`，用 `register(武器 id, { fire, hit, held, working })` 查表）、`HitSounds`（自己子彈的命中、爆頭、擊殺）、`PlayerSounds`（受傷、治療、丟東西）、`PickupSounds`（`register(武器 id, 音效)`：槍是金屬卡榫聲、刀和電鋸是拿起重物的聲音，沒登記的補給品是塞進包包的沙沙聲；彈藥箱是壓子彈的喀喀聲。不用叮咚提示音）、`ZombieSounds`（`register(敵人類別, { spawn, groan, death })`，沒登記的用 `Enemy` 的；隨機一隻每 1.5～3.5 秒叫一聲）、`WorldSounds`（爆炸、波次開始、清完、結束）、`TeammateWeaponSounds`（只有線上才裝：隊友的 `WEAPON_FIRED` 在隊友的位置播，用和 `WeaponSounds` 同一張武器音效表的 `fire`／`hit`，不播電鋸循環；自己的槍不歸它管；槍聲傳得比較遠，用 `SoundBoard.play` 的 `range` 改成 60 m）。武器音效表在 `installAudio.js` 的 `WEAPON_CUES`，新武器加一行，兩個規則都會有。
-- 音檔在 `web/assets/sfx/`：刀、爆炸、殭屍從舊專案複製（CC0）；五把槍的槍聲（`gun/`）來自 gunsoundeffect.com；電鋸剪自 Tomas Herudek 的錄音（`tools/audio/cut_chainsaw.py`）；其他（換彈、彈殼、子彈打中、受傷、撿東西、丟東西、波次）在 `real/`，來自 BigSoundBank 和 OpenGameArt（CC0，G28，`tools/audio/cut_sfx.py` 剪）。來源都在 `CREDITS.md`。`manifest.json` 是「音效名稱 → 檔名（陣列就隨機挑）」。`SynthSounds.js` 的合成配方只在音檔載入前或載入失敗時出現。
+- 規則都是 `SoundRule` 子類，只聽事件：`WeaponSounds`（自己的 `WEAPON_FIRED`、`WEAPON_CHANGED`、`WEAPON_RELOADED`，用 `register(武器 id, { fire, hit, held, working, casing, round, reload })` 查表；`round` 是一發一發裝時每發的聲音，`reload` 是換彈完成的聲音，被開火打斷的換彈不播）、`HitSounds`（自己子彈的命中、爆頭、擊殺）、`PlayerSounds`（受傷、治療、丟東西）、`PickupSounds`（`register(武器 id, 音效)`：槍是金屬卡榫聲、刀和電鋸是拿起重物的聲音，沒登記的補給品是塞進包包的沙沙聲；彈藥箱是壓子彈的喀喀聲。不用叮咚提示音）、`ZombieSounds`（`register(敵人類別, { spawn, groan, death })`，沒登記的用 `Enemy` 的；隨機一隻每 1.5～3.5 秒叫一聲）、`WorldSounds`（爆炸、波次開始、清完、結束）、`TeammateWeaponSounds`（只有線上才裝：隊友的 `WEAPON_FIRED` 在隊友的位置播，用和 `WeaponSounds` 同一張武器音效表的 `fire`／`hit`，不播電鋸循環；自己的槍不歸它管；槍聲傳得比較遠，用 `SoundBoard.play` 的 `range` 改成 60 m）。武器音效表在 `installAudio.js` 的 `WEAPON_CUES`，新武器加一行，兩個規則都會有。
+- 音檔在 `web/assets/sfx/`：刀、爆炸、殭屍從舊專案複製（CC0）；五把槍的槍聲（`gun/`）來自 gunsoundeffect.com；電鋸剪自 Tomas Herudek 的錄音（`tools/audio/cut_chainsaw.py`）；其他（換彈、一發一發裝、彈殼、子彈打中、受傷、撿東西、丟東西、波次）在 `real/`，來自 BigSoundBank 和 OpenGameArt（CC0，G28，`tools/audio/cut_sfx.py` 剪）。來源都在 `CREDITS.md`。`manifest.json` 是「音效名稱 → 檔名（陣列就隨機挑）」。`SynthSounds.js` 的合成配方只在音檔載入前或載入失敗時出現。
 - 手槍、衝鋒槍、步槍、狙擊槍開槍後 0.45 秒有彈殼落地聲（`WEAPON_CUES` 的 `casing`，`WeaponSounds` 用 `SoundBoard.later` 照遊戲時鐘延遲，暫停時一起停）。
 - 新增武器的聲音：`installAudio` 裡 `WeaponSounds` 加一行 `register`；有音檔就放進 `sfx/`、寫進 `manifest.json`，沒有就在 `SynthSounds.js` 加一個配方。
 - Reload-start sounds are not subscribed yet; teammate sounds await G8.
@@ -289,14 +290,14 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ### G23 衝鋒槍和左輪
 
-- `SubmachineGun`（id `smg`）：傷害 13、40 發彈匣／240 備彈、0.06 秒冷卻（約每分鐘 1000 發）、1.6 秒換彈、散布 0.02、射程 45 m，按住連射。
-- `Revolver`：傷害 90（打身體一發倒 walker）、6 發／36 備彈、0.75 秒冷卻、2.4 秒換彈、射程 70 m，一次點一發。
+- `SubmachineGun`（id `smg`）：傷害 13、40 發彈匣／240 備彈、0.06 秒冷卻（約每分鐘 1000 發）、2.4 秒換彈、散布 0.02、射程 45 m，按住連射。
+- `Revolver`：傷害 90（打身體一發倒 walker）、6 發／36 備彈、0.75 秒冷卻、射程 70 m，一次點一發。一發一發裝（`RoundByRoundWeapon`）：甩出彈巢 0.8 秒，之後每 0.5 秒裝一發，裝滿 6 發 3.8 秒；裝到一半按左鍵就停止換彈直接開火。腎上腺素的換彈加速照樣適用。
 - 兩把都放主武器格，只能在地上撿到。
 
 ### G1 武器與散布
 
-- `Rifle`：傷害 24、30 發彈匣／210 備彈、0.095 秒冷卻、1.7 秒換彈、單顆彈丸散布 0.006，可按住連射。
-- `Shotgun`：每顆傷害 15、每發 9 顆彈丸、6 發彈匣／36 備彈、0.85 秒冷卻、2.1 秒換彈、散布 0.065。每次點擊只消耗一發，完成全部彈丸後只發一次 WEAPON_FIRED。
+- `Rifle`：傷害 24、30 發彈匣／210 備彈、0.095 秒冷卻、2.5 秒換彈、單顆彈丸散布 0.006，可按住連射。
+- `Shotgun`：每顆傷害 15、每發 9 顆彈丸、6 發彈匣／36 備彈、0.85 秒冷卻、散布 0.065。一發一發裝：準備 0.4 秒，之後每 0.55 秒塞一顆，裝滿 6 顆 3.7 秒。每次點擊只消耗一發，完成全部彈丸後只發一次 WEAPON_FIRED。
 - 上述數值取自舊 prototype 的 player/player.js；射程沿用現有武器契約的 60 公尺，不引用 reference/ 模組，也不移植後座力、熱量或移動散布加成。
 - `SpreadFire` 以均勻圓盤取樣偏移，轉換到瞄準方向的正交平面後正規化，各彈丸委派既有 `HitscanFire`，因此沿用最近命中、牆壁遮擋、爆頭與 Session 傷害流程。回傳第一顆命中摘要，全部未命中則回傳 null，不修改共用 ctx.aim。
 - 亂數可用 `new SpreadFire({rng})` 注入，否則採用 `ctx.rng`；測試不依賴 Math.random。`WeaponTrigger` 僅送輸入命令，Session 仍決定是否允許開火，Weapon 仍管理彈藥與模擬時鐘 deadline。
