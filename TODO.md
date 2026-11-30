@@ -25,9 +25,10 @@
   - 做過一版（PR #86，已關閉）：`RoundByRoundWeapon`、`ROUND_LOADED` 事件、裝到一半可以開火。組員之後改了換彈（腎上腺素、線上），決定先不合。要做的人可以從那個 PR 撿。
 - [ ] **G28b 電鋸錄音的來源和授權**：`chainsaw_*.ogg` 剪自 Tomas Herudek「Chainsaw revving in distance」，下載的網站和授權沒記到，`web/assets/sfx/CREDITS.md` 寫「待確認」。找到後補上；授權不能用就換掉。
 - [ ] **G30 換彈一開始就有聲音**：現在彈匣換彈的聲音（`reload`）在 `WEAPON_RELOADED`，也就是換完才播，換彈中間是安靜的。`WEAPON_RELOAD_STARTED` 已經有了（帶 `duration`），可以在開始時播退彈匣，結束時播上膛。改 `audio/WeaponSounds.js` 的事件和 `installAudio.js` 的 `WEAPON_CUES`，音檔用 `tools/audio/cut_sfx.py` 從 BigSoundBank 的 Gun loading／Pistol cocking 再剪；隊友那邊（`TeammateWeaponSounds`）一起改。加測試。
-- [ ] **G31 殭屍的打擊感**：現在子彈打中殭屍只有 0.14 秒的受擊動作（`play/zombieMotion.js` 的 `ZOMBIE_TIMING.hit`，`EnemyViews` 聽 `ENTITY_DAMAGED`），看起來像沒打到。要做出「打中了」的感覺：
+- [ ] **G31 殭屍的打擊感（槍和近戰）**：現在子彈或刀打中殭屍只有 0.14 秒的受擊動作（`play/zombieMotion.js` 的 `ZOMBIE_TIMING.hit`，`EnemyViews` 聽 `ENTITY_DAMAGED`），看起來像沒打到。要做出「打中了」的感覺：
   - 噴血：命中點噴一小團血霧和血滴，打頭更多、往子彈方向噴；地上或牆上留一點血跡，幾秒後淡掉（數量有上限，見 PERFORMANCE_PLAN）。做成新的效果類別（例如 `effects/BloodSpray.js`）聽事件產生，不寫進敵人或武器邏輯。
   - 踉蹌：被打中時停頓或往後退一小步，傷害越大退越多，霰彈槍近距離可以打退；爆頭時頭往後仰。邏輯部分（停頓多久、退多遠）放在 `enemies/` 用 Strategy 或註冊加（例如 `HitReaction`），要有測試；畫面部分放 `play/`。Tank 這類重型殭屍退得少或不退。
+  - 近戰（武士刀、球棒、電鋸）也要有：武士刀砍中要有重擊感，殭屍明顯往後退一步、身體往後仰，打中瞬間畫面停一下（hit stop，約 0.05 秒）再加一點鏡頭震動；球棒退得更遠，電鋸是持續頓住、慢慢往後推。退多遠照武器登記（和 `SlashStyles` 一樣用註冊表），不在武器類別裡寫 `if`。
   - 線上：踉蹌在 server 算、跟著快照同步；血是純畫面，由各自的瀏覽器聽轉送來的 `ENTITY_DAMAGED` 產生。
   - 沒有 `play=1` 時畫面不變；截圖比對要過。
 
