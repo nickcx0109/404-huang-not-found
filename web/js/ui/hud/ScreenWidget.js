@@ -35,9 +35,14 @@ export class ScreenWidget extends HudWidget {
 
   static describe(status, i18n = I18n.default) { return null; }
 
+  /** What this screen says for a status, or null to stay hidden. A screen that knows more than the status overrides it. */
+  describe(status) {
+    return this.constructor.describe(status, this.i18n);
+  }
+
   sync(status) {
     this._lastStatus = status;
-    const description = this.constructor.describe(status, this.i18n);
+    const description = this.describe(status);
     const wasHidden = this.el.hidden;
     this.el.hidden = description === null;
     if (!description) return;
