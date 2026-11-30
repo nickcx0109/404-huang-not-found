@@ -1,5 +1,47 @@
-/* The screens before a game (multiplayer entry) and the team room.
-   Loaded by js/ui/hud/HudAssets.js after hud.css, so only with ?play=1. */
+/* The screens before a game: main menu, settings, multiplayer entry (.hud-menu) and the team room
+   (.hud-team-screen). Loaded by js/ui/hud/HudAssets.js after hud.css, so only with ?play=1.
+
+   Words and actions stand in a column on the left; the right side is left to the key art
+   (web/assets/ui/menu-gate.jpg, chapter two's gate). Replacing that file changes the art everywhere.
+   Colours follow hud.css: bone for text, amber for what is selected or focused, red only for
+   something that went wrong. */
+
+.hud-menu,
+.hud-team-screen {
+  --ink: 8, 6, 5;
+  --glow: 232, 165, 60;
+  --alarm: #ff7b6b;
+  place-items: center start;
+  text-align: start;
+  padding: clamp(1.5em, 6vh, 4em) clamp(1.25em, 6vw, 7em);
+  background:
+    /* scan lines, the way the game's low resolution reads on a screen */
+    repeating-linear-gradient(0deg, rgba(var(--ink), 0.2) 0 1px, rgba(var(--ink), 0) 1px 3px),
+    /* ink behind the column, thinning toward the art */
+    linear-gradient(90deg, rgba(var(--ink), 0.96) 0%, rgba(var(--ink), 0.9) 26%, rgba(var(--ink), 0.42) 54%, rgba(var(--ink), 0.06) 100%),
+    linear-gradient(0deg, rgba(var(--ink), 0.8) 0%, rgba(var(--ink), 0) 32%),
+    url("../assets/ui/menu-gate.jpg") right center / cover no-repeat,
+    rgb(var(--ink));
+}
+
+.hud-menu > .hud-screen-panel,
+.hud-team-screen > .hud-screen-panel {
+  box-sizing: border-box;
+  width: min(34em, 100%);
+  max-width: none;
+  max-height: 100%;
+  overflow: auto;
+  /* Room for focus outlines, which the scroll box would otherwise cut off. */
+  padding: 0.6em;
+  margin: -0.6em;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(216, 210, 196, 0.35) transparent;
+}
+
+.hud-menu .hud-screen-title {
+  font-size: 2.6em;
+  margin: 0 0 0.35em;
+}
 
 /* Online play (?server=): team buttons on the start screen, the team room and the connection screen. */
 .hud-net {
@@ -82,3 +124,7 @@
 .hud-net-player.is-slot-2::before { color: #ffb03a; }
 .hud-net-player.is-slot-3::before { color: #7dff6a; }
 .hud-net-player.is-empty { opacity: 0.45; }
+
+/* ---- settings inside the menu: same column, nothing else changes -------- */
+.hud-menu > .hud-settings-panel { width: min(38em, 100%); }
+
