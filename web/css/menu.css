@@ -714,8 +714,33 @@
 .hud-hero-screen .hud-net-note { margin: 0.6em 0 0; font: 0.9em/1.5 var(--type); color: rgba(216, 210, 196, 0.62); }
 .hud-hero-screen .hud-net-note[hidden] { display: none; }
 
-/* ---- settings inside the menu: same column, nothing else changes -------- */
+/* ---- settings: four pages under a row of tabs (also on the pause screen) -- */
 .hud-menu > .hud-settings-panel { width: min(38em, 100%); }
+.hud-tabs { display: flex; flex-wrap: wrap; gap: 0.3em; margin: 0 0 -1px; }
+.hud-tab {
+  cursor: pointer;
+  padding: 0.55em 1.1em 0.45em;
+  color: rgba(216, 210, 196, 0.7);
+  background: rgba(8, 6, 5, 0.6);
+  border: 1px solid rgba(216, 210, 196, 0.3);
+  border-bottom-color: var(--ash);
+  font: 1em var(--type);
+  letter-spacing: 0.1em;
+}
+.hud-tab:hover { color: var(--bone); }
+/* The selected tab joins its page: amber on top, open at the bottom. */
+.hud-tab.is-selected {
+  color: var(--amber);
+  background: rgba(8, 6, 5, 0.8);
+  border-color: var(--ash);
+  border-top: 2px solid var(--amber);
+  border-bottom-color: transparent;
+}
+.hud-tab:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.hud-tab-panel { display: grid; gap: 0.65em; min-height: 7.4em; align-content: start; }
+.hud-tab-panel[hidden] { display: none; }
+.hud-settings-panel .hud-settings-fields { text-align: start; }
+.hud-settings-panel .hud-settings-note { margin: 0.4em 0 0; font-size: 0.9em; color: rgba(216, 210, 196, 0.7); }
 
 /* ---- narrow and short windows --------------------------------------------- */
 @media (max-width: 760px) {

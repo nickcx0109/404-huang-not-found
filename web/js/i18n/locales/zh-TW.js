@@ -44,6 +44,10 @@ export const zhTW = Object.freeze({
 
   // Settings
   'settings.title': '設定',
+  'settings.tab.general': '一般',
+  'settings.tab.controls': '操作',
+  'settings.tab.audio': '音訊',
+  'settings.tab.video': '畫面',
   'settings.language': '語言',
   'settings.language.zh-TW': '繁體中文',
   'settings.language.en': 'English',
@@ -196,6 +200,7 @@ export const zhTW = Object.freeze({
   'action.healOther': '正在治療 {name}',
   'action.healedBy': '{name} 正在治療你',
   'action.revive': '正在救起 {name}',
+  'health.down': '倒地　等隊友救援',
   'ammo.reload': 'R　換彈',
   'ammo.reloading': '換彈中',
   'ammo.out': '彈藥用盡',
