@@ -598,6 +598,122 @@
   background: var(--amber);
 }
 
+/* ---- hero select: three figures side by side ----------------------------- */
+.hud-hero-screen {
+  --ink: 8, 6, 5;
+  --glow: 232, 165, 60;
+  --alarm: #ff7b6b;
+  place-items: center start;
+  text-align: start;
+  padding: clamp(1.5em, 6vh, 4em) clamp(1.25em, 6vw, 7em);
+  background:
+    repeating-linear-gradient(0deg, rgba(var(--ink), 0.2) 0 1px, rgba(var(--ink), 0) 1px 3px),
+    linear-gradient(90deg, rgba(var(--ink), 0.96) 0%, rgba(var(--ink), 0.9) 40%, rgba(var(--ink), 0.5) 70%, rgba(var(--ink), 0.2) 100%),
+    url("../assets/ui/menu-gate.jpg") right center / cover no-repeat,
+    rgb(var(--ink));
+}
+.hud-hero-screen > .hud-screen-panel {
+  box-sizing: border-box;
+  width: min(58em, 100%);
+  max-width: none;
+  max-height: 100%;
+  overflow: auto;
+  padding: 0.6em;
+  margin: -0.6em;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(216, 210, 196, 0.35) transparent;
+}
+.hud-hero-screen .hud-screen-title { font-size: 2.6em; margin: 0 0 0.35em; }
+.hud-hero-screen .hud-screen-summary {
+  margin: 0;
+  font: 1.05em/1.6 var(--type);
+  letter-spacing: 0.06em;
+  color: rgba(216, 210, 196, 0.8);
+}
+.hud-heroes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1em;
+  margin: 1.4em 0 0;
+}
+.hud-hero {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 0;
+  cursor: pointer;
+  text-align: start;
+  color: var(--bone);
+  background: rgba(var(--ink), 0.8);
+  border: 1px solid rgba(216, 210, 196, 0.35);
+  font: inherit;
+}
+/* The figure stands on a lit floor line, like a line-up. */
+.hud-hero__portrait {
+  display: grid;
+  place-items: end center;
+  height: 15em;
+  padding: 0.8em 0 0;
+  background:
+    linear-gradient(0deg, rgba(216, 210, 196, 0.16) 0, rgba(216, 210, 196, 0.16) 1px, rgba(216, 210, 196, 0) 1px),
+    radial-gradient(ellipse at 50% 100%, rgba(216, 210, 196, 0.14), rgba(216, 210, 196, 0) 62%);
+}
+.hud-hero__portrait svg { display: block; height: 100%; width: auto; max-width: 100%; }
+.hud-hero__words { display: grid; gap: 0.25em; align-content: start; padding: 0.8em 1em 1em; }
+.hud-hero__name { font: 700 2.2em/1 var(--num); letter-spacing: 0.06em; }
+.hud-hero__look { font: 0.95em/1.5 var(--type); color: rgba(216, 210, 196, 0.85); }
+.hud-hero__weapon { font: 0.9em/1.5 var(--type); color: rgba(216, 210, 196, 0.65); }
+.hud-hero__state {
+  justify-self: start;
+  margin-top: 0.5em;
+  padding: 0.14em 0.6em 0.04em;
+  border: 1px solid rgba(216, 210, 196, 0.55);
+  font: 0.85em/1.5 var(--type);
+  letter-spacing: 0.08em;
+}
+.hud-hero:not(:disabled):hover,
+.hud-hero:not(:disabled):focus {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+  border-color: var(--amber);
+}
+.hud-hero:not(:disabled):hover .hud-hero__name,
+.hud-hero:not(:disabled):focus .hud-hero__name { color: var(--amber); }
+/* Yours: the tag is filled in, like 「你」 on a seat. */
+.hud-hero.is-mine { border-color: var(--bone); }
+.hud-hero.is-mine .hud-hero__state { color: rgb(var(--ink)); background: var(--bone); border-color: var(--bone); }
+/* Someone else's: the figure goes dark, the words stay readable. */
+.hud-hero.is-taken { cursor: default; border-style: dashed; }
+.hud-hero.is-taken .hud-hero__portrait svg { filter: grayscale(1) brightness(0.45); }
+.hud-hero.is-taken .hud-hero__name,
+.hud-hero.is-taken .hud-hero__look,
+.hud-hero.is-taken .hud-hero__weapon { opacity: 0.55; }
+.hud-hero:disabled { color: var(--bone); }
+.hud-hero-screen .hud-net-status { margin-top: 1em; }
+.hud-hero-screen .hud-net-status:empty { display: none; }
+.hud-hero-screen .hud-screen-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  margin: 1.2em 0 0;
+  font: 1.1em/1.6 var(--type);
+  letter-spacing: 0.05em;
+}
+.hud-hero-screen .hud-screen-hint::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  background: rgba(216, 210, 196, 0.7);
+}
+.hud-hero-screen .hud-screen-hint.is-waiting::before {
+  background: var(--amber);
+  box-shadow: 0 0 0.6em rgba(var(--glow), 0.85);
+  animation: hud-blink 1.2s steps(1) infinite;
+}
+.hud-hero-screen .hud-room-actions .hud-net-leave[hidden] { display: none; }
+.hud-hero-screen .hud-net-note { margin: 0.6em 0 0; font: 0.9em/1.5 var(--type); color: rgba(216, 210, 196, 0.62); }
+.hud-hero-screen .hud-net-note[hidden] { display: none; }
+
 /* ---- settings inside the menu: same column, nothing else changes -------- */
 .hud-menu > .hud-settings-panel { width: min(38em, 100%); }
 
@@ -616,6 +732,10 @@
   .hud-title-code { font-size: 6.4em; }
   .hud-key-hints { display: none; }
   .hud-net-choices { grid-template-columns: minmax(0, 1fr); }
+  .hud-hero-screen { place-items: start stretch; padding: 1.6em 1.25em; }
+  .hud-heroes { grid-template-columns: minmax(0, 1fr); }
+  .hud-hero { grid-template-rows: auto; grid-template-columns: 6.5em minmax(0, 1fr); }
+  .hud-hero__portrait { height: 9em; padding-top: 0.5em; }
   .hud-chapters { grid-template-columns: minmax(0, 1fr); }
   .hud-chapter { flex-direction: row; align-items: stretch; }
   .hud-chapter__picture { width: 38%; aspect-ratio: auto; min-height: 6.5em; }
