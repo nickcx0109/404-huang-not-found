@@ -2,11 +2,12 @@
    No boxes, no panels: text and marks sit straight on the picture and stay readable through
    a dark outline and a soft shadow. Every size is in em of the root, which follows the view height. */
 .hud {
-  /* The only four colours of the HUD. */
+  /* The only five colours of the HUD. */
   --bone: #d8d2c4;   /* main text */
   --ash: #6b6a64;    /* secondary information */
   --dried: #7a1a12;  /* hurt, danger, low health */
   --fresh: #c4301f;  /* only for the moment something is dangerous right now */
+  --amber: #e8a53c;  /* what is selected or has the keyboard focus (the MVIDIA sign's light) */
 
   --num: "Stardos Stencil", "Special Elite", "Courier New", monospace;
   --type: "Special Elite", "Courier New", Courier, monospace;
@@ -62,8 +63,10 @@
   letter-spacing: 0.1em;
 }
 .hud-screen-action:hover, .hud-screen-action:focus-visible {
-  background: var(--dried);
-  outline: 2px solid var(--bone);
+  color: var(--amber);
+  border-color: var(--amber);
+  background: rgba(232, 165, 60, 0.16);
+  outline: 2px solid var(--amber);
   outline-offset: 4px;
 }
 
@@ -92,9 +95,10 @@
 .hud-settings-control {
   min-width: 0;
   margin: 0;
-  accent-color: var(--fresh);
+  accent-color: var(--amber);
 }
 .hud-settings-control[type="checkbox"] { justify-self: start; }
+.hud-settings-control:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 .hud-settings-control:is(select) {
   color: var(--bone);
   background: #17130f;
