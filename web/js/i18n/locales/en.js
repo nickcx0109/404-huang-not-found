@@ -16,6 +16,7 @@ export const en = Object.freeze({
   'menu.hint.move': 'Select',
   'menu.hint.confirm': 'Confirm',
   'menu.hint.back': 'Back',
+  'intro.skip': 'Press any key to skip',
   'menu.profileId': 'Player ID: {id}',
 
   // Profile Setup

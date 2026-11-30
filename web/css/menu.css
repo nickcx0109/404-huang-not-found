@@ -159,6 +159,96 @@
 .hud-profile-form .hud-net-status { margin: 0; }
 .hud-profile-form .hud-net-status:empty { display: none; }
 
+/* ---- title sequence (IntroScreen): black, static, the sign, the name ---- */
+.hud-menu > .hud-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+}
+.hud-menu > .hud-intro[hidden] { display: none; }
+.hud-intro__sign,
+.hud-intro__noise {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The sign is a still from the game; IntroScreen sets --sign from SignFlicker. */
+.hud-intro__sign {
+  background: url("../assets/ui/intro-sign.jpg") center / cover no-repeat;
+  opacity: var(--sign, 0);
+}
+.hud-intro[data-phase="title"] .hud-intro__sign {
+  transition: opacity 0.5s ease-out, transform 2.8s ease-out;
+  transform: scale(1.05);
+}
+/* A 96 x 54 canvas stretched over the screen with hard pixels, plus scan lines. */
+.hud-intro__noise {
+  image-rendering: pixelated;
+  mix-blend-mode: screen;
+  opacity: calc(var(--noise, 0) * 0.42);
+}
+.hud-intro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.42) 0 1px, rgba(0, 0, 0, 0) 1px 3px);
+  pointer-events: none;
+}
+.hud-intro .hud-screen-title {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  /* Under the sign, which stays lit dimly above the name. */
+  align-self: end;
+  margin: 0 0 9vh;
+  font-size: 1em;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  visibility: hidden;
+}
+.hud-intro .hud-title-code { font-size: min(9em, 27vw); }
+.hud-intro .hud-title-name { font-size: min(3em, 8.2vw); }
+/* The name lands like a stamp: a little too big, then in place. */
+.hud-intro[data-phase="title"] .hud-screen-title {
+  visibility: visible;
+  animation: hud-intro-stamp 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes hud-intro-stamp {
+  0% { opacity: 0; transform: scale(1.35); }
+  60% { opacity: 1; transform: scale(0.97); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.hud-intro__skip {
+  position: absolute;
+  z-index: 1;
+  right: 2em;
+  bottom: 1.5em;
+  margin: 0;
+  font: 0.9em var(--type);
+  letter-spacing: 0.12em;
+  color: rgba(216, 210, 196, 0.55);
+}
+@media (max-aspect-ratio: 1/1) {
+  /* Upright windows: the sign is fitted to the width instead of being cropped to the middle letters. */
+  .hud-intro__sign { background-size: 190% auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-intro[data-phase="title"] .hud-screen-title { animation: none; }
+  .hud-intro[data-phase="title"] .hud-intro__sign { transition: none; transform: none; }
+}
+
 /* ---- key hints, bottom left of every menu ------------------------------- */
 .hud-key-hints {
   position: absolute;

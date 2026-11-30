@@ -16,6 +16,7 @@ export const zhTW = Object.freeze({
   'menu.hint.move': '選擇',
   'menu.hint.confirm': '確認',
   'menu.hint.back': '返回',
+  'intro.skip': '按任意鍵跳過',
   'menu.profileId': '玩家 ID：{id}',
 
   // Profile Setup
