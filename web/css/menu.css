@@ -249,6 +249,65 @@
   .hud-intro[data-phase="title"] .hud-intro__sign { transition: none; transform: none; }
 }
 
+/* ---- chapter select: three pictures from the game in a row ------------- */
+.hud-menu > .hud-chapters-panel { width: min(64em, 100%); }
+.hud-chapters-panel .hud-screen-summary {
+  margin: 0;
+  font: 1.05em/1.6 var(--type);
+  letter-spacing: 0.06em;
+  color: rgba(216, 210, 196, 0.8);
+}
+.hud-chapters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1em;
+  margin: 1.5em 0 0;
+}
+.hud-chapter {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  cursor: pointer;
+  text-align: start;
+  color: var(--bone);
+  background: rgba(var(--ink), 0.78);
+  border: 1px solid rgba(216, 210, 196, 0.35);
+  font: inherit;
+}
+.hud-chapter__picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  /* Until it is chosen a chapter sits back: a little darker and greyer. */
+  filter: saturate(0.7) brightness(0.8);
+}
+.hud-chapter__words { display: grid; gap: 0.3em; padding: 0.9em 1em 1em; }
+.hud-chapter__number { font: 0.9em var(--type); letter-spacing: 0.16em; color: rgba(216, 210, 196, 0.7); }
+.hud-chapter__title { font: 700 1.55em/1.2 var(--num); letter-spacing: 0.08em; }
+.hud-chapter__goal { font: 0.95em/1.6 var(--type); color: rgba(216, 210, 196, 0.78); }
+.hud-chapter__tag {
+  justify-self: start;
+  margin-top: 0.3em;
+  padding: 0.1em 0.5em 0.02em;
+  border: 1px solid rgba(216, 210, 196, 0.6);
+  font: 0.82em/1.5 var(--type);
+  letter-spacing: 0.08em;
+}
+.hud-chapter__tag[hidden] { display: none; }
+.hud-chapter:hover,
+.hud-chapter:focus {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+  border-color: var(--amber);
+}
+.hud-chapter:hover .hud-chapter__picture,
+.hud-chapter:focus .hud-chapter__picture { filter: none; }
+.hud-chapter:hover .hud-chapter__title,
+.hud-chapter:focus .hud-chapter__title { color: var(--amber); }
+.hud-chapters-actions { display: flex; flex-wrap: wrap; gap: 1em; align-items: center; margin-top: 1.4em; }
+.hud-chapters-actions .hud-net-back-action { margin-top: 0; }
+
 /* ---- key hints, bottom left of every menu ------------------------------- */
 .hud-key-hints {
   position: absolute;
@@ -546,6 +605,10 @@
   .hud-title-code { font-size: 6.4em; }
   .hud-key-hints { display: none; }
   .hud-net-choices { grid-template-columns: minmax(0, 1fr); }
+  .hud-chapters { grid-template-columns: minmax(0, 1fr); }
+  .hud-chapter { flex-direction: row; align-items: stretch; }
+  .hud-chapter__picture { width: 38%; aspect-ratio: auto; min-height: 6.5em; }
+  .hud-chapter__words { flex: 1; }
   .hud-net-or { justify-self: center; }
   .hud-net-roster { grid-template-columns: minmax(0, 1fr); }
   .hud-seat { min-height: 0; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; }
