@@ -13,7 +13,7 @@
 | `gun/revolver.ogg` | Colt Python | 同上 | 同上 | https://gunsoundeffect.com/weapon/18-colt-python/ |
 | `gun/rifle.ogg` | AK-47 | 同上 | 同上 | https://gunsoundeffect.com/weapon/4-ak47/ |
 | `gun/smg.ogg` | MP5 | 同上 | 同上 | https://gunsoundeffect.com/weapon/68-mp5/ |
-| `gun/shotgun.ogg` | Remington 870 | 同上 | 同上 | https://gunsoundeffect.com/weapon/57-m870/ |
+| `gun/shotgun.ogg` | Winchester Model 1897（整段保留，含尾音和拉泵；2026-12-01 換掉原本太短的 Remington 870） | 同上 | 同上 | https://gunsoundeffect.com/weapon/159-winchester-model-1897/ |
 | `real/shell_insert_*`、`real/shotgun_pump`、`real/round_revolver_*` | `Subsequent Shells.mp3`、`First Shell.mp3`、`Rack.mp3`（左輪是塞霰彈的聲音調高音調） | zer0_sol | CC0 | https://opengameart.org/content/shotgun-reload-sound-effects |
 | `real/hit_*`、`real/headshot_*`、`real/kill` | `squish_01~04 / 06`、`squishsplat_impact`、`squishpop` | EZduzziteh | CC0 | https://opengameart.org/content/squish-sounds-effects |
 | `real/hurt_*` | `slightscream-01 / 03 / 06 / 08 / 12.flac` | qubodup | CC0 | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds |
