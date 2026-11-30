@@ -123,9 +123,14 @@ test('MenuHud shows the Esc hint only where there is a way back', () => {
   assert.equal(doc.key('Escape').prevented, true);
   menu.sync({ state: 'lobby' });
   assert.equal(back.hidden, true, 'Esc went back to the first screen');
+  assert.equal(doc.key('Tab').prevented, true, 'Tab is kept inside the menu');
+  assert.equal(doc.key('Tab', true).prevented, true);
+  assert.equal(doc.key('ArrowDown').prevented, true);
+  assert.equal(doc.key('a').prevented, false, 'other keys are left alone');
   i18n.setLocale('en');
   assert.equal(back.children.at(-1).textContent, 'Back');
   menu.sync({ state: 'playing' });
+  assert.equal(doc.key('Tab').prevented, false, 'a hidden menu does not take keys');
   assert.equal(menu.el.hidden, true);
   menu.dispose();
 });

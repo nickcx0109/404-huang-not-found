@@ -62,8 +62,10 @@ export class MenuHud extends HudWidget {
         this.back();
         return;
       }
-      if (event.target?.matches?.('input[type="range"], select')) return;
-      const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      // Tab walks the same ring as the arrows, so the focus never leaves the menu for the page behind it.
+      const tab = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0;
+      if (!tab && event.target?.matches?.('input[type="range"], select')) return;
+      const step = tab || { ArrowUp: -1, ArrowDown: 1 }[event.key];
       if (!step) return;
       event.preventDefault();
       event.stopPropagation();
