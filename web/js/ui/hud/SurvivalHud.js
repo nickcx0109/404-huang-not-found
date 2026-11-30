@@ -48,9 +48,9 @@ export class SurvivalHud extends Hud {
    * The HUD with every finished widget.
    * @param {{lobby?: LobbyScreen|null}} [options]  start screen to use instead of the plain one
    */
-  static standard(root, events, playerId, { lobby = null } = {}) {
+  static standard(root, events, playerId, { lobby = null, extra = [] } = {}) {
     return SurvivalHud.compose(new SurvivalHud(root, events, playerId), {
-      lobby: lobby ?? new LobbyScreen(root.ownerDocument),
+      lobby: lobby ?? new LobbyScreen(root.ownerDocument), extra,
     });
   }
 
@@ -88,6 +88,7 @@ export class SurvivalHud extends Hud {
   }
 
   setStartVisible(visible) {
+    for (const widget of this.widgets) widget.setStartVisible?.(visible);
     super.setStartVisible(visible && !this.widgets.some(widget => widget.blocksStart));
   }
 

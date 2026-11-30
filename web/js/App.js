@@ -4,14 +4,17 @@ import { LevelData } from './LevelData.js';
 import { Atmosphere } from './Atmosphere.js';
 import { Flashlight } from './Flashlight.js';
 import { PostFX } from './PostFX.js';
+import { RenderQuality } from './RenderQuality.js';
 import { ModelLibrary } from './ModelLibrary.js';
 import { PropFactory } from './PropFactory.js';
 import { SceneBuilder } from './SceneBuilder.js';
 import { PlayerController } from './PlayerController.js';
 import { PathFinder } from './PathFinder.js';
 import { Hud } from './Hud.js';
+import { Settings } from './core/Settings.js';
 import { EventBus } from './core/EventBus.js';
 import { clampFrameTime } from './core/frameTime.js';
+import { ResolutionScaler } from './core/ResolutionScaler.js';
 import { DEFAULT_SERVER_URL, pageServerUrl, resolveServerUrl } from './net/ServerConfig.js';
 
 // App: wires the modules together.
@@ -26,7 +29,6 @@ const CONFIG = Object.freeze({
   modelsUrl: 'assets/models/',
   texturesUrl: 'assets/textures/',
   defaultLevel: 'test',
-  maxPixelRatio: 1.5, // PERFORMANCE_PLAN 3.2-5
   minPixelRatio: 0.5,
   fov: 70,
   near: 0.1,
@@ -51,7 +53,10 @@ export class AppOptions {
     this.perf = flag('perf');
     this.flashlight = params.get('flashlight') !== '0';
     this.dummies = flag('dummies');
-    this.play = params.get('play') === '1';
+    this.bench = params.get('bench') === '1';
+    this.play = !this.bench && params.get('play') === '1';
+    this.autoplay = this.play && !this.shot && params.get('autoplay') === '1';
+    this.quality = params.get('quality');
     // ?server=ws://host:port (or the page's own server, or DEFAULT_SERVER_URL) offers team play on
     // the start screen; null hides it.
     this.server = this.play && !this.shot ? resolveServerUrl(params.get('server'), pageServer) : null;
@@ -77,6 +82,11 @@ export class App {
    */
   constructor(options, container, hud) {
     this.options = options;
+    this.settings = options.play && !options.shot ? Settings.browser() : null;
+    this.quality = new RenderQuality(options.quality, this.settings, () => this._applyQuality());
+    this.resolutionScaler = options.play && !options.shot && options.scale === null
+      ? new ResolutionScaler()
+      : null;
     this.container = container;
     this.hud = hud;
     this.events = new EventBus();
@@ -100,13 +110,14 @@ export class App {
     ]);
     this.level = level;
     await palette.ensure(options.palette || level.palette);
-    this.style = palette.resolve(options.palette || level.palette, options.preset);
+    this.baseStyle = palette.resolve(options.palette || level.palette, options.preset);
     if (options.server) {
       // Pages that can go online keep fewer dynamic lights (see LightBudget).
       const { LightBudget } = await import('./net/LightBudget.js');
-      new LightBudget().apply(this.style);
+      new LightBudget().apply(this.baseStyle);
     }
 
+    this.style = this.quality.applyTo(this.baseStyle);
     this._createRenderer();
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(CONFIG.fov, 1, CONFIG.near, 100);
@@ -119,7 +130,7 @@ export class App {
     this.atmosphere.configureFlashlight(this.flashlight);
     this.flashlight.on = options.flashlight;
     this.renderer.shadowMap.enabled = this.atmosphere.wantsShadows();
-    this.postfx = new PostFX(this.renderer);
+    this.postfx = new PostFX(this.renderer, { antialias: this.quality.antialias });
     this.atmosphere.configurePost(this.postfx);
 
     // Level: collision + visuals.
@@ -140,9 +151,20 @@ export class App {
     if (this.built.dummies) this.scene.add(this.built.dummies);
     this._reportLevelNotes();
 
-    this.player = new PlayerController(
+    if (options.bench) {
+      const { PerformanceBenchmark } = await import('./perf/PerformanceBenchmark.js');
+      this._resize();
+      new PerformanceBenchmark(this).start();
+      return;
+    }
+
+    const Controller = options.autoplay
+      ? (await import('./playtest/AutoplayController.js')).AutoplayController
+      : PlayerController;
+    this.player = new Controller(
       this.camera, this.renderer.domElement, this.built.collision
     );
+    if (this.settings) this.player.observeSettings(this.settings);
     this.player.spawnAt(level.spawns.players[Math.min(options.spawn, level.spawns.players.length - 1)]);
 
     if (options.play && !options.shot) {
@@ -153,6 +175,11 @@ export class App {
       // Ways out to other levels and the blocks in front of them; null when the level has none.
       const { installLevelFlow } = await import('./level/installLevelFlow.js');
       this.flow = installLevelFlow(this);
+    }
+
+    if (options.autoplay) {
+      const { AutoplaySession } = await import('./playtest/AutoplaySession.js');
+      window.__autoplay = new AutoplaySession(this);
     }
 
     this._resize();
@@ -172,6 +199,18 @@ export class App {
 
   // ---- setup ---------------------------------------------------------------
 
+  _applyQuality() {
+    this.style = this.quality.applyTo(this.baseStyle);
+    this.atmosphere.style = this.style;
+    this.atmosphere.configureFlashlight(this.flashlight);
+    this.renderer.shadowMap.enabled = this.atmosphere.wantsShadows();
+    const previous = this.postfx;
+    this.postfx = new PostFX(this.renderer, { antialias: this.quality.antialias });
+    this.atmosphere.configurePost(this.postfx);
+    this._resize();
+    previous.dispose();
+  }
+
   _createRenderer() {
     const renderer = new THREE.WebGLRenderer({
       antialias: false, // the scene is drawn into an offscreen target; see PostFX
@@ -189,7 +228,8 @@ export class App {
 
   pixelRatio() {
     const wanted = this.options.scale !== null ? this.options.scale : window.devicePixelRatio || 1;
-    return Math.min(CONFIG.maxPixelRatio, Math.max(CONFIG.minPixelRatio, wanted));
+    const capped = Math.min(this.quality.pixelRatioCap, wanted);
+    return Math.max(CONFIG.minPixelRatio, capped * (this.resolutionScaler?.scale ?? 1));
   }
 
   _resize() {
@@ -240,6 +280,7 @@ export class App {
     this.hud.onStartClick(() => this.player.requestLock());
     canvas.addEventListener('click', () => this.player.requestLock());
     this.player.onLockChange = (locked) => {
+      this.resolutionScaler?.resetTiming();
       const mode = this.mode;
       this.hud.setStartVisible(!locked && !mode?.canRestart);
       if (locked && mode) mode.start();
@@ -296,6 +337,10 @@ export class App {
     const elapsed = (now - this._lastTime) / 1000;
     this._lastTime = now;
     const dt = clampFrameTime(elapsed, CONFIG.maxFrameTime);
+    if (this.player.locked && this.resolutionScaler?.sample(elapsed) &&
+        this.pixelRatio() !== this.stats.pixelRatio) {
+      this._resize();
+    }
 
     const mode = this.mode;
     if (!mode || mode.canMove) this.player.update(dt);

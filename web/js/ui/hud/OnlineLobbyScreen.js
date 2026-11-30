@@ -1,18 +1,16 @@
-import { LobbyScreen } from './LobbyScreen.js';
+import { MenuScreen } from './MenuScreen.js';
 import { TeamCode, TEAM_CODE_LENGTH } from '../../net/TeamCode.js';
 
 /**
- * The start screen when a server is configured: the single-player button stays as it was, and a
- * team section underneath offers 「建立隊伍」 and 「輸入編號加入」 with a name field (remembered by
+ * The multiplayer entry offers 「建立隊伍」 and 「輸入編號加入」 with a name field (remembered by
  * PlayerName) and a 4-character code field. What the buttons do is set with `onTeam`.
  */
-export class OnlineLobbyScreen extends LobbyScreen {
+export class OnlineLobbyScreen extends MenuScreen {
   /** @param {Document} doc  @param {{names: PlayerName}} options */
   constructor(doc, { names }) {
-    super(doc);
+    super(doc, '多人模式');
     this.names = names;
-    this.el.classList.add('hud-lobby-screen--online');
-    const team = this.part('div', 'hud-net', this.panel);
+    const team = this.part('div', 'hud-net');
     this.part('p', 'hud-net-label', team).textContent = '多人連線（最多 3 人）';
     const row = this.part('div', 'hud-net-row', team);
     this.nameInput = this._input(row, 'hud-net-name', '你的名字', 24);
@@ -24,6 +22,7 @@ export class OnlineLobbyScreen extends LobbyScreen {
     this.joinButton = this._button(join, '輸入編號加入');
     this.status = this.part('p', 'hud-net-status', team);
     this.status.setAttribute('aria-live', 'polite');
+    this.backButton = this.addButton('返回', () => this._back?.());
     this.codeInput.addEventListener('input', () => {
       const code = TeamCode.normalize(this.codeInput.value);
       if (code !== this.codeInput.value) this.codeInput.value = code;
@@ -36,6 +35,10 @@ export class OnlineLobbyScreen extends LobbyScreen {
     });
   }
 
+  onBack(handler) { this._back = handler; }
+
+  get blocksBack() { return this.backButton.disabled; }
+
   /** @param {{create(name: string): void, join(name: string, code: string): void}} handlers */
   onTeam(handlers) {
     this._handlers = handlers;
@@ -45,6 +48,7 @@ export class OnlineLobbyScreen extends LobbyScreen {
   setStatus(text, { busy = false, error = false } = {}) {
     this.status.textContent = text ?? '';
     this.status.classList.toggle('is-error', error);
+    this.backButton.disabled = busy;
     this.createButton.disabled = busy;
     this.joinButton.disabled = busy;
   }
@@ -55,7 +59,7 @@ export class OnlineLobbyScreen extends LobbyScreen {
   }
 
   _join() {
-    if (!this._handlers) return;
+    if (!this._handlers || this.joinButton.disabled) return;
     const code = TeamCode.normalize(this.codeInput.value);
     if (!TeamCode.isValid(code)) {
       this.setStatus('隊伍編號是 ' + TEAM_CODE_LENGTH + ' 個英文字母或數字。', { error: true });

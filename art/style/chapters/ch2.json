@@ -9,8 +9,9 @@
     "exposure": 0.75,
     "vignette": { "strength": 0.6 }
   },
+  "_assets": { "colors": { "sign_enamel": "#712c25" } },
   "accent": {
-    "color": "#76ff3a",
+    "color": "#ffb020",
     "intensity": 3,
     "light": { "intensity": 0 },
     "flicker": { "rate": 11, "dropChance": 0.14, "dim": 0.3, "faultyDropChance": 0.62, "faultyDim": 0.05 }

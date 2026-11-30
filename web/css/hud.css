@@ -67,6 +67,50 @@
   outline-offset: 4px;
 }
 
+.hud-settings-panel {
+  width: min(36em, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 0.5em;
+}
+.hud-settings-fields {
+  display: grid;
+  gap: 0.65em;
+  margin-bottom: 1.4em;
+  padding: 1em;
+  border: 1px solid var(--ash);
+  background: rgba(8, 6, 5, 0.8);
+}
+.hud-settings-row {
+  display: grid;
+  grid-template-columns: minmax(7em, 1fr) minmax(0, 1.4fr) 5ch;
+  min-height: 2em;
+  gap: 0.65em;
+  align-items: center;
+  text-align: start;
+}
+.hud-settings-control {
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--fresh);
+}
+.hud-settings-control[type="checkbox"] { justify-self: start; }
+.hud-settings-control:is(select) {
+  color: var(--bone);
+  background: #17130f;
+  padding: 0.3em;
+}
+.hud-settings-value { text-align: end; font: 1em var(--num); }
+.hud-settings-note { margin: 0 0 1em; }
+.hud-pause, .hud-menu { grid-template-rows: minmax(0, 1fr); }
+
+.hud-menu-actions {
+  display: grid;
+  gap: 0.75em;
+  width: min(18em, 100%);
+  margin: 1.75em auto 0;
+}
+
 /* Online play (?server=): team buttons on the start screen, the team room and the connection screen. */
 .hud-net {
   margin: 2.2em auto 0;
