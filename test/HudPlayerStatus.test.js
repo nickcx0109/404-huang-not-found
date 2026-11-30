@@ -40,12 +40,12 @@ test('PlayerStatus lists the other players as teammates', () => {
   const status = new PlayerStatus().read(session, 'p2');
   assert.equal(status.health, 40);
   assert.deepEqual(status.mates, [
-    { id: 'p1', name: 'P1', health: 100, maxHealth: 100, down: false, healing: false },
-    { id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: true, healing: false },
+    { id: 'p1', name: 'P1', health: 100, maxHealth: 100, down: false, healing: false, hero: null },
+    { id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: true, healing: false, hero: null },
   ]);
 
   session.context.players[2].downed = false;
   session.context.players.shift();
   status.read(session, 'p2');
-  assert.deepEqual(status.mates, [{ id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: false, healing: false }]);
+  assert.deepEqual(status.mates, [{ id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: false, healing: false, hero: null }]);
 });

@@ -57,7 +57,7 @@ export class PlayerStatus {
     this.yaw = 0;
     /** Enemies as plain records { id, x, z }, so a widget can tell where a hit came from. */
     this.threats = [];
-    /** The other players as plain records { id, name, health, maxHealth, down, healing }. */
+    /** The other players as plain records { id, name, health, maxHealth, down, healing, hero }; hero is the one they picked online, else null. */
     this.mates = [];
   }
 
@@ -162,7 +162,7 @@ export class PlayerStatus {
     let count = 0;
     for (const other of context.players) {
       if (other === player) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false, hero: null });
       const rawName = other.name ?? other.id;
       // Names are formatted only when the player or the raw name changes, not every frame.
       if (mate.id !== other.id || this.#mateNames[count] !== rawName) {

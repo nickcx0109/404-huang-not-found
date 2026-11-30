@@ -11,7 +11,8 @@ const RESULT_STATES = new Set(['game-over', 'victory']);
  * player's own numbers) and the delayed, interpolated one (for drawing everyone else).
  *
  * `state` is the server's game state once snapshots arrive; before that it is 'team-lobby'
- * (waiting in the team room) or 'starting' (start pressed, no snapshot yet).
+ * (waiting in the team room), 'hero-select' (start pressed, everyone picks a hero) or 'starting'
+ * (the game is about to begin, no snapshot yet).
  * A view-model only: it changes nothing on the server and holds no DOM.
  */
 export class NetworkedSession {
@@ -33,6 +34,8 @@ export class NetworkedSession {
     this.reserve = null;
     this.names = new Map();
     this.displayIds = new Map();
+    /** Player id -> the hero they picked ('A', 'B', 'C'). */
+    this.heroes = new Map();
     if (room) this.applyRoom(room);
   }
 
@@ -46,9 +49,11 @@ export class NetworkedSession {
     this.you = room.you ?? this.you;
     this.names.clear();
     this.displayIds.clear();
+    this.heroes.clear();
     for (const player of room.players ?? []) {
       this.names.set(player.id, player.name);
       if (player.displayId) this.displayIds.set(player.id, player.displayId);
+      if (player.hero) this.heroes.set(player.id, player.hero);
     }
     return before !== undefined && before !== null && this.you !== before;
   }
@@ -96,7 +101,12 @@ export class NetworkedSession {
   }
 
   get state() {
-    if (!this.latest) return this.starting ? 'starting' : 'team-lobby';
+    if (!this.latest) {
+      // The room's own word comes first: choosing heroes, or playing with no snapshot here yet.
+      if (this.room?.state === 'picking') return 'hero-select';
+      if (this.room?.state === 'playing') return 'starting';
+      return this.starting ? 'starting' : 'team-lobby';
+    }
     return this.latest.state === 'lobby' ? 'starting' : this.latest.state;
   }
 
@@ -154,6 +164,11 @@ export class NetworkedSession {
 
   displayIdOf(id) {
     return this.displayIds.get(id) ?? this.nameOf(id);
+  }
+
+  /** The hero a player picked, or null (no hero select on this server, or not chosen yet). */
+  heroOf(id) {
+    return this.heroes.get(id) ?? null;
   }
 
   /** Room slot (0..2) of a player id, from the server's p1..p3 naming; used for colours. */

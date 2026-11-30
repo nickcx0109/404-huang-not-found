@@ -9,6 +9,7 @@ export const CLIENT_MESSAGES = Object.freeze({
   JOIN: 'join',
   LEAVE: 'leave',
   START: 'start',
+  PICK: 'pick',
   PING: 'ping',
   INPUT: 'input',
   ACTION: 'action',
@@ -45,9 +46,10 @@ const isNumberOrNull = (value) => value === null || isFiniteNumber(value);
 const isList = (value, isItem) => isArray(value) && value.every((item) => isObject(item) && isItem(item));
 const allFinite = (record, keys) => keys.every((key) => isFiniteNumber(record[key]));
 
-/** `room.players` entry: `{ id, name, displayId? }`. */
+/** `room.players` entry: `{ id, name, displayId?, hero? }`; `hero` is the hero the player picked ('A', 'B', 'C'). */
 const isRosterEntry = (p) => isString(p.id) && isString(p.name)
-  && (p.displayId === undefined || p.displayId === null || isString(p.displayId));
+  && (p.displayId === undefined || p.displayId === null || isString(p.displayId))
+  && (p.hero === undefined || p.hero === null || isString(p.hero));
 
 /**
  * Snapshot player: `{ id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve }`.

@@ -44,7 +44,7 @@ test('the team room shows the code and roster until the server game runs', () =>
   const view = new NetworkedSession({ you: 'p2', room });
   let read = status(view);
   assert.equal(read.teamCode, 'AB2C');
-  assert.deepEqual(read.roster, [{ id: 'p1', name: 'Ann', you: false, host: false }, { id: 'p2', name: 'Bo', you: true, host: false }]);
+  assert.deepEqual(read.roster, [{ id: 'p1', name: 'Ann', you: false, host: false, hero: null }, { id: 'p2', name: 'Bo', you: true, host: false, hero: null }]);
   assert.equal(LobbyScreen.describe(read), null, 'the single-player start screen stays hidden online');
   assert.equal(TeamRoomScreen.describe(read).title, 'AB2C');
   assert.equal(TeamRoomScreen.describe(read).action, '開始遊戲');

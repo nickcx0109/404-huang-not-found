@@ -185,6 +185,11 @@ export class NetClient {
     return this._send({ t: CLIENT_MESSAGES.START });
   }
 
+  /** Asks for a hero while the team chooses; the answer is a new `room`, or `error` `hero-taken`. */
+  pick(hero) {
+    return this._send({ t: CLIENT_MESSAGES.PICK, hero });
+  }
+
   /** Sends the locally simulated pose with the next input `seq`; returns false when not sent. */
   sendInput({ x, y, z, yaw, pitch }) {
     if (!this.isOpen) return false;
