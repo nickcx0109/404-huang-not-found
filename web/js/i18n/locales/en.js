@@ -63,6 +63,8 @@ export const en = Object.freeze({
   'pause.title': 'PAUSE',
   'pause.resume': 'Resume Game',
   'pause.settings': 'Settings',
+  'pause.readyTitle': 'GAME ON',
+  'pause.enter': 'Enter the Game',
 
   // Multiplayer Lobby
   'online.title': 'MULTIPLAYER',
@@ -105,6 +107,29 @@ export const en = Object.freeze({
   'team.down': 'DOWN',
   'team.carriesHealing': 'Carries healing supplies',
 
+  // Hero select (online, after the host pressed start)
+  'heroes.title': 'CHOOSE YOUR HERO',
+  'heroes.summary': 'One each, no two alike. The game begins when everyone has chosen.',
+  'heroes.free': 'Free',
+  'heroes.mine': 'Your hero',
+  'heroes.taken': 'Taken by {name}',
+  'heroes.weapon': 'Signature weapon: {weapon}',
+  'heroes.pickOne': 'Choose a hero.',
+  'heroes.waiting': 'Waiting for {names} to choose…',
+  'heroes.and': ', ',
+  'heroes.allSet': 'Everyone has chosen. Starting…',
+  'heroes.force': 'Start without waiting',
+  'heroes.forceNote': 'Anyone who has not chosen gets a hero that is left.',
+  'hero.A.name': 'A',
+  'hero.A.look': 'Black bob, long dark trench coat',
+  'hero.B.name': 'B',
+  'hero.B.look': 'High ponytail, olive field jacket',
+  'hero.C.name': 'C',
+  'hero.C.look': 'Undercut with braids, black leather jacket',
+  'hero.weapon.bat': 'Barbed-wire bat',
+  'hero.weapon.rifle': 'Assault rifle',
+  'hero.weapon.pistol': 'Pistol',
+
   // Connection Screen
   'connection.reconnectingTitle': 'CONNECTION LOST',
   'connection.reconnectingHint': 'Will automatically rejoin the team once reconnected',
@@ -120,6 +145,8 @@ export const en = Object.freeze({
   'error.bad-level': 'Server does not have this level.',
   'error.bad-message': 'Server could not understand this request.',
   'error.not-host': 'Only the host can start the game. Please wait for the host.',
+  'error.hero-taken': 'Someone just took that hero. Choose another.',
+  'error.not-picking': 'The team is not choosing heroes right now.',
   'error.start-failed': 'Failed to start game. Please try again.',
   'error.server-error': 'A server error occurred. Please try again.',
   'error.bad-code': 'Team code must be 4 characters.',

@@ -63,6 +63,8 @@ export const zhTW = Object.freeze({
   'pause.title': '暫停',
   'pause.resume': '繼續遊戲',
   'pause.settings': '設定',
+  'pause.readyTitle': '遊戲開始',
+  'pause.enter': '進入遊戲',
 
   // Multiplayer Lobby
   'online.title': '多人模式',
@@ -105,6 +107,29 @@ export const zhTW = Object.freeze({
   'team.down': '倒地',
   'team.carriesHealing': '持有治療用品',
 
+  // Hero select (online, after the host pressed start)
+  'heroes.title': '選擇角色',
+  'heroes.summary': '每人選一位，不能重複。全員選好就開始。',
+  'heroes.free': '可選',
+  'heroes.mine': '你的角色',
+  'heroes.taken': '{name} 選了',
+  'heroes.weapon': '代表武器：{weapon}',
+  'heroes.pickOne': '選一位角色。',
+  'heroes.waiting': '等 {names} 選角…',
+  'heroes.and': '、',
+  'heroes.allSet': '全員選好，遊戲開始中…',
+  'heroes.force': '不等了，直接開始',
+  'heroes.forceNote': '還沒選的人會拿到剩下的角色。',
+  'hero.A.name': 'A',
+  'hero.A.look': '黑色短鮑伯頭、深色長風衣',
+  'hero.B.name': 'B',
+  'hero.B.look': '高馬尾、軍綠外套',
+  'hero.C.name': 'C',
+  'hero.C.look': '側剃辮子、黑皮衣',
+  'hero.weapon.bat': '鐵絲網球棒',
+  'hero.weapon.rifle': '突擊步槍',
+  'hero.weapon.pistol': '手槍',
+
   // Connection Screen
   'connection.reconnectingTitle': '連線中斷',
   'connection.reconnectingHint': '重新連上後會自動回到隊伍',
@@ -120,6 +145,8 @@ export const zhTW = Object.freeze({
   'error.bad-level': '伺服器沒有這個關卡。',
   'error.bad-message': '伺服器看不懂這個要求。',
   'error.not-host': '只有房主可以開始遊戲，請等房主按開始。',
+  'error.hero-taken': '這個角色剛被選走了，換一位。',
+  'error.not-picking': '現在不是選角色的時候。',
   'error.start-failed': '遊戲沒能開始，請再按一次開始。',
   'error.server-error': '伺服器發生錯誤，請再試一次。',
   'error.bad-code': '隊伍編號是 4 個字元。',
