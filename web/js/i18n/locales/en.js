@@ -10,6 +10,9 @@ export const en = Object.freeze({
   'menu.settings': 'Settings',
   'menu.noServer': 'No multiplayer server configured',
   'menu.back': 'Back',
+  'menu.solo.note': 'Hold out on your own',
+  'menu.multiplayer.note': 'Up to 3 players. Start a team or join with a code',
+  'menu.settings.note': 'Language, mouse, volume, graphics',
 
   // Settings
   'settings.title': 'SETTINGS',

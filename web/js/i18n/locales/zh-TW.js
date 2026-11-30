@@ -10,6 +10,9 @@ export const zhTW = Object.freeze({
   'menu.settings': '設定',
   'menu.noServer': '目前未設定多人連線伺服器',
   'menu.back': '返回',
+  'menu.solo.note': '一個人撐過屍潮',
+  'menu.multiplayer.note': '最多 3 人，開隊或輸入編號加入',
+  'menu.settings.note': '語言、滑鼠、音量、畫質',
 
   // Settings
   'settings.title': '設定',
