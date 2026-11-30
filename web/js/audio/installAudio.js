@@ -16,11 +16,11 @@ const MANIFEST_URL = new URL('../../assets/sfx/manifest.json', import.meta.url).
 
 /** What each weapon sounds like, for your own (WeaponSounds) and your teammates' (TeammateWeaponSounds). */
 const WEAPON_CUES = [
-  ['pistol', { fire: 'shot_pistol' }],
+  ['pistol', { fire: 'shot_pistol', casing: 'casing_9mm' }],
   ['revolver', { fire: 'shot_revolver' }],
-  ['rifle', { fire: 'shot_rifle' }],
-  ['sniper', { fire: 'shot_revolver' }],
-  ['smg', { fire: 'shot_smg' }],
+  ['rifle', { fire: 'shot_rifle', casing: 'casing_rifle' }],
+  ['sniper', { fire: 'shot_revolver', casing: 'casing_rifle' }],
+  ['smg', { fire: 'shot_smg', casing: 'casing_9mm' }],
   ['shotgun', { fire: 'shot_shotgun' }],
   ['bat', { fire: 'swing', hit: 'bat_hit' }],
   ['katana', { fire: 'katana_swing', hit: 'katana_hit' }],
@@ -49,7 +49,9 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
     .cooldown('zombie_death', 0.08)
     .cooldown('zombie_scream', 0.6)
     .cooldown('zombie_hiss', 0.6)
-    .cooldown('heal', 0.4);
+    .cooldown('heal', 0.4)
+    .cooldown('casing_9mm', 0.07)
+    .cooldown('casing_rifle', 0.07);
   board.install(withWeaponCues(new WeaponSounds(events, playerId)));
   const teammateSounds = teammatePosition
     ? withWeaponCues(new TeammateWeaponSounds(events, playerId, teammatePosition, { teammates }))
