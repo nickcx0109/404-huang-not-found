@@ -132,6 +132,33 @@
   outline-offset: 2px;
 }
 
+/* The player's game ID under the goal, set like a name tag. */
+.hud-main-menu .hud-menu-profile {
+  display: inline-block;
+  margin: 1em 0 0;
+  padding: 0.25em 0.7em 0.15em;
+  border: 1px solid rgba(216, 210, 196, 0.4);
+  font: 0.95em/1.5 var(--type);
+  letter-spacing: 0.1em;
+  opacity: 1;
+  color: rgba(216, 210, 196, 0.85);
+}
+.hud-main-menu .hud-menu-profile[hidden] { display: none; }
+
+/* ---- first visit: the name and the game ID ---------------------------- */
+.hud-menu > .hud-profile-panel { width: min(34em, 100%); }
+.hud-profile-panel .hud-screen-summary {
+  margin: 0;
+  font: 1.05em/1.6 var(--type);
+  letter-spacing: 0.06em;
+  color: rgba(216, 210, 196, 0.82);
+}
+.hud-profile-form { justify-items: start; gap: 0.9em; margin: 1.5em 0 0; }
+.hud-profile-input { width: min(20em, 100%); max-width: 20em; text-align: start; }
+.hud-profile-preview { color: var(--bone); opacity: 1; letter-spacing: 0.1em; }
+.hud-profile-form .hud-net-status { margin: 0; }
+.hud-profile-form .hud-net-status:empty { display: none; }
+
 /* ---- key hints, bottom left of every menu ------------------------------- */
 .hud-key-hints {
   position: absolute;
@@ -232,6 +259,8 @@
 .hud-net-identity { flex-wrap: wrap; }
 .hud-net-field-label { flex: none; letter-spacing: 0.08em; }
 .hud-net-name { flex: 1 1 10em; max-width: 18em; }
+/* The four digits that make the name a game ID (NAME#1234). */
+.hud-net-tag { flex: none; font: 1.1em var(--num); letter-spacing: 0.1em; color: rgba(216, 210, 196, 0.8); opacity: 1; }
 .hud-net-note { margin: 0.5em 0 0; font-size: 0.9em; color: rgba(216, 210, 196, 0.62); }
 
 /* The two ways in, side by side: start a team, or enter a code. */

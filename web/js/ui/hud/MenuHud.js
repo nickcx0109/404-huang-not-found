@@ -28,7 +28,7 @@ export class MenuHud extends HudWidget {
       { id: 'settings', labelKey: 'menu.settings', label: '設定', activate: () => this.go('settings') },
     ];
     if (profile) {
-      this.register('profile', new ProfileScreen(doc, profile, () => this.#router.replace('main'), { i18n }));
+      this.register('profile', new ProfileScreen(doc, profile, () => this.replace('main'), { i18n }));
     }
     this.register('main', new MainMenuScreen(doc, actions, { i18n, profile }));
     this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
@@ -103,9 +103,17 @@ export class MenuHud extends HudWidget {
     return moved;
   }
 
-  /** Esc has nowhere to go from the first screen, so its hint is shown on the others only. */
+  /** Shows `id` in place of the current screen, which Esc will not come back to. */
+  replace(id) {
+    const moved = this.#router.replace(id);
+    this.#showHints();
+    return moved;
+  }
+
+  /** The Esc hint is shown only where Esc leads somewhere: not on the first screen, not while a screen holds the player. */
   #showHints() {
-    this.hints?.show('back', this.#router.current !== 'main');
+    const screen = this.#screens.get(this.#router.current);
+    this.hints?.show('back', this.#router.canGoBack && !screen?.blocksBack);
   }
 
   onStartClick(handler) { this.#start = handler; }
