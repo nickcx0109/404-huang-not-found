@@ -70,6 +70,8 @@ export class OnlineHost {
           qualityOverride: this.app.options.quality,
           i18n: this.app.i18n,
           profile: this.profile,
+          // Coming back from a team with something to say is not the moment for the title sequence.
+          intro: !notice && (this.app.intro?.take() ?? false),
         });
       },
     };
@@ -80,10 +82,16 @@ export class OnlineHost {
     this._return = playAlone;
   }
 
-  autoJoin() {
+  /** The team this page joins on load: `&join=CODE` in the link, else the team this tab was in; null for none. */
+  joinCode() {
     const linked = TeamCode.normalize(new URLSearchParams(globalThis.location?.search ?? '').get('join'));
     const code = TeamCode.isValid(linked) ? linked : this.tickets.load()?.code;
-    if (TeamCode.isValid(code)) {
+    return TeamCode.isValid(code) ? code : null;
+  }
+
+  autoJoin() {
+    const code = this.joinCode();
+    if (code) {
       const identity = this.profile.resolve(this.profile.name);
       this.join(identity.name, code, identity.displayId);
     }

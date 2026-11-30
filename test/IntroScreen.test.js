@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IntroTimeline } from '../web/js/ui/hud/logic/IntroTimeline.js';
 import { IntroScreen } from '../web/js/ui/hud/IntroScreen.js';
+import { MenuHud } from '../web/js/ui/hud/MenuHud.js';
+import { Settings } from '../web/js/core/Settings.js';
+import { PlayerProfile } from '../web/js/core/PlayerProfile.js';
 import { I18n } from '../web/js/i18n/I18n.js';
 
 function fakeNode(tag) {
@@ -108,4 +111,39 @@ test('any key or a click skips the title sequence at once', () => {
   assert.equal(screen.onKey({ key: 'Escape' }), true, 'the screen takes every key');
   i18n.setLocale('en');
   assert.equal(screen.skipHint.textContent, 'Press any key to skip');
+});
+
+function menu({ name = '', intro = true } = {}) {
+  const doc = fakeDoc();
+  const store = new Map(name ? [['404.player-profile', JSON.stringify({ name, tag: '0427' })]] : []);
+  const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+  const settings = new Settings(storage);
+  const profile = new PlayerProfile(storage, { random: () => 0.0427 });
+  const hud = new MenuHud(doc, null, { settings, i18n: new I18n(), profile, intro });
+  hud.sync({ state: 'lobby' });
+  return { doc, hud, profile };
+}
+
+/** The label of the screen now showing. */
+const showing = hud => hud.el.children.find(node => node.attributes.role === 'dialog' && !node.hidden)?.attributes['aria-label'];
+
+test('after the title sequence a first-time player names themselves; a returning player gets the main menu', () => {
+  const first = menu();
+  assert.equal(first.hud.hints.el.hidden, true, 'no key hints under the sequence');
+  assert.equal(first.doc.key('Escape').prevented, true, 'Esc skips it like any other key');
+  assert.equal(showing(first.hud), '建立玩家檔案');
+  assert.equal(first.hud.hints.el.hidden, false);
+  assert.equal(first.hud.back(), false, 'the sequence is not something to go back to');
+  first.hud.dispose();
+
+  const returning = menu({ name: 'Kyle' });
+  assert.equal(returning.doc.key(' ').prevented, true);
+  assert.equal(showing(returning.hud), '404 HUANG NOT FOUND');
+  assert.equal(returning.hud.back(), false);
+  returning.hud.dispose();
+
+  const plain = menu({ name: 'Kyle', intro: false });
+  assert.equal(showing(plain.hud), '404 HUANG NOT FOUND', 'without the sequence the menu opens directly');
+  assert.equal(plain.doc.key('a').prevented, false, 'ordinary screens leave other keys alone');
+  plain.hud.dispose();
 });

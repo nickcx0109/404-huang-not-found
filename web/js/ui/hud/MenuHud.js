@@ -1,6 +1,7 @@
 import { HudWidget } from './HudWidget.js';
 import { MenuScreen } from './MenuScreen.js';
 import { MainMenuScreen } from './MainMenuScreen.js';
+import { IntroScreen } from './IntroScreen.js';
 import { ProfileScreen } from './ProfileScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
 import { KeyHints } from './menu/KeyHints.js';
@@ -13,7 +14,13 @@ export class MenuHud extends HudWidget {
   #screens = new Map();
   #start = null;
 
-  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null } = {}) {
+  /**
+   * @param {Document} doc
+   * @param {MenuScreen|null} multiplayer  the wired multiplayer entry, or null without a server
+   * @param {{openMultiplayer?: boolean, settings?: Settings, qualityOverride?: string|null, i18n?: I18n,
+   *   profile?: PlayerProfile|null, intro?: boolean}} [options]  intro: open with the title sequence
+   */
+  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null, intro = false } = {}) {
     super(doc, 'menu');
     this.el.className += ' hud-screen';
     this.el.hidden = true;
@@ -56,17 +63,25 @@ export class MenuHud extends HudWidget {
     this.el.appendChild(this.hints.el);
     this._unsubscribe.push(i18n.onChange(() => this.hints.retranslate()));
 
+    // Where a visit begins: a first-time player names themselves, everyone else gets the main menu.
+    const first = profile && !profile.hasName ? 'profile' : 'main';
     if (openMultiplayer) {
       this.go('main');
       this.go('multiplayer');
-    } else if (profile && !profile.hasName) {
-      this.go('profile');
+    } else if (intro) {
+      this.register('intro', new IntroScreen(doc, () => this.replace(first), { i18n }));
+      this.go('intro');
     } else {
-      this.go('main');
+      this.go(first);
     }
 
     this.handleKey = event => {
       if (this.el.hidden || event.isComposing) return;
+      if (this.#screens.get(this.#router.current).onKey(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -113,7 +128,9 @@ export class MenuHud extends HudWidget {
   /** The Esc hint is shown only where Esc leads somewhere: not on the first screen, not while a screen holds the player. */
   #showHints() {
     const screen = this.#screens.get(this.#router.current);
-    this.hints?.show('back', this.#router.canGoBack && !screen?.blocksBack);
+    if (!this.hints) return;
+    this.hints.el.hidden = Boolean(screen?.hidesHints);
+    this.hints.show('back', this.#router.canGoBack && !screen?.blocksBack);
   }
 
   onStartClick(handler) { this.#start = handler; }
