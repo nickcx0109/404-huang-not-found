@@ -1,5 +1,5 @@
 import { EVENTS } from '../game/events.js';
-import { SoundRule } from './SoundRule.js';
+import { WeaponSoundRule } from './WeaponSoundRule.js';
 
 /**
  * The local player's weapons. Each weapon id is registered with what it sounds like:
@@ -8,22 +8,23 @@ import { SoundRule } from './SoundRule.js';
  * - `held` + `working`: one loop that plays `held` while the weapon is in hand and switches to `working`
  *   while it keeps firing (the chainsaw idling, then cutting), back to `held` a moment after the last use.
  * - `casing`: a spent case hitting the ground `casingSeconds` after each shot;
+ * - `reloadStart`: played when a magazine reload begins;
  * - `round`: played for every round pushed in on a gun loaded one at a time (ROUND_LOADED);
- * - `reload`: played when a reload is done (default `reload`); a reload cut short by the trigger is silent.
+ * - `reload`: played when a reload finishes normally.
  * Weapons that are not registered make no sound, so a new gun only adds one `register` line.
  */
-export class WeaponSounds extends SoundRule {
+export class WeaponSounds extends WeaponSoundRule {
   constructor(events, ownerId, { workingSeconds = 0.2, casingSeconds = 0.45 } = {}) {
     super(events);
     this.ownerId = ownerId;
     this.workingSeconds = workingSeconds;
     this.casingSeconds = casingSeconds;
-    this.table = new Map();
     this.inHand = null;
   }
 
-  register(weaponId, { fire = null, hit = null, held = null, working = null, casing = null, round = null, reload = 'reload' } = {}) {
-    this.table.set(weaponId, Object.freeze({ fire, hit, held, working, casing, round, reload }));
+  register(weaponId, { fire = null, hit = null, held = null, working = null, casing = null,
+    reloadStart = null, round = null, reload = null } = {}) {
+    this.table.set(weaponId, Object.freeze({ fire, hit, held, working, casing, reloadStart, round, reload }));
     return this;
   }
 
@@ -40,14 +41,8 @@ export class WeaponSounds extends SoundRule {
     this.listen(EVENTS.WEAPON_CHANGED, detail => {
       if (detail.ownerId === this.ownerId) this.changeTo(detail.weaponId);
     });
-    this.listen(EVENTS.ROUND_LOADED, detail => {
-      const cue = detail.ownerId === this.ownerId ? this.table.get(detail.weaponId)?.round : null;
-      if (cue) this.board.play(cue);
-    });
-    this.listen(EVENTS.WEAPON_RELOADED, detail => {
-      if (detail.ownerId !== this.ownerId || detail.interrupted) return;
-      const cue = this.table.has(detail.weaponId) ? this.table.get(detail.weaponId).reload : 'reload';
-      if (cue) this.board.play(cue);
+    this.subscribeReloads((cue, ownerId) => {
+      if (ownerId === this.ownerId) this.board.play(cue);
     });
   }
 

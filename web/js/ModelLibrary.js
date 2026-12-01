@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GlowMaterialRegistry, GLOW_PREFIX } from './GlowMaterialRegistry.js';
 
 // ModelLibrary: the GLB models a level may use instead of greybox stand-ins.
 //
@@ -11,17 +12,20 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Parts of a model whose material is named glow_<kind> (accent, accent_faulty, alarm, screen)
 // get the palette's glowing material of that kind, so signs flicker and beacons pulse the
 // same way on a model as on a stand-in.
-const GLOW_PREFIX = 'glow_';
 const NAME = /^[A-Za-z0-9_-]+$/;
 
 export class ModelLibrary {
+  static glowMaterials = GlowMaterialRegistry.standard();
+
   /**
    * @param {string} manifestUrl  folder of the asset manifests, with trailing slash
    * @param {string} modelsUrl    folder of the GLB files, with trailing slash
+   * @param {GlowMaterialRegistry} [glowMaterials]  registry of glow_<kind> material factories
    */
-  constructor(manifestUrl, modelsUrl) {
+  constructor(manifestUrl, modelsUrl, glowMaterials = ModelLibrary.glowMaterials) {
     this.manifestUrl = manifestUrl;
     this.modelsUrl = modelsUrl;
+    this.glowMaterials = glowMaterials;
     this._templates = new Map();
     /** Ids the manifests mark "ready". */
     this.ready = new Set();
@@ -61,7 +65,7 @@ export class ModelLibrary {
     const object = this._templates.get(id).clone(true);
     object.traverse((node) => {
       if (!node.isMesh || !node.material.name.startsWith(GLOW_PREFIX)) return;
-      const glow = ModelLibrary.glowMaterial(emitters, node.material.name.slice(GLOW_PREFIX.length));
+      const glow = this.glowMaterials.forMaterialName(emitters, node.material.name);
       if (!glow) {
         console.warn('[models] ' + id + ': unknown glow material "' + node.material.name + '"');
         return;
@@ -74,15 +78,15 @@ export class ModelLibrary {
     return object;
   }
 
+  /** Registers a glow_<kind> material factory on the default ModelLibrary registry. */
+  static registerGlow(kind, createMaterial) {
+    this.glowMaterials.register(kind, createMaterial);
+    return this;
+  }
+
   /** The palette's glowing material for a glow_<kind> part, or null for an unknown kind. */
   static glowMaterial(emitters, kind) {
-    switch (kind) {
-      case 'accent': return emitters.accentMaterial();
-      case 'accent_faulty': return emitters.accentFaultyMaterial();
-      case 'alarm': return emitters.alarmMaterial();
-      case 'screen': return emitters.screenMaterial();
-      default: return null;
-    }
+    return this.glowMaterials.create(emitters, kind);
   }
 
   // ---- loading ------------------------------------------------------------------

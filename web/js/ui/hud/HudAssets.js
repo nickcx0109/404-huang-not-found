@@ -1,5 +1,7 @@
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Special+Elite&family=Stardos+Stencil:wght@700&display=swap';
 const STYLESHEET = new URL('../../../css/hud.css', import.meta.url).href;
+// After hud.css: the menus before a game and the team room restyle the shared screen parts.
+const MENU_STYLESHEET = new URL('../../../css/menu.css', import.meta.url).href;
 
 // Worn print: nudge every edge a little with fine noise, then let larger patches of noise thin the ink.
 // Small enough that the text looks clean from a distance.
@@ -13,7 +15,7 @@ const FILTERS = '<svg width="0" height="0" aria-hidden="true" focusable="false">
   '</filter></svg>';
 
 /**
- * What the HUD needs on the page besides its own nodes: the web fonts, hud.css and the SVG filter
+ * What the HUD needs on the page besides its own nodes: the web fonts, hud.css, menu.css and the SVG filter
  * that roughens text. Added only when the HUD is created, so the page without ?play=1 is untouched.
  */
 export class HudAssets {
@@ -26,6 +28,7 @@ export class HudAssets {
   install(layer) {
     this._link(FONTS);
     this._link(STYLESHEET);
+    this._link(MENU_STYLESHEET);
     const holder = this.doc.createElement('div');
     holder.className = 'hud-defs';
     holder.innerHTML = FILTERS;

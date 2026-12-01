@@ -21,7 +21,11 @@ const RECIPES = {
   bat_hit: (s, m) => { s.noise(m, { dur: 0.1, f: 900, f2: 200, vol: 0.5 }); s.tone(m, { f: 130, f2: 70, dur: 0.08, type: 'sine', vol: 0.4 }); },
   katana_swing: (s, m) => s.noise(m, { dur: 0.2, f: 1200, f2: 4000, type: 'bandpass', q: 2, vol: 0.3 }),
   katana_hit: (s, m) => { s.tone(m, { f: 1800, f2: 1400, dur: 0.12, type: 'triangle', vol: 0.15 }); s.noise(m, { dur: 0.08, f: 1500, vol: 0.35 }); },
-  reload: (s, m) => { s.tone(m, { f: 260, dur: 0.03, type: 'square', vol: 0.08 }); s.noise(m, { dur: 0.05, f: 3000, type: 'bandpass', q: 4, vol: 0.2 }); },
+  magazine_eject: (s, m) => { s.tone(m, { f: 260, dur: 0.03, type: 'square', vol: 0.08 }); s.noise(m, { dur: 0.05, f: 3000, type: 'bandpass', q: 4, vol: 0.2 }); },
+  weapon_cock: (s, m) => {
+    s.noise(m, { dur: 0.05, f: 1900, type: 'bandpass', q: 4, vol: 0.2 });
+    s.noise(m, { dur: 0.04, f: 3500, type: 'bandpass', q: 5, vol: 0.32, delay: 0.05 });
+  },
   // One round at a time: a cartridge into a chamber, a shell into the tube; then the cylinder snaps shut
   // or the pump is racked.
   round_revolver: (s, m) => { s.noise(m, { dur: 0.03, f: 3400, type: 'bandpass', q: 7, vol: 0.3 }); s.tone(m, { f: 2100, dur: 0.02, type: 'triangle', vol: 0.05 }); },

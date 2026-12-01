@@ -4,6 +4,7 @@ import { EventBus } from '../web/js/core/EventBus.js';
 import { EVENTS } from '../web/js/game/events.js';
 import { SurvivalHud } from '../web/js/ui/hud/SurvivalHud.js';
 import { StatusLine } from '../web/js/ui/hud/StatusLine.js';
+import { I18n } from '../web/js/i18n/I18n.js';
 
 // Just enough of the DOM for the HUD: nodes remember what was set on them.
 function fakeNode() {
@@ -27,7 +28,7 @@ function fakeNode() {
   return node;
 }
 
-function setup() {
+function setup(i18n) {
   const elements = { '#start': fakeNode(), '#error': fakeNode(), '#info': fakeNode() };
   const doc = { createElement: fakeNode, head: fakeNode() };
   const root = { querySelector: selector => elements[selector], ownerDocument: doc, appendChild() {} };
@@ -37,10 +38,24 @@ function setup() {
     damageable: { health: 100, maxHealth: 100 }, weapons: { current: weapon } };
   const session = { state: 'playing', wave: 2, canMove: true,
     context: { time: 0, enemies: [{ id: 'z1', position: { x: 4, y: 0, z: 0 } }], players: [player] } };
-  const hud = SurvivalHud.standard(root, events, 'me');
+  const hud = SurvivalHud.standard(root, events, 'me', { i18n });
   const [damage, health, ammo, line, crosshair, prompt, card, team] = hud.widgets;
   return { elements, doc, events, weapon, player, session, hud, damage, health, ammo, line, crosshair, prompt, card, team };
 }
+
+test('SurvivalHud updates an existing action and event card with the injected language', () => {
+  const i18n = new I18n();
+  const { events, player, session, hud, prompt, card } = setup(i18n);
+  player.weapons.current.progress = () => ({ targetId: player.id, fraction: 0.25 });
+  events.emit(EVENTS.WAVE_CLEARED, { wave: 1 });
+  hud.updateGame(0, session);
+  assert.equal(prompt.text.textContent, '自我治療');
+  assert.equal(card.text.textContent, '屍潮已清除');
+  i18n.setLocale('en');
+  assert.equal(prompt.text.textContent, 'HEALING YOURSELF');
+  assert.equal(card.text.textContent, 'CLEAR');
+  hud.dispose();
+});
 
 test('SurvivalHud keeps the viewer error display and draws health, ammunition and the status line', () => {
   const { elements, doc, session, hud, health, ammo, line } = setup();
@@ -49,8 +64,8 @@ test('SurvivalHud keeps the viewer error display and draws health, ammunition an
   assert.equal(ammo.magazine.textContent, '12');
   assert.equal(ammo.reserve.textContent, '60');
   assert.equal(ammo.rounds.length, 12);
-  assert.equal(line.el.textContent, '1 LEFT');
-  assert.equal(doc.head.children.length, 2, 'fonts and hud.css are added with the HUD, not by index.html');
+  assert.equal(line.el.textContent, '剩餘 1 隻');
+  assert.equal(doc.head.children.length, 3, 'fonts, hud.css and menu.css are added with the HUD, not by index.html');
 
   hud.showError('failure', ['detail']);
   assert.equal(elements['#start'].hidden, true);
@@ -95,12 +110,12 @@ test('AmmoWidget darkens spent rounds and shows the right notice', () => {
   weapon.ammo = 0;
   hud.updateGame(0, session);
   assert.equal(spent(), 12);
-  assert.equal(ammo.notice.textContent, 'R  RELOAD');
+  assert.equal(ammo.notice.textContent, 'R　換彈');
   assert.equal(ammo.notice.classList.contains('is-urgent'), true);
 
   weapon.reloading = true;
   hud.updateGame(0, session);
-  assert.equal(ammo.notice.textContent, 'RELOADING');
+  assert.equal(ammo.notice.textContent, '換彈中');
   assert.equal(ammo.notice.classList.contains('is-urgent'), false);
 
   weapon.reloading = false;
@@ -145,11 +160,11 @@ test('SurvivalHud.dispose removes its nodes and stops listening', () => {
 
 test('StatusLine describes every game state in one line', () => {
   const base = { wave: 3, enemies: 4, breakSeconds: 6 };
-  assert.equal(StatusLine.describe({ ...base, state: 'lobby' }), 'CLICK TO START');
-  assert.equal(StatusLine.describe({ ...base, state: 'playing' }), '4 LEFT');
-  assert.equal(StatusLine.describe({ ...base, state: 'wave-break' }), 'NEXT WAVE IN 6');
-  assert.equal(StatusLine.describe({ ...base, state: 'game-over', canRestart: true }), 'CLICK RESTART OR PRESS ENTER');
-  assert.equal(StatusLine.describe({ ...base, state: 'victory', canRestart: true }), 'CLICK RESTART OR PRESS ENTER');
+  assert.equal(StatusLine.describe({ ...base, state: 'lobby' }), '點一下開始');
+  assert.equal(StatusLine.describe({ ...base, state: 'playing' }), '剩餘 4 隻');
+  assert.equal(StatusLine.describe({ ...base, state: 'wave-break' }), '下一波倒數 6 秒');
+  assert.equal(StatusLine.describe({ ...base, state: 'game-over', canRestart: true }), '點擊重新開始或按 Enter');
+  assert.equal(StatusLine.describe({ ...base, state: 'victory', canRestart: true }), '點擊重新開始或按 Enter');
 });
 
 test('registered screens hide the pause prompt, preserve pointer-lock start and emit restart commands', () => {
@@ -184,7 +199,7 @@ test('registered screens hide the pause prompt, preserve pointer-lock start and 
     assert.equal(elements['#start'].hidden, true);
     assert.equal(lobby.el.hidden, true);
     assert.equal(screen.el.hidden, false);
-    assert.equal(screen.summary.textContent, 'WAVE REACHED  2  /  KILLS  23');
+    assert.equal(screen.summary.textContent, '撐到第 2 波／擊殺 23');
     screen.button.onclick();
   }
   assert.equal(restarts, 2);
@@ -303,13 +318,13 @@ test('EventCard announces cleared waves one after another, says nothing when a w
   events.emit(EVENTS.WAVE_CLEARED, { wave: 3 });
   events.emit(EVENTS.ANNOUNCED, { text: 'FUEL FULL' });
   hud.updateGame(0, session);
-  assert.equal(card.text.textContent, 'CLEAR');
+  assert.equal(card.text.textContent, '屍潮已清除');
   assert.equal(has('is-on'), true);
 
   for (let step = 0; step < 42; step++) hud.updateGame(0.05, session);
   assert.equal(has('is-on'), false);
   assert.equal(has('is-fading'), true, 'after two seconds it fades');
-  assert.equal(card.text.textContent, 'CLEAR', 'the words stay while fading');
+  assert.equal(card.text.textContent, '屍潮已清除', 'the words stay while fading');
 
   for (let step = 0; step < 20; step++) hud.updateGame(0.05, session);
   assert.equal(card.text.textContent, 'FUEL FULL', 'the next card takes its turn');
@@ -317,7 +332,7 @@ test('EventCard announces cleared waves one after another, says nothing when a w
 
   events.emit(EVENTS.GAME_OVER, { wave: 3, kills: 9 });
   hud.updateGame(0, session);
-  assert.equal(card.text.textContent, 'YOU DIED');
+  assert.equal(card.text.textContent, '你已死亡');
   for (let step = 0; step < 200; step++) hud.updateGame(0.05, session);
   assert.equal(has('is-on'), true, 'game over does not fade');
   hud.dispose();

@@ -1,6 +1,7 @@
 import { Client } from './Client.js';
 import { Room } from './rooms/Room.js';
 import { RoomGame } from './rooms/RoomGame.js';
+import { StartGate } from './rooms/StartGate.js';
 import { RoomCodes } from './rooms/RoomCodes.js';
 import { RejoinTokens } from './rooms/RejoinTokens.js';
 import { LevelCatalog } from './rooms/LevelCatalog.js';
@@ -21,6 +22,7 @@ export class RoomServer {
    * @param {{
    *   codes?: RoomCodes,
    *   createGame?: (info: { code: string, level: string }) => RoomGame,
+   *   createGate?: () => StartGate,  what a room does between start and the game; default: nothing (no hero select)
    *   parser?: MessageParser,
    *   commands?: import('./commands/Command.js').Command[],
    *   now?: () => number,
@@ -33,6 +35,7 @@ export class RoomServer {
   constructor({
     codes = new RoomCodes(),
     createGame = () => new RoomGame(),
+    createGate = () => new StartGate(),
     parser = new MessageParser(),
     commands = defaultCommands(),
     now = () => Date.now(),
@@ -47,6 +50,7 @@ export class RoomServer {
     this.levels = levels;
     this.codes = codes;
     this.createGame = createGame;
+    this.createGate = createGate;
     this.parser = parser;
     this.commands = new Map(commands.map(command => [command.type, command]));
     this.now = now;
@@ -97,6 +101,7 @@ export class RoomServer {
           this.rooms.delete(room.code);
           continue;
         }
+        room.settle(now);
         room.tick(dt);
       } catch (error) {
         this.logger.error(`[room-server] tick failed in room ${room.code}:`, error);
@@ -106,7 +111,7 @@ export class RoomServer {
 
   openRoom(level) {
     const code = this.codes.next(candidate => this.rooms.has(candidate));
-    const room = new Room(code, level, this.createGame({ code, level }), { logger: this.logger, tokens: this.tokens });
+    const room = new Room(code, level, this.createGame({ code, level }), { logger: this.logger, tokens: this.tokens, gate: this.createGate() });
     this.rooms.set(code, room);
     return room;
   }
@@ -115,8 +120,8 @@ export class RoomServer {
     return this.rooms.get(code) ?? null;
   }
 
-  seat(client, room, name) {
-    client.enter(room, room.add(client, name));
+  seat(client, room, name, displayId = null) {
+    client.enter(room, room.add(client, name, displayId));
   }
 
   /**

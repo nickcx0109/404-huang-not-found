@@ -95,7 +95,9 @@ export class SnapshotWriter {
       healing: TeamPresentation.carriesHealing(player.weapons.weapons),
       offer: status.pickup === null ? null : { name: status.pickup, swap: status.pickupSwap,
         full: status.pickupFull, verb: status.pickupVerb, note: status.pickupNote },
-      action: status.action === null ? null : { text: status.action, fraction: angle(status.actionProgress) },
+      action: status.action === null ? null : {
+        text: status.action, fraction: angle(status.actionProgress), key: status.actionKey, name: status.actionName,
+      },
       rooted: session.isRooted(player.id),
       speed: coord(player.controller.speedMultiplier ?? 1),
     };

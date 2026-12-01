@@ -1,0 +1,189 @@
+/* Cutscene overlay (web/js/cutscenes/CutsceneOverlay.js), used by the game and by web/cutscene.html.
+   Every class here starts with `cs-` so it cannot collide with the game's own CSS.
+   Colours from docs/story/cutscenes/script.md: caption green #76ff3a, a little magenta #ff2bd6, faint scanlines. */
+
+/* full-window black layer over whatever page it is added to */
+.cs-root {
+  --caption-green: #76ff3a;
+  --caption-magenta: #ff2bd6;
+  --caption-cyan: #2bf0ff;
+  --paper: #e9dcc0;
+  --ink: #120d08;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  color: #fff;
+}
+
+/* 16:9 stage, letterboxed in any window */
+.cs-stage {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  overflow: hidden;
+  background: #000;
+  container-type: size;
+}
+
+/* faint scanlines over everything */
+.cs-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.16) 2px 3px);
+  mix-blend-mode: multiply;
+}
+
+.cs-shot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+.cs-shot.cs-shown { opacity: 1; }
+.cs-shot.cs-immediate { transition: none; }
+
+.cs-panel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.cs-panel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  user-select: none;
+}
+
+/* split screen: panels are clipped by the slanted line (inline clip-path) */
+.cs-gutter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cs-gutter line {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: square;
+}
+.cs-gutter .cs-ink { stroke: var(--ink); stroke-width: 12px; }
+.cs-gutter .cs-paper { stroke: var(--paper); stroke-width: 6px; }
+
+/* typewriter caption: bottom centre, crossing the split line */
+.cs-caption {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%);
+  max-width: 88%;
+  padding: 0.35em 0.7em;
+  font-family: 'Share Tech Mono', ui-monospace, Consolas, monospace;
+  font-size: 3.6cqh;
+  letter-spacing: 0.08em;
+  white-space: pre;
+  color: var(--caption-green);
+  text-shadow: 0 0 6px rgba(118, 255, 58, 0.75), 0 0 18px rgba(118, 255, 58, 0.35);
+  background: rgba(0, 0, 0, 0.62);
+  border-left: 3px solid var(--caption-magenta);
+}
+.cs-caption.cs-empty { visibility: hidden; }
+.cs-caption .cs-text { position: relative; }
+.cs-caption .cs-cursor {
+  margin-left: 0.08em;
+  color: var(--caption-green);
+}
+
+/* chapter title on a black card */
+.cs-title-card { position: absolute; inset: 0; background: #000; }
+.cs-caption--center {
+  bottom: auto;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 6cqh;
+  letter-spacing: 0.2em;
+  background: none;
+  border-left: none;
+}
+
+/* RGB split + jitter while a line appears or leaves */
+.cs-caption.cs-glitch .cs-text::before,
+.cs-caption.cs-glitch .cs-text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cs-caption.cs-glitch .cs-text::before {
+  color: var(--caption-magenta);
+  transform: translate(-3px, 0);
+  mix-blend-mode: screen;
+  clip-path: inset(0 0 55% 0);
+}
+.cs-caption.cs-glitch .cs-text::after {
+  color: var(--caption-cyan);
+  transform: translate(3px, 1px);
+  mix-blend-mode: screen;
+  clip-path: inset(45% 0 0 0);
+}
+
+/* The jitter keeps each caption's own centring transform; the centred title
+   uses a different keyframe set. Both rules set animation-name on purpose and
+   the centred one has the higher specificity, so neither can override the other. */
+.cs-caption.cs-glitch { animation: cs-jitter-bottom 0.09s steps(2) infinite; }
+.cs-caption.cs-caption--center.cs-glitch { animation-name: cs-jitter-center; }
+
+@keyframes cs-jitter-bottom {
+  0% { transform: translate(-50%, 0) skewX(0deg); }
+  50% { transform: translate(calc(-50% + 3px), -1px) skewX(-6deg); }
+  100% { transform: translate(calc(-50% - 2px), 1px) skewX(3deg); }
+}
+@keyframes cs-jitter-center {
+  0% { transform: translate(-50%, -50%) skewX(0deg); }
+  50% { transform: translate(calc(-50% + 3px), calc(-50% - 1px)) skewX(-6deg); }
+  100% { transform: translate(calc(-50% - 2px), calc(-50% + 1px)) skewX(3deg); }
+}
+
+.cs-skip {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  padding: 6px 12px;
+  font: 13px ui-monospace, Consolas, monospace;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+}
+.cs-skip:hover { color: #fff; }
+
+/* "click to play" prompt, centred over the black layer */
+.cs-start {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  user-select: none;
+}
+.cs-start-box {
+  text-align: center;
+  padding: 20px 32px;
+  border: 1px solid rgba(216, 222, 217, 0.25);
+  background: rgba(0, 0, 0, 0.6);
+  font-family: ui-monospace, Consolas, monospace;
+}
+.cs-start-box h1 { margin: 0 0 10px; font-size: 22px; font-weight: 600; letter-spacing: 0.1em; }
+.cs-start-box p { margin: 4px 0; font-size: 14px; opacity: 0.8; }

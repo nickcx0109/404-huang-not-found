@@ -3,6 +3,7 @@ import { EventBus } from './EventBus.js';
 export const SETTINGS_KEY = '404.settings';
 export const SENSITIVITY = Object.freeze({ min: 0.0005, max: 0.01, step: 0.0001 });
 export const SETTINGS_DEFAULTS = Object.freeze({
+  language: 'zh-TW',
   sensitivity: 0.0022,
   invertY: false,
   masterVolume: 1,
@@ -14,6 +15,7 @@ export const SETTINGS_DEFAULTS = Object.freeze({
 const between = (min, max) => value => Number.isFinite(value) && value >= min && value <= max;
 const isVolume = between(0, 1);
 const validators = new Map([
+  ['language', value => ['zh-TW', 'en'].includes(value)],
   ['sensitivity', between(SENSITIVITY.min, SENSITIVITY.max)],
   ['invertY', value => typeof value === 'boolean'],
   ['masterVolume', isVolume],

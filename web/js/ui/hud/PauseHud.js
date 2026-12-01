@@ -2,36 +2,73 @@ import { HudWidget } from './HudWidget.js';
 import { MenuScreen } from './MenuScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
 import { MenuRouter } from './logic/MenuRouter.js';
+import { FocusRing } from './menu/FocusRing.js';
+import { I18n } from '../../i18n/I18n.js';
 
 const ACTIVE_STATES = new Set(['playing', 'wave-break']);
 
-/** Offers local controls while the pointer is unlocked during an active run. */
+/**
+ * Offers local controls while the pointer is unlocked during an active run.
+ * Before the player has been at the controls of this run (an online game that began while they
+ * were still on the hero select) it reads 「遊戲開始／進入遊戲」; after that it is the pause it was.
+ */
 export class PauseHud extends HudWidget {
   #router = new MenuRouter();
   #active = false;
   #unlocked = false;
+  /** True once the mouse was locked while this run was active. */
+  #entered = false;
   #resume = null;
+  #unsubscribe = [];
 
-  constructor(doc, settings, qualityOverride) {
+  constructor(doc, settings, qualityOverride, { i18n = I18n.default } = {}) {
     super(doc, 'pause');
+    this.i18n = i18n;
     this.el.classList.add('hud-screen');
     this.el.hidden = true;
     this.attention.pin(true);
-    this.pause = new MenuScreen(doc, '暫停');
+    this.pause = new MenuScreen(doc, i18n.t('pause.readyTitle'));
     const actions = this.pause.part('div', 'hud-menu-actions');
-    this.pause.addButton('繼續遊戲', () => this.#resume?.(), actions);
-    this.pause.addButton('設定', () => this.#router.go('settings'), actions);
-    this.settings = new SettingsScreen(doc, () => this.#router.back(), settings, qualityOverride);
+    this.resumeButton = this.pause.addButton(i18n.t('pause.enter'), () => this.#resume?.(), actions);
+    this.settingsButton = this.pause.addButton(i18n.t('pause.settings'), () => this.#router.go('settings'), actions);
+    this.settings = new SettingsScreen(doc, () => this.#router.back(), settings, qualityOverride, { i18n });
     this.#router.register('pause', this.pause.mount(this.el));
     this.#router.register('settings', this.settings.mount(this.el));
     this.#router.go('pause');
+
+    this.#unsubscribe.push(i18n.onChange(() => this.retranslate()));
+
+    const screens = { pause: this.pause, settings: this.settings };
     this.handleKey = event => {
-      if (this.el.hidden || event.key !== 'Escape' || event.isComposing) return;
+      if (this.el.hidden || event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.#router.back();
+        return;
+      }
+      // Tab and the arrow keys walk the screen that shows, as they do in the main menu.
+      const step = FocusRing.stepFor(event);
+      if (!step) return;
       event.preventDefault();
       event.stopPropagation();
-      this.#router.back();
+      screens[this.#router.current].focus(step);
     };
     doc.addEventListener('keydown', this.handleKey, true);
+  }
+
+  retranslate() {
+    const text = PauseHud.describe(this.#entered, this.i18n);
+    this.pause.setTitle(text.title);
+    this.resumeButton.textContent = text.resume;
+    this.settingsButton.textContent = this.i18n.t('pause.settings');
+  }
+
+  /** The words of the first screen: a pause for a player who was playing, a start for one who was not yet. */
+  static describe(entered, i18n = I18n.default) {
+    return entered
+      ? { title: i18n.t('pause.title'), resume: i18n.t('pause.resume') }
+      : { title: i18n.t('pause.readyTitle'), resume: i18n.t('pause.enter') };
   }
 
   onStartClick(handler) { this.#resume = handler; }
@@ -43,6 +80,10 @@ export class PauseHud extends HudWidget {
 
   sync(status) {
     this.#active = ACTIVE_STATES.has(status.state) && !['reconnecting', 'lost'].includes(status.connection);
+    if (this.#active && this.doc.pointerLockElement && !this.#entered) {
+      this.#entered = true;
+      this.retranslate();
+    }
     this.#refresh();
   }
 
@@ -58,6 +99,7 @@ export class PauseHud extends HudWidget {
 
   dispose() {
     this.doc.removeEventListener('keydown', this.handleKey, true);
+    for (const unsub of this.#unsubscribe) unsub?.();
     this.pause.dispose();
     this.settings.dispose();
     super.dispose();

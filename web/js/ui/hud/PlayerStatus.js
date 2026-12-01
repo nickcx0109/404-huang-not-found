@@ -1,7 +1,9 @@
 import { TeamPresentation } from './logic/TeamPresentation.js';
+import { I18n } from '../../i18n/I18n.js';
 
 /** Scratch record for the pickup offer; its two values are copied out at once, so one is enough. */
 const OFFER = { name: '', swap: false, full: false, verb: '', note: null };
+const defaultLanguage = new I18n();
 
 /**
  * The plain numbers the HUD draws for one player.
@@ -15,6 +17,10 @@ export class PlayerStatus {
   constructor() {
     this.health = 0;
     this.maxHealth = 1;
+    /** True while this player lies on the ground waiting for a teammate. */
+    this.down = false;
+    /** The hero this player picked online ('A', 'B', 'C'), or null (single player, or no hero select). */
+    this.hero = null;
     this.armed = false;
     this.ammo = 0;
     this.magazine = 0;
@@ -31,6 +37,8 @@ export class PlayerStatus {
     /** A timed action involving this player (bandaging yourself, a teammate, or being bandaged): its text and 0..1, or null. */
     this.action = null;
     this.actionProgress = 0;
+    this.actionKey = null;
+    this.actionName = null;
     /**
      * What the player carries, one plain record per slot { id, count }: id is the item id or null for an
      * empty slot, count is how many of a stackable item (null for a weapon). `selected` is the slot in hand.
@@ -53,7 +61,7 @@ export class PlayerStatus {
     this.yaw = 0;
     /** Enemies as plain records { id, x, z }, so a widget can tell where a hit came from. */
     this.threats = [];
-    /** The other players as plain records { id, name, health, maxHealth, down, healing }. */
+    /** The other players as plain records { id, name, health, maxHealth, down, healing, hero }; hero is the one they picked online, else null. */
     this.mates = [];
   }
 
@@ -76,19 +84,24 @@ export class PlayerStatus {
   _readAction(context, player) {
     this.action = null;
     this.actionProgress = 0;
+    this.actionKey = null;
+    this.actionName = null;
     if (!player) return;
     for (const other of context.players) {
       const progress = other.weapons?.current?.progress?.(context.time);
       if (!progress) continue;
-      let text = null;
       if (other === player) {
-        text = progress.targetId === player.id ? '自我治療' :
-          '正在治療 ' + PlayerStatus.nameOf(context.players.find(mate => mate.id === progress.targetId));
+        if (progress.targetId === player.id) {
+          this.actionKey = 'action.healSelf';
+        } else {
+          this.actionKey = 'action.healOther';
+          this.actionName = PlayerStatus.nameOf(context.players.find(mate => mate.id === progress.targetId));
+        }
       } else if (progress.targetId === player.id) {
-        text = PlayerStatus.nameOf(other) + ' 正在治療你';
-      }
-      if (text === null) continue;
-      if (this.action !== text) this.action = text;
+        this.actionKey = 'action.healedBy';
+        this.actionName = PlayerStatus.nameOf(other);
+      } else continue;
+      this.action = defaultLanguage.t(this.actionKey, { name: this.actionName });
       this.actionProgress = progress.fraction;
       return;
     }
@@ -108,6 +121,7 @@ export class PlayerStatus {
     const weapon = player?.weapons.current ?? null;
     this.health = player ? player.damageable.health : 0;
     this.maxHealth = player ? player.damageable.maxHealth : 1;
+    this.down = player ? TeamPresentation.down(player) : false;
     // Melee weapons have no rounds to show, so the ammo display treats them as unarmed.
     this.armed = weapon !== null && weapon.usesAmmo !== false;
     this.ammo = weapon ? weapon.ammo : 0;
@@ -124,7 +138,12 @@ export class PlayerStatus {
     this._readSlots(player);
     this._readAction(context, player);
     const revive = session.revives?.progressFor(player);
-    if (revive) { this.action = revive.text; this.actionProgress = revive.fraction; }
+    if (revive) {
+      this.action = revive.text;
+      this.actionProgress = revive.fraction;
+      this.actionKey = 'action.revive';
+      this.actionName = revive.name;
+    }
     this.state = session.state;
     this.canRestart = Boolean(session.canRestart);
     this.wave = session.wave;
@@ -148,7 +167,7 @@ export class PlayerStatus {
     let count = 0;
     for (const other of context.players) {
       if (other === player) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false, hero: null });
       const rawName = other.name ?? other.id;
       // Names are formatted only when the player or the raw name changes, not every frame.
       if (mate.id !== other.id || this.#mateNames[count] !== rawName) {
