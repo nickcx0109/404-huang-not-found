@@ -8,14 +8,13 @@ export const CAPTION_TAIL_SECONDS = 0.8;
  * on screen at a given time. Pure data: it does not know how a shot is drawn.
  *
  * Script shape: `{ shots: [{ id, type, duration?, captions? }, ...], next? }`.
- * A shot without `duration` must have captions; it lasts until they are done.
+ * Shot types may supply an initial duration, then replace it after preloading.
  */
 export class CutsceneTimeline {
-  constructor(script) {
+  constructor(script, durationFor = (_spec, fallback) => fallback) {
     if (!script || !Array.isArray(script.shots) || script.shots.length === 0) {
       throw new RangeError('Cutscene script needs a non-empty shots array');
     }
-    let start = 0;
     const ids = new Set();
     this.entries = script.shots.map((spec, index) => {
       const label = spec?.id ?? `#${index}`;
@@ -25,16 +24,42 @@ export class CutsceneTimeline {
       if (ids.has(label)) throw new RangeError(`Shot id ${label} is used twice`);
       ids.add(label);
       const captions = spec.captions ? Typewriter.fromSpec(spec.captions) : null;
-      const duration = spec.duration ?? (captions ? captions.duration + CAPTION_TAIL_SECONDS : undefined);
-      if (!(Number.isFinite(duration) && duration > 0)) {
-        throw new RangeError(`Shot ${label} needs a positive duration or captions`);
-      }
-      const entry = { index, id: label, spec, captions, start, duration };
-      start += duration;
-      return entry;
+      const fallback = spec.duration ?? (captions ? captions.duration + CAPTION_TAIL_SECONDS : undefined);
+      const initialDuration = durationFor(spec, fallback);
+      return { index, id: label, spec, captions, initialDuration };
     });
-    this.duration = start;
+    this.resolveDurations(entry => entry.initialDuration);
     this.next = typeof script.next === 'string' ? script.next : null;
+  }
+
+  resolveDurations(resolve) {
+    const durations = this.entries.map(entry => {
+      const seconds = resolve(entry);
+      if (!(Number.isFinite(seconds) && seconds > 0)) {
+        throw new RangeError(`Shot ${entry.id} needs a positive duration or captions`);
+      }
+      return seconds;
+    });
+    let start = 0;
+    this.captionStarts = [];
+    for (const entry of this.entries) {
+      entry.start = start;
+      entry.duration = durations[entry.index];
+      for (const line of entry.captions?.lines ?? []) {
+        if (line.start < entry.duration) this.captionStarts.push(start + line.start);
+      }
+      start += entry.duration;
+    }
+    this.duration = start;
+  }
+
+  /** Nearest caption in the requested direction, including across shot boundaries. */
+  captionTime(t, direction) {
+    if (direction > 0) return this.captionStarts.find(start => start > t);
+    const at = this.at(t);
+    const active = at?.entry.captions?.at(at.local).index;
+    const currentStart = active >= 0 ? at.entry.start + at.entry.captions.lines[active].start : t;
+    return this.captionStarts.findLast(start => start < currentStart);
   }
 
   /** `{ entry, local }` for time `t`, or `null` once the cutscene is over. */

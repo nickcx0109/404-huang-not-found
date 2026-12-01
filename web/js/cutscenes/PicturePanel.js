@@ -14,6 +14,10 @@ export class PicturePanel {
     this.img = null;
   }
 
+  get pictures() {
+    return [this.src];
+  }
+
   build() {
     this.element = document.createElement('div');
     this.element.className = 'cs-panel';

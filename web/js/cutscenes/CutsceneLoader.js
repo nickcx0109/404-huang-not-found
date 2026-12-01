@@ -1,6 +1,7 @@
 import { CutsceneTimeline } from './logic/CutsceneTimeline.js';
+import { createShotTypes } from './createShotTypes.js';
 
-/** Folder that holds `<id>.json` scripts and their pictures. */
+/** Folder that holds `<id>.json` scripts and their media. */
 export const CUTSCENE_BASE = new URL('../../assets/cutscenes/', import.meta.url);
 
 /**
@@ -10,9 +11,9 @@ export const CUTSCENE_BASE = new URL('../../assets/cutscenes/', import.meta.url)
  * A script that exists but is broken throws, so the mistake is not hidden.
  *
  * @param {string} id  lower-case letters, digits, `_` and `-` only
- * @param {{ fetchFn?: typeof fetch, base?: URL }} [options]
+ * @param {{ fetchFn?: typeof fetch, base?: URL, shotTypes?: import('./ShotTypes.js').ShotTypes }} [options]
  */
-export async function loadCutscene(id, { fetchFn = globalThis.fetch, base = CUTSCENE_BASE } = {}) {
+export async function loadCutscene(id, { fetchFn = globalThis.fetch, base = CUTSCENE_BASE, shotTypes = createShotTypes() } = {}) {
   if (typeof id !== 'string' || !/^[a-z0-9_-]+$/.test(id)) return null;
   const scriptUrl = new URL(`${id}.json`, base);
   let response;
@@ -22,5 +23,6 @@ export async function loadCutscene(id, { fetchFn = globalThis.fetch, base = CUTS
     return null;
   }
   if (!response?.ok) return null;
-  return { id, scriptUrl, timeline: new CutsceneTimeline(await response.json()) };
+  const timeline = new CutsceneTimeline(await response.json(), (spec, fallback) => shotTypes.durationFor(spec, fallback));
+  return { id, scriptUrl, timeline };
 }

@@ -22,13 +22,15 @@ try {
   if (!script) throw new Error(`Cutscene "${name}" not found`);
   const { timeline } = script;
 
-  const at = params.get('at');
-  const from = at === null || at === '' ? 0 : Number.isFinite(Number(at)) ? Number(at) : timeline.startOf(at);
+  const start = params.get('at') || '0';
+  const at = Number.isFinite(Number(start)) ? null : start;
+  const from = at === null ? Number(start) : 0;
   const freeze = params.get('freeze');
 
   const how = await playCutscene(name, {
     script,
     clickToStart: freeze === null,
+    at,
     from: freeze === null ? from : from + (Number(freeze) || 0),
     freeze: freeze !== null,
     onReady: () => { window.__ready = true; },
