@@ -1,0 +1,185 @@
+import { WaveDirector } from './WaveDirector.js';
+import { ENEMY_TYPES } from './WaveTable.js';
+import { HordeSettings } from './horde/HordeSettings.js';
+import { DirectionMix } from './horde/DirectionMix.js';
+import { RouteGuide, FacingGuide } from './horde/ForwardGuide.js';
+import { LineOfSight } from '../pickups/LineOfSight.js';
+
+/** Seconds to wait before looking for a spawn point again after none was found. */
+export const HORDE_RETRY_SECONDS = 0.25;
+const ATTEMPTS = 24;
+/** Route searches per spawn; they cost more than the other checks, so only a few points get one. */
+const PATH_CHECKS = 4;
+/** Height above the ground of the ray that tells whether a zombie could simply walk straight to the player. */
+const FEET_HEIGHT = 0.25;
+const DEGREES = Math.PI / 180;
+
+/**
+ * A WaveDirector with no waves: zombies keep arriving around the players for as long as the chapter
+ * runs (chapter 1 on the road). A new one appears every `spawnInterval` seconds on a ring round a
+ * player, more of them ahead along the road than beside or behind, never in sight and always on a
+ * spot they can walk to. A zombie left far behind is quietly handed back (`nextReclaim`), which frees
+ * its place for a new one in front, so the faster the players run the thicker it gets ahead.
+ *
+ * All numbers come from the level's `horde` block (HordeSettings); the director has none of its own.
+ */
+export class AmbientHordeDirector extends WaveDirector {
+  /** @param {object|HordeSettings} data  a level's `horde` block, already scaled by Difficulty if wanted */
+  constructor(data) {
+    super();
+    this.settings = data instanceof HordeSettings ? data : new HordeSettings(data);
+    this.mix = new DirectionMix(this.settings.directions, this.settings.arcs);
+    this.guide = this.settings.route ?
+      new RouteGuide(this.settings.route, { lookAhead: this.settings.lookAhead }) : new FacingGuide();
+    this._typeTotal = ENEMY_TYPES.reduce((sum, type) => sum + this.settings.types[type], 0);
+    this._wait = 0;
+    this._ahead = { x: 0, z: 0 };
+    this._standing = [];
+    this._from = { position: { x: 0, y: 0, z: 0 } };
+    this._to = { position: { x: 0, y: 0, z: 0 } };
+    this._anchor = null;
+    this._sight = null;
+    this._feet = null;
+    this._route = null;
+  }
+
+  /** The horde never runs out, so Session does not end the wave or start a break. */
+  get openEnded() { return true; }
+
+  start(wave, ctx) {
+    this._sight = new LineOfSight(ctx.collision);
+    this._feet = new LineOfSight(ctx.collision, { height: FEET_HEIGHT });
+    this._route ??= ctx.pathFinder.createRoute();
+    this._wait = 0; // The first zombie is due at once, then one every interval.
+  }
+
+  update(dt, ctx) {
+    if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Horde update dt must be non-negative and finite');
+    this._wait = Math.max(0, this._wait - dt); // Never bank missed intervals while the field is full.
+  }
+
+  nextSpawn(ctx, result) {
+    if (!this._sight || this._wait > 1e-9) return false;
+    const standing = this._standing;
+    standing.length = 0;
+    for (const player of ctx.players) if (player.damageable.alive && !player.downed) standing.push(player);
+    if (standing.length === 0) return false;
+    let alive = 0;
+    for (const enemy of ctx.enemies) if (enemy.damageable.alive) alive++;
+    if (alive >= this.settings.maxAliveFor(ctx.players.length)) return false;
+
+    let pathChecks = PATH_CHECKS;
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      if (!this._candidate(ctx, standing)) continue;
+      if (!this._walkable(ctx, this._to.position, this._anchor)) {
+        if (--pathChecks === 0) break;
+        continue;
+      }
+      result.type = this._pickType(ctx.rng);
+      result.x = this._to.position.x;
+      result.y = 0;
+      result.z = this._to.position.z;
+      this._wait = this.settings.spawnInterval;
+      return true;
+    }
+    // Nothing fit this time (walls, eyes on every point): try again shortly, keep the interval.
+    this._wait = HORDE_RETRY_SECONDS;
+    return false;
+  }
+
+  nextReclaim(ctx) {
+    const limit = this.settings.reclaimDistance * this.settings.reclaimDistance;
+    for (const enemy of ctx.enemies) {
+      if (!enemy.active || !enemy.damageable.alive) continue;
+      let nearest = Infinity;
+      for (const player of ctx.players) {
+        if (!player.damageable.alive) continue;
+        const dx = player.controller.x - enemy.position.x;
+        const dz = player.controller.z - enemy.position.z;
+        nearest = Math.min(nearest, dx * dx + dz * dz);
+      }
+      if (nearest > limit && nearest !== Infinity) return enemy;
+    }
+    return null;
+  }
+
+  /** Picks a point round a random standing player into `_to`; true when it passes every cheap check. */
+  _candidate(ctx, standing) {
+    const settings = this.settings;
+    const anchor = standing[Math.floor(ctx.rng() * standing.length)];
+    this._anchor = anchor.controller;
+    const yaw = Number.isFinite(anchor.controller.yaw) ? anchor.controller.yaw : 0;
+    const ahead = this.guide.forward(anchor.controller.x, anchor.controller.z, yaw, this._ahead);
+    const heading = Math.atan2(-ahead.x, -ahead.z) + this.mix.pick(ctx.rng);
+    const distance = settings.minDistance + ctx.rng() * (settings.maxDistance - settings.minDistance);
+    const x = anchor.controller.x - Math.sin(heading) * distance;
+    const z = anchor.controller.z - Math.cos(heading) * distance;
+    const radius = ctx.pathFinder.radius;
+    const bounds = ctx.collision.bounds;
+    if (x - radius < bounds.minX || x + radius > bounds.maxX ||
+        z - radius < bounds.minZ || z + radius > bounds.maxZ ||
+        ctx.collision.hit(x, z, radius, 0, ctx.pathFinder.height)) return false;
+    this._to.position.x = x;
+    this._to.position.z = z;
+    for (const player of standing) {
+      if (Math.hypot(player.controller.x - x, player.controller.z - z) < settings.minDistance) return false;
+      if (!this._unseenBy(player.controller, x, z)) return false;
+    }
+    return true;
+  }
+
+  /** True when this player cannot see the point: it is lost in the fog, behind a wall, or outside their view. */
+  _unseenBy(controller, x, z) {
+    const settings = this.settings;
+    const dx = x - controller.x;
+    const dz = z - controller.z;
+    if (Math.hypot(dx, dz) >= settings.fogDistance) return true;
+    this._from.position.x = controller.x;
+    this._from.position.y = controller.y ?? 0;
+    this._from.position.z = controller.z;
+    if (!this._sight.clear(this._from, this._to)) return true;
+    if (!Number.isFinite(controller.yaw)) return false;
+    const toPoint = Math.atan2(-dx, -dz);
+    return Math.abs(DirectionMix.wrap(toPoint - controller.yaw)) > settings.viewHalfAngle * DEGREES;
+  }
+
+  /**
+   * True when a zombie at `point` can walk to the player without going much further than the straight line.
+   * Nothing standing in the way at the feet or the chest means it can simply walk; otherwise ask the path finder.
+   */
+  _walkable(ctx, point, player) {
+    this._from.position.x = player.x;
+    this._from.position.y = player.y ?? 0;
+    this._from.position.z = player.z;
+    if (this._feet.clear(this._from, this._to) && this._sight.clear(this._from, this._to)) return true;
+    return this._searchRoute(ctx, point, player);
+  }
+
+  _searchRoute(ctx, point, player) {
+    const route = this._route;
+    if (!ctx.pathFinder.findPathInto(point.x, point.z, player.x, player.z, route)) return false;
+    let length = 0;
+    let x = point.x;
+    let z = point.z;
+    for (let index = 0; index < route.length; index++) {
+      const nextX = route.points[index * 2];
+      const nextZ = route.points[index * 2 + 1];
+      length += Math.hypot(nextX - x, nextZ - z);
+      x = nextX;
+      z = nextZ;
+    }
+    length += Math.hypot(player.x - x, player.z - z);
+    const straight = Math.hypot(player.x - point.x, player.z - point.z);
+    return length <= straight * this.settings.maxPathRatio;
+  }
+
+  _pickType(rng) {
+    let roll = rng() * this._typeTotal;
+    for (const type of ENEMY_TYPES) {
+      const weight = this.settings.types[type];
+      if (weight > 0 && roll < weight) return type;
+      roll -= weight;
+    }
+    return ENEMY_TYPES.find(type => this.settings.types[type] > 0);
+  }
+}

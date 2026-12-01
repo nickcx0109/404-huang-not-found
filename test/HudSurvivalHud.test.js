@@ -64,7 +64,7 @@ test('SurvivalHud keeps the viewer error display and draws health, ammunition an
   assert.equal(ammo.magazine.textContent, '12');
   assert.equal(ammo.reserve.textContent, '60');
   assert.equal(ammo.rounds.length, 12);
-  assert.equal(line.el.textContent, '剩餘 1 隻');
+  assert.equal(line.el.textContent, '', 'the zombie count is not shown');
   assert.equal(doc.head.children.length, 3, 'fonts, hud.css and menu.css are added with the HUD, not by index.html');
 
   hud.showError('failure', ['detail']);
@@ -161,7 +161,8 @@ test('SurvivalHud.dispose removes its nodes and stops listening', () => {
 test('StatusLine describes every game state in one line', () => {
   const base = { wave: 3, enemies: 4, breakSeconds: 6 };
   assert.equal(StatusLine.describe({ ...base, state: 'lobby' }), '點一下開始');
-  assert.equal(StatusLine.describe({ ...base, state: 'playing' }), '剩餘 4 隻');
+  assert.equal(StatusLine.describe({ ...base, state: 'playing' }), '', 'no zombie count while playing');
+  assert.equal(StatusLine.describe({ ...base, state: 'playing', statusLine: 'status.findCar' }), '找到裝甲車');
   assert.equal(StatusLine.describe({ ...base, state: 'wave-break' }), '下一波倒數 6 秒');
   assert.equal(StatusLine.describe({ ...base, state: 'game-over', canRestart: true }), '點擊重新開始或按 Enter');
   assert.equal(StatusLine.describe({ ...base, state: 'victory', canRestart: true }), '點擊重新開始或按 Enter');

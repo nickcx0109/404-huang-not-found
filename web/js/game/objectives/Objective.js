@@ -14,6 +14,9 @@ export class Objective {
   /** Plain HUD record { label, seconds } while there is something to show, otherwise null. */
   get status() { return null; }
 
+  /** Language key of the line the HUD shows at the top instead of how many zombies are left, or null for that count. */
+  get statusLine() { return null; }
+
   /** @param {number} dt  @param {import('../GameSession.js').GameSession} session */
   update(dt, session) {}
 }

@@ -5,6 +5,7 @@ import { GameContext } from './GameContext.js';
 import { GameSession } from './GameSession.js';
 import { Objectives } from './objectives/Objectives.js';
 import { TimedWaveDirector } from './TimedWaveDirector.js';
+import { AmbientHordeDirector } from './AmbientHordeDirector.js';
 import { CrowdSeparation } from './CrowdSeparation.js';
 import { SURVIVAL_WAVES } from './waves/survival.js';
 import { Difficulty } from './Difficulty.js';
@@ -103,7 +104,9 @@ export function createSession(levelRaw, {
   const ctx = new GameContext({
     collision: world, pathFinder: new PathFinder(world, { clearance: 0.002 }), events, level, rng,
   });
-  const director = new TimedWaveDirector(difficulty.waves(SURVIVAL_WAVES));
+  // A level with a `horde` block keeps zombies coming round the players; any other uses the wave table.
+  const director = level.horde ? new AmbientHordeDirector(difficulty.horde(level.horde)) :
+    new TimedWaveDirector(difficulty.waves(SURVIVAL_WAVES));
   const objective = Objectives.standard().create(level.objective);
 
   const catalog = createWeaponCatalog();

@@ -6,11 +6,12 @@
  */
 export class Difficulty {
   /**
-   * @param {{count?: number, speed?: number, damage?: number, maxAliveCap?: number, minSpawnInterval?: number}} options
+   * @param {{count?: number, speed?: number, damage?: number, maxAliveCap?: number, minSpawnInterval?: number, hordeScale?: number}} options
    *   maxAliveCap: zombies alive at once never go above this (PERFORMANCE_PLAN allows 40)
+   *   hordeScale: how much thicker an ambient horde (a level's `horde` block) is than the level file says; 1 keeps it
    */
-  constructor({ count = 1, speed = 1, damage = 1, maxAliveCap = 40, minSpawnInterval = 0.05 } = {}) {
-    for (const [name, value] of Object.entries({ count, speed, damage, maxAliveCap, minSpawnInterval })) {
+  constructor({ count = 1, speed = 1, damage = 1, maxAliveCap = 40, minSpawnInterval = 0.05, hordeScale = 1 } = {}) {
+    for (const [name, value] of Object.entries({ count, speed, damage, maxAliveCap, minSpawnInterval, hordeScale })) {
       if (!Number.isFinite(value) || value <= 0) throw new RangeError(`Difficulty ${name} must be positive and finite`);
     }
     this.count = count;
@@ -18,6 +19,20 @@ export class Difficulty {
     this.damage = damage;
     this.maxAliveCap = Math.floor(maxAliveCap);
     this.minSpawnInterval = minSpawnInterval;
+    this.hordeScale = hordeScale;
+  }
+
+  /**
+   * A scaled copy of a level's `horde` block: more zombies allowed alive at once (up to the cap, per extra
+   * player too) and a shorter wait between spawns. Distances, directions and the mix of types stay as written.
+   */
+  horde(data) {
+    return {
+      ...data,
+      maxAlive: Math.max(1, Math.min(this.maxAliveCap, Math.round(data.maxAlive * this.hordeScale))),
+      perExtraPlayer: data.perExtraPlayer * this.hordeScale,
+      spawnInterval: Math.max(this.minSpawnInterval, data.spawnInterval / this.hordeScale),
+    };
   }
 
   /**

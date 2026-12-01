@@ -45,6 +45,7 @@ export class SnapshotWriter {
       state: session.state ?? 'lobby', wave: session.wave, kills: session.kills, players, enemies,
       goal: session.objective?.goal ?? 'SURVIVE THE WAVES',
       objective: this.objective(session),
+      line: session.objective?.statusLine ?? null,
       breakSeconds: session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - ctx.time)) : 0,
     };
     const pickups = this.pickups(session);

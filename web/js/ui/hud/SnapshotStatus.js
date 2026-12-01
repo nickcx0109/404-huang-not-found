@@ -64,6 +64,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.canMove = view.canMove;
     this.goal = latest?.goal ?? 'SURVIVE THE WAVES';
     this.objective = latest?.objective ?? null;
+    this.statusLine = latest?.line ?? null;
     this.x = this.controller.x;
     this.z = this.controller.z;
     this.yaw = this.controller.yaw;

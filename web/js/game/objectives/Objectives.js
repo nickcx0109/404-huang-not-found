@@ -1,5 +1,6 @@
 import { EndlessObjective } from './EndlessObjective.js';
 import { HoldOutObjective } from './HoldOutObjective.js';
+import { ReachObjective } from './ReachObjective.js';
 
 /**
  * Builds a level's objective from its data (`"objective": { "type": ..., ...settings }` in the level file).
@@ -25,6 +26,8 @@ export class Objectives {
   }
 
   static standard() {
-    return new Objectives().register('hold', data => new HoldOutObjective(data));
+    return new Objectives()
+      .register('hold', data => new HoldOutObjective(data))
+      .register('reach', data => new ReachObjective(data));
   }
 }
