@@ -1264,6 +1264,25 @@
     ]
   },
 
+  "objective": { "type": "reach", "goal": "chapter.ch1.goal", "line": "status.findCar" },
+
+  "horde": {
+    "maxAlive": 26,
+    "perExtraPlayer": 4,
+    "spawnInterval": 0.8,
+    "minDistance": 18,
+    "maxDistance": 35,
+    "reclaimDistance": 60,
+    "fogDistance": 28,
+    "viewHalfAngle": 55,
+    "maxPathRatio": 2.2,
+    "lookAhead": 25,
+    "directions": { "front": 0.45, "sides": 0.35, "back": 0.20 },
+    "arcs": { "front": 90, "back": 90 },
+    "types": { "walker": 55, "runner": 33, "tank": 4, "exploder": 8 },
+    "route": [[0, 8], [0, -100], [90, -100], [90, -194]]
+  },
+
   "markers": [
     {"id": "checkpoint_1", "type": "checkpoint", "x": 0, "z": -100, "r": 4, "yaw": -90},
     {"id": "checkpoint_2", "type": "checkpoint", "x": 90, "z": -100, "r": 4, "yaw": 0},
