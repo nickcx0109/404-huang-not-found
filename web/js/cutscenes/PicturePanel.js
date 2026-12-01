@@ -16,7 +16,7 @@ export class PicturePanel {
 
   build() {
     this.element = document.createElement('div');
-    this.element.className = 'panel';
+    this.element.className = 'cs-panel';
     this.img = document.createElement('img');
     this.img.src = this.src;
     this.img.alt = '';

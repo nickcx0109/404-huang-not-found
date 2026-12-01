@@ -1,18 +1,24 @@
-/* Cutscene page (web/cutscene.html). Colours from docs/story/cutscenes/script.md:
-   caption green #76ff3a, a little magenta #ff2bd6, faint scanlines. */
+/* Cutscene overlay (web/js/cutscenes/CutsceneOverlay.js), used by the game and by web/cutscene.html.
+   Every class here starts with `cs-` so it cannot collide with the game's own CSS.
+   Colours from docs/story/cutscenes/script.md: caption green #76ff3a, a little magenta #ff2bd6, faint scanlines. */
 
-body.cutscene {
-  background: #000;
+/* full-window black layer over whatever page it is added to */
+.cs-root {
   --caption-green: #76ff3a;
   --caption-magenta: #ff2bd6;
   --caption-cyan: #2bf0ff;
   --paper: #e9dcc0;
   --ink: #120d08;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  color: #fff;
 }
 
 /* 16:9 stage, letterboxed in any window */
-#stage {
-  position: fixed;
+.cs-stage {
+  position: absolute;
   inset: 0;
   margin: auto;
   width: min(100vw, calc(100vh * 16 / 9));
@@ -23,7 +29,7 @@ body.cutscene {
 }
 
 /* faint scanlines over everything */
-#stage::after {
+.cs-stage::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -33,20 +39,21 @@ body.cutscene {
   mix-blend-mode: multiply;
 }
 
-.shot {
+.cs-shot {
   position: absolute;
   inset: 0;
   opacity: 0;
   transition: opacity 0.35s ease-out;
 }
-.shot.shown { opacity: 1; }
+.cs-shot.cs-shown { opacity: 1; }
+.cs-shot.cs-immediate { transition: none; }
 
-.panel {
+.cs-panel {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
-.panel img {
+.cs-panel img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -56,22 +63,22 @@ body.cutscene {
 }
 
 /* split screen: panels are clipped by the slanted line (inline clip-path) */
-.split .gutter {
+.cs-gutter {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-.split .gutter line {
+.cs-gutter line {
   vector-effect: non-scaling-stroke;
   stroke-linecap: square;
 }
-.split .gutter .ink { stroke: var(--ink); stroke-width: 12px; }
-.split .gutter .paper { stroke: var(--paper); stroke-width: 6px; }
+.cs-gutter .cs-ink { stroke: var(--ink); stroke-width: 12px; }
+.cs-gutter .cs-paper { stroke: var(--paper); stroke-width: 6px; }
 
 /* typewriter caption: bottom centre, crossing the split line */
-.caption {
+.cs-caption {
   position: absolute;
   z-index: 5;
   left: 50%;
@@ -88,11 +95,16 @@ body.cutscene {
   background: rgba(0, 0, 0, 0.62);
   border-left: 3px solid var(--caption-magenta);
 }
-.caption.empty { visibility: hidden; }
+.cs-caption.cs-empty { visibility: hidden; }
+.cs-caption .cs-text { position: relative; }
+.cs-caption .cs-cursor {
+  margin-left: 0.08em;
+  color: var(--caption-green);
+}
 
 /* chapter title on a black card */
-.title-card { position: absolute; inset: 0; background: #000; }
-.caption--center {
+.cs-title-card { position: absolute; inset: 0; background: #000; }
+.cs-caption--center {
   bottom: auto;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -101,48 +113,47 @@ body.cutscene {
   background: none;
   border-left: none;
 }
-.caption--center.glitch { animation-name: caption-jitter-center; }
-@keyframes caption-jitter-center {
-  0% { transform: translate(-50%, -50%) skewX(0deg); }
-  50% { transform: translate(calc(-50% + 3px), calc(-50% - 1px)) skewX(-6deg); }
-  100% { transform: translate(calc(-50% - 2px), calc(-50% + 1px)) skewX(3deg); }
-}
-.caption .text { position: relative; }
-.caption .cursor {
-  margin-left: 0.08em;
-  color: var(--caption-green);
-}
 
 /* RGB split + jitter while a line appears or leaves */
-.caption.glitch .text::before,
-.caption.glitch .text::after {
+.cs-caption.cs-glitch .cs-text::before,
+.cs-caption.cs-glitch .cs-text::after {
   content: attr(data-text);
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.caption.glitch .text::before {
+.cs-caption.cs-glitch .cs-text::before {
   color: var(--caption-magenta);
   transform: translate(-3px, 0);
   mix-blend-mode: screen;
   clip-path: inset(0 0 55% 0);
 }
-.caption.glitch .text::after {
+.cs-caption.cs-glitch .cs-text::after {
   color: var(--caption-cyan);
   transform: translate(3px, 1px);
   mix-blend-mode: screen;
   clip-path: inset(45% 0 0 0);
 }
-.caption.glitch { animation: caption-jitter 0.09s steps(2) infinite; }
 
-@keyframes caption-jitter {
+/* The jitter keeps each caption's own centring transform; the centred title
+   uses a different keyframe set. Both rules set animation-name on purpose and
+   the centred one has the higher specificity, so neither can override the other. */
+.cs-caption.cs-glitch { animation: cs-jitter-bottom 0.09s steps(2) infinite; }
+.cs-caption.cs-caption--center.cs-glitch { animation-name: cs-jitter-center; }
+
+@keyframes cs-jitter-bottom {
   0% { transform: translate(-50%, 0) skewX(0deg); }
   50% { transform: translate(calc(-50% + 3px), -1px) skewX(-6deg); }
   100% { transform: translate(calc(-50% - 2px), 1px) skewX(3deg); }
 }
+@keyframes cs-jitter-center {
+  0% { transform: translate(-50%, -50%) skewX(0deg); }
+  50% { transform: translate(calc(-50% + 3px), calc(-50% - 1px)) skewX(-6deg); }
+  100% { transform: translate(calc(-50% - 2px), calc(-50% + 1px)) skewX(3deg); }
+}
 
-#skip {
-  position: fixed;
+.cs-skip {
+  position: absolute;
   right: 16px;
   bottom: 16px;
   z-index: 20;
@@ -153,4 +164,26 @@ body.cutscene {
   border: 1px solid rgba(255, 255, 255, 0.3);
   cursor: pointer;
 }
-#skip:hover { color: #fff; }
+.cs-skip:hover { color: #fff; }
+
+/* "click to play" prompt, centred over the black layer */
+.cs-start {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  user-select: none;
+}
+.cs-start-box {
+  text-align: center;
+  padding: 20px 32px;
+  border: 1px solid rgba(216, 222, 217, 0.25);
+  background: rgba(0, 0, 0, 0.6);
+  font-family: ui-monospace, Consolas, monospace;
+}
+.cs-start-box h1 { margin: 0 0 10px; font-size: 22px; font-weight: 600; letter-spacing: 0.1em; }
+.cs-start-box p { margin: 4px 0; font-size: 14px; opacity: 0.8; }

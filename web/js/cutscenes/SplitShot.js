@@ -22,10 +22,10 @@ export class SplitShot extends Shot {
 
   build() {
     const root = document.createElement('div');
-    root.className = 'split';
+    root.className = 'cs-split';
     for (const [side, panel] of [['left', this.left], ['right', this.right]]) {
       const element = panel.build();
-      element.classList.add(side);
+      element.classList.add(`cs-${side}`);
       element.style.clipPath = this.line.clipPath(side);
       root.append(element);
     }
@@ -41,10 +41,10 @@ export class SplitShot extends Shot {
   /** The panel border along the cut: a cream strip with ink edges. */
   #gutter() {
     const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'gutter');
+    svg.setAttribute('class', 'cs-gutter');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('preserveAspectRatio', 'none');
-    for (const name of ['ink', 'paper']) {
+    for (const name of ['cs-ink', 'cs-paper']) {
       const line = document.createElementNS(SVG, 'line');
       line.setAttribute('class', name);
       line.setAttribute('x1', String(this.line.top * 100));

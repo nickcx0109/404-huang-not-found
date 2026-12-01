@@ -172,3 +172,13 @@ test('ShotTypes creates the registered class for each type and refuses unknown o
   assert.throws(() => types.create({ type: 'video' }, options), /Unknown shot type "video"/);
   assert.throws(() => types.register('still', Still), /already registered/);
 });
+test('cutscene.css only uses cs- prefixed classes, and the centred glitch comes after the plain one', async () => {
+  const css = (await readFile(new URL('../web/css/cutscene.css', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const classes = [...css.matchAll(/(?<![\w\d])\.([A-Za-z][\w-]*)/g)].map(m => m[1]);
+  assert.ok(classes.length > 10);
+  assert.deepEqual(classes.filter(name => !name.startsWith('cs-')), [], 'unprefixed classes would leak into the game page');
+  assert.ok(!/#(stage|skip|start|error)\b/.test(css), 'no bare ids either');
+  const plain = css.indexOf('.cs-caption.cs-glitch {');
+  const centred = css.indexOf('.cs-caption.cs-caption--center.cs-glitch {');
+  assert.ok(plain >= 0 && centred > plain, 'the centred glitch rule must win over the plain one');
+});

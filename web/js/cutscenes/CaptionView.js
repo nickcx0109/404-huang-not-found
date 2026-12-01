@@ -9,11 +9,11 @@ export class CaptionView {
   /** @param {{ position?: 'bottom' | 'center' }} options */
   constructor(stage, { position = 'bottom' } = {}) {
     this.root = document.createElement('div');
-    this.root.className = `caption caption--${position === 'center' ? 'center' : 'bottom'}`;
+    this.root.className = `cs-caption cs-caption--${position === 'center' ? 'center' : 'bottom'}`;
     this.text = document.createElement('span');
-    this.text.className = 'text';
+    this.text.className = 'cs-text';
     this.cursor = document.createElement('span');
-    this.cursor.className = 'cursor';
+    this.cursor.className = 'cs-cursor';
     this.cursor.textContent = '▌';
     this.root.append(this.text, this.cursor);
     stage.append(this.root);
@@ -28,8 +28,8 @@ export class CaptionView {
       this.shown = state.text;
     }
     const glitch = state.index >= 0 && (state.fresh < GLITCH_SECONDS || state.clearsIn < GLITCH_SECONDS);
-    this.root.classList.toggle('glitch', glitch);
-    this.root.classList.toggle('empty', state.index < 0);
+    this.root.classList.toggle('cs-glitch', glitch);
+    this.root.classList.toggle('cs-empty', state.index < 0);
     this.cursor.style.visibility = cursorOn ? 'visible' : 'hidden';
   }
 

@@ -7,7 +7,7 @@ import { Shot } from './Shot.js';
 export class TitleShot extends Shot {
   build() {
     const card = document.createElement('div');
-    card.className = 'title-card';
+    card.className = 'cs-title-card';
     return card;
   }
 }
