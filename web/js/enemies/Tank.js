@@ -3,6 +3,6 @@ import { ChaseBrain } from './Brain.js';
 
 export class Tank extends Enemy {
   constructor(dependencies) {
-    super(dependencies, { health: 240, speed: 0.8, attackDamage: 30, brain: new ChaseBrain() });
+    super(dependencies, { health: 240, speed: 0.8, attackDamage: 30, pushScale: 0.1, stunScale: 0.35, brain: new ChaseBrain() });
   }
 }
