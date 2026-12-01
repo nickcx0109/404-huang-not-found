@@ -35,6 +35,7 @@
 | `enemies/`、`enemies/behaviour/` | Enemy 基底、Brain 策略、最小行為樹、Walker 範例、註冊 Factory 與 ObjectPool |
 | `pickups/` | 地上武器、投擲物與治療物的拾取，以及可重用的彈藥箱；`InteractionList` 統一 E 鍵互動 |
 | `ui/` | `ui/hud/` 的 SurvivalHud 繼承既有 Hud（不替換錯誤面板），由一組 HudWidget 組成 |
+| `cutscenes/` | 劇情過場。遊戲裡呼叫 `playCutscene(id)`（頁內蓋一層），也有獨立頁面 `web/cutscene.html` 可單獨看。`logic/` 的 `Typewriter`、`CutsceneTimeline`、`SplitLine`、`CameraMove` 是純邏輯；`Shot` 子類（`ImageShot`、`SplitShot`、`TitleShot`）由 `ShotTypes` 註冊，`CutscenePlayer` 只呼叫 `Shot` 介面；`CutsceneOverlay` 管畫面外框（舞台、跳過鈕、點一下播放）。內容在 `web/assets/cutscenes/<名稱>.json` |
 | `audio/` | 音效：`SoundBoard`、`SpatialMix`、`SoundRule` 和它的子類是純邏輯；`WebAudioOutput`、`Synth`、`Sound` 子類用 WebAudio，只在 `play=1` 由 `installAudio` 組起來 |
 
 原有檔名及類別名保留；同檔原本公開的輔助類別（例如 `Aabb`、`LevelError`、`AppOptions`、`BuiltLevel`）也用具名 export 匯出。
@@ -92,3 +93,12 @@ unsubscribe();
 - 已知問題以 [KNOWN_ISSUES.md](KNOWN_ISSUES.md) 為準；#1 起始重疊瞬移與 #2 出生點尺寸檢查已各自修復及加測試。沒有改關卡、材質、palette 或既有燈光；mood 新增一個正確的出生點重疊警告。
 
 PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then runs a separate `FXAAPass` on the display-encoded result without further colour conversion. FXAA uses drawing-buffer texel sizes, updated after resize/pixel-ratio changes. It defaults on; `?aa=0` disables it. The constructor option `{ antialias: false }` takes precedence over the URL, and `postfx.antialiasEnabled` can change at runtime for quality tiers. Disabling it sends the original composite directly to screen and skips the extra draw call.
+
+## 劇情過場
+
+- 遊戲裡播：`import { playCutscene } from './cutscenes/playCutscene.js'`，`const how = await playCutscene('opening')`。它在目前頁面上蓋一層全螢幕黑底，播完或按 Esc／跳過鈕就移除，**永遠 resolve、不會 reject**：`'ended'` 播完、`'skipped'` 跳過、`'missing'` 沒有這個過場（什麼都不顯示，直接繼續遊戲）、`'error'` 腳本或圖壞了（console 有錯誤）、`'busy'` 已經有過場在播。選項：`host`（蓋在哪個元素，預設 `document.body`）、`clickToStart`（先顯示「點一下播放」，頁面還沒被點過時用）、`from`（從第幾秒開始）、`shotTypes`（加鏡頭種類）。
+- 獨立頁面：打開 `web/cutscene.html`（預設播 `opening`；`?name=` 換腳本）。`?at=c1_08` 從某個鏡頭開始，`?at=c1_08&freeze=2` 停在那個鏡頭第 2 秒，方便截圖。播完或按 Esc 跳過後，前往腳本的 `next`。
+- CSS 在 `web/css/cutscene.css`，所有 class 都加 `cs-` 前綴，由 `playCutscene` 第一次呼叫時自己載入，不會影響遊戲頁面的樣式。
+- 腳本 `web/assets/cutscenes/<名稱>.json`：`shots` 依序排列，每鏡有 `id`、`type`、`duration`；有 `captions`（打字機字幕）的鏡頭可以省略 `duration`，字幕打完再停 0.8 秒。圖片放在同一個資料夾。
+- `image`：`{ image, move? }`。`title`：黑底標題卡，字從 `captions` 來，`captions.position` 設 `"center"` 放在正中間。`split`：`{ line: { top, bottom }, left: { image, move? }, right: { image, move? } }`，`top`、`bottom` 是斜線碰到上下邊的位置（0 到 1）。`move` 是 `{ from: { x, y, scale }, to: {...} }`，`x`、`y` 是百分比。
+- 新增一種鏡頭：寫一個繼承 `Shot` 的類別（覆寫 `build`、`update`，需要預先載入的圖放 `pictures`），在 `cutscenes/playCutscene.js` 的 `createShotTypes()` 加一行 `register('種類', 類別)`。不要在 `CutscenePlayer` 裡判斷種類。
