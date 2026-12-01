@@ -167,6 +167,10 @@ classDiagram
 | Command／Registry（連線動作） | `ActionRegistry` 依 `action.kind` 找 `ActionHandler` 子類（`FireAction`、`SwitchAction`、`ReviveAction`…），轉成 Session 原本的 `*_REQUESTED` 命令，沒有 switch |
 | Observer（事件轉送） | `EventRelay` 訂閱 Session 的 EventBus，依 `RelayedEvent` 清單把事件抄成純資料送給房間裡每個人 |
 | Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
+| Strategy／Registry（受擊反應） | `HitReactions` 依武器 id（沒有就依傷害種類）查出一個 `HitReaction`：停頓、推開、身體後仰、頭往後甩、停格、鏡頭晃動各多少。和 `SlashStyles` 一樣，加武器只多一行 `register`，武器類別裡沒有 `if` |
+| Observer（G31） | `HitReactionSystem` 聽 `ENTITY_DAMAGED` 啟動殭屍的 `Stagger`；`BloodOnHit` 聽同一個事件噴血；`HitShake`、`HitStop` 聽自己這位玩家打出去的傷害 |
+| Composite（視角） | `ViewKicks` 把 `RecoilKick`、`HitShake` 疊成一個 `update(dt)` 給 `PlayerCombat`，之後再加一種晃動不用改 PlayerCombat |
+| Object Pool（血） | `BloodSpray` 的粒子和血跡用固定大小的池，滿了就重用最舊的，上限固定 |
 
 ## 事件清單
 
@@ -431,3 +435,14 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - `CombatPlayer.syncStats(time)` supplies the controller multiplier for both walking and sprinting. Expired entries are pruned after weapon updates; downing clears effects immediately, and player disposal resets the shared controller on restart/level teardown. Reviving does not restore buffs. No timers or extra event listeners are installed.
 - The existing inventory widget shows the injector icon and one-item count, and the ordinary item view shows an injector. No separate buff HUD is introduced.
 - Debug-only `__gameDebug.giveAdrenaline()` equips one injector; `fire()` uses it. `snapshot()` exposes `speedMultiplier`, `reloadRate`, and the current weapon's `reloadEndsAt` for smoke checks.
+
+## 殭屍的打擊感（G31）
+
+- **擊退在共用的模擬裡算**：`HitReactionSystem` 在 `GameSession` 裡，單機和 server 是同一份程式。打到還活著的殭屍時，依 `DamageInfo.weaponId` 查 `HitReactions`，叫殭屍的 `Stagger`（組合在 `Enemy` 上）記下「停多久、往攻擊者反方向推多遠」。`Enemy.update` 在 `stagger.active` 時不跑 Brain（不走路、不抓人），改成 `reel()` 用 `collision.move` 慢慢滑開，所以牆擋得住。位置照原本的快照送出去，**線上不用加任何欄位，單機和線上不會分歧**。
+- `DamageInfo.weaponId`：`Weapon.fire` 把自己的 id 傳給 fire-mode，由它填進傷害；`EventRelay`／`NetEventTranslator` 的 `entity.damaged` 多帶這個欄位（`null` 代表不是武器，像殭屍爪、火、爆炸）。
+- `Enemy` 的 `pushScale`、`stunScale`：Tank 是 0.1 和 0.35（幾乎不動），Runner 推得比較遠。新殭屍只要在自己的 stats 裡填。
+- 數值（`HitReactions.standard()`）：katana 推約一步（1 m）、停 0.26 秒、身體後仰、0.05 秒停格、之後輕微晃鏡頭；bat 推得更遠（至少 1.4 倍）、停格 0.06 秒；chainsaw 每刀推很少但停頓比刀距長，所以按住時殭屍一直被頂住、慢慢被推開；shotgun 每顆彈丸加一點，近距離九顆一起打會被推開（上限 2 m），遠了只是縮一下；爆炸推得很遠。爆頭停頓比身體久，頭往後甩。
+- **只畫在畫面上（每個瀏覽器自己做）**：身體後仰和爆頭甩頭（`zombiePose` 的 hit 參數，`EnemyViews` 在受擊時設定）、殭屍被打中時畫面停 0.05 秒（`holdUntil`）、致命一擊時屍體順勢往後滑（模擬裡它已經死了，滑的是 view）、血（`BloodSpray`／`BloodOnHit`／`BloodSprayViews`）、鏡頭晃動（`HitShake`）、武器停格（`HitStop`）。血和晃動都是從 `entity.damaged` 來的，線上就是 server 轉送的那個。
+- **停格不是凍結遊戲**：`HitStop` 只讓自己手上的第一人稱武器動畫停 `freeze` 秒，模擬、其他玩家、server 都照跑。
+- 血：每次受擊噴幾滴血滴和霧，往子彈或刀的方向飛，落地時有機率留下地上的血跡，6 秒左右淡出；粒子池 160 個、血跡池 28 個，滿了重用最舊的。火燒不噴血。牆上沒有血跡（已知限制）。
+- 新武器要有打擊感：在 `HitReactions.standard()` 加一行 `register('id', new HitReaction({...}))`。沒登記的武器就沒有反應。

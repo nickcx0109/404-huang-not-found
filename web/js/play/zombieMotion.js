@@ -1,8 +1,8 @@
 const appearances = new Map(Object.entries({
-  walker: { width: 1, stature: 1, hunch: 0.18, coat: 0x526254, trousers: 0x343d43, skin: 0x8c9781, stride: 0.65 },
-  runner: { width: 0.8, stature: 0.98, hunch: 0.42, coat: 0x866e4f, trousers: 0x4f403e, skin: 0x9b8f7f, stride: 0.52 },
-  tank: { width: 1.38, stature: 1.05, hunch: 0.13, coat: 0x536878, trousers: 0x384556, skin: 0x82938d, stride: 0.78 },
-  exploder: { width: 1.08, stature: 0.89, hunch: 0.31, coat: 0x784f4c, trousers: 0x514047, skin: 0x9b8175, stride: 0.58, abdomen: 1.5 },
+  walker: { width: 1, stature: 1, hunch: 0.18, coat: 0x526254, trousers: 0x343d43, skin: 0x8c9781, stride: 0.65, recoil: 1 },
+  runner: { width: 0.8, stature: 0.98, hunch: 0.42, coat: 0x866e4f, trousers: 0x4f403e, skin: 0x9b8f7f, stride: 0.52, recoil: 1.2 },
+  tank: { width: 1.38, stature: 1.05, hunch: 0.13, coat: 0x536878, trousers: 0x384556, skin: 0x82938d, stride: 0.78, recoil: 0.3 },
+  exploder: { width: 1.08, stature: 0.89, hunch: 0.31, coat: 0x784f4c, trousers: 0x514047, skin: 0x9b8175, stride: 0.58, recoil: 1, abdomen: 1.5 },
 }).map(([type, appearance]) => [type, Object.freeze(appearance)]));
 
 export const zombieAppearance = type => appearances.get(type);
@@ -13,16 +13,36 @@ export function advanceZombiePhase(phase, distance, stride) {
   return (phase + distance / stride * Math.PI) % (2 * Math.PI);
 }
 
-export function zombiePose(phase, gait, attackAge, deathAge) {
-  const swing = Math.sin(phase) * gait;
+/**
+ * How far a hit has thrown the body, 0..1: it snaps back in the first fifth of `seconds`, then eases
+ * out. Zero before the hit (negative age) and once `seconds` have passed.
+ */
+export function hitEnvelope(age, seconds) {
+  if (!(age >= 0) || !(age < seconds)) return 0;
+  const rise = seconds * 0.2;
+  if (age < rise) return age / rise;
+  const left = 1 - (age - rise) / (seconds - rise);
+  return left * left;
+}
+
+/**
+ * @param {number} [hitAge]  seconds since the last hit (Infinity for none)
+ * @param {{seconds: number, lean: number, head: number}|null} [hit]  how that hit rocks the body:
+ *   how long, how far the body tips back, how far the head does (radians)
+ */
+export function zombiePose(phase, gait, attackAge, deathAge, hitAge = Infinity, hit = null) {
+  const rock = hit ? hitEnvelope(hitAge, hit.seconds) : 0;
+  const swing = Math.sin(phase) * gait * (1 - rock * 0.85);
   const strike = attackAge < ZOMBIE_TIMING.attack ? Math.sin(Math.PI * attackAge / ZOMBIE_TIMING.attack) : 0;
   const fall = Math.min(deathAge / ZOMBIE_TIMING.fall, 1);
   return {
-    leftLeg: swing * 0.58 * (1 - fall),
-    rightLeg: -swing * 0.58 * (1 - fall),
-    leftArm: 0.38 - swing * 0.48 + strike * 1.18,
-    rightArm: 0.52 + swing * 0.48 + strike * 1.05,
-    lean: -strike * 0.21,
+    // A hit throws the body back, flings the arms up and makes one foot catch the weight.
+    leftLeg: swing * 0.58 * (1 - fall) + (hit ? rock * hit.lean * 0.7 : 0),
+    rightLeg: -swing * 0.58 * (1 - fall) - (hit ? rock * hit.lean * 0.4 : 0),
+    leftArm: 0.38 - swing * 0.48 + strike * 1.18 + (hit ? rock * hit.lean * 1.3 : 0),
+    rightArm: 0.52 + swing * 0.48 + strike * 1.05 + (hit ? rock * hit.lean * 1.1 : 0),
+    lean: -strike * 0.21 + (hit ? rock * hit.lean : 0),
+    head: hit ? rock * hit.head : 0,
     fall: fall * fall * (3 - 2 * fall) * Math.PI / 2,
   };
 }

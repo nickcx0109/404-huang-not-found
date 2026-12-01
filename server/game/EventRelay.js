@@ -38,7 +38,7 @@ export function standardRelayedEvents() {
     // A hit on a player that leaves no health is that player going down (DownedHealth publishes no death).
     new RelayedEvent(EVENTS.ENTITY_DAMAGED, ({ entity, info, amount, health }) => ({
       targetId: entity.id, sourceId: info.sourceId ?? null, amount: coord(amount), health: coord(health),
-      hitPart: info.hitPart ?? null, kind: info.kind ?? null, downed: entity.downed === true,
+      hitPart: info.hitPart ?? null, kind: info.kind ?? null, weaponId: info.weaponId ?? null, downed: entity.downed === true,
     })),
     new RelayedEvent(EVENTS.ENTITY_DIED, ({ entity, info }) => ({
       targetId: entity.id, sourceId: info?.sourceId ?? null, kind: info?.kind ?? null,

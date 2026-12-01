@@ -19,8 +19,11 @@ import { createWeaponCatalog } from '../game/createSession.js';
 import { AmmoCrateViews } from '../pickups/AmmoCrateViews.js';
 import { WeaponPickupViews } from '../pickups/WeaponPickupViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
+import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
 import { RecoilKick } from '../player/RecoilKick.js';
+import { HitShake } from '../player/HitShake.js';
+import { ViewKicks } from '../player/ViewKicks.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { SnapshotStatus } from '../ui/hud/SnapshotStatus.js';
 import { OnlineCrosshair } from '../ui/hud/OnlineCrosshair.js';
@@ -117,7 +120,7 @@ export class OnlineMode extends GameMode {
     this.swingHits = new OnlineSwingHits(events, id);
     this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
       view: this.view, now, beforeAction: () => this._sendPose(true) });
-    const recoil = RecoilKick.standard(events, id);
+    const recoil = new ViewKicks(RecoilKick.standard(events, id), new HitShake(events, id));
     this.combat = new PlayerCombat(player, app.camera, this.ctx, id, recoil);
     app.combat = this.combat;
 
@@ -129,6 +132,8 @@ export class OnlineMode extends GameMode {
     this.crateViews = new AmmoCrateViews(app.scene, this.crates, now);
     this.effects = new EffectMirror();
     this.effectViews = EffectViews.standard(app.scene, this.effects, events);
+    // Blood is drawn from the relayed entity.damaged, each browser on its own; shooters are found among the snapshot's players.
+    this.bloodViews = new BloodSprayViews(app.scene, events, { locate: shooter => this.standIns.player(shooter).position });
     this.enemyViews = new RemoteEnemyViews(app.scene, app.style, { events });
     this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId), { players: room.players });
     this.audio = installAudio({ events, player, enemies: () => this.standIns.living, playerId: id, settings: app.settings,
@@ -239,6 +244,7 @@ export class OnlineMode extends GameMode {
     this.crateViews.update(dt);
     this.effects.apply(sample?.effects);
     this.effectViews.update(dt);
+    this.bloodViews.update(dt);
     this.audio.update(dt);
     this.hud.updateGame(dt, view);
     const state = view.state;
@@ -426,6 +432,7 @@ export class OnlineMode extends GameMode {
     this.pickupViews.dispose();
     this.crateViews.dispose();
     this.effectViews.dispose();
+    this.bloodViews.dispose();
     this.enemyViews.dispose();
     this.playerViews.dispose();
     this.audio.dispose();

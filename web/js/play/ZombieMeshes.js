@@ -62,17 +62,19 @@ class ZombieView {
     this.gait = 0;
   }
 
-  update(dt, distance, attackAge, hitAge, deathAge) {
+  /** @param {{seconds: number, lean: number, head: number}|null} [hit]  see zombiePose */
+  update(dt, distance, attackAge, hitAge, deathAge, hit = null) {
     this.phase = advanceZombiePhase(this.phase, distance, this.look.stride);
     const speed = dt > 0 ? Math.min(1, distance / dt * 2) : 0;
     this.gait += (speed - this.gait) * Math.min(1, dt * 12);
-    const pose = zombiePose(this.phase, this.gait, attackAge, deathAge);
+    const pose = zombiePose(this.phase, this.gait, attackAge, deathAge, hitAge, hit);
     const hips = this.bones.get('hips').bone;
     hips.rotation.x = pose.fall;
     hips.position.y = 0.86 - 0.72 * Math.sin(pose.fall);
     const chest = this.bones.get('chest').bone;
     chest.rotation.x = -this.look.hunch + pose.lean;
     chest.rotation.z = Math.sin(this.phase) * this.gait * 0.06;
+    this.bones.get('head').bone.rotation.x = pose.head;
     for (const limb of ['leftArm', 'rightArm', 'leftLeg', 'rightLeg']) {
       this.bones.get(limb).bone.rotation.x = pose[limb];
     }

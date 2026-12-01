@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advanceZombiePhase, zombieAppearance, zombiePose, ZOMBIE_TIMING } from '../web/js/play/zombieMotion.js';
+import { advanceZombiePhase, hitEnvelope, zombieAppearance, zombiePose, ZOMBIE_TIMING } from '../web/js/play/zombieMotion.js';
 
 test('the four registered zombies have distinct silhouettes and clothing', () => {
   const types = ['walker', 'runner', 'tank', 'exploder'];
@@ -35,4 +35,27 @@ test('a strike reaches forward and settles, and a fallen zombie stops stepping',
   const dead = zombiePose(Math.PI / 2, 1, Infinity, ZOMBIE_TIMING.fall);
   assert.equal(dead.fall, Math.PI / 2);
   assert.equal(Math.abs(dead.leftLeg) + Math.abs(dead.rightLeg), 0);
+});
+
+test('a hit throws the body back, flings the arms up, snaps the head and then settles', () => {
+  const hit = { seconds: 0.4, lean: 0.5, head: 0.7 };
+  assert.equal(hitEnvelope(-1, 0.4), 0);
+  assert.equal(hitEnvelope(0, 0.4), 0);
+  assert.ok(Math.abs(hitEnvelope(0.08, 0.4) - 1) < 1e-9, 'full a fifth of the way in');
+  assert.ok(hitEnvelope(0.2, 0.4) < 1 && hitEnvelope(0.2, 0.4) > hitEnvelope(0.3, 0.4));
+  assert.equal(hitEnvelope(0.4, 0.4), 0);
+  const idle = zombiePose(0, 0, Infinity, 0);
+  const struck = zombiePose(0, 0, Infinity, 0, 0.08, hit);
+  assert.ok(struck.lean > idle.lean, 'tipped back (a strike leans forward, which is negative)');
+  assert.ok(struck.head > 0 && struck.leftArm > idle.leftArm && struck.rightArm > idle.rightArm);
+  assert.deepEqual(zombiePose(0, 0, Infinity, 0, 0.4, hit), idle, 'settled');
+  assert.deepEqual(zombiePose(0, 0, Infinity, 0, 0.08, null), idle, 'no reaction, no change');
+  const striding = zombiePose(Math.PI / 2, 1, Infinity, 0);
+  const staggering = zombiePose(Math.PI / 2, 1, Infinity, 0, 0.08, { seconds: 0.4, lean: 0, head: 0 });
+  assert.ok(Math.abs(staggering.leftLeg) < Math.abs(striding.leftLeg), 'the stride gives way to the hit');
+});
+
+test('a tank tips back less than a walker, a runner more', () => {
+  assert.ok(zombieAppearance('tank').recoil < zombieAppearance('walker').recoil);
+  assert.ok(zombieAppearance('runner').recoil > zombieAppearance('walker').recoil);
 });
