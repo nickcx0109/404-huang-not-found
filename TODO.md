@@ -24,7 +24,6 @@
 - [ ] **G27b 一發一發裝的動畫**（等 G27）
   - 內容：現在左輪、霰彈槍的換彈動畫還是一整段，被拉長或縮短到剩下的時間。改成「打開 → 每發一個循環 → 關上」，聽 `ROUND_LOADED` 推進；裝到一半開火時直接收回。
 - [ ] **G28b 電鋸錄音的來源和授權**：`chainsaw_*.ogg` 剪自 Tomas Herudek「Chainsaw revving in distance」，下載的網站和授權沒記到，`web/assets/sfx/CREDITS.md` 寫「待確認」。找到後補上；授權不能用就換掉。
-- [ ] **G30 換彈一開始就有聲音**：現在彈匣換彈的聲音（`reload`）在 `WEAPON_RELOADED`，也就是換完才播，換彈中間是安靜的。`WEAPON_RELOAD_STARTED` 已經有了（帶 `duration`），可以在開始時播退彈匣，結束時播上膛。改 `audio/WeaponSounds.js` 的事件和 `installAudio.js` 的 `WEAPON_CUES`，音檔用 `tools/audio/cut_sfx.py` 從 BigSoundBank 的 Gun loading／Pistol cocking 再剪；隊友那邊（`TeammateWeaponSounds`）一起改。加測試。
 - [ ] **G31 殭屍的打擊感（槍和近戰）**：現在子彈或刀打中殭屍只有 0.14 秒的受擊動作（`play/zombieMotion.js` 的 `ZOMBIE_TIMING.hit`，`EnemyViews` 聽 `ENTITY_DAMAGED`），看起來像沒打到。要做出「打中了」的感覺：
   - 噴血：命中點噴一小團血霧和血滴，打頭更多、往子彈方向噴；地上或牆上留一點血跡，幾秒後淡掉（數量有上限，見 PERFORMANCE_PLAN）。做成新的效果類別（例如 `effects/BloodSpray.js`）聽事件產生，不寫進敵人或武器邏輯。
   - 踉蹌：被打中時停頓或往後退一小步，傷害越大退越多，霰彈槍近距離可以打退；爆頭時頭往後仰。邏輯部分（停頓多久、退多遠）放在 `enemies/` 用 Strategy 或註冊加（例如 `HitReaction`），要有測試；畫面部分放 `play/`。Tank 這類重型殭屍退得少或不退。
@@ -53,12 +52,9 @@
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
 - [ ] **B19 純邏輯資料夾裡有畫面程式**：AGENTS.md 說 `game/`、`weapons/`、`pickups/` 不依賴 DOM，但 `game/installGameplay.js` 用了 `window`、`document`（鍵盤、滑鼠鎖定、`__gameDebug`），`weapons/WeaponRig.js`、`WeaponModel.js`、`weapons/models/`、`pickups/AmmoCrateViews.js`、`WeaponPickupViews.js`、`standardPickupModels.js` 用了 Three.js。把它們搬到 `play/` 或新的 `views/` 資料夾（`installGameplay` 拆成純設定和接瀏覽器的兩半），讓資料夾規則名符其實；只搬檔案和 import，不改行為，`npm test` 和截圖比對要過。
-- [ ] **B20 `ModelLibrary.glowMaterial` 用 `switch` 判斷種類**：違反「不在既有類別加 `switch`」。改成註冊表（`glow_<kind>` → 材質工廠），新的發光種類只加一行註冊。
-- [ ] **B21 沒有直接測試的純邏輯類別**：`pickups/PickupInteraction.js`、`weapons/MeleeSweep.js`、`weapons/ThrowFire.js`、`weapons/Throwable.js` 只透過子類或整局測試間接跑到。AGENTS.md 要求每個類別都有自己的測試，各補一個（命中範圍、牆擋、丟出位置、數量用完）。
-- [ ] **B22 `props/Ch1Props.js` 有 4000 多行**：一個檔案放整章道具，難改也容易衝突。照道具種類拆成幾個檔案（車輛、路面、植物……），用 `PropFactory` 的註冊接起來。只搬程式，`node tools/art/shots.mjs --level ch1` 改前改後要 `same`。
-- [ ] **B23 每次載入都有 favicon 404**：瀏覽器自己去要 `/favicon.ico`，主控台每次出現好幾行紅字，會蓋掉真的錯誤。`web/index.html`、`web/cutscene.html` 加 `<link rel="icon">`（可以用 data URL，不用新檔案）。
 - [ ] **B24** `tools/hud-overlap.mjs` 每個尺寸都回報 `ammo box not visible`：`debug.start()` 之後滑鼠沒鎖住，暫停畫面（M2 的 `PauseHud`）蓋在上面，HUD 元件變成 `visibility: hidden`，工具就判定彈藥看不見。位置的數字是對的（各尺寸彈藥和道具欄都沒重疊），壞的只有「看不看得見」這個檢查。修法：量之前先把 `.hud-pause` 藏起來，或檢查改成只看位置。
 - [ ] **B25** 線上遊戲中（或選角中）按重新整理就回不了隊伍：頁面關閉時 `installGameplay` 的 `pagehide` 會呼叫 `OnlineMode.dispose()`，它送出 `leave`，server 就把座位拿掉；重新載入後用 token 加入會被拒絕（`started`），票也被清掉。G8i 的重連因此只對「連線中斷」有效，對「重新整理」無效（`OnlineHost` 開頭的註解說重新載入可以回來，和實際行為不一樣）。要不要改成頁面關閉時只斷線、不送 `leave`（座位保留 60 秒），要大家決定：這樣關掉分頁的人也會在隊伍裡多留 60 秒。
+- [ ] **B26 滿堆疊的道具蓋住彈藥箱提示**：地上有一個已經拿滿的道具，又和彈藥箱重疊時，`PickupInteraction.offerFor()` 回傳「已滿」，提示看不到彈藥箱；但按下互動，`take()` 撿道具失敗後會落到彈藥箱補彈。提示和行為要一致：道具滿了就提示彈藥箱。測試在 `test/PickupInteraction.test.js` 已有這個情境（B21 發現）。
 
 ## 其他
 
@@ -73,6 +69,12 @@
 
 ## 已完成
 
+- G30 換彈一開始就有聲音（PR #95）
+- B20 發光材質改用註冊表 `GlowMaterialRegistry`（PR #98）
+- B21 四個純邏輯類別補直接測試（PR #97）
+- B22 `Ch1Props.js` 依道具種類拆檔（PR #94）
+- B23 所有頁面加 data URL favicon（PR #98）
+- C1 過場播放器代修、第一章開打前播開場（PR #96）
 - M4 玩家名字和遊戲 ID（PR #84）
 - M3 語言（PR #83）
 - M7 主角模型
