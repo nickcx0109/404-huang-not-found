@@ -36,7 +36,7 @@
 | `enemies/`、`enemies/behaviour/` | Enemy 基底、Brain 策略、最小行為樹、Walker 範例、註冊 Factory 與 ObjectPool |
 | `pickups/` | 地上武器、投擲物與治療物的拾取，以及可重用的彈藥箱；`InteractionList` 統一 E 鍵互動 |
 | `ui/` | `ui/hud/` 的 SurvivalHud 繼承既有 Hud（不替換錯誤面板），由一組 HudWidget 組成 |
-| `cutscenes/` | 劇情過場。遊戲裡呼叫 `playCutscene(id)`（頁內蓋一層），也有獨立頁面 `web/cutscene.html` 可單獨看。`logic/` 的 `Typewriter`、`CutsceneTimeline`、`SplitLine`、`CameraMove` 是純邏輯；`Shot` 子類（`ImageShot`、`SplitShot`、`TitleShot`）由 `ShotTypes` 註冊，`CutscenePlayer` 只呼叫 `Shot` 介面；`CutsceneOverlay` 管畫面外框（舞台、跳過鈕、點一下播放）。內容在 `web/assets/cutscenes/<名稱>.json` |
+| `cutscenes/` | 劇情過場。遊戲裡呼叫 `playCutscene(id)`（頁內蓋一層），也有獨立頁面 `web/cutscene.html` 可單獨看。`logic/` 的 `Typewriter`、`CutsceneTimeline`、`SplitLine`、`CameraMove` 是純邏輯；`Shot` 子類（`ImageShot`、`SplitShot`、`TitleShot`、`VideoShot`、`NewsShot`、`TerminalShot`、`CardShot`）由 `ShotTypes` 註冊，`CutscenePlayer` 只呼叫 `Shot` 介面；`CutsceneOverlay` 管畫面外框（舞台、跳過鈕、點一下播放）。內容在 `web/assets/cutscenes/<名稱>.json` |
 | `audio/` | 音效：`SoundBoard`、`SpatialMix`、`SoundRule` 和它的子類是純邏輯；`WebAudioOutput`、`Synth`、`Sound` 子類用 WebAudio，只在 `play=1` 由 `installAudio` 組起來 |
 
 原有檔名及類別名保留；同檔原本公開的輔助類別（例如 `Aabb`、`LevelError`、`AppOptions`、`BuiltLevel`）也用具名 export 匯出。
@@ -105,3 +105,17 @@ PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then run
 - `video` 可填 `{ "id": "c1_clip", "type": "video", "video": "c1_clip.webm" }`。支援 WebM 和 MP4（編碼須能由瀏覽器解碼）。`muted` 預設 `true`，`loop` 預設 `false`。要循環超過一輪，請設 `"loop": true` 並把 `duration` 設得比片長長。`"muted": false` 可能需要先與頁面互動，依瀏覽器的自動播放政策而定。
 - 分割鏡頭的 `left`、`right` 都可改用 `{ "video": "clip.mp4", "loop": true }`，也可和圖片混搭。有填 `duration` 時，整個鏡頭以該秒數為準。省略時，單片以片長為準，分割鏡頭以可播影片中最長的一片為準。未循環的影片播完會停在末幀。載入失敗的影片區塊會顯示佔位，鏡頭照常計時。若省略 `duration` 且沒有可用片長，會使用字幕時長加 0.8 秒，無字幕則停 2 秒。
 - 新增鏡頭種類時，繼承 `Shot` 並在 `cutscenes/createShotTypes.js` 的 `createShotTypes()` 註冊。由子類實作 `build`、`update`，列出 `pictures` 或覆寫 `preload`，需要依素材設定時長時覆寫 `resolveDuration`。播放器透過 `Shot` 介面呼叫各類鏡頭。
+
+### 新聞、終端機、卡片鏡頭與聲音（opening v2 用）
+
+範例腳本：`web/assets/cutscenes/demo-v2.json`，開 `web/cutscene.html?name=demo-v2` 看。所有新欄位都是選填，沒填的鏡頭和 `opening.json` 的行為不變。
+
+- `news`：電視新聞框蓋在圖片或影片上。`{ image | video, channel, tag?, headline?, ticker?, tickerSpeed?, move? }`。`channel` 是左上台名（自訂，不仿真實電視台）；`tag` 紅色標籤，預設 `LIVE`，也可寫 `插播`；`headline` 是下三分之一的標題條；`ticker` 是字串陣列，依序由右往左跑馬燈，`tickerSpeed` 以「每秒走幾個畫面寬」計（預設 0.12）。字幕預設放在標題條上方（`captions.position: "raised"`）。
+- `terminal`：黑底終端機，逐字打 `lines`。`{ lines: [string | { text, level?, color?, charSeconds?, pauseBefore? }], charSeconds?, lineGapSeconds?, startDelay?, holdSeconds?, scanlines?, glitch? }`。`level` 是 `info`／`ok`／`warn`／`error`／`dim`（`error` 紅色），`color` 可改填 `#rrggbb`；有游標閃爍；`scanlines: true` 加一條掃過的亮帶，`glitch: true` 在錯誤行出現時抖動約 0.4 秒。省略 `duration` 時，打完再停 `holdSeconds`（預設 1.2）。
+- `card`：`layout` 選版面（版面是 `CardLayouts` 登記的類別，新增版面不用改 `CardShot`）。`mission`：`{ title, items: [...], kicker? }`，編號 ①②③ 一項一項出現；`character`：`{ image, name, weapon?, line?, tag?, move? }`，定格的漫畫框加名字、武器和一句話。共同選填：`startDelay`、`stagger`（每項間隔）、`fadeSeconds`、`holdSeconds`（最後一項出現後停多久，預設 1.6）。`CardShot` 沒有繼承 `TitleShot`：標題卡是只放字幕的空黑頁，沒有東西可重用，而卡片需要預載圖片和自己的動畫與時長。
+- 每種鏡頭都可加聲音：`voice`（語音檔）、`voiceVolume`（0～1，預設 1）、`voiceDelay`（鏡頭開始後幾秒才出聲，預設 0.3）、`voiceTail`（語音結束後多停幾秒，預設 0.5）、`sfx: [{ src, at, volume? }]`（鏡頭開始後第 `at` 秒播放，每個只播一次）。**有 `voice` 又沒填 `duration` 時，鏡頭長度由語音決定**（語音長度加前後留白，若鏡頭本身的素材更長則取較長者）；填了 `duration` 就以 `duration` 為準。載入失敗的音檔不會卡住時間軸，鏡頭上會顯示「音檔無法播放」的小提示，長度改回用字幕時長。
+- 字幕隨語音拉長：有 `voice` 時，字幕每行依字數分配語音時間，打字速度自動配合語音長度。要自己控制就填 `captions.charSeconds`，或 `captions.stretch: false` 關掉。
+- 背景音樂：腳本最上層 `music: { src, volume?, fadeIn?, fadeOut?, duck?, duckFade?, loop? }`。`volume` 預設 0.5；`fadeIn` 1 秒、`fadeOut` 1.5 秒；有語音時音樂降到 `duck` 倍（預設 0.35），降／升各花 `duckFade` 秒（預設 0.3）；音樂比過場短時 `loop`（預設 `true`）重播。
+- 自動播放限制：瀏覽器拒絕時，聲音先安靜，到玩家第一次點擊或按鍵才從目前時間點接著播；獨立頁面的「點一下播放」本身就是一次點擊。按 Esc／跳過鈕，所有語音、音效、音樂立刻停止。
+- 程式分工：`logic/` 的 `Ticker`、`NewsSpec`、`TerminalScript`、`CardSpec`、`ShotAudioSpec`、`SfxSchedule`、`VoiceTiming`、`MusicMix` 是純邏輯（有 `test/`）；`AudioClip` 包 `<audio>`，`ShotAudio` 管一個鏡頭的語音與音效（每個 `Shot` 都有一個，組合而非繼承），`MusicTrack` 管背景音樂與壓低。
+
