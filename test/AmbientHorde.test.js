@@ -406,7 +406,7 @@ test('a zombie that falls too far behind is removed by the session and its place
   session.dispose();
 });
 
-test('ReachObjective names the goal and the top line and never ends the game; others keep the zombie count', async () => {
+test('ReachObjective names the goal and the top line and never ends the game; others show nothing, never the zombie count', async () => {
   const { Objectives } = await import('../web/js/game/objectives/Objectives.js');
   const { EndlessObjective } = await import('../web/js/game/objectives/EndlessObjective.js');
   const { StatusLine } = await import('../web/js/ui/hud/StatusLine.js');
@@ -421,8 +421,8 @@ test('ReachObjective names the goal and the top line and never ends the game; ot
   const status = { canRestart: false, state: 'playing', enemies: 12, breakSeconds: 0, statusLine: 'status.findCar' };
   assert.equal(StatusLine.describe(status, new I18n({ locale: 'zh-TW' })), '找到裝甲車');
   assert.equal(StatusLine.describe(status, new I18n({ locale: 'en' })), 'FIND THE ARMORED CAR');
-  assert.equal(StatusLine.describe({ ...status, statusLine: null }, new I18n({ locale: 'zh-TW' })), '剩餘 12 隻');
-  assert.equal(StatusLine.describe({ ...status, statusLine: undefined }, new I18n({ locale: 'zh-TW' })), '剩餘 12 隻');
+  assert.equal(StatusLine.describe({ ...status, statusLine: null }, new I18n({ locale: 'zh-TW' })), '');
+  assert.equal(StatusLine.describe({ ...status, statusLine: undefined }, new I18n({ locale: 'zh-TW' })), '');
   assert.equal(StatusLine.describe({ ...status, state: 'lobby' }, new I18n({ locale: 'zh-TW' })), '點一下開始');
 });
 

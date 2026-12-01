@@ -25,12 +25,11 @@ export class StatusLine extends HudWidget {
     this.attention.poke();
   }
 
-  /** The line for a status, as plain text. */
+  /** The line for a status, as plain text. During play it is the level's goal line, or nothing: the zombie count is never shown. */
   static describe(status, i18n = I18n.default) {
     if (status.canRestart) return i18n.t('status.restart');
     if (status.state === 'lobby') return i18n.t('status.lobby');
     if (status.state === 'wave-break') return i18n.t('status.waveBreak', { seconds: status.breakSeconds });
-    if (status.statusLine) return i18n.t(status.statusLine);
-    return i18n.t('status.enemiesLeft', { enemies: status.enemies });
+    return status.statusLine ? i18n.t(status.statusLine) : '';
   }
 }

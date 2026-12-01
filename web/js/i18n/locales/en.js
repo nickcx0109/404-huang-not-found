@@ -181,7 +181,6 @@ export const en = Object.freeze({
   'status.restart': 'CLICK RESTART OR PRESS ENTER',
   'status.lobby': 'CLICK TO START',
   'status.waveBreak': 'NEXT WAVE IN {seconds}',
-  'status.enemiesLeft': '{enemies} LEFT',
   'status.findCar': 'FIND THE ARMORED CAR',
 
   // Prompts

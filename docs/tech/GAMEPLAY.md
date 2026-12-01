@@ -288,7 +288,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `nextReclaim(ctx)`：離所有玩家超過 `reclaimDistance`（60 m，等於 snapshot 的 `SNAPSHOT_RANGE`，線上玩家不會看到它消失）的殭屍由 `GameSession.despawn()` 悄悄收回物件池，不算擊殺、不發事件，空出的名額會生在前面。
 - `openEnded`：開放式的 director 沒有「這一波結束」，`GameSession` 不會進入波次休息。
 - `Difficulty.horde(data)` 照 `hordeScale` 放大 `maxAlive`、`perExtraPlayer`、縮短 `spawnInterval`，預設倍率 1，資料不變。
-- 任務列：`Objective.statusLine`（預設 `null`）有值時，HUD 最上面的 `StatusLine` 顯示這行字而不是「剩餘 N 隻」。第一章用 `ReachObjective`（關卡檔 `"objective": {"type": "reach", ...}`）顯示「找到裝甲車」。線上時 `SnapshotWriter` 在 snapshot 加 `line`，client 的 `SnapshotStatus.statusLine` 讀它。
+- 任務列：`Objective.statusLine`（預設 `null`）有值時，HUD 最上面的 `StatusLine` 在戰鬥中顯示這行字；沒有值就留白。所有關卡都不再顯示「剩餘 N 隻」（波次休息、等待開始、結算的字照舊）。第一章用 `ReachObjective`（關卡檔 `"objective": {"type": "reach", ...}`）顯示「找到裝甲車」。線上時 `SnapshotWriter` 在 snapshot 加 `line`，client 的 `SnapshotStatus.statusLine` 讀它。
 - 新增另一種生怪方式：繼承 `WaveDirector`，在 `createSession()` 之外的地方註冊或換上去，不要在 `GameSession` 加判斷。
 
 ## 新增武器
