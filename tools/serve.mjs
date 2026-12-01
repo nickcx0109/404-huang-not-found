@@ -11,6 +11,7 @@
 //
 // Other tools can import it:  const { url, close } = await startServer({ port: 0, quiet: true });
 
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { HttpApp } from '../server/http/HttpApp.js';
 import { RedirectRoute, StaticRoute } from '../server/http/routes.js';
@@ -24,8 +25,8 @@ const DEFAULT_HOST = '127.0.0.1';
 const START_PAGE = '/web/index.html';
 
 /**
- * Starts the server. Port 0 picks any free port.
- * @param {{port?: number, host?: string, quiet?: boolean}} [options]
+ * Starts the server. Port 0 picks any free port. `root` serves another checkout instead of this one.
+ * @param {{port?: number, host?: string, quiet?: boolean, root?: string}} [options]
  * @returns {Promise<{server: import('node:http').Server, port: number, url: string, close: () => Promise<void>}>}
  */
 export async function startServer(options = {}) {
@@ -33,7 +34,7 @@ export async function startServer(options = {}) {
   const host = options.host ?? DEFAULT_HOST;
   // Development server: the whole repository, always re-read (no-store) so edits show up.
   const app = new HttpApp(
-    [new RedirectRoute('/', START_PAGE), new StaticRoute(new StaticFiles({ root: ROOT }))],
+    [new RedirectRoute('/', START_PAGE), new StaticRoute(new StaticFiles({ root: options.root ? resolve(options.root) : ROOT }))],
     { log: options.quiet ? null : (line) => console.log(line) },
   );
   const actualPort = await app.listen(port, host);
