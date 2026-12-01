@@ -3,6 +3,10 @@ export class WaveDirector {
   start(wave, ctx) { throw new Error('Implement WaveDirector.start'); }
   update(dt, ctx) {} // Immediate directors need no clock; timed subclasses override this hook.
   nextSpawn(ctx, result) { throw new Error('Implement WaveDirector.nextSpawn'); }
+  /** True for a director whose zombies never run out: Session then never ends the wave or starts a break. */
+  get openEnded() { return false; }
+  /** A zombie to hand back quietly (not killed, not counted), or null; Session asks until it gets null. */
+  nextReclaim(ctx) { return null; }
 }
 
 export const EXAMPLE_WAVES = Object.freeze({ type: 'walker', initialCount: 2, maxCount: 4, breakSeconds: 8 });

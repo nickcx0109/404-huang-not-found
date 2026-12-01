@@ -138,6 +138,19 @@ export class GameSession {
       ctx.enemies.push(enemy);
       ctx.events.emit(EVENTS.ENEMY_SPAWNED, { enemy, wave: this.wave });
     }
+    // Plain duck-typed directors (tests) may not have the hook.
+    for (let stray = this.director.nextReclaim?.(ctx); stray; stray = this.director.nextReclaim(ctx)) this.despawn(stray);
+  }
+
+  /** Takes a living zombie out of the field without a death: no kill, no event. It goes back to its pool. */
+  despawn(enemy) {
+    const enemies = this.context.enemies;
+    const index = enemies.indexOf(enemy);
+    if (index < 0) return false;
+    enemies[index] = enemies[enemies.length - 1];
+    enemies.pop();
+    this.factory.release(enemy);
+    return true;
   }
 
   simulate(dt) {
@@ -171,7 +184,7 @@ export class GameSession {
     if (!this.anyPlayerAlive) this.changeState(this.states.gameOver);
     else if (!this.advanceObjective(dt)) {
       this.spawnDue(dt);
-      if (this.director.remaining === 0 && this.context.enemies.length === 0) this.changeState(this.states.waveBreak);
+      if (!this.director.openEnded && this.director.remaining === 0 && this.context.enemies.length === 0) this.changeState(this.states.waveBreak);
     }
   }
 
