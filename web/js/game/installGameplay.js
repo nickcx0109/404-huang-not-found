@@ -16,6 +16,7 @@ import { Adrenaline } from '../weapons/Adrenaline.js';
 import { Bandage } from '../weapons/Bandage.js';
 import { AmmoCrateViews } from '../pickups/AmmoCrateViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
+import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { RecoilKick } from '../player/RecoilKick.js';
 import { WeaponPickupViews } from '../pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
@@ -94,7 +95,8 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
-  app.gameViews = [enemies, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
+  const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
+  app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
   const menuOptions = { settings: app.settings, qualityOverride: app.options.quality };
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
     lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions),
