@@ -52,7 +52,7 @@
       "type": "image",
       "duration": 4,
       "image": "c1_06.webp",
-      "move": { "from": { "scale": 1.06, "x": -1 }, "to": { "scale": 1.0, "x": 1 } }
+      "move": { "from": { "scale": 1.06, "x": -1 }, "to": { "scale": 1.02, "x": 1 } }
     },
     {
       "id": "c1_07",

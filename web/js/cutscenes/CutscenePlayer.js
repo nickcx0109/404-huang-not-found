@@ -1,5 +1,8 @@
 import { CaptionView } from './CaptionView.js';
 
+/** Longest step the clock may advance in one frame, so a hidden tab does not skip shots on return. */
+const MAX_FRAME_SECONDS = 0.1;
+
 /**
  * Plays a CutsceneTimeline on a stage element: mounts each shot when its
  * time comes, moves it, and draws its typewriter captions with key clicks.
@@ -20,17 +23,21 @@ export class CutscenePlayer {
     this.current = null; // { entry, shot, caption, keys }
     this.raf = 0;
     this.resolve = null;
+    this.loaded = []; // decoded pictures, kept alive so shots reuse them instead of fetching again
   }
 
   /** Loads every picture first so no shot pops in half-drawn. */
   async preload() {
     const files = new Set(this.shots.flatMap(shot => shot.pictures));
-    await Promise.all([...files].map(src => {
+    this.loaded = await Promise.all([...files].map(async src => {
       const img = new Image();
       img.src = src;
-      return img.decode().catch(() => {
+      try {
+        await img.decode();
+      } catch {
         throw new Error(`Could not load cutscene picture ${src}`);
-      });
+      }
+      return img;
     }));
   }
 
@@ -39,16 +46,19 @@ export class CutscenePlayer {
    * With `freeze`, draws that one moment and stays there (for screenshots).
    */
   play({ from = 0, freeze = false } = {}) {
+    this.#finish('skipped'); // a second play() ends the first instead of leaking it
     return new Promise(resolve => {
       this.resolve = resolve;
+      let t = Math.max(0, Number.isFinite(from) ? from : 0);
       if (freeze) {
-        this.#render(from, false);
+        this.#render(t, false, true);
         return;
       }
-      const startedAt = performance.now() - from * 1000;
-      const frame = () => {
-        const t = (performance.now() - startedAt) / 1000;
-        if (!this.#render(t, true)) return this.#finish('ended');
+      let last = null; // the first frame draws `t` itself without moving the clock
+      const frame = now => {
+        if (last !== null) t += Math.min(MAX_FRAME_SECONDS, Math.max(0, (now - last) / 1000));
+        last = now;
+        if (!this.#render(t, true, false)) return this.#finish('ended');
         this.raf = requestAnimationFrame(frame);
       };
       this.raf = requestAnimationFrame(frame);
@@ -59,11 +69,17 @@ export class CutscenePlayer {
     this.#finish('skipped');
   }
 
+  /** Ends playback and drops everything held for the shots. */
+  dispose() {
+    this.#finish('skipped');
+    this.loaded = [];
+  }
+
   /** Draws time `t`; returns false once the cutscene is over. */
-  #render(t, withSound) {
+  #render(t, withSound, immediate) {
     const at = this.timeline.at(t);
     if (!at) return false;
-    if (at.entry !== this.current?.entry) this.#show(at.entry);
+    if (at.entry !== this.current?.entry) this.#show(at.entry, at.local, immediate);
     const { entry, shot, caption } = this.current;
     shot.update(at.local / entry.duration);
     if (caption) {
@@ -76,12 +92,13 @@ export class CutscenePlayer {
     return true;
   }
 
-  #show(entry) {
+  #show(entry, local, immediate) {
     this.#clear();
     const shot = this.shots[entry.index];
-    shot.mount(this.stage);
+    shot.mount(this.stage, { immediate });
     const caption = entry.captions ? new CaptionView(this.stage, { position: entry.spec.captions.position }) : null;
-    this.current = { entry, shot, caption, keys: 0 };
+    // start counting from what is already typed, so jumping in mid-line does not click
+    this.current = { entry, shot, caption, keys: entry.captions ? entry.captions.keystrokes(local) : 0 };
   }
 
   #clear() {

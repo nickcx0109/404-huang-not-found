@@ -172,6 +172,43 @@ test('ShotTypes creates the registered class for each type and refuses unknown o
   assert.throws(() => types.create({ type: 'video' }, options), /Unknown shot type "video"/);
   assert.throws(() => types.register('still', Still), /already registered/);
 });
+test('every shot of the opening keeps the picture covering the frame while it moves', async () => {
+  const base = new URL('../web/assets/cutscenes/', import.meta.url);
+  const timeline = new CutsceneTimeline(JSON.parse(await readFile(new URL('opening.json', base), 'utf8')));
+  const { ShotTypes } = await import('../web/js/cutscenes/ShotTypes.js');
+  const { ImageShot } = await import('../web/js/cutscenes/ImageShot.js');
+  const { SplitShot } = await import('../web/js/cutscenes/SplitShot.js');
+  const { TitleShot } = await import('../web/js/cutscenes/TitleShot.js');
+  const known = new ShotTypes().register('image', ImageShot).register('split', SplitShot).register('title', TitleShot);
+
+  for (const { id, spec } of timeline.entries) {
+    assert.ok(known.has(spec.type), `${id} uses a registered shot type`);
+    for (const move of [spec.move, spec.left?.move, spec.right?.move].filter(Boolean)) {
+      const camera = new CameraMove(move);
+      for (let p = 0; p <= 1; p += 0.05) {
+        const { x, y, scale } = camera.at(p);
+        const room = (scale - 1) * 50; // how far the picture may shift before an edge shows
+        assert.ok(Math.abs(x) <= room + 1e-9 && Math.abs(y) <= room + 1e-9, `${id} shows an edge at progress ${p.toFixed(2)}`);
+      }
+    }
+  }
+});
+
+test('image and split shots list the pictures they need', async () => {
+  const { ImageShot } = await import('../web/js/cutscenes/ImageShot.js');
+  const { SplitShot } = await import('../web/js/cutscenes/SplitShot.js');
+  const { TitleShot } = await import('../web/js/cutscenes/TitleShot.js');
+  const options = { assetUrl: f => `/c/${f}` };
+  assert.deepEqual(new ImageShot({ image: 'a.webp' }, options).pictures, ['/c/a.webp']);
+  assert.deepEqual(
+    new SplitShot({ line: { top: 0.5, bottom: 0.4 }, left: { image: 'l.webp' }, right: { image: 'r.webp' } }, options).pictures,
+    ['/c/l.webp', '/c/r.webp'],
+  );
+  assert.deepEqual(new TitleShot({ type: 'title' }, options).pictures, []);
+  assert.throws(() => new ImageShot({}, options), RangeError);
+  assert.throws(() => new SplitShot({ left: { image: 'l.webp' } }, options), RangeError);
+});
+
 test('cutscene.css only uses cs- prefixed classes, and the centred glitch comes after the plain one', async () => {
   const css = (await readFile(new URL('../web/css/cutscene.css', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
   const classes = [...css.matchAll(/(?<![\w\d])\.([A-Za-z][\w-]*)/g)].map(m => m[1]);
