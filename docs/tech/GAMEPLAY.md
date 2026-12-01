@@ -257,8 +257,8 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - E 現在交給 `InteractionList`（Composite）：`[PickupField, AmmoCrateField]`，誰在這裡有東西誰回應。兩者都實作 `take(player, ctx)` 和 `offerFor(player, out, time)`；offer 帶 `verb`（PICK UP／SWAP FOR／REFILL）和 `note`（FULL、READY IN …），`PromptWidget` 只照著拼字。
 
 - 跳躍：空白鍵，`PlayerController` 裡組合一個 `JumpMotion`（起跳 4.6 m/s、重力 13，約 0.8 m 高、0.7 秒）。只抬高眼睛，碰撞還是照地面算，所以跳不過矮牆和沙包。
-- 後座力：`RecoilKick` 聽自己的 `WEAPON_FIRED`，依武器 id 查表把視角往上（和隨機往旁邊）踢，約 0.25 秒內回來一部分，連射會一路往上飄。每把槍可以有自己的 `recoverShare`（回來的比例，沒寫就是 60%）。數值在 `RecoilKick.standard`：手槍 6°、回彈 45%（連點每發淨上升約 3.3°，要自己往下拉）、步槍 0.9°、衝鋒槍 0.6°、霰彈槍 4.5°、狙擊槍 5°、左輪 4°。沒登記的（球棒、投擲物）不踢。射線用的是鏡頭中心，所以上抬後下一發自然打高；線上時送給 server 的視角也已包含後座力。
-- 散布：`BloomFire`（包著 `SpreadFire`）給手槍用：第一發準確，連點每發加約 1.1° 散布（最多約 3.4°），停手每秒消 0.04，停半秒就回到準確。手槍冷卻 0.25 秒（每秒 4 發），點再快也不會更快。
+- 後座力：`RecoilKick` 聽自己的 `WEAPON_FIRED`，依武器 id 查表把視角往上（和隨機往旁邊）踢，約 0.25 秒內回來一部分，連射會一路往上飄。每把槍可以有自己的 `recoverShare`（回來的比例，沒寫就是 60%）。數值在 `RecoilKick.standard`：手槍 3.8°、回彈 80%（每發看得到槍口跳一下，約 0.4 秒內大部分回來，連點每發只淨上升約 0.8°）、步槍 0.9°、衝鋒槍 0.6°、霰彈槍 4.5°、狙擊槍 5°、左輪 4°。沒登記的（球棒、投擲物）不踢。射線用的是鏡頭中心，所以上抬後下一發自然打高；線上時送給 server 的視角也已包含後座力。
+- 散布：`BloomFire`（包著 `SpreadFire`）給手槍用：第一發準確，連點每發加約 1.1° 散布（最多約 3.4°），停手每秒消 0.04，停半秒就回到準確。手槍冷卻 0.4 秒（每秒 2.5 發），點再快也不會更快；每發 22 傷害（爆頭 ×2），Walker 身體 4 發、爆頭 2 發，Runner 身體 2 發、爆頭 1 發。
 
 ## 音效（G10）
 
@@ -442,7 +442,7 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - **擊退在共用的模擬裡算**：`HitReactionSystem` 在 `GameSession` 裡，單機和 server 是同一份程式。打到還活著的殭屍時，依 `DamageInfo.weaponId` 查 `HitReactions`，叫殭屍的 `Stagger`（組合在 `Enemy` 上）記下「停多久、往攻擊者反方向推多遠」。`Enemy.update` 在 `stagger.active` 時不跑 Brain（不走路、不抓人），改成 `reel()` 用 `collision.move` 慢慢滑開，所以牆擋得住。位置照原本的快照送出去，**線上不用加任何欄位，單機和線上不會分歧**。
 - `DamageInfo.weaponId`：`Weapon.fire` 把自己的 id 傳給 fire-mode，由它填進傷害；`EventRelay`／`NetEventTranslator` 的 `entity.damaged` 多帶這個欄位（`null` 代表不是武器，像殭屍爪、火、爆炸）。
 - `Enemy` 的 `pushScale`、`stunScale`：Tank 是 0.1 和 0.35（幾乎不動），Runner 推得比較遠。新殭屍只要在自己的 stats 裡填。
-- 數值（`HitReactions.standard()`）：katana 推約一步（1 m）、停 0.26 秒、身體後仰、0.05 秒停格、之後輕微晃鏡頭；bat 推得更遠（至少 1.4 倍）、停格 0.06 秒；chainsaw 每刀推很少但停頓比刀距長，所以按住時殭屍一直被頂住、慢慢被推開；shotgun 每顆彈丸加一點，近距離九顆一起打會被推開（上限 2 m），遠了只是縮一下；爆炸推得很遠。爆頭停頓比身體久，頭往後甩。
+- 數值（`HitReactions.standard()`）：katana 推約一步（1 m）、停 0.26 秒、身體後仰、0.05 秒停格、之後輕微晃鏡頭；bat 推得更遠（至少 1.4 倍）、停格 0.06 秒；chainsaw 每刀推很少但停頓比刀距長，所以按住時殭屍一直被頂住、慢慢被推開；shotgun 每顆彈丸加一點，近距離九顆一起打會被推開（上限 2 m），遠了只是縮一下；爆炸推得很遠。爆頭停頓比身體久，頭往後甩。手槍每發停約 0.23 秒（爆頭 ×1.6）、退約 0.24 m、身體後仰約 15°：手槍每秒 2.5 發時 Walker（1.6 m/s）被一路頂住、打退，但每秒仍淨前進一點點（`test/PistolBalance.test.js` 鎖住 20／30／60 Hz 都大於 0）；步槍和衝鋒槍每發比手槍輕，靠連發累積。
 - **只畫在畫面上（每個瀏覽器自己做）**：身體後仰和爆頭甩頭（`zombiePose` 的 hit 參數，`EnemyViews` 在受擊時設定）、殭屍被打中時畫面停 0.05 秒（`holdUntil`）、致命一擊時屍體順勢往後滑（模擬裡它已經死了，滑的是 view）、血（`BloodSpray`／`BloodOnHit`／`BloodSprayViews`）、鏡頭晃動（`HitShake`）、武器停格（`HitStop`）。血和晃動都是從 `entity.damaged` 來的，線上就是 server 轉送的那個。
 - **停格不是凍結遊戲**：`HitStop` 只讓自己手上的第一人稱武器動畫停 `freeze` 秒，模擬、其他玩家、server 都照跑。
 - 血：每次受擊噴幾滴血滴和霧，往子彈或刀的方向飛，落地時有機率留下地上的血跡，6 秒左右淡出；粒子池 160 個、血跡池 28 個，滿了重用最舊的。火燒不噴血。牆上沒有血跡（已知限制）。
