@@ -34,11 +34,19 @@ try {
     onReady: () => { window.__ready = true; },
   });
   if (how === 'error') throw new Error(`Cutscene "${name}" could not be played (see the console)`);
-  if (timeline.next) location.href = new URL(timeline.next, location.href).href;
+  const next = nextAddress(params.get('next') ?? timeline.next);
+  if (next) location.href = next;
 } catch (error) {
   console.error(error);
   window.__error = error.message;
   const panel = document.getElementById('error');
   panel.textContent = error.message;
   panel.hidden = false;
+}
+
+/** Where to go after the cutscene: the page's `next` (from chapter select) or the script's; same site only. */
+function nextAddress(target) {
+  if (!target) return null;
+  const url = new URL(target, location.href);
+  return url.origin === location.origin ? url.href : null;
 }
