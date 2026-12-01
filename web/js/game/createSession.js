@@ -87,7 +87,7 @@ export function createLocalSession(level, { controller, collision, events }) {
  * @returns {GameSession}
  */
 export function createSession(levelRaw, {
-  players, difficulty = new Difficulty({ count: 10, speed: 2 }), collision,
+  players, difficulty = new Difficulty({ count: 10 }), collision,
   events = new EventBus(), rng = Math.random, createEnemyView = () => null,
 }) {
   const playerIds = new Set();
