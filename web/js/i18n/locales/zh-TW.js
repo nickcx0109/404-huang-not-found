@@ -10,6 +10,15 @@ export const zhTW = Object.freeze({
   'menu.settings': '設定',
   'menu.noServer': '目前未設定多人連線伺服器',
   'menu.back': '返回',
+  'menu.profileId': '玩家 ID：{id}',
+
+  // Profile Setup
+  'profile.title': '建立玩家檔案',
+  'profile.prompt': '第一次進入遊戲，請輸入你的名字',
+  'profile.namePlaceholder': '輸入你的名字',
+  'profile.preview': '你的遊戲 ID：{id}',
+  'profile.confirm': '進入主選單',
+  'profile.emptyName': '請輸入有效的名字。',
 
   // Settings
   'settings.title': '設定',

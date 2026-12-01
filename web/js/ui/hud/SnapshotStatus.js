@@ -88,6 +88,8 @@ export class SnapshotStatus extends PlayerStatus {
       const record = this.roster[index] ?? (this.roster[index] = { id: null, name: '', you: false, host: false });
       record.id = players[index].id;
       record.name = players[index].name;
+      if (players[index].displayId) record.displayId = players[index].displayId;
+      else delete record.displayId;
       record.you = players[index].id === playerId;
       record.host = players[index].id === host;
     }

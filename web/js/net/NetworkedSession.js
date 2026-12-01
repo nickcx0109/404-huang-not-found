@@ -32,6 +32,7 @@ export class NetworkedSession {
     this.ammo = null;
     this.reserve = null;
     this.names = new Map();
+    this.displayIds = new Map();
     if (room) this.applyRoom(room);
   }
 
@@ -44,7 +45,11 @@ export class NetworkedSession {
     this.room = room;
     this.you = room.you ?? this.you;
     this.names.clear();
-    for (const player of room.players ?? []) this.names.set(player.id, player.name);
+    this.displayIds.clear();
+    for (const player of room.players ?? []) {
+      this.names.set(player.id, player.name);
+      if (player.displayId) this.displayIds.set(player.id, player.displayId);
+    }
     return before !== undefined && before !== null && this.you !== before;
   }
 
@@ -145,6 +150,10 @@ export class NetworkedSession {
 
   nameOf(id) {
     return this.names.get(id) ?? id;
+  }
+
+  displayIdOf(id) {
+    return this.displayIds.get(id) ?? this.nameOf(id);
   }
 
   /** Room slot (0..2) of a player id, from the server's p1..p3 naming; used for colours. */

@@ -11,16 +11,22 @@ const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 export const MAX_MESSAGE_BYTES = 4096;
 
 const name = () => new TextField({ min: 1, max: 24, transform: text => text.trim() });
+const displayId = () => new TextField({ min: 6, max: 29, pattern: /^.{1,24}#\d{4}$/, transform: text => text.trim(), optional: true });
 const seq = () => new IntegerField({ min: 0 });
 
 /** Client to server messages from docs/tech/NETWORK.md, keyed by `t`. */
 export function clientSchemas() {
   return [
-    new MessageSchema('create', { name: name(), level: new TextField({ max: 32, pattern: /^[A-Za-z0-9_-]+$/ }) }),
+    new MessageSchema('create', {
+      name: name(),
+      level: new TextField({ max: 32, pattern: /^[A-Za-z0-9_-]+$/ }),
+      displayId: displayId(),
+    }),
     new MessageSchema('join', {
       name: name(),
       code: new TextField({ min: CODE_LENGTH, max: CODE_LENGTH, pattern: CODE_PATTERN, transform: RoomCodes.normalize }),
       token: new TextField({ min: 16, max: 64, pattern: TOKEN_PATTERN, optional: true }),
+      displayId: displayId(),
     }),
     new MessageSchema('leave'),
     new MessageSchema('start'),

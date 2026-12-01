@@ -20,6 +20,14 @@ export class MenuRouter {
     return true;
   }
 
+  /** Switches to `id` without pushing the current screen onto the back stack. */
+  replace(id) {
+    if (id === this.#current) return false;
+    if (!this.#screens.has(id)) throw new Error('Unknown menu screen: ' + id);
+    this.#activate(id);
+    return true;
+  }
+
   back() {
     if (!this.#history.length) return false;
     this.#activate(this.#history.pop());
