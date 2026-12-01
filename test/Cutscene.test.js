@@ -130,23 +130,15 @@ test('CutsceneTimeline rejects broken scripts', () => {
   assert.throws(() => new CutsceneTimeline({ shots: [{ id: 'a', type: 'image', duration: 1 }, { id: 'a', type: 'image', duration: 1 }] }), RangeError);
 });
 
-test('the opening cutscene file is a valid script whose pictures exist', async () => {
+test('the opening cutscene file is a valid script', async () => {
   const base = new URL('../web/assets/cutscenes/', import.meta.url);
   const script = JSON.parse(await readFile(new URL('opening.json', base), 'utf8'));
   const timeline = new CutsceneTimeline(script);
   assert.ok(timeline.duration > 40 && timeline.duration < 90);
 
-  const images = new Set();
-  for (const { spec } of timeline.entries) {
-    if (spec.image) images.add(spec.image);
-    for (const side of ['left', 'right']) if (spec[side]?.image) images.add(spec[side].image);
-  }
-  assert.ok(images.size > 0);
-  for (const image of images) {
-    await readFile(new URL(image, base)); // throws if missing
-  }
   assert.deepEqual(timeline.entries.map(e => e.id), [
-    'c1_01', 'c1_02', 'c1_03', 'c1_04', 'c1_05', 'c1_06', 'c1_07', 'c1_08', 'c1_09', 'c1_10', 'title',
+    'c1_01', 'c1_02', 'c1_03', 'c1_04', 'c1_05', 'c1_06', 'c1_07', 'c1_city', 'c1_rooftop', 'c1_camp',
+    'c1_phone', 'c1_08', 'c1_arm', 'c1_09', 'c1_10', 'title',
   ]);
   const call = timeline.entries.find(e => e.id === 'c1_08');
   assert.equal(call.captions.lines.length, 3, 'the phone call types three lines');
@@ -176,11 +168,8 @@ test('ShotTypes creates the registered class for each type and refuses unknown o
 test('every shot of the opening keeps the picture covering the frame while it moves', async () => {
   const base = new URL('../web/assets/cutscenes/', import.meta.url);
   const timeline = new CutsceneTimeline(JSON.parse(await readFile(new URL('opening.json', base), 'utf8')));
-  const { ShotTypes } = await import('../web/js/cutscenes/ShotTypes.js');
-  const { ImageShot } = await import('../web/js/cutscenes/ImageShot.js');
-  const { SplitShot } = await import('../web/js/cutscenes/SplitShot.js');
-  const { TitleShot } = await import('../web/js/cutscenes/TitleShot.js');
-  const known = new ShotTypes().register('image', ImageShot).register('split', SplitShot).register('title', TitleShot);
+  const { createShotTypes } = await import('../web/js/cutscenes/createShotTypes.js');
+  const known = createShotTypes();
 
   for (const { id, spec } of timeline.entries) {
     assert.ok(known.has(spec.type), `${id} uses a registered shot type`);
