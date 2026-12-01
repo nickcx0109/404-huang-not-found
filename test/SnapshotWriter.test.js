@@ -113,6 +113,7 @@ test('rooted follows GameSession.isRooted (bandaging too) and speed carries the 
   assert.equal(ann.weapons.current.fire(session.context), true);
   assert.equal(session.isRooted('p1'), true);
   assert.equal(read().rooted, true, 'a bandaging player is held still, not only a downed one');
+  assert.deepEqual(read().action, { text: '自我治療', fraction: 0, key: 'action.healSelf', name: null });
   a.speedMultiplier = 1.3;
   assert.equal(read().speed, 1.3);
 });

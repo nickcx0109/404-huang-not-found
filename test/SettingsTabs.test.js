@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SettingsScreen } from '../web/js/ui/hud/SettingsScreen.js';
+import { Settings } from '../web/js/core/Settings.js';
+import { I18n } from '../web/js/i18n/I18n.js';
+
+function fakeNode(tag) {
+  const listeners = {};
+  const classes = new Set();
+  const node = {
+    tag, hidden: false, textContent: '', value: '', disabled: false, children: [], attributes: {}, onclick: null,
+    parentElement: null, focused: 0, tabIndex: 0,
+    classList: { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name),
+      toggle: (name, force) => { if (force ?? !classes.has(name)) classes.add(name); else classes.delete(name); } },
+    appendChild(child) { node.children.push(child); child.parentElement = node; return child; },
+    setAttribute(name, value) { node.attributes[name] = value; },
+    addEventListener(type, listener) { (listeners[type] ??= []).push(listener); },
+    dispatch(type, event = {}) { for (const listener of listeners[type] ?? []) listener(event); },
+    remove() {},
+    focus() { node.focused++; },
+  };
+  return node;
+}
+const fakeDoc = () => ({ createElement: fakeNode });
+
+test('the settings are split over four pages and the sensitivity shows a multiple', () => {
+  const store = new Map();
+  const settings = new Settings({ getItem: name => store.get(name) ?? null, setItem: (name, value) => store.set(name, value) });
+  const i18n = new I18n();
+  const screen = new SettingsScreen(fakeDoc(), () => {}, settings, null, { i18n });
+  assert.deepEqual(screen.tabs.ids, ['general', 'controls', 'audio', 'video']);
+  const labels = id => screen.tabs.panel(id).children.filter(node => node.tag === 'label').map(row => row.children[0].textContent);
+  assert.deepEqual(labels('general'), ['語言']);
+  assert.deepEqual(labels('controls'), ['滑鼠靈敏度', '反轉 Y 軸']);
+  assert.deepEqual(labels('audio'), ['主音量', '音效', '音樂']);
+  assert.deepEqual(labels('video'), ['畫質']);
+  const sensitivity = screen.tabs.panel('controls').children[0];
+  const [, slider, value] = sensitivity.children;
+  assert.equal(value.textContent, '1.00×');
+  assert.equal(slider.attributes['aria-valuetext'], '1.00×');
+  settings.set('sensitivity', 0.0044);
+  assert.equal(value.textContent, '2.00×');
+  assert.equal(settings.get('sensitivity'), 0.0044, 'what is saved is still the raw value the controller uses');
+  i18n.setLocale('en');
+  assert.deepEqual(screen.tabs.ids.map(id => screen.tabs.button(id).textContent), ['General', 'Controls', 'Audio', 'Video']);
+  assert.deepEqual(labels('audio'), ['Master Volume', 'Sound Effects', 'Music']);
+
+  const overridden = new SettingsScreen(fakeDoc(), () => {}, settings, 'low', { i18n });
+  assert.equal(overridden.tabs.panel('video').children.at(-1), overridden.noteEl, 'the note about ?quality= sits with the quality setting');
+  screen.dispose();
+  overridden.dispose();
+});

@@ -158,17 +158,19 @@ export class NetClient {
     this._setState(CONNECTION_STATES.CLOSED);
   }
 
-  /** Creates a room. */
-  create(name, level) {
-    return this._send({ t: CLIENT_MESSAGES.CREATE, name, level });
+  /** Creates a room. `displayId` is sent only when given, keeping wire shape compatible. */
+  create(name, level, displayId = null) {
+    const message = { t: CLIENT_MESSAGES.CREATE, name, level };
+    if (typeof displayId === 'string' && displayId.length > 0) message.displayId = displayId;
+    return this._send(message);
   }
 
   /**
    * Joins a room by its 4-character code. With the `token` of a seat in that room (from an
    * earlier `room` message) the server gives that seat back, also during a game.
    */
-  join(name, code, token = null) {
-    return this._send(NetClient._joinMessage(name, code, token));
+  join(name, code, token = null, displayId = null) {
+    return this._send(NetClient._joinMessage(name, code, token, displayId));
   }
 
   /** Leaves the room and ends the online session; no reconnect follows. */
@@ -181,6 +183,11 @@ export class NetClient {
   /** Asks the server to start the room's game. */
   start() {
     return this._send({ t: CLIENT_MESSAGES.START });
+  }
+
+  /** Asks for a hero while the team chooses; the answer is a new `room`, or `error` `hero-taken`. */
+  pick(hero) {
+    return this._send({ t: CLIENT_MESSAGES.PICK, hero });
   }
 
   /** Sends the locally simulated pose with the next input `seq`; returns false when not sent. */
@@ -250,8 +257,8 @@ export class NetClient {
     this._pingTimer = this._timers.setInterval(() => this.ping(), this._pingInterval);
     this.ping();
     if (reconnected && this._rejoin && this._rejoinTarget) {
-      const { name, code, token } = this._rejoinTarget;
-      this._rejoinPending = this._send(NetClient._joinMessage(name, code, token));
+      const { name, code, token, displayId } = this._rejoinTarget;
+      this._rejoinPending = this._send(NetClient._joinMessage(name, code, token, displayId));
     }
     this._setState(CONNECTION_STATES.OPEN);
   }
@@ -277,13 +284,19 @@ export class NetClient {
     this._rejoinPending = false;
     // parseServerMessage guarantees a roster entry for `you` with a string name.
     const me = message.players.find((player) => player.id === message.you);
-    this._rejoinTarget = { code: message.code, name: me.name, token: message.token ?? null };
+    this._rejoinTarget = {
+      code: message.code,
+      name: me.name,
+      token: message.token ?? null,
+      displayId: me.displayId ?? null,
+    };
   }
 
-  /** The `join` message; `token` only when there is one, so older servers see the same shape. */
-  static _joinMessage(name, code, token) {
+  /** The `join` message; optional `token` and `displayId` only when given, so older servers see the same shape. */
+  static _joinMessage(name, code, token, displayId = null) {
     const message = { t: CLIENT_MESSAGES.JOIN, name, code };
     if (typeof token === 'string' && token.length > 0) message.token = token;
+    if (typeof displayId === 'string' && displayId.length > 0) message.displayId = displayId;
     return message;
   }
 

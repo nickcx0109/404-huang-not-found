@@ -11,8 +11,10 @@ test('PlayerStatus copies plain numbers out of the session', () => {
       enemies: [{ id: 'z1', position: { x: 1, y: 0, z: 2 } }, { id: 'z2', position: { x: -5, y: 0, z: 0 } }] } };
   const status = new PlayerStatus();
   assert.equal(status.read(session, 'p1'), status);
-  assert.deepEqual({ ...status }, { health: 75, maxHealth: 100, armed: true, ammo: 5, magazine: 12, reserve: 20,
-    reloading: false, pickup: null, pickupSwap: false, pickupFull: false, pickupVerb: null, pickupNote: null, action: null, actionProgress: 0, slots: [], selected: -1, state: 'wave-break', wave: 2, enemies: 2, breakSeconds: 4, canMove: true,
+  assert.deepEqual({ ...status }, { health: 75, maxHealth: 100, down: false, hero: null, armed: true, ammo: 5, magazine: 12, reserve: 20,
+    reloading: false, pickup: null, pickupSwap: false, pickupFull: false, pickupVerb: null, pickupNote: null,
+    action: null, actionKey: null, actionName: null, actionProgress: 0, slots: [], selected: -1,
+    state: 'wave-break', wave: 2, enemies: 2, breakSeconds: 4, canMove: true,
     canRestart: false, kills: 17, goal: 'SURVIVE THE WAVES', objective: null,
     x: 3, z: -4, yaw: 0.5, threats: [{ id: 'z1', x: 1, z: 2 }, { id: 'z2', x: -5, z: 0 }], mates: [] });
 
@@ -38,12 +40,12 @@ test('PlayerStatus lists the other players as teammates', () => {
   const status = new PlayerStatus().read(session, 'p2');
   assert.equal(status.health, 40);
   assert.deepEqual(status.mates, [
-    { id: 'p1', name: 'P1', health: 100, maxHealth: 100, down: false, healing: false },
-    { id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: true, healing: false },
+    { id: 'p1', name: 'P1', health: 100, maxHealth: 100, down: false, healing: false, hero: null },
+    { id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: true, healing: false, hero: null },
   ]);
 
   session.context.players[2].downed = false;
   session.context.players.shift();
   status.read(session, 'p2');
-  assert.deepEqual(status.mates, [{ id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: false, healing: false }]);
+  assert.deepEqual(status.mates, [{ id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: false, healing: false, hero: null }]);
 });

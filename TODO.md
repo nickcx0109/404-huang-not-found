@@ -36,12 +36,7 @@
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [ ] **M3 語言**：`I18n` 字串表（繁中、英文），設定裡切換，既有畫面的字串搬進字串表。
-- [ ] **M4 玩家名字和遊戲 ID**：第一次進來輸入名字、產生 `NAME#1234`，線上隊友名單顯示 ID。
-- [ ] **M5 開場標題動畫**：10 秒內、任意鍵跳過，不依賴過場內容。
-- [ ] **M6 單人選章節**：選章節後播該章開場過場再開打（等 C1；過場還沒好時直接開打）。
-- [ ] **M8 多人選角**：房主開始後三人各選一位主角，server 防重複，隊友模型和 HUD 依角色。
-- [ ] **M9 介面美術**：選單背景、標題字、主角頭像（kyle），見 MODEL_WISHLIST.md「介面美術」。
+- [ ] **M9c 介面美術素材（kyle 畫）**：正式的漫畫主視覺（1920×1080，換掉 `web/assets/ui/menu-gate.jpg`，程式不用改）、三位主角的頭像（正方形 512 px、透明背景，畫好後讓 `web/js/ui/hud/menu/HeroPortrait.js` 改讀圖片，選角卡片和 HUD 隊友頭像會一起換）。規格見 MODEL_WISHLIST.md「介面美術」和「主角頭像」。
 
 ## 場景與美術
 
@@ -62,6 +57,8 @@
 - [ ] **B21 沒有直接測試的純邏輯類別**：`pickups/PickupInteraction.js`、`weapons/MeleeSweep.js`、`weapons/ThrowFire.js`、`weapons/Throwable.js` 只透過子類或整局測試間接跑到。AGENTS.md 要求每個類別都有自己的測試，各補一個（命中範圍、牆擋、丟出位置、數量用完）。
 - [ ] **B22 `props/Ch1Props.js` 有 4000 多行**：一個檔案放整章道具，難改也容易衝突。照道具種類拆成幾個檔案（車輛、路面、植物……），用 `PropFactory` 的註冊接起來。只搬程式，`node tools/art/shots.mjs --level ch1` 改前改後要 `same`。
 - [ ] **B23 每次載入都有 favicon 404**：瀏覽器自己去要 `/favicon.ico`，主控台每次出現好幾行紅字，會蓋掉真的錯誤。`web/index.html`、`web/cutscene.html` 加 `<link rel="icon">`（可以用 data URL，不用新檔案）。
+- [ ] **B24** `tools/hud-overlap.mjs` 每個尺寸都回報 `ammo box not visible`：`debug.start()` 之後滑鼠沒鎖住，暫停畫面（M2 的 `PauseHud`）蓋在上面，HUD 元件變成 `visibility: hidden`，工具就判定彈藥看不見。位置的數字是對的（各尺寸彈藥和道具欄都沒重疊），壞的只有「看不看得見」這個檢查。修法：量之前先把 `.hud-pause` 藏起來，或檢查改成只看位置。
+- [ ] **B25** 線上遊戲中（或選角中）按重新整理就回不了隊伍：頁面關閉時 `installGameplay` 的 `pagehide` 會呼叫 `OnlineMode.dispose()`，它送出 `leave`，server 就把座位拿掉；重新載入後用 token 加入會被拒絕（`started`），票也被清掉。G8i 的重連因此只對「連線中斷」有效，對「重新整理」無效（`OnlineHost` 開頭的註解說重新載入可以回來，和實際行為不一樣）。要不要改成頁面關閉時只斷線、不送 `leave`（座位保留 60 秒），要大家決定：這樣關掉分頁的人也會在隊伍裡多留 60 秒。
 
 ## 其他
 
@@ -75,6 +72,8 @@
 
 ## 已完成
 
+- M4 玩家名字和遊戲 ID（PR #84）
+- M3 語言（PR #83）
 - M7 主角模型
 - M2 設定（PR #81）
 - S10b 殭屍在暗處太亮（PR #80）
@@ -160,3 +159,8 @@
 - G8o Teammate positional chainsaw loops and reload audio; per-player moving mixes and lifecycle cleanup (PR #63)
 - G8j 聽得到隊友的槍聲：`TeammateWeaponSounds` 在隊友的位置播他那把武器的槍聲（左右聲道、60 m 衰減），自己的槍不會播兩次（PR #56）
 - S9 共用道具（PR #74）
+- M9a 主選單、多人入口、組隊房間改版：左欄排版加第二章大門主視覺、琥珀色焦點、按鍵提示，`MenuEntry`、`KeyHints`、`TeamSeats`、`SeatCard`（PR #85）
+- M5 開場標題動畫：黑底、雜訊、MVIDIA 招牌閃爍、標題，8.5 秒、任意鍵跳過；`IntroTimeline`、`SignFlicker`、`IntroGate`、`IntroScreen`（PR #89）
+- M6 單人選章節：三張章節卡片、選完直接開打或換關卡，有過場就先播；`ChapterCatalog`、`ChapterLauncher`、`ChapterOpenings`、`ChapterTicket`、`ChapterSelectScreen`、`ChapterStartScreen`（PR #90）。PR #65 合併後要把 `web/js/level/chapters.js` 第一章的 `opening` 改成 `'opening'`
+- M8 多人選角：房主按開始後三人各選一位主角，server 裁定不重複（`StartGate`、`HeroSelectGate`、`HeroPicks`、`pick` 訊息），`HeroSelectScreen`、`HeroCard`、`HeroPortrait`；隊友模型和 HUD 頭像跟著選的角色（PR #91）。正式頭像等 kyle 畫好後換掉 `HeroPortrait`
+- M9b 設定分頁（一般、操作、音訊、畫面）、靈敏度顯示成倍率、戰鬥 HUD 排版（任務倒數在上、自己和隊友的生命在左下、武器和彈量在右下、倒地有標記加文字）；`TabStrip`、`SensitivityScale`（PR #92）

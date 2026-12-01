@@ -22,6 +22,9 @@ export class SnapshotStatus extends PlayerStatus {
      */
     this.teamCode = '';
     this.roster = [];
+    // `hero` (PlayerStatus) is this player's pick; roster entries carry everyone's as `hero`.
+    /** How long the server lets the team choose heroes at most, in seconds, or null. */
+    this.pickSeconds = null;
     this.isHost = true;
     this.connection = 'open';
     this.notice = null;
@@ -34,6 +37,7 @@ export class SnapshotStatus extends PlayerStatus {
     const spec = me?.weapon ? this.weapons.specOf(me.weapon) : null;
     this.health = me ? me.health : 0;
     this.maxHealth = me?.maxHealth > 0 ? me.maxHealth : 100;
+    this.down = Boolean(me?.downed);
     const ammo = me ? view.ammo : null;
     this.armed = Boolean(spec) && ammo !== null && spec.usesAmmo;
     this.ammo = this.armed ? this.weapons.predictedAmmo(ammo) : 0;
@@ -50,6 +54,8 @@ export class SnapshotStatus extends PlayerStatus {
     this._copySlots(me);
     this.action = me?.action ? me.action.text : null;
     this.actionProgress = me?.action ? me.action.fraction : 0;
+    this.actionKey = me?.action?.key ?? null;
+    this.actionName = me?.action?.name ?? null;
     this.state = view.state;
     this.canRestart = view.canRestart;
     this.wave = view.wave;
@@ -83,12 +89,17 @@ export class SnapshotStatus extends PlayerStatus {
     const players = view.room?.players ?? [];
     const host = view.host;
     for (let index = 0; index < players.length; index++) {
-      const record = this.roster[index] ?? (this.roster[index] = { id: null, name: '', you: false, host: false });
+      const record = this.roster[index] ?? (this.roster[index] = { id: null, name: '', you: false, host: false, hero: null });
       record.id = players[index].id;
       record.name = players[index].name;
+      if (players[index].displayId) record.displayId = players[index].displayId;
+      else delete record.displayId;
       record.you = players[index].id === playerId;
       record.host = players[index].id === host;
+      record.hero = players[index].hero ?? null;
     }
+    this.hero = view.heroOf?.(playerId) ?? null;
+    this.pickSeconds = view.room?.pickSeconds ?? null;
     this.isHost = host === null || host === playerId;
     this.roster.length = players.length;
     this.connection = view.connection;
@@ -112,7 +123,7 @@ export class SnapshotStatus extends PlayerStatus {
     let count = 0;
     for (const other of players) {
       if (other.id === playerId) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false, hero: null });
       const name = PlayerStatus.nameOf({ name: view.nameOf(other.id), id: other.id });
       if (mate.id !== other.id || mate.name !== name) {
         mate.id = other.id;
@@ -122,6 +133,7 @@ export class SnapshotStatus extends PlayerStatus {
       mate.maxHealth = other.maxHealth > 0 ? other.maxHealth : 100;
       mate.down = Boolean(other.downed);
       mate.healing = Boolean(other.healing);
+      mate.hero = view.heroOf?.(other.id) ?? null;
       count++;
     }
     this.mates.length = count;
