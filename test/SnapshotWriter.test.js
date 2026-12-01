@@ -40,7 +40,7 @@ test('a snapshot has exactly the protocol fields, rounded, and passes the client
   const frame = writer.frame(session, { tick: 12, time: 123456.7 });
   const message = writer.forViewer(frame, 41);
   assert.deepEqual(Object.keys(message).sort(),
-    ['ack', 'breakSeconds', 'enemies', 'goal', 'kills', 'objective', 'pickups', 'players', 'state', 't', 'tick',
+    ['ack', 'breakSeconds', 'enemies', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tick',
       'time', 'wave'].sort());
   assert.deepEqual([message.t, message.tick, message.time, message.ack, message.state, message.wave, message.kills],
     ['snapshot', 12, 123457, 41, 'playing', 1, 0]);

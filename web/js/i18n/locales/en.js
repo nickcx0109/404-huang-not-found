@@ -182,6 +182,7 @@ export const en = Object.freeze({
   'status.lobby': 'CLICK TO START',
   'status.waveBreak': 'NEXT WAVE IN {seconds}',
   'status.enemiesLeft': '{enemies} LEFT',
+  'status.findCar': 'FIND THE ARMORED CAR',
 
   // Prompts
   'prompt.swap': 'E  SWAP FOR {name}',

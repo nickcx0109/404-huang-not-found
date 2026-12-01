@@ -182,6 +182,7 @@ export const zhTW = Object.freeze({
   'status.lobby': '點一下開始',
   'status.waveBreak': '下一波倒數 {seconds} 秒',
   'status.enemiesLeft': '剩餘 {enemies} 隻',
+  'status.findCar': '找到裝甲車',
 
   // Prompts
   'prompt.swap': 'E　換成 {name}',

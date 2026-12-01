@@ -30,6 +30,7 @@ export class StatusLine extends HudWidget {
     if (status.canRestart) return i18n.t('status.restart');
     if (status.state === 'lobby') return i18n.t('status.lobby');
     if (status.state === 'wave-break') return i18n.t('status.waveBreak', { seconds: status.breakSeconds });
+    if (status.statusLine) return i18n.t(status.statusLine);
     return i18n.t('status.enemiesLeft', { enemies: status.enemies });
   }
 }
