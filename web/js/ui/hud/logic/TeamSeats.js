@@ -1,0 +1,35 @@
+/** How many players a team holds. The team room always shows this many seats. */
+export const TEAM_SIZE = 3;
+
+/**
+ * The seats of a team room as plain records: one per place, taken or free.
+ * A seat is { slot, state, name, host }:
+ *   slot   1-based place in the room (the server's join order)
+ *   state  'you' for the player this page belongs to, 'mate' for someone else, 'empty' when free
+ *   name   what to print: the game ID when the player has one, else the name; '' when free
+ *   host   true for the player who may start the game
+ */
+export class TeamSeats {
+  /**
+   * @param {Array<{name?: string, displayId?: string, host?: boolean, you?: boolean}>|null|undefined} roster
+   * @param {number} [size]  seats to return; players beyond it are left out
+   */
+  static arrange(roster, size = TEAM_SIZE) {
+    const seats = [];
+    for (let index = 0; index < size; index++) {
+      const player = roster?.[index] ?? null;
+      seats.push({
+        slot: index + 1,
+        state: !player ? 'empty' : player.you ? 'you' : 'mate',
+        name: player ? String(player.displayId || player.name || '') : '',
+        host: Boolean(player?.host),
+      });
+    }
+    return seats;
+  }
+
+  /** How many of these seats nobody has taken. */
+  static free(seats) {
+    return seats.filter(seat => seat.state === 'empty').length;
+  }
+}

@@ -14,13 +14,15 @@ import { Exploder } from '../enemies/Exploder.js';
 
 const MANIFEST_URL = new URL('../../assets/sfx/manifest.json', import.meta.url).href;
 
+const MAGAZINE_RELOAD = { reloadStart: 'magazine_eject', reload: 'weapon_cock' };
+
 /** What each weapon sounds like, for your own (WeaponSounds) and your teammates' (TeammateWeaponSounds). */
 const WEAPON_CUES = [
-  ['pistol', { fire: 'shot_pistol', casing: 'casing_9mm' }],
+  ['pistol', { fire: 'shot_pistol', casing: 'casing_9mm', ...MAGAZINE_RELOAD }],
   ['revolver', { fire: 'shot_revolver', round: 'round_revolver', reload: 'revolver_close' }],
-  ['rifle', { fire: 'shot_rifle', casing: 'casing_rifle' }],
-  ['sniper', { fire: 'shot_revolver', casing: 'casing_rifle' }],
-  ['smg', { fire: 'shot_smg', casing: 'casing_9mm' }],
+  ['rifle', { fire: 'shot_rifle', casing: 'casing_rifle', ...MAGAZINE_RELOAD }],
+  ['sniper', { fire: 'shot_revolver', casing: 'casing_rifle', ...MAGAZINE_RELOAD }],
+  ['smg', { fire: 'shot_smg', casing: 'casing_9mm', ...MAGAZINE_RELOAD }],
   ['shotgun', { fire: 'shot_shotgun', round: 'shell_insert', reload: 'shotgun_pump' }],
   ['bat', { fire: 'swing', hit: 'bat_hit' }],
   ['katana', { fire: 'katana_swing', hit: 'katana_hit' }],

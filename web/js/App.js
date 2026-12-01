@@ -12,6 +12,8 @@ import { PlayerController } from './PlayerController.js';
 import { PathFinder } from './PathFinder.js';
 import { Hud } from './Hud.js';
 import { Settings } from './core/Settings.js';
+import { PlayerProfile } from './core/PlayerProfile.js';
+import { I18n } from './i18n/I18n.js';
 import { EventBus } from './core/EventBus.js';
 import { clampFrameTime } from './core/frameTime.js';
 import { ResolutionScaler } from './core/ResolutionScaler.js';
@@ -56,6 +58,8 @@ export class AppOptions {
     this.bench = params.get('bench') === '1';
     this.play = !this.bench && params.get('play') === '1';
     this.autoplay = this.play && !this.shot && params.get('autoplay') === '1';
+    // ?intro=1 always plays the title sequence, ?intro=0 never does (IntroGate decides otherwise).
+    this.intro = params.get('intro');
     this.quality = params.get('quality');
     // ?server=ws://host:port (or the page's own server, or DEFAULT_SERVER_URL) offers team play on
     // the start screen; null hides it.
@@ -83,6 +87,8 @@ export class App {
   constructor(options, container, hud) {
     this.options = options;
     this.settings = options.play && !options.shot ? Settings.browser() : null;
+    this.profile = options.play && !options.shot ? PlayerProfile.browser() : null;
+    this.i18n = I18n.default;
     this.quality = new RenderQuality(options.quality, this.settings, () => this._applyQuality());
     this.resolutionScaler = options.play && !options.shot && options.scale === null
       ? new ResolutionScaler()

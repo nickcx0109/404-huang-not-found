@@ -1,24 +1,31 @@
 import { EVENTS } from '../../game/events.js';
 import { HudWidget } from './HudWidget.js';
 import { AmmoMeter } from './logic/AmmoMeter.js';
+import { I18n } from '../../i18n/I18n.js';
 
 const NOTICES = Object.freeze({
-  reload: { text: 'R  RELOAD', className: 'is-urgent' },
-  reloading: { text: 'RELOADING', className: 'is-quiet' },
-  out: { text: 'NO AMMO', className: 'is-dry' },
+  reload: { key: 'ammo.reload', className: 'is-urgent' },
+  reloading: { key: 'ammo.reloading', className: 'is-quiet' },
+  out: { key: 'ammo.out', className: 'is-dry' },
 });
 const NOTICE_CLASSES = Object.values(NOTICES).map(notice => notice.className);
 const RECOIL_SECONDS = 0.09;
 const REFILL_SECONDS = 0.7;
 
 /**
- * Ammunition, bottom right: rounds in the magazine (large), rounds in reserve (small),
- * one row of cartridge icons that go dark as they are fired, and a notice when the magazine is empty.
+ * Weapon and ammunition, bottom right corner: the outline of what is in hand, rounds in the
+ * magazine (large), rounds in reserve (small), one row of cartridge icons that go dark as they
+ * are fired, and a notice when the magazine is empty. With a weapon that uses no rounds only
+ * the outline shows.
  */
 export class AmmoWidget extends HudWidget {
-  constructor(doc, { meter = new AmmoMeter() } = {}) {
+  constructor(doc, { meter = new AmmoMeter(), i18n = I18n.default } = {}) {
     super(doc, 'ammo', { holdSeconds: 3 });
     this.meter = meter;
+    this.i18n = i18n;
+    // The same outline as the inventory row of this item (hud-inventory__icon--<id> in hud.css).
+    this.weapon = this.part('i', 'hud-ammo__weapon hud-inventory__icon');
+    this._weapon = null;
     const count = this.part('div', 'hud-ammo__count');
     this.magazine = this.part('b', 'hud-ammo__mag hud-num', count);
     this.reserve = this.part('span', 'hud-ammo__reserve', count);
@@ -27,6 +34,7 @@ export class AmmoWidget extends HudWidget {
     this.rounds = [];
     this._lit = 0;
     this._notice = null;
+    this._unsubscribe.push(i18n.onChange(() => this._translateNotice()));
   }
 
   bind(events, playerId) {
@@ -47,7 +55,22 @@ export class AmmoWidget extends HudWidget {
     }));
   }
 
+  /** The id of the item in hand, or null with empty hands. */
+  static inHand(status) {
+    return status.slots?.[status.selected]?.id ?? null;
+  }
+
   sync(status) {
+    const weapon = AmmoWidget.inHand(status);
+    if (weapon !== this._weapon) {
+      if (this._weapon !== null) this.weapon.classList.remove('hud-inventory__icon--' + this._weapon);
+      this._weapon = weapon;
+      if (weapon !== null) this.weapon.classList.add('hud-inventory__icon--' + weapon);
+      // An item without an outline is named in type, as in the inventory.
+      this.weapon.textContent = weapon === null ? '' : weapon.toUpperCase();
+      this.weapon.hidden = weapon === null;
+      this.attention.poke();
+    }
     const meter = this.meter;
     if (!meter.set(status)) return;
     if (meter.resized) this._buildRounds(meter.icons);
@@ -93,6 +116,11 @@ export class AmmoWidget extends HudWidget {
     const notice = kind ? NOTICES[kind] : null;
     for (const className of NOTICE_CLASSES) this.notice.classList.toggle(className, className === notice?.className);
     this.notice.classList.toggle('is-on', notice !== null);
-    if (notice) this.notice.textContent = notice.text;
+    this._translateNotice();
+  }
+
+  _translateNotice() {
+    const notice = NOTICES[this._notice];
+    this.notice.textContent = notice ? this.i18n.t(notice.key) : '';
   }
 }

@@ -33,14 +33,14 @@ export class TeamConnector {
     this.pending = false;
   }
 
-  create(name, level) {
-    return this._request(() => this.client.create(name, level));
+  create(name, level, displayId = null) {
+    return this._request(() => this.client.create(name, level, displayId));
   }
 
   /** `token`: a rejoin token kept from an earlier `room` of this team (RejoinTickets), or null. */
-  join(name, code, token = null) {
+  join(name, code, token = null, displayId = null) {
     if (!TeamCode.isValid(code)) return Promise.reject(new TeamError('bad-code'));
-    return this._request(() => this.client.join(name, code, token));
+    return this._request(() => this.client.join(name, code, token, displayId));
   }
 
   _request(send) {

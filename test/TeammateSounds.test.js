@@ -9,6 +9,7 @@ import { EntityStandIns } from '../web/js/net/EntityStandIns.js';
 import { NetEventTranslator } from '../web/js/net/NetEventTranslator.js';
 import { NetworkedSession } from '../web/js/net/NetworkedSession.js';
 import { SnapshotBuffer } from '../web/js/net/SnapshotBuffer.js';
+import { EventRelay } from '../server/game/EventRelay.js';
 
 class RecordingOutput {
   constructor() {
@@ -75,8 +76,9 @@ function setup({ listener = { x: 0, z: 0, yaw: 0 }, positions = {} } = {}) {
   const output = new RecordingOutput();
   const board = new SoundBoard(output, () => listener);
   const rule = new TeammateWeaponSounds(events, 'p1', id => positions[id] ?? null)
-    .register('pistol', { fire: 'shot_pistol' })
-    .register('shotgun', { fire: 'shot_shotgun' })
+    .register('pistol', { fire: 'shot_pistol', reloadStart: 'magazine_eject', reload: 'weapon_cock' })
+    .register('shotgun', { fire: 'shot_shotgun', round: 'shell_insert', reload: 'shotgun_pump' })
+    .register('revolver', { round: 'round_revolver', reload: 'revolver_close' })
     .register('katana', { fire: 'katana_swing', hit: 'katana_hit' })
     .register('chainsaw', { held: 'chainsaw_idle', working: 'chainsaw_cut' });
   board.install(rule);
@@ -115,6 +117,44 @@ test('TeammateWeaponSounds adds the hit cue only when the swing hit, and drops s
 
 test('TeammateWeaponSounds needs a way to find teammates', () => {
   assert.throws(() => new TeammateWeaponSounds(new EventBus(), 'p1'), TypeError);
+});
+
+test('relayed magazine reload cues play at each teammate position when the events arrive', () => {
+  const positions = { p1: { x: 5, z: 0 }, p2: { x: 8, z: 0 } };
+  const { events, output } = setup({ positions });
+  const serverEvents = new EventBus();
+  const translator = new NetEventTranslator(events, EntityStandIns.standard(), 'p1');
+  new EventRelay().attach(serverEvents, ({ name, detail }) => translator.translate(name, detail));
+  const reload = { ownerId: 'p2', weaponId: 'pistol', ammo: 5, reserve: 20 };
+
+  serverEvents.emit(EVENTS.WEAPON_RELOAD_STARTED, { ...reload, ownerId: 'p1', duration: 1 });
+  serverEvents.emit(EVENTS.WEAPON_RELOAD_STARTED, { ...reload, ownerId: 'unplaced', duration: 1 });
+  serverEvents.emit(EVENTS.WEAPON_RELOAD_STARTED, { ...reload, duration: 1 });
+  assert.deepEqual(output.played.map(entry => entry.cue), ['magazine_eject']);
+  assert.ok(output.played[0].pan > 0.8);
+
+  positions.p2.x = -15;
+  serverEvents.emit(EVENTS.WEAPON_RELOADED, { ...reload, ammo: 12, reserve: 13 });
+  serverEvents.emit(EVENTS.WEAPON_RELOADED, { ...reload, ownerId: 'p1' });
+  assert.deepEqual(output.played.map(entry => entry.cue), ['magazine_eject', 'weapon_cock']);
+  assert.ok(output.played[1].pan < -0.8);
+});
+
+test('teammates hear each inserted round and the weapon-specific finish of a full reload', () => {
+  const { events, output } = setup({ positions: { p2: { x: 8, z: 0 } } });
+  const shotgun = { ownerId: 'p2', weaponId: 'shotgun' };
+  const revolver = { ownerId: 'p2', weaponId: 'revolver' };
+  events.emit(EVENTS.WEAPON_RELOAD_STARTED, { ...shotgun, duration: 2 });
+  events.emit(EVENTS.WEAPON_RELOAD_STARTED, { ...revolver, duration: 2 });
+  assert.deepEqual(output.played, []);
+
+  events.emit(EVENTS.ROUND_LOADED, shotgun);
+  events.emit(EVENTS.ROUND_LOADED, shotgun);
+  events.emit(EVENTS.WEAPON_RELOADED, shotgun);
+  events.emit(EVENTS.ROUND_LOADED, revolver);
+  events.emit(EVENTS.WEAPON_RELOADED, { ...revolver, interrupted: true });
+  assert.deepEqual(output.played.map(entry => entry.cue),
+    ['shell_insert', 'shell_insert', 'shotgun_pump', 'round_revolver']);
 });
 
 test('online, the server\'s echo of my shot stays silent while a teammate\'s shot plays once, in place', () => {
@@ -170,10 +210,6 @@ test('teammate loops follow snapshots independently, release to idle and clean u
   assert.ok(loops.get('teammate:p2').pan > 0);
   board.update(0.2);
   assert.equal(loops.get('teammate:p2').cue, 'idle');
-  events.emit(EVENTS.WEAPON_RELOADED, { ownerId: 'p2' });
-  events.emit(EVENTS.WEAPON_RELOADED, { ownerId: 'p1' });
-  assert.equal(output.played.length, 1);
-  assert.equal(output.played[0].cue, 'reload');
   events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p2', weaponId: 'chainsaw' });
   board.update(0);
   assert.equal(loops.get('teammate:p2').cue, 'cut');

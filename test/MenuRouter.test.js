@@ -35,3 +35,19 @@ test('an invalid route and duplicate registration leave state and history intact
   assert.equal(router.current, 'main');
   assert.equal(router.back(), false);
 });
+
+test('canGoBack is true only while back() has a screen to return to; replace leaves no way back', () => {
+  const router = new MenuRouter();
+  const screen = { enter() {}, exit() {} };
+  router.register('intro', screen).register('main', screen).register('settings', screen);
+  assert.equal(router.canGoBack, false);
+  router.go('intro');
+  assert.equal(router.canGoBack, false, 'the first screen has nothing behind it');
+  router.replace('main');
+  assert.equal(router.current, 'main');
+  assert.equal(router.canGoBack, false, 'a replaced screen is not returned to');
+  router.go('settings');
+  assert.equal(router.canGoBack, true);
+  router.back();
+  assert.equal(router.canGoBack, false);
+});

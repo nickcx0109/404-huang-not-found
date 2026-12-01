@@ -3,6 +3,7 @@ import { VariantSchema } from './VariantSchema.js';
 import { TextField, NumberField, IntegerField, BooleanField, ChoiceField } from './Fields.js';
 import { RoomCodes, CODE_ALPHABET, CODE_LENGTH } from '../rooms/RoomCodes.js';
 import { TOKEN_PATTERN } from '../rooms/RejoinTokens.js';
+import { HERO_IDS } from '../../web/js/game/heroes/heroes.js';
 
 /** A well-formed team code after trimming and upper-casing; anything else is bad-message, not no-room. */
 const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
@@ -11,19 +12,26 @@ const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 export const MAX_MESSAGE_BYTES = 4096;
 
 const name = () => new TextField({ min: 1, max: 24, transform: text => text.trim() });
+const displayId = () => new TextField({ min: 6, max: 29, pattern: /^.{1,24}#\d{4}$/, transform: text => text.trim(), optional: true });
 const seq = () => new IntegerField({ min: 0 });
 
 /** Client to server messages from docs/tech/NETWORK.md, keyed by `t`. */
 export function clientSchemas() {
   return [
-    new MessageSchema('create', { name: name(), level: new TextField({ max: 32, pattern: /^[A-Za-z0-9_-]+$/ }) }),
+    new MessageSchema('create', {
+      name: name(),
+      level: new TextField({ max: 32, pattern: /^[A-Za-z0-9_-]+$/ }),
+      displayId: displayId(),
+    }),
     new MessageSchema('join', {
       name: name(),
       code: new TextField({ min: CODE_LENGTH, max: CODE_LENGTH, pattern: CODE_PATTERN, transform: RoomCodes.normalize }),
       token: new TextField({ min: 16, max: 64, pattern: TOKEN_PATTERN, optional: true }),
+      displayId: displayId(),
     }),
     new MessageSchema('leave'),
     new MessageSchema('start'),
+    new MessageSchema('pick', { hero: new ChoiceField(HERO_IDS) }),
     new MessageSchema('ping', { c: new NumberField() }),
     new MessageSchema('input', {
       seq: seq(), x: new NumberField(), y: new NumberField(), z: new NumberField(),
