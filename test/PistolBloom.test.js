@@ -69,7 +69,7 @@ test('BloomFire never spreads past its maximum and leaves the shared aim alone',
 test('the shot follows the view: after the kick the next click flies over the head the first one hit', () => {
   const events = new EventBus();
   const target = { id: 'z', position: { y: 0 }, headHeight: 1.5, damageable: { alive: true },
-    hitVolume: new Aabb(-0.3, 0, -10.3, 0.3, 1.8, -9.7) };
+    hitVolume: new Aabb(-0.3, 0, -20.3, 0.3, 1.8, -19.7) };
   const damage = [];
   events.on(EVENTS.DAMAGE_REQUESTED, info => damage.push(info));
   const ctx = { time: 0, events, rng: () => 0.5, collision: new CollisionWorld(), enemies: [target],

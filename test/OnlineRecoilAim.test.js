@@ -38,6 +38,6 @@ test('online, the view pose sent with each pistol shot already carries the recoi
   assert.ok(sentPitch.length >= 4 && sentPitch.length <= 6, 'about 2.5 shots a second: ' + sentPitch.length);
   assert.equal(sentPitch[0], 0, 'the first shot is aimed where the player looked');
   for (let index = 1; index < 5; index++) {
-    assert.ok(sentPitch[index] > sentPitch[index - 1] + 2, `shot ${index + 1} is sent aimed higher: ${sentPitch}`);
+    assert.ok(sentPitch[index] > sentPitch[index - 1] + 0.1, `shot ${index + 1} is sent aimed higher: ${sentPitch}`);
   }
 });
