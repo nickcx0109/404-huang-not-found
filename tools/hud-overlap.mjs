@@ -7,6 +7,7 @@
 // Starts its own tools/serve.mjs on a free port and opens ?level=ch2&play=1&debug=1. Every one of the
 // 7 loadout slots is filled, then for the sniper and the pistol in hand the bounding boxes of the ammo
 // readout and of every inventory row are compared. Boxes closer than 8 px count as overlapping.
+// The pause screen (.hud-pause) is dismissed before measuring, since no pointer lock is ever taken.
 // Exit code 1 on overlap, a missing fixture, or a timeout (--timeout seconds bounds each size).
 
 import { mkdir } from 'node:fs/promises';
@@ -46,6 +47,9 @@ async function fill(page) {
     holder.add(new Grenade());
     debug.giveAdrenaline(); debug.giveBandage(id); debug.giveSniper();
     debug.start();
+    // The mouse is never locked here, so the pause screen would cover the HUD and hide every widget.
+    // Dismiss it the way the benchmark does; the visibility check below stays meaningful.
+    window.__app.hud.setStartVisible(false);
   }), timeout, 'fixture readiness');
 }
 
