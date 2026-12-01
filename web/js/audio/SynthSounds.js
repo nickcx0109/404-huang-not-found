@@ -40,6 +40,11 @@ const RECIPES = {
   kill: (s, m) => s.tone(m, { f: 520, f2: 260, dur: 0.12, type: 'triangle', vol: 0.12 }),
   hurt: (s, m) => { s.tone(m, { f: 210, f2: 90, dur: 0.2, type: 'sawtooth', vol: 0.14 }); s.noise(m, { dur: 0.12, f: 600, vol: 0.3 }); },
   heal: (s, m) => { s.tone(m, { f: 520, dur: 0.12, type: 'sine', vol: 0.12 }); s.tone(m, { f: 780, dur: 0.18, type: 'sine', vol: 0.1, delay: 0.1 }); },
+  // Out of breath: two short drawn-in gasps, breathy noise rather than a tone.
+  gasp: (s, m) => {
+    s.noise(m, { dur: 0.32, f: 1500, f2: 700, type: 'bandpass', q: 0.8, vol: 0.34 });
+    s.noise(m, { dur: 0.36, f: 1300, f2: 600, type: 'bandpass', q: 0.8, vol: 0.28, delay: 0.42 });
+  },
   // Pickups are hands and objects, not chimes: a grip, then whatever the thing does.
   pickup_gun: (s, m) => {
     s.noise(m, { dur: 0.07, f: 1200, vol: 0.14 });                                  // hand on the grip
