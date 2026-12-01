@@ -123,6 +123,22 @@
 
 /* chapter title on a black card */
 .cs-title-card { position: absolute; inset: 0; background: #000; }
+/* captions that clear a lower-third bar (news shots) */
+.cs-caption--raised { bottom: 24%; }
+
+/* a sound file of the shot could not be played; the cutscene goes on without it */
+.cs-audio-fail {
+  position: absolute;
+  z-index: 6;
+  top: 2.2cqh;
+  right: 2.2cqh;
+  padding: 0.4em 0.8em;
+  font: 2.2cqh ui-monospace, Consolas, monospace;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
 .cs-caption--center {
   bottom: auto;
   top: 50%;
@@ -206,3 +222,211 @@
 }
 .cs-start-box h1 { margin: 0 0 10px; font-size: 22px; font-weight: 600; letter-spacing: 0.1em; }
 .cs-start-box p { margin: 4px 0; font-size: 14px; opacity: 0.8; }
+
+/* news shot: picture, station plate + LIVE tag, headline bar and ticker, all in the game's greens */
+.cs-news {
+  --news-dark: #0a1b10;
+  --news-green: #76ff3a;
+  font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+}
+.cs-news-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.7) 100%);
+}
+.cs-news-top {
+  position: absolute;
+  top: 5cqh;
+  left: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 1.2cqh;
+  font-size: 3.4cqh;
+}
+.cs-news-channel {
+  padding: 0.45em 1.4em 0.45em 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #dcf8d0;
+  background: var(--news-dark);
+  border-left: 1.4cqh solid var(--news-green);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.4cqh) 100%, 0 100%);
+}
+.cs-news-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.45em 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #fff;
+  background: #d3202a;
+}
+.cs-news-dot {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: #fff;
+}
+.cs-news-dot.cs-off { opacity: 0.15; }
+.cs-news-lower {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.cs-news-headline {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 88%;
+  margin: 0 0 1.2cqh 4cqh;
+  padding: 0.45em 1em;
+  font-size: 4.2cqh;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: rgba(10, 27, 16, 0.94);
+  border-left: 0.9cqh solid var(--news-green);
+}
+.cs-news-ticker {
+  position: relative;
+  height: 5.4cqh;
+  overflow: hidden;
+  background: var(--news-dark);
+  border-top: 0.35cqh solid var(--news-green);
+}
+.cs-news-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 5.4cqh;
+  font-size: 2.9cqh;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #c9f5b5;
+  will-change: transform;
+}
+
+/* terminal shot: black screen, phosphor text that types itself */
+.cs-term {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #06140a 0%, #010403 75%, #000 100%);
+  font-family: 'Share Tech Mono', ui-monospace, Consolas, monospace;
+}
+.cs-term-screen {
+  position: absolute;
+  inset: 9cqh 7cqw;
+  font-size: 3.8cqh;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+}
+.cs-term-line { white-space: pre-wrap; min-height: 1.55em; }
+.cs-term-info { color: #76ff3a; text-shadow: 0 0 8px rgba(118, 255, 58, 0.55); }
+.cs-term-ok { color: #9dffc4; text-shadow: 0 0 8px rgba(157, 255, 196, 0.5); }
+.cs-term-warn { color: #ffd23a; text-shadow: 0 0 8px rgba(255, 210, 58, 0.5); }
+.cs-term-error { color: #ff3b3b; text-shadow: 0 0 10px rgba(255, 59, 59, 0.7); }
+.cs-term-dim { color: #5f8a68; }
+.cs-term-cursor { margin-left: 0.1em; }
+/* moving bright band (scanlines: true) */
+.cs-term-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10cqh;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(118, 255, 58, 0), rgba(118, 255, 58, 0.07), rgba(118, 255, 58, 0));
+}
+/* short jitter with a colour split when an error line appears (glitch: true) */
+.cs-term.cs-term-glitch .cs-term-screen { animation: cs-term-jitter 0.09s steps(2) infinite; }
+.cs-term.cs-term-glitch .cs-term-line { text-shadow: -3px 0 rgba(255, 43, 214, 0.8), 3px 0 rgba(43, 240, 255, 0.8); }
+@keyframes cs-term-jitter {
+  0% { transform: translate(0, 0) skewX(0deg); }
+  50% { transform: translate(3px, -1px) skewX(-2deg); }
+  100% { transform: translate(-2px, 1px) skewX(1deg); }
+}
+
+/* card shot: mission list and character introduction on a dark page */
+.cs-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 9cqw;
+  background:
+    repeating-linear-gradient(0deg, rgba(118, 255, 58, 0.035) 0 1px, transparent 1px 5cqh),
+    radial-gradient(ellipse at 30% 40%, #0d2214 0%, #040a06 70%, #000 100%);
+  font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+}
+.cs-card--mission { flex-direction: column; justify-content: center; align-items: flex-start; gap: 5cqh; }
+.cs-card-kicker {
+  font: 700 2.6cqh 'Share Tech Mono', ui-monospace, Consolas, monospace;
+  letter-spacing: 0.4em;
+  color: var(--caption-magenta);
+}
+.cs-card-title {
+  margin: 0;
+  font-size: 8.5cqh;
+  letter-spacing: 0.18em;
+  color: var(--caption-green);
+  text-shadow: 0 0 14px rgba(118, 255, 58, 0.5);
+}
+.cs-card-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2.6cqh; }
+.cs-card-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  font-size: 5.6cqh;
+  color: var(--paper);
+}
+.cs-card-no { color: var(--caption-green); text-shadow: 0 0 10px rgba(118, 255, 58, 0.45); }
+.cs-card-text { letter-spacing: 0.08em; }
+
+.cs-card--character { justify-content: center; gap: 7cqw; }
+.cs-card-portrait {
+  position: relative;
+  flex: none;
+  margin: 0;
+  width: 52cqh;
+  height: 70cqh;
+  overflow: hidden;
+  border: 1.1cqh solid var(--paper);
+  box-shadow: 0 0 0 0.55cqh var(--ink), 1.6cqh 1.6cqh 0 0.55cqh rgba(118, 255, 58, 0.28);
+  background: #000;
+}
+.cs-card-tag {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0.2em 0.7em;
+  font: 700 4cqh 'Share Tech Mono', ui-monospace, Consolas, monospace;
+  color: var(--ink);
+  background: var(--paper);
+}
+.cs-card-info { display: flex; flex-direction: column; gap: 3cqh; max-width: 60cqh; }
+.cs-card-name {
+  margin: 0;
+  font-size: 11cqh;
+  letter-spacing: 0.12em;
+  color: var(--paper);
+  text-shadow: 0.5cqh 0.5cqh 0 var(--ink), 0 0 16px rgba(233, 220, 192, 0.25);
+}
+.cs-card-weapon {
+  width: fit-content;
+  padding: 0.25em 0.9em;
+  font-size: 4.2cqh;
+  letter-spacing: 0.14em;
+  color: #04120a;
+  background: var(--caption-green);
+}
+.cs-card-line {
+  margin: 0;
+  padding-left: 0.8em;
+  font-size: 4.2cqh;
+  line-height: 1.6;
+  color: #cfd9cc;
+  border-left: 0.6cqh solid var(--caption-magenta);
+}

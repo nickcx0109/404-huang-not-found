@@ -57,6 +57,7 @@ export async function playCutscene(id, options = {}) {
   playing = true;
   let overlay = null;
   let player = null;
+  let gesture = null;
   try {
     const loaded = script ?? await loader(id, { shotTypes });
     if (!loaded) return 'missing';
@@ -93,11 +94,17 @@ export async function playCutscene(id, options = {}) {
       keyClick.unlock();
     }
     overlay.showSkipButton();
+    // sound the browser refused (no click yet) starts at the first click or key press
+    const resume = () => player.resumeAudio();
+    gesture = new AbortController();
+    window.addEventListener('pointerdown', resume, { signal: gesture.signal });
+    window.addEventListener('keydown', resume, { signal: gesture.signal });
     return await player.play({ from: start });
   } catch (error) {
     console.error(error);
     return 'error';
   } finally {
+    gesture?.abort();
     player?.dispose();
     keyClick.close();
     overlay?.close();

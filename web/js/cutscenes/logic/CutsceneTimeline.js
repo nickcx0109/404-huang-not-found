@@ -1,7 +1,10 @@
 import { Typewriter } from './Typewriter.js';
+import { parseMusic } from './MusicMix.js';
 
 /** Seconds a captioned shot stays up after its last caption, when it has no `duration`. */
 export const CAPTION_TAIL_SECONDS = 0.8;
+/** Length given to a voiced shot until its voice file has been loaded and measured. */
+const PROVISIONAL_VOICE_SECONDS = 3;
 
 /**
  * Lays the shots of a cutscene script end to end and answers which shot is
@@ -25,11 +28,18 @@ export class CutsceneTimeline {
       ids.add(label);
       const captions = spec.captions ? Typewriter.fromSpec(spec.captions) : null;
       const fallback = spec.duration ?? (captions ? captions.duration + CAPTION_TAIL_SECONDS : undefined);
-      const initialDuration = durationFor(spec, fallback);
+      // a voiced shot may have no length of its own: the voice file sets it once it is loaded
+      const initialDuration = durationFor(spec, fallback) ?? (spec.voice ? PROVISIONAL_VOICE_SECONDS : undefined);
       return { index, id: label, spec, captions, initialDuration };
     });
     this.resolveDurations(entry => entry.initialDuration);
     this.next = typeof script.next === 'string' ? script.next : null;
+    this.music = parseMusic(script.music);
+  }
+
+  /** Swaps a shot's captions (re-timed to its voice); call `resolveDurations` afterwards. */
+  replaceCaptions(index, captions) {
+    this.entries[index].captions = captions;
   }
 
   resolveDurations(resolve) {

@@ -1,15 +1,9 @@
 import { Shot } from './Shot.js';
-import { PicturePanel } from './PicturePanel.js';
-import { VideoPanel } from './VideoPanel.js';
+import { panelFor } from './panelFor.js';
 import { SplitLine } from './logic/SplitLine.js';
 import { hasVideo, videoDuration } from './logic/VideoTiming.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
-
-function createPanel(spec, assetUrl) {
-  const Panel = hasVideo(spec) ? VideoPanel : PicturePanel;
-  return new Panel(spec, assetUrl);
-}
 
 /**
  * Two panels side by side, cut along a slanted line like comic panels.
@@ -23,8 +17,8 @@ export class SplitShot extends Shot {
     super(spec, options);
     this.line = new SplitLine(spec.line);
     this.panels = {
-      left: createPanel(spec.left, options.assetUrl),
-      right: createPanel(spec.right, options.assetUrl),
+      left: panelFor(spec.left, options.assetUrl),
+      right: panelFor(spec.right, options.assetUrl),
     };
   }
 

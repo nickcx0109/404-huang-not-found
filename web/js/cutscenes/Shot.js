@@ -1,3 +1,5 @@
+import { ShotAudio } from './ShotAudio.js';
+
 /**
  * One shot of a cutscene: something drawn on the stage for a while.
  * Template Method: the base class mounts, fades in and removes the shot;
@@ -12,6 +14,8 @@ export class Shot {
   constructor(spec, { assetUrl }) {
     this.spec = spec;
     this.assetUrl = assetUrl;
+    /** Voice and sound effects from the shot's JSON; inert when it has none. */
+    this.audio = new ShotAudio(spec, assetUrl);
     this.root = null;
     this.fadeFrame = 0;
   }
@@ -29,6 +33,16 @@ export class Shot {
 
   dispose() {}
 
+  /** Where the captions sit (`bottom`, `center`, `raised`); a shot kind may pick its own default. */
+  get captionPosition() {
+    return this.spec.captions?.position;
+  }
+
+  /** Non-space characters this shot has typed by itself up to `local` seconds, for the key clicks. */
+  keystrokes(local) { // eslint-disable-line no-unused-vars
+    return 0;
+  }
+
   /** Builds the shot's element. Subclasses must override. */
   build() {
     throw new Error(`${this.constructor.name} must implement build()`);
@@ -41,6 +55,7 @@ export class Shot {
   mount(stage, { immediate = false } = {}) {
     this.root = this.build();
     this.root.classList.add('cs-shot');
+    if (this.audio.failed) this.root.append(this.#audioWarning());
     stage.append(this.root);
     this.update(0);
     if (immediate) {
@@ -56,5 +71,13 @@ export class Shot {
     this.fadeFrame = 0;
     this.root?.remove();
     this.root = null;
+  }
+
+  /** Like the video placeholder: say a sound file is missing, and let the cutscene go on. */
+  #audioWarning() {
+    const note = document.createElement('div');
+    note.className = 'cs-audio-fail';
+    note.textContent = '音檔無法播放';
+    return note;
   }
 }
