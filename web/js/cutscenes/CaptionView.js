@@ -1,15 +1,17 @@
 /** Seconds of glitch when a caption line appears and before it is wiped. */
 const GLITCH_SECONDS = 0.22;
 
+const POSITIONS = new Set(['bottom', 'center', 'raised']);
+
 /**
  * Draws Typewriter output: monospace caption at the bottom centre with a
  * block cursor, and an RGB-split glitch when a line appears or leaves.
  */
 export class CaptionView {
-  /** @param {{ position?: 'bottom' | 'center' }} options */
+  /** @param {{ position?: 'bottom' | 'center' | 'raised' }} options  `raised` clears a lower-third bar */
   constructor(stage, { position = 'bottom' } = {}) {
     this.root = document.createElement('div');
-    this.root.className = `cs-caption cs-caption--${position === 'center' ? 'center' : 'bottom'}`;
+    this.root.className = `cs-caption cs-caption--${POSITIONS.has(position) ? position : 'bottom'}`;
     this.text = document.createElement('span');
     this.text.className = 'cs-text';
     this.cursor = document.createElement('span');
