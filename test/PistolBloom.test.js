@@ -10,16 +10,16 @@ import { BloomFire } from '../web/js/weapons/BloomFire.js';
 
 const degrees = radians => radians * 180 / Math.PI;
 
-test('the pistol cannot fire faster than five shots a second, however fast the trigger is pulled', () => {
+test('the pistol cannot fire faster than two and a half shots a second, however fast the trigger is pulled', () => {
   const pistol = new Pistol({ fire: () => null });
-  assert.ok(pistol.cooldownSeconds >= 0.2 && pistol.cooldownSeconds <= 0.25, 'cooldown ' + pistol.cooldownSeconds);
+  assert.ok(pistol.cooldownSeconds >= 0.35 && pistol.cooldownSeconds <= 0.45, 'cooldown ' + pistol.cooldownSeconds);
   const ctx = { time: 0, events: new EventBus() };
   let shots = 0;
   for (let time = 0; time < 2; time += 0.01) {
     ctx.time = time;
     if (pistol.fire(ctx)) shots++;
   }
-  assert.ok(shots <= 10 && shots >= 8, `a click every 10 ms still gives about 4 a second: ${shots} in 2 s`);
+  assert.ok(shots <= 5 && shots >= 4, `a click every 10 ms still gives about 2.5 a second: ${shots} in 2 s`);
   assert.equal(new StarterPistol().cooldownSeconds, pistol.cooldownSeconds, 'the starter pistol shares it');
 });
 
@@ -92,7 +92,7 @@ test('the shot follows the view: after the kick the next click flies over the he
   };
   ctx.time = 0;
   assert.equal(shoot(), 1, 'the first shot is exact and hits');
-  ctx.time = 0.25;
+  ctx.time = 0.4;
   assert.equal(shoot(), 0, 'one kick later the same click flies over the zombie: ' + degrees(pitch));
   recoil.dispose();
 });

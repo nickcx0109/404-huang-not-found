@@ -92,7 +92,7 @@ function shootingRange(t) {
   }
   /** Fires at `x` on the zombie's line, as a client that believes the server time is `at`. */
   function fireAt(x, at) {
-    for (let i = 0; i < 10; i++) session.update(1 / 30); // past the pistol's cooldown
+    for (let i = 0; i < 15; i++) session.update(1 / 30); // past the pistol's cooldown
     controller.yaw = Math.atan2(-x, 6);
     controller.pitch = -0.05;
     actions.dispatch({ session, playerId: 'p1', controller, message: { t: 'action', kind: 'fire', seq: 1, at }, now, rewind });
