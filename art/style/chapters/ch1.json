@@ -96,7 +96,8 @@
 
     "surfaces": {
       "ch1Barrier": { "texture": "concrete", "metres": [2, 1] },
-      "ch1Cabin": { "texture": "stucco", "metres": [2.5, 2.5] }
+      "ch1Cabin": { "texture": "stucco", "metres": [2.5, 2.5] },
+      "crate": { "texture": "ch3_board", "metres": [1, 1], "roughness": 1 }
     }
   }
 }
