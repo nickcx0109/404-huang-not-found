@@ -36,7 +36,6 @@
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [ ] **M6 單人選章節**：選章節後播該章開場過場再開打（等 C1；過場還沒好時直接開打）。
 - [ ] **M8 多人選角**：房主開始後三人各選一位主角，server 防重複，隊友模型和 HUD 依角色。
 - [ ] **M9b 介面美術（第二批）**：設定分頁（一般、操作、音訊、畫面）、戰鬥 HUD 排版、正式的漫畫主視覺（換掉 `web/assets/ui/menu-gate.jpg` 就好）、主角頭像（kyle），見 MODEL_WISHLIST.md「介面美術」。沿用 M9a 的元件和顏色規則（[MENU_FLOW.md](docs/tech/MENU_FLOW.md)「選單的長相」）。
 
@@ -161,3 +160,4 @@
 - S9 共用道具（PR #74）
 - M9a 主選單、多人入口、組隊房間改版：左欄排版加第二章大門主視覺、琥珀色焦點、按鍵提示，`MenuEntry`、`KeyHints`、`TeamSeats`、`SeatCard`（PR #85）
 - M5 開場標題動畫：黑底、雜訊、MVIDIA 招牌閃爍、標題，8.5 秒、任意鍵跳過；`IntroTimeline`、`SignFlicker`、`IntroGate`、`IntroScreen`（PR #86）
+- M6 單人選章節：三張章節卡片、選完直接開打或換關卡，有過場就先播；`ChapterCatalog`、`ChapterLauncher`、`ChapterOpenings`、`ChapterTicket`、`ChapterSelectScreen`、`ChapterStartScreen`（PR #87）。PR #65 合併後要把 `web/js/level/chapters.js` 第一章的 `opening` 改成 `'opening'`

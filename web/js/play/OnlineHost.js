@@ -76,6 +76,7 @@ export class OnlineHost {
           profile: this.profile,
           // Coming back from a team with something to say is not the moment for the title sequence.
           intro: intro && !notice,
+          chapters: this.app.chapters ?? null,
         });
       },
     };

@@ -1,6 +1,7 @@
 import { HudWidget } from './HudWidget.js';
 import { MenuScreen } from './MenuScreen.js';
 import { MainMenuScreen } from './MainMenuScreen.js';
+import { ChapterSelectScreen } from './ChapterSelectScreen.js';
 import { IntroScreen } from './IntroScreen.js';
 import { ProfileScreen } from './ProfileScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
@@ -20,9 +21,12 @@ export class MenuHud extends HudWidget {
    * @param {Document} doc
    * @param {MenuScreen|null} multiplayer  the wired multiplayer entry, or null without a server
    * @param {{openMultiplayer?: boolean, settings?: Settings, qualityOverride?: string|null, i18n?: I18n,
-   *   profile?: PlayerProfile|null, intro?: boolean}} [options]  intro: open with the title sequence
+   *   profile?: PlayerProfile|null, intro?: boolean, chapters?: object|null}} [options]
+   *   intro: open with the title sequence;
+   *   chapters: { catalog, openings, currentLevel, launcher } makes 「單人模式」 lead to the chapter select
+   *   (without it the button starts the loaded level at once)
    */
-  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null, intro = false } = {}) {
+  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null, intro = false, chapters = null } = {}) {
     super(doc, 'menu');
     this.el.className += ' hud-screen';
     this.el.hidden = true;
@@ -32,7 +36,7 @@ export class MenuHud extends HudWidget {
 
     const back = () => this.back();
     const actions = [
-      { id: 'solo', labelKey: 'menu.solo', label: '單人模式', activate: () => this.#start?.() },
+      { id: 'solo', labelKey: 'menu.solo', label: '單人模式', activate: () => (chapters ? this.go('chapters') : this.#start?.()) },
       { id: 'multiplayer', labelKey: 'menu.multiplayer', label: '多人模式', activate: () => this.go('multiplayer') },
       { id: 'settings', labelKey: 'menu.settings', label: '設定', activate: () => this.go('settings') },
     ];
@@ -44,6 +48,15 @@ export class MenuHud extends HudWidget {
     }
     this.register('main', new MainMenuScreen(doc, actions, { i18n, profile }));
     this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
+    if (chapters) {
+      const start = () => this.#start?.();
+      this.register('chapters', new ChapterSelectScreen(doc, {
+        catalog: chapters.catalog, openings: chapters.openings, currentLevel: chapters.currentLevel, i18n,
+        onChoose: chapter => chapters.launcher.launch(chapter, start),
+        onPlayCurrent: start,
+        onBack: back,
+      }));
+    }
     if (multiplayer) {
       multiplayer.onBack(back);
     } else {
@@ -100,7 +113,9 @@ export class MenuHud extends HudWidget {
       // Tab walks the same ring as the arrows, so the focus never leaves the menu for the page behind it.
       const tab = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0;
       if (!tab && event.target?.matches?.('input[type="range"], select')) return;
-      const step = tab || { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      // Left and right move as well (chapter cards stand in a row), except in a text field, where they move the caret.
+      const sideways = event.target?.matches?.('input, textarea') ? 0 : { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      const step = tab || { ArrowUp: -1, ArrowDown: 1 }[event.key] || sideways;
       if (!step) return;
       event.preventDefault();
       event.stopPropagation();

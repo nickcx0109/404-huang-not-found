@@ -90,6 +90,37 @@ flowchart TD
 - 瀏覽器自己的快捷鍵（F5、F12、Ctrl／⌘ 加別的鍵）一樣會跳過動畫，但按鍵會照常交給瀏覽器，不會被吃掉。
 - **邀請連結遇到第一次來的玩家**：網址帶 `join=` 但玩家還沒取名字時，不會直接用 PLAYER 入房；先出現「建立玩家檔案」，取完名字後直接到多人入口，隊伍編號已經填好，按「加入隊伍」就進去（`OnlineHost.invitation()`、`OnlineLobbyScreen.prefill()`）。已經有名字的玩家照舊直接加入。
 
+## 單人選章節（M6，已做）
+
+主選單的「單人模式」進選章節畫面：三張卡片，各有遊戲實景圖、「第 N 章」、章名和一句目標。選一張就開始；「返回」回主選單。
+
+| 類別 | 檔案 | 做什麼 |
+|---|---|---|
+| `CHAPTERS` | `web/js/level/chapters.js` | 章節資料：代號、第幾章、起始關卡、這一章包含哪些關卡（第三章有三層樓）、開場過場的劇本名稱。章名和目標在字串表 `chapter.<id>.title`、`chapter.<id>.goal` |
+| `ChapterCatalog` | `web/js/level/ChapterCatalog.js` | 註冊表：列出章節、用關卡名稱找章節。加一章就是加一筆資料 |
+| `ChapterLauncher` | `web/js/level/ChapterLauncher.js` | 純邏輯：選了一章之後怎麼開始（見下面三種情況） |
+| `ChapterOpenings` | `web/js/level/ChapterOpenings.js` | 這一章的開場過場現在能不能播（過場頁面和劇本檔都在才算） |
+| `ChapterTicket` | `web/js/level/ChapterTicket.js` | 換頁之後記得「玩家剛剛選了這一章」（sessionStorage，15 分鐘內有效、只能用一次） |
+| `ChapterCard` | `web/js/ui/hud/menu/ChapterCard.js` | 一張章節卡片 |
+| `ChapterSelectScreen` | `web/js/ui/hud/ChapterSelectScreen.js` | `MenuScreen` 子類別，註冊成 `chapters` |
+| `ChapterStartScreen` | `web/js/ui/hud/ChapterStartScreen.js` | 換到那一章之後的「第 N 章　章名／點一下開始」（瀏覽器規定要點一下才能鎖滑鼠） |
+
+選了一章之後：
+
+1. **這一章有可以播的開場過場** → 先去過場頁面（`cutscene.html?name=<劇本>`），播完或跳過後回到那一章的關卡，看到 `ChapterStartScreen`，點一下開打。
+2. **沒有過場，而且那一章的起始關卡就是現在載入的關卡** → 直接開打，不換頁。
+3. **沒有過場，是別的關卡** → 換到那個關卡（網址的 `server`、`quality` 等選項會保留），看到 `ChapterStartScreen`，點一下開打。
+
+所以過場還沒做好的章節一樣可以直接玩。
+
+- **接上過場播放器（C1，PR #65）要做的事**：PR #65 合併後，把 `chapters.js` 第一章的 `opening: null` 改成 `opening: 'opening'` 就會先播開場。現在先留 `null`，是因為檔案還不在 repo 裡，先填的話每次開頁面都會多一筆 404。這條路已經用 PR #65 的檔案在本機測過（選第一章 → 過場 → 跳過 → 第一章開始畫面 → 開打）。
+- **過場播完要回到哪裡**：去過場頁面時網址會多帶 `&next=index.html?level=<關卡>&play=1&…`（保留 `server`、`quality` 等選項）。PR #65 現在是照劇本 JSON 裡寫死的 `next` 走，會掉這些選項；合併時建議讓過場頁面優先用網址上的 `next`（只接受同一個資料夾下的相對網址）。
+- **瀏覽器不讓存 sessionStorage 時**：票存不起來，過場播完會回到主選單、選了又去播過場。所以這種情況下直接跳過過場開始遊戲（`ChapterLauncher.launch`）。
+- 現在載入的關卡不是任何一章的起點時（`test`、`mood`、第三章的樓上），選章節畫面多一顆「直接玩目前載入的關卡」，開發時不用繞路。
+- 圖片是 `web/assets/ui/chapter-<id>.jpg`（640×360，遊戲實景）。
+- 鍵盤：卡片排成一排，所以 ← → 也能移動焦點（在文字輸入框裡 ← → 還是移動游標）。
+- `ScreenWidget` 多了實例方法 `describe(status)`（預設呼叫原本的靜態 `describe`），讓需要知道 status 以外資訊的畫面（這裡是「哪一章」）可以覆寫。
+
 ## 拆項（依順序）
 
 | 代號 | 內容 | 相依 | 大小 |
