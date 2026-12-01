@@ -22,6 +22,7 @@ import { EffectViews } from '../effects/EffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
 import { RecoilKick } from '../player/RecoilKick.js';
+import { StaminaCues } from '../player/StaminaCues.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
@@ -146,6 +147,7 @@ export class OnlineMode extends GameMode {
         ? this.view.sampled?.players.find(p => p.id === ownerId) ?? null : null,
       teammates: () => this.view.connection === 'open' ? this.view.sampled?.players ?? [] : [] });
     app.gameViews = [];
+    this.staminaCues = new StaminaCues(player, events, id);
 
     // HUD.
     const status = new SnapshotStatus(player, {
@@ -304,7 +306,7 @@ export class OnlineMode extends GameMode {
     const me = this.view.local;
     if (!me) return;
     const player = this.app.player;
-    const offset = this.reconciler.reconcile(me, snapshot.ack, { x: player.x, y: player.jump.height, z: player.z },
+    const offset = this.reconciler.reconcile(me, snapshot.ack, { x: player.x, y: player.y, z: player.z },
       this.client.inputSeq);
     if (offset) {
       player.x += offset.x;
@@ -379,7 +381,7 @@ export class OnlineMode extends GameMode {
   _sendPose(force) {
     if (!this.reconciler.placed) return;
     const player = this.app.player;
-    const pose = { x: player.x, y: player.jump.height, z: player.z, yaw: player.yaw, pitch: player.pitch };
+    const pose = { x: player.x, y: player.y, z: player.z, yaw: player.yaw, pitch: player.pitch, sprint: player.sprinting };
     const sent = force ? this.client.sendInput(pose) : this.inputs.update(pose);
     if (sent) this.reconciler.record(this.client.inputSeq, pose);
   }
@@ -434,6 +436,7 @@ export class OnlineMode extends GameMode {
     this.flowMirror?.dispose();
     this.app.events.emit(EVENTS.PROMPT_CHANGED, { id: 'online-level-flow', text: null });
     this.combat.dispose();
+    this.staminaCues.dispose();
     this.forwarder.dispose();
     this.swingHits.dispose();
     const app = this.app;

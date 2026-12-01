@@ -18,6 +18,7 @@ import { EVENTS } from '../game/events.js';
 import { CombatPlayer } from '../player/CombatPlayer.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
 import { MovementLock } from '../player/MovementLock.js';
+import { StaminaCues } from '../player/StaminaCues.js';
 import { Sniper } from '../weapons/Sniper.js';
 import { Adrenaline } from '../weapons/Adrenaline.js';
 import { Bandage } from '../weapons/Bandage.js';
@@ -145,7 +146,8 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
-  app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
+  app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
+    new StaminaCues(app.player, ctx.events, player.id), app.audio];
   // Built only when this run opens with the menu: taking the intro is a one-time thing.
   const menuOptions = () => ({
     settings: app.settings, qualityOverride: app.options.quality, i18n: app.i18n, profile: app.profile,
