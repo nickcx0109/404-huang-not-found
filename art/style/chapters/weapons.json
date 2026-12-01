@@ -1,5 +1,5 @@
 {
-  "_about": "Not a level palette: the colours of the weapon models (\"_assets\") and the look of the first-person weapon view (\"viewmodel\", read by web/js/weapons/; the shape-built models in web/js/weapons/models/ take their colours from \"_assets\" too). Colours are sRGB hex, distances metres, angles degrees.",
+  "_about": "Not a level palette: the colours of the weapon models (\"_assets\") and the look of the first-person weapon view (\"viewmodel\", read by web/js/views/weapons/; the shape-built models in web/js/views/weapons/models/ take their colours from \"_assets\" too). Colours are sRGB hex, distances metres, angles degrees.",
   "_assets": {
     "colors": {
       "gun_steel": "#535a61",

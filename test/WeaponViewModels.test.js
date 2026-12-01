@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WeaponView } from '../web/js/weapons/WeaponView.js';
-import { standardViewModels, VIEWS } from '../web/js/weapons/views/standardViewModels.js';
-import { KatanaView } from '../web/js/weapons/views/KatanaView.js';
-import { ClipKit } from '../web/js/weapons/views/ClipKit.js';
-import { ChainsawView } from '../web/js/weapons/views/ChainsawView.js';
-import { MolotovView } from '../web/js/weapons/views/MolotovView.js';
+import { WeaponView } from '../web/js/views/weapons/WeaponView.js';
+import { standardViewModels, VIEWS } from '../web/js/views/weapons/views/standardViewModels.js';
+import { KatanaView } from '../web/js/views/weapons/views/KatanaView.js';
+import { ClipKit } from '../web/js/views/weapons/views/ClipKit.js';
+import { ChainsawView } from '../web/js/views/weapons/views/ChainsawView.js';
+import { MolotovView } from '../web/js/views/weapons/views/MolotovView.js';
 import { StarterPistol } from '../web/js/weapons/StarterPistol.js';
 import { Bat } from '../web/js/weapons/Bat.js';
 import { Rifle } from '../web/js/weapons/Rifle.js';

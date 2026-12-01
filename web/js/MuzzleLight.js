@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Palette } from './Palette.js';
-import { MuzzleGlow } from './weapons/MuzzleGlow.js';
+import { MuzzleGlow } from './views/weapons/MuzzleGlow.js';
 
 // MuzzleLight: a shot lights up the world in front of the player for a moment, like the
 // flashlight but wider and yellower. A SpotLight on the camera next to the flashlight, kept at

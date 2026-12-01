@@ -1,4 +1,4 @@
-import { EVENTS } from '../../game/events.js';
+import { EVENTS } from '../../../game/events.js';
 import { SWING_EVENTS } from './swingEvents.js';
 
 /**

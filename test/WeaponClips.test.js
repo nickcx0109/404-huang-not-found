@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Clip } from '../web/js/weapons/Clip.js';
-import { WeaponView } from '../web/js/weapons/WeaponView.js';
+import { Clip } from '../web/js/views/weapons/Clip.js';
+import { WeaponView } from '../web/js/views/weapons/WeaponView.js';
 
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} != ${expected}`);
 

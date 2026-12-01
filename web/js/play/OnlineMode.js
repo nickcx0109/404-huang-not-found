@@ -31,7 +31,7 @@ import { TeamRoomScreen } from '../ui/hud/TeamRoomScreen.js';
 import { HeroSelectScreen } from '../ui/hud/HeroSelectScreen.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { ConnectionScreen } from '../ui/hud/ConnectionScreen.js';
-import { FirstPersonWeapon } from '../weapons/FirstPersonWeapon.js';
+import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
 import { installAudio } from '../audio/installAudio.js';
 import { RemoteEnemyViews } from './RemoteEnemyViews.js';
 import { RemotePlayerViews } from './RemotePlayerViews.js';

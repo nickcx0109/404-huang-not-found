@@ -2,8 +2,8 @@ import { WeaponRig } from './WeaponRig.js';
 import { HeldWeaponDriver } from './views/HeldWeaponDriver.js';
 import { standardViewModels } from './views/standardViewModels.js';
 import { STANDARD_MODELS } from './models/standardModels.js';
-import { MuzzleLight } from '../MuzzleLight.js';
-import { HitStop } from '../player/HitStop.js';
+import { MuzzleLight } from '../../MuzzleLight.js';
+import { HitStop } from '../../player/HitStop.js';
 
 const STYLE_URL = '../art/style/chapters/weapons.json';
 const MODELS_URL = 'assets/models/';

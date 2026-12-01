@@ -1,5 +1,5 @@
-import { State } from '../core/State.js';
-import { StateMachine } from '../core/StateMachine.js';
+import { State } from '../../core/State.js';
+import { StateMachine } from '../../core/StateMachine.js';
 
 // WeaponView: how one weapon looks and moves in the player's hands. Looks only: it knows
 // nothing about ammunition, damage or hits. Gameplay code tells it what happened

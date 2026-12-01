@@ -1,5 +1,5 @@
 import { NET_EVENTS } from './NetEventTranslator.js';
-import { SWING_EVENTS } from '../weapons/views/swingEvents.js';
+import { SWING_EVENTS } from '../views/weapons/views/swingEvents.js';
 
 /** Passes authoritative hits to the local swing presentation. */
 export class OnlineSwingHits {

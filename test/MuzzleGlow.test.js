@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MuzzleGlow } from '../web/js/weapons/MuzzleGlow.js';
+import { MuzzleGlow } from '../web/js/views/weapons/MuzzleGlow.js';
 
 test('MuzzleGlow is dark until a shot, brightest at the shot, then fades out', () => {
   const glow = new MuzzleGlow({ peak: 6, seconds: 0.1 });

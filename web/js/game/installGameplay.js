@@ -29,7 +29,7 @@ import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
-import { FirstPersonWeapon } from '../weapons/FirstPersonWeapon.js';
+import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
 import { installAudio } from '../audio/installAudio.js';
 
 /**
