@@ -208,7 +208,7 @@ test('ActionForwarder turns requests into actions and plays predicted shots at o
   events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2' });
   assert.deepEqual(sent, [['fire', undefined]], 'the pistol cooldown holds the second pull back');
   assert.deepEqual(fired, [{ ownerId: 'p2', weaponId: 'pistol', ammo: 8, reserve: null, hit: null, predicted: true }]);
-  now = 0.3;
+  now = 0.5;
   events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2' });
   events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p1' });
   assert.equal(sent.length, 2, 'only our own requests');

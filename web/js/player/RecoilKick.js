@@ -29,7 +29,8 @@ export class RecoilKick {
   /** Every gun's kick (degrees up per shot, most it swings sideways); single player and online share it. */
   static standard(events, ownerId, options) {
     return new RecoilKick(events, ownerId, options)
-      .register('pistol', { pitch: 6, yaw: 1, recoverShare: 0.45 })
+      // The pistol jumps visibly but comes back almost whole before the next shot (0.4 s): 3.8 degrees up (the view peaks near 2.3 while it is already coming back), 80% returns.
+      .register('pistol', { pitch: 3.8, yaw: 0.8, recoverShare: 0.8 })
       .register('rifle', { pitch: 0.9, yaw: 0.35 })
       .register('smg', { pitch: 0.6, yaw: 0.45 })
       .register('shotgun', { pitch: 4.5, yaw: 0.8 })

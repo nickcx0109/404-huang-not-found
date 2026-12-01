@@ -91,17 +91,26 @@ test('two players with opposite controller yaw alternate hits on their own targe
     events.emit(EVENTS.FIRE_REQUESTED, { ownerId: id });
   }
 
+  // A pistol shot does 22 and a walker has 68: the two players alternate until each has put down their own target.
   fire(north);
-  assert.equal(northTarget.damageable.health, 34);
+  assert.equal(northTarget.damageable.health, 46);
   assert.equal(southTarget.damageable.health, 68);
   fire(south);
-  assert.equal(northTarget.damageable.health, 34);
-  assert.equal(southTarget.damageable.health, 34);
+  assert.equal(northTarget.damageable.health, 46);
+  assert.equal(southTarget.damageable.health, 46);
 
-  for (let i = 0; i < 8; i++) session.update(step);
+  for (const [north_, south_] of [[24, 24], [2, 2]]) {
+    for (let i = 0; i < 15; i++) session.update(step); // past the pistol's 0.4 s cooldown
+    fire(north);
+    assert.equal(northTarget.damageable.health, north_);
+    assert.equal(southTarget.damageable.health, south_ + 22);
+    fire(south);
+    assert.equal(southTarget.damageable.health, south_);
+  }
+  for (let i = 0; i < 15; i++) session.update(step);
   fire(north);
   assert.equal(northTarget.damageable.health, 0);
-  assert.equal(southTarget.damageable.health, 34);
+  assert.equal(southTarget.damageable.health, 2);
   fire(south);
   assert.equal(southTarget.damageable.health, 0);
   assert.equal(session.kills, 2);

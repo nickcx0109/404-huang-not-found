@@ -32,12 +32,12 @@ test('online, the view pose sent with each pistol shot already carries the recoi
   for (let frame = 0; frame < 120; frame++) {
     pitch += recoil.update(1 / 60).pitch;
     now += 1 / 60;
-    events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2' }); // a click on every frame: the cadence lets about four a second through
+    events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2' }); // a click on every frame: the cadence lets about two and a half a second through
   }
   recoil.dispose();
-  assert.ok(sentPitch.length >= 6 && sentPitch.length <= 10, 'about 4 shots a second: ' + sentPitch.length);
+  assert.ok(sentPitch.length >= 4 && sentPitch.length <= 6, 'about 2.5 shots a second: ' + sentPitch.length);
   assert.equal(sentPitch[0], 0, 'the first shot is aimed where the player looked');
   for (let index = 1; index < 5; index++) {
-    assert.ok(sentPitch[index] > sentPitch[index - 1] + 2, `shot ${index + 1} is sent aimed higher: ${sentPitch}`);
+    assert.ok(sentPitch[index] > sentPitch[index - 1] + 0.1, `shot ${index + 1} is sent aimed higher: ${sentPitch}`);
   }
 });

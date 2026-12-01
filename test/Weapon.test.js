@@ -26,7 +26,7 @@ test('Weapon template respects ammo, cooldown and reload deadlines with a fake c
   assert.equal(weapon.ammo, 12);
   assert.equal(weapon.reserve, 59);
   for (let index = 0; index < 12; index++) {
-    ctx.time = 2 + index * 0.25;
+    ctx.time = 2 + index * 0.4;
     assert.equal(weapon.fire(ctx), true);
   }
   ctx.time++;

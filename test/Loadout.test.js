@@ -21,10 +21,10 @@ test('StarterPistol never runs out of reserve but still reloads its magazine', (
   assert.equal(pistol.slot, 'sidearm');
   assert.equal(new Pistol(silent).reserve, 60, 'the Pistol example is unchanged');
   for (let shot = 0; shot < 12; shot++) {
-    ctx.time = shot * 0.25;
+    ctx.time = shot * 0.4;
     assert.equal(pistol.fire(ctx), true);
   }
-  ctx.time += 0.25;
+  ctx.time += 0.4;
   assert.equal(pistol.fire(ctx), false, 'an empty magazine still has to be reloaded');
   for (let round = 0; round < 20; round++) {
     assert.equal(pistol.reload(ctx), true);
