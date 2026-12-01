@@ -1,4 +1,5 @@
 import { HudWidget } from './HudWidget.js';
+import { FocusRing } from './menu/FocusRing.js';
 
 /** A menu state with a titled panel and native keyboard-focusable controls. */
 export class MenuScreen extends HudWidget {
@@ -40,10 +41,6 @@ export class MenuScreen extends HudWidget {
   exit() { this.el.hidden = true; }
 
   focus(step = 0) {
-    const controls = Array.from(this.el.querySelectorAll?.('button:enabled, input:enabled, select:enabled') ?? []);
-    if (!controls.length) return;
-    const current = controls.indexOf(this.doc.activeElement);
-    const next = current < 0 ? (step < 0 ? controls.length - 1 : 0) : current + step;
-    controls[(next + controls.length) % controls.length].focus({ preventScroll: true });
+    FocusRing.move(this.el, this.doc, step);
   }
 }

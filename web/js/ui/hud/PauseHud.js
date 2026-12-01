@@ -6,11 +6,17 @@ import { I18n } from '../../i18n/I18n.js';
 
 const ACTIVE_STATES = new Set(['playing', 'wave-break']);
 
-/** Offers local controls while the pointer is unlocked during an active run. */
+/**
+ * Offers local controls while the pointer is unlocked during an active run.
+ * Before the player has been at the controls of this run (an online game that began while they
+ * were still on the hero select) it reads 「遊戲開始／進入遊戲」; after that it is the pause it was.
+ */
 export class PauseHud extends HudWidget {
   #router = new MenuRouter();
   #active = false;
   #unlocked = false;
+  /** True once the mouse was locked while this run was active. */
+  #entered = false;
   #resume = null;
   #unsubscribe = [];
 
@@ -20,9 +26,9 @@ export class PauseHud extends HudWidget {
     this.el.classList.add('hud-screen');
     this.el.hidden = true;
     this.attention.pin(true);
-    this.pause = new MenuScreen(doc, i18n.t('pause.title'));
+    this.pause = new MenuScreen(doc, i18n.t('pause.readyTitle'));
     const actions = this.pause.part('div', 'hud-menu-actions');
-    this.resumeButton = this.pause.addButton(i18n.t('pause.resume'), () => this.#resume?.(), actions);
+    this.resumeButton = this.pause.addButton(i18n.t('pause.enter'), () => this.#resume?.(), actions);
     this.settingsButton = this.pause.addButton(i18n.t('pause.settings'), () => this.#router.go('settings'), actions);
     this.settings = new SettingsScreen(doc, () => this.#router.back(), settings, qualityOverride, { i18n });
     this.#router.register('pause', this.pause.mount(this.el));
@@ -41,9 +47,17 @@ export class PauseHud extends HudWidget {
   }
 
   retranslate() {
-    this.pause.setTitle(this.i18n.t('pause.title'));
-    this.resumeButton.textContent = this.i18n.t('pause.resume');
+    const text = PauseHud.describe(this.#entered, this.i18n);
+    this.pause.setTitle(text.title);
+    this.resumeButton.textContent = text.resume;
     this.settingsButton.textContent = this.i18n.t('pause.settings');
+  }
+
+  /** The words of the first screen: a pause for a player who was playing, a start for one who was not yet. */
+  static describe(entered, i18n = I18n.default) {
+    return entered
+      ? { title: i18n.t('pause.title'), resume: i18n.t('pause.resume') }
+      : { title: i18n.t('pause.readyTitle'), resume: i18n.t('pause.enter') };
   }
 
   onStartClick(handler) { this.#resume = handler; }
@@ -55,6 +69,10 @@ export class PauseHud extends HudWidget {
 
   sync(status) {
     this.#active = ACTIVE_STATES.has(status.state) && !['reconnecting', 'lost'].includes(status.connection);
+    if (this.#active && this.doc.pointerLockElement && !this.#entered) {
+      this.#entered = true;
+      this.retranslate();
+    }
     this.#refresh();
   }
 

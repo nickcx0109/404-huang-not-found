@@ -3,10 +3,14 @@ import { HERO_APPEARANCES } from './heroAppearances.js';
 const WALK_STRIDE = 0.63;
 const TAU = 2 * Math.PI;
 
-/** Room membership is ordered by join time, even if a former member's ID was reused. */
+/**
+ * Which look each player wears: the hero they picked, or, where nobody picked (a server without
+ * hero select), one per seat in join order. Room membership is ordered by join time, even if a
+ * former member's ID was reused.
+ */
 export function assignHeroes(players = []) {
   return new Map(players.slice(0, HERO_APPEARANCES.length)
-    .map(({ id }, index) => [id, HERO_APPEARANCES[index]]));
+    .map(({ id, hero }, index) => [id, HERO_APPEARANCES.find(look => look.id === hero) ?? HERO_APPEARANCES[index]]));
 }
 
 export class HeroMotion {

@@ -54,6 +54,8 @@ export class TeamRoomScreen extends ScreenWidget {
 
   static describe(status, i18n = I18n.default) {
     if (status.state !== 'team-lobby' && status.state !== 'starting') return null;
+    // A team that chose heroes stays on the hero select while the game is set up (HeroSelectScreen).
+    if (status.state === 'starting' && status.hero) return null;
     const starting = status.state === 'starting';
     const host = status.isHost !== false;
     const waiting = host ? i18n.t('team.waitingHostReady') : i18n.t('team.waitingHost');

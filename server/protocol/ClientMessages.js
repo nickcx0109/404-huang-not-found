@@ -3,6 +3,7 @@ import { VariantSchema } from './VariantSchema.js';
 import { TextField, NumberField, IntegerField, BooleanField, ChoiceField } from './Fields.js';
 import { RoomCodes, CODE_ALPHABET, CODE_LENGTH } from '../rooms/RoomCodes.js';
 import { TOKEN_PATTERN } from '../rooms/RejoinTokens.js';
+import { HERO_IDS } from '../../web/js/game/heroes/heroes.js';
 
 /** A well-formed team code after trimming and upper-casing; anything else is bad-message, not no-room. */
 const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
@@ -30,6 +31,7 @@ export function clientSchemas() {
     }),
     new MessageSchema('leave'),
     new MessageSchema('start'),
+    new MessageSchema('pick', { hero: new ChoiceField(HERO_IDS) }),
     new MessageSchema('ping', { c: new NumberField() }),
     new MessageSchema('input', {
       seq: seq(), x: new NumberField(), y: new NumberField(), z: new NumberField(),

@@ -25,6 +25,7 @@ import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { SnapshotStatus } from '../ui/hud/SnapshotStatus.js';
 import { OnlineCrosshair } from '../ui/hud/OnlineCrosshair.js';
 import { TeamRoomScreen } from '../ui/hud/TeamRoomScreen.js';
+import { HeroSelectScreen } from '../ui/hud/HeroSelectScreen.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { ConnectionScreen } from '../ui/hud/ConnectionScreen.js';
 import { FirstPersonWeapon } from '../weapons/FirstPersonWeapon.js';
@@ -144,15 +145,19 @@ export class OnlineMode extends GameMode {
       specOf: weaponId => this.specs.get(weaponId),
     });
     this.teamScreen = new TeamRoomScreen(document, { i18n: app.i18n });
+    this.heroScreen = new HeroSelectScreen(document, { i18n: app.i18n });
     this.connectionScreen = new ConnectionScreen(document, { i18n: app.i18n });
     this.hud = SurvivalHud.compose(new SurvivalHud(document.body, events, id, status, { i18n: app.i18n }), {
       lobby: this.teamScreen, crosshair: new OnlineCrosshair(document),
-      extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n }), this.connectionScreen],
+      extra: [this.heroScreen, new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n }), this.connectionScreen],
     });
     app.hud = this.hud;
     this.hud.onStartClick(() => player.requestLock());
     this.teamScreen.onStart(() => this.startGame());
     this.teamScreen.onLeave(() => this.leave());
+    this.heroScreen.onPick(hero => this.pickHero(hero));
+    this.heroScreen.onForce(() => this.startGame());
+    this.heroScreen.onLeave(() => this.leave());
     this.connectionScreen.onLeave(() => this.leave());
     this.hud.updateGame(0, this.view);
     this.hud.setStartVisible(false);
@@ -190,12 +195,22 @@ export class OnlineMode extends GameMode {
     return this.view.canRestart;
   }
 
-  /** The team room's start button, shown to the host only (the server refuses anyone else). */
+  /**
+   * The team room's start button, shown to the host only (the server refuses anyone else); on
+   * the hero select it begins the game without waiting for the undecided.
+   * The mouse stays free: the team may have heroes to choose first, and once the game runs every
+   * player gets the click that takes the mouse (_stateChanged).
+   */
   startGame() {
     if (!this.view.isHost) return;
     this.view.notice = null;
     if (this.client.start()) this.view.starting = true;
-    this.app.player.requestLock();
+  }
+
+  /** A hero card was pressed: ask the server, which answers everyone with the new roster. */
+  pickHero(hero) {
+    this.view.notice = null;
+    this.client.pick(hero);
   }
 
   /** Leaves the team and goes back to the single-player start screen. */

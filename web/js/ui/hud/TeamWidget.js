@@ -2,6 +2,8 @@ import { EVENTS } from '../../game/events.js';
 import { HudWidget } from './HudWidget.js';
 import { TeamPresentation } from './logic/TeamPresentation.js';
 import { HealthMeter } from './logic/HealthMeter.js';
+import { HeroPortrait } from './menu/HeroPortrait.js';
+import { HERO_APPEARANCES } from '../../play/heroAppearances.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
@@ -44,9 +46,11 @@ export class TeamWidget extends HudWidget {
         row.el.classList.toggle('is-down', mate.down);
         this.attention.poke();
       }
-      if (mate.name !== row.name.textContent) {
+      const hero = mate.hero ?? null;
+      if (mate.name !== row.name.textContent || hero !== row.hero) {
         row.name.textContent = mate.name;
-        row.avatar.textContent = TeamPresentation.avatar(mate.name);
+        row.hero = hero;
+        this._avatar(row, mate.name);
       }
       if (Boolean(mate.healing) !== row.healing) {
         row.healing = Boolean(mate.healing);
@@ -79,10 +83,18 @@ export class TeamWidget extends HudWidget {
       icon.hidden = true;
       const state = this.part('span', 'hud-team__state', el);
       const fill = this.part('i', 'hud-team__fill', this.part('div', 'hud-team__bar', el));
-      const row = { id: mate.id, el, fill, name, avatar, icon, state, healing: false, meter: new HealthMeter(), down: false };
+      const row = { id: mate.id, el, fill, name, avatar, icon, state, healing: false, meter: new HealthMeter(), down: false, hero: undefined };
       this._translate(row);
       return row;
     });
+  }
+
+  /** The round picture before a name: the face of the hero the teammate picked, else their initials. */
+  _avatar(row, name) {
+    const look = HERO_APPEARANCES.find(candidate => candidate.id === row.hero) ?? null;
+    row.avatar.classList.toggle('has-hero', Boolean(look));
+    if (look) HeroPortrait.draw(row.avatar, look, { crop: 'head' });
+    else row.avatar.textContent = TeamPresentation.avatar(name);
   }
 
   _translate({ state, icon }) {
