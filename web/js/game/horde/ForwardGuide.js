@@ -101,3 +101,8 @@ export class RouteGuide extends ForwardGuide {
     return out;
   }
 }
+
+/** The guide a level's `horde` settings ask for: along their route when there is one, otherwise where the player looks. */
+export function createGuide(settings) {
+  return settings.route ? new RouteGuide(settings.route, { lookAhead: settings.lookAhead }) : new FacingGuide();
+}

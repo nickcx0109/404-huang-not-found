@@ -2,6 +2,10 @@ import { ENEMY_TYPES } from '../WaveTable.js';
 
 /** Zombies alive at once never go above this (PERFORMANCE_PLAN allows 40). */
 export const HORDE_MAX_ALIVE_LIMIT = 40;
+/** Top-ups in front and zombies woken from rest may take the field this high, never higher (see tools/perf/horde.mjs). */
+export const HORDE_MAX_AWAKE_LIMIT = 48;
+/** The resting zombies are only a few numbers each; this keeps even a mistaken level file small. */
+export const HORDE_MAX_DORMANT_LIMIT = 400;
 
 function positive(data, key, path, { max = Infinity } = {}) {
   const value = data[key];
@@ -48,6 +52,16 @@ export class HordeSettings {
     this.maxPathRatio = positive(data, 'maxPathRatio', 'horde');
     /** How far along the route (metres) "ahead" points, so it turns before a corner. */
     this.lookAhead = positive(data, 'lookAhead', 'horde');
+    /**
+     * The most zombies in the field at once, counting only those awake (a resting one is not in the field).
+     * Normal spawns stop at `maxAlive`; keeping the road ahead thick and waking rested zombies may go up to this.
+     */
+    this.maxAwake = data.maxAwake === undefined ? this.maxAlive :
+      Math.round(positive(data, 'maxAwake', 'horde', { max: HORDE_MAX_AWAKE_LIMIT }));
+    if (this.maxAwake < this.maxAlive) throw new RangeError('horde.maxAwake must not be below maxAlive');
+    /** Path searches the zombies may start per simulation step (PathBudget); null for no limit. */
+    this.pathSearchesPerStep = data.pathSearchesPerStep === undefined ? null :
+      Math.round(positive(data, 'pathSearchesPerStep', 'horde'));
 
     const directions = section(data, 'directions');
     this.directions = Object.freeze({
@@ -78,6 +92,11 @@ export class HordeSettings {
     if (total <= 0) throw new RangeError('horde.types needs a positive weight');
     this.types = Object.freeze(weights);
 
+    /** How thick the road ahead is kept (FrontDensity), or null to leave it to the normal spawns. */
+    this.front = data.front === undefined ? null : HordeSettings.readFront(section(data, 'front'), this);
+    /** When far-behind zombies rest and wake again (HordeLod), or null when they are simply handed back. */
+    this.rest = data.rest === undefined ? null : HordeSettings.readRest(section(data, 'rest'), this);
+
     if (data.route === undefined || data.route === null) {
       /** No route: "ahead" is wherever the player looks. */
       this.route = null;
@@ -91,6 +110,44 @@ export class HordeSettings {
       }));
     }
     Object.freeze(this);
+  }
+
+  static readFront(front, settings) {
+    const result = {
+      target: Math.round(positive(front, 'target', 'horde.front')),
+      minDistance: positive(front, 'minDistance', 'horde.front'),
+      maxDistance: positive(front, 'maxDistance', 'horde.front'),
+      halfAngle: positive(front, 'halfAngle', 'horde.front', { max: 180 }),
+      interval: positive(front, 'interval', 'horde.front'),
+    };
+    if (result.maxDistance <= result.minDistance) throw new RangeError('horde.front.maxDistance must be greater than minDistance');
+    if (result.maxDistance > settings.maxDistance) throw new RangeError('horde.front.maxDistance must not be beyond horde.maxDistance');
+    if (result.target > settings.maxAwake) throw new RangeError('horde.front.target must not be above horde.maxAwake');
+    return Object.freeze(result);
+  }
+
+  static readRest(rest, settings) {
+    const result = {
+      sleepDistance: positive(rest, 'sleepDistance', 'horde.rest'),
+      wakeDistance: positive(rest, 'wakeDistance', 'horde.rest'),
+      aheadAngle: positive(rest, 'aheadAngle', 'horde.rest', { max: 180 }),
+      maxDormant: Math.round(positive(rest, 'maxDormant', 'horde.rest', { max: HORDE_MAX_DORMANT_LIMIT })),
+      drift: nonNegative(rest, 'drift', 'horde.rest'),
+      interval: positive(rest, 'interval', 'horde.rest'),
+      wakePerCheck: Math.round(positive(rest, 'wakePerCheck', 'horde.rest')),
+    };
+    // Never out of the fog's reach, so nobody sees a zombie vanish; and before the reclaim distance takes it for good.
+    if (result.sleepDistance < settings.fogDistance) throw new RangeError('horde.rest.sleepDistance must not be inside the fog distance');
+    if (result.sleepDistance >= settings.reclaimDistance) throw new RangeError('horde.rest.sleepDistance must be below reclaimDistance');
+    if (result.wakeDistance >= result.sleepDistance) throw new RangeError('horde.rest.wakeDistance must be below sleepDistance');
+    if (result.drift > 2) throw new RangeError('horde.rest.drift must be at most 2');
+    return Object.freeze(result);
+  }
+
+  /** How many zombies may be awake at once with this many players (the hard cap). */
+  maxAwakeFor(players) {
+    const extra = Math.max(0, players - 1);
+    return Math.min(HORDE_MAX_AWAKE_LIMIT, Math.round(this.maxAwake + this.perExtraPlayer * extra));
   }
 
   /** How many zombies may be alive at once with this many players. */
