@@ -1,7 +1,7 @@
 import { EVENTS } from '../game/events.js';
 import { SoundRule } from './SoundRule.js';
 
-/** What happens to the local player: getting hurt, healed, throwing. Pickups are PickupSounds. */
+/** What happens to the local player: getting hurt, healed, running out of breath, throwing. Pickups are PickupSounds. */
 export class PlayerSounds extends SoundRule {
   constructor(events, playerId) {
     super(events);
@@ -14,6 +14,9 @@ export class PlayerSounds extends SoundRule {
     });
     this.listen(EVENTS.ENTITY_HEALED, ({ entity }) => {
       if (entity.id === this.playerId) this.board.play('heal');
+    });
+    this.listen(EVENTS.PLAYER_EXHAUSTED, ({ ownerId }) => {
+      if (ownerId === this.playerId) this.board.play('gasp');
     });
     this.listen(EVENTS.ITEM_THROWN, ({ ownerId }) => {
       if (ownerId === this.playerId) this.board.play('throw');

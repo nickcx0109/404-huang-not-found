@@ -2,6 +2,7 @@ import { Hud } from '../../Hud.js';
 import { HudAssets } from './HudAssets.js';
 import { PlayerStatus } from './PlayerStatus.js';
 import { HealthWidget } from './HealthWidget.js';
+import { StaminaWidget } from './StaminaWidget.js';
 import { AmmoWidget } from './AmmoWidget.js';
 import { StatusLine } from './StatusLine.js';
 import { CrosshairWidget } from './CrosshairWidget.js';
@@ -78,6 +79,7 @@ export class SurvivalHud extends Hud {
       .add(new PromptWidget(doc, language))
       .add(new EventCard(doc, language))
       .add(new TeamWidget(doc, language))
+      .add(new StaminaWidget(doc))
       .add(new InventoryWidget(doc))
       .add(new SlashWidget(doc))
       .add(new ObjectiveWidget(doc, language))

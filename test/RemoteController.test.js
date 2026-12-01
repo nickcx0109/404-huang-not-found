@@ -14,6 +14,7 @@ function fixture({ walls = [] } = {}) {
 }
 
 const input = (seq, fields) => ({ t: 'input', seq, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, ...fields });
+const sprint = (seq, fields) => input(seq, { sprint: true, ...fields });
 
 test('RemoteController starts as plain data at its spawn', () => {
   const { controller } = fixture();
@@ -37,7 +38,7 @@ test('a move longer than speed × time × 1.5 + 0.5 m is cut to that length', ()
   const { controller } = fixture();
   const seconds = 0.1;
   const limit = PLAYER_SPEED.sprint * seconds * 1.5 + 0.5;
-  assert.equal(controller.accept(input(1, { x: 20 }), 1000 + seconds * 1000), InputResult.CLAMPED);
+  assert.equal(controller.accept(sprint(1, { x: 20 }), 1000 + seconds * 1000), InputResult.CLAMPED);
   assert.ok(Math.abs(controller.x - limit) < 1e-9);
   assert.equal(controller.z, 0);
 });
@@ -45,10 +46,10 @@ test('a move longer than speed × time × 1.5 + 0.5 m is cut to that length', ()
 test('the allowance follows the speed multiplier and a long silence earns at most one second', () => {
   const { controller } = fixture();
   controller.speedMultiplier = 2;
-  assert.ok(Math.abs(controller.allowance(0.1) - (PLAYER_SPEED.sprint * 2 * 0.1 * 1.5 + 0.5)) < 1e-9);
+  assert.ok(Math.abs(controller.allowance(0.1, true) - (PLAYER_SPEED.sprint * 2 * 0.1 * 1.5 + 0.5)) < 1e-9);
   controller.speedMultiplier = 1;
-  controller.accept(input(1, { x: 100 }), 1000 + 60_000);
-  assert.ok(Math.abs(controller.x - controller.allowance(MAX_INPUT_GAP_SECONDS)) < 1e-9);
+  controller.accept(sprint(1, { x: 100 }), 1000 + 60_000);
+  assert.ok(Math.abs(controller.x - controller.allowance(MAX_INPUT_GAP_SECONDS, true)) < 1e-9);
 });
 
 test('flooding 300 inputs a second cannot outrun speed × 1.5 plus the capped slack', () => {
@@ -70,12 +71,12 @@ test('a legit 30 Hz sprint with arrival jitter and late bursts is never clamped'
   const step = 1 / 30;
   let arrived = 1000;
   let x = 0;
-  for (let seq = 1; seq <= 300; seq++) {
+  for (let seq = 1; seq <= 120; seq++) { // four seconds: a full stamina bar lasts longer than that
     x += PLAYER_SPEED.sprint * step;
     // Sent every 33 ms; arrives 10..70 ms later, with a 250 ms hiccup every 50 inputs, in order.
     const delay = 40 + 30 * Math.sin(seq * 1.7) + (seq % 50 === 25 ? 250 : 0);
     arrived = Math.max(arrived, 1000 + seq * step * 1000 + delay);
-    assert.equal(controller.accept(input(seq, { x }), arrived), InputResult.MOVED, `input ${seq} was clamped`);
+    assert.equal(controller.accept(sprint(seq, { x }), arrived), InputResult.MOVED, `input ${seq} was clamped`);
   }
   assert.ok(Math.abs(controller.x - x) < 1e-9);
 });
@@ -86,7 +87,7 @@ test('a burst after a one-second network stall is taken without clamping', () =>
   for (let seq = 1; seq <= 30; seq++) {
     x += PLAYER_SPEED.sprint / 30;
     // Nothing arrives for a second, then all 30 inputs come in a millisecond apart.
-    assert.equal(controller.accept(input(seq, { x }), 2000 + seq), InputResult.MOVED, `input ${seq} was clamped`);
+    assert.equal(controller.accept(sprint(seq, { x }), 2000 + seq), InputResult.MOVED, `input ${seq} was clamped`);
   }
 });
 
@@ -107,7 +108,7 @@ test('rooted or not-playing players only turn; feet height stays within a jump',
   assert.equal(controller.accept(input(2, { x: 0.2 }), 1066), InputResult.ROOTED);
   session.canMove = true;
   assert.equal(controller.accept(input(3, { y: 9, pitch: 3 }), 1100), InputResult.CLAMPED);
-  assert.equal(controller.y, 1);
+  assert.ok(controller.y > 0 && controller.y < 1, 'cut to what a jump reaches, y = ' + controller.y);
   assert.ok(controller.pitch < Math.PI / 2);
   const detached = new RemoteController({ x: 0, z: 0 });
   assert.equal(detached.accept(input(1, { x: 0.1 }), 0), InputResult.ROOTED);

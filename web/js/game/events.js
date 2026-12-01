@@ -9,6 +9,7 @@
  * ROUND_LOADED: a gun loaded one round at a time (revolver, shotgun) put one more in.
  * WEAPON_RELOADED may add interrupted: true when the trigger cut such a reload short.
  * WEAPON_REFILLED is per weapon, emitted only when refill(ctx) changes ammunition;
+ * PLAYER_EXHAUSTED { ownerId }: the local player's sprint stamina ran dry (the gasp sound).
  * AMMO_REFILLED remains the per-crate notification { ownerId, crateId }.
  */
 export const EVENTS = Object.freeze({
@@ -24,6 +25,7 @@ export const EVENTS = Object.freeze({
   ENTITY_DAMAGED: 'entity.damaged',
   ENTITY_DIED: 'entity.died',
   ENTITY_HEALED: 'entity.healed',
+  PLAYER_EXHAUSTED: 'player.exhausted',
   ITEM_THROWN: 'item.thrown',
   EXPLODED: 'effect.exploded',
   ENEMY_SPAWNED: 'enemy.spawned',

@@ -36,6 +36,8 @@ export function clientSchemas() {
     new MessageSchema('input', {
       seq: seq(), x: new NumberField(), y: new NumberField(), z: new NumberField(),
       yaw: new NumberField(), pitch: new NumberField(),
+      // Whether sprint is held; a message without it counts as walking.
+      sprint: new BooleanField({ optional: true }),
     }),
     actionSchema(),
   ];

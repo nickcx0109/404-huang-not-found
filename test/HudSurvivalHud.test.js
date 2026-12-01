@@ -39,8 +39,8 @@ function setup(i18n) {
   const session = { state: 'playing', wave: 2, canMove: true,
     context: { time: 0, enemies: [{ id: 'z1', position: { x: 4, y: 0, z: 0 } }], players: [player] } };
   const hud = SurvivalHud.standard(root, events, 'me', { i18n });
-  const [damage, health, ammo, line, crosshair, prompt, card, team] = hud.widgets;
-  return { elements, doc, events, weapon, player, session, hud, damage, health, ammo, line, crosshair, prompt, card, team };
+  const [damage, health, ammo, line, crosshair, prompt, card, team, stamina] = hud.widgets;
+  return { elements, doc, events, weapon, player, session, hud, damage, health, ammo, line, crosshair, prompt, card, team, stamina };
 }
 
 test('SurvivalHud updates an existing action and event card with the injected language', () => {
@@ -144,6 +144,45 @@ test('widgets sink back after a while unless something is wrong', () => {
   for (let step = 0; step < 200; step++) hud.updateGame(0.05, session);
   assert.equal(ammo.el.classList.contains('is-awake'), true, 'low ammunition stays visible');
   assert.equal(health.el.classList.contains('is-awake'), false);
+  hud.dispose();
+});
+
+test('the stamina bar shows while sprinting, flashes and dims when run dry, and fades when full', () => {
+  const { player, session, hud, stamina } = setup();
+  const live = { ratio: 1, exhausted: false };
+  player.controller = { yaw: 0, stamina: live, sprinting: false };
+  const frames = seconds => { for (let t = 0; t < seconds; t += 0.05) hud.updateGame(0.05, session); };
+  const awake = () => stamina.el.classList.contains('is-awake');
+  frames(2);
+  assert.equal(awake(), false, 'full and resting: not drawn');
+
+  player.controller.sprinting = true;
+  live.ratio = 0.7;
+  frames(0.1);
+  assert.equal(awake(), true);
+  assert.equal(stamina.fill.style.transform, 'scaleX(0.700)');
+  assert.equal(stamina.el.classList.contains('is-low'), false);
+
+  live.ratio = 0.1;
+  frames(0.1);
+  assert.equal(stamina.el.classList.contains('is-low'), true);
+  assert.equal(stamina.el.classList.contains('is-locked'), false);
+
+  live.ratio = 0;
+  live.exhausted = true;
+  frames(0.1);
+  assert.equal(stamina.el.classList.contains('is-locked'), true);
+  assert.equal(stamina.el.classList.contains('is-exhausted'), true, 'flash when it ran dry');
+  frames(1);
+  assert.equal(stamina.el.classList.contains('is-exhausted'), false);
+  assert.equal(awake(), true, 'stays while out of breath');
+
+  player.controller.sprinting = false;
+  live.ratio = 1;
+  live.exhausted = false;
+  frames(2);
+  assert.equal(stamina.el.classList.contains('is-locked'), false);
+  assert.equal(awake(), false, 'full again: fades away');
   hud.dispose();
 });
 

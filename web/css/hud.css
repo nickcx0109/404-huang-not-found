@@ -317,6 +317,41 @@
   background: var(--dried);
 }
 
+/* ---- stamina, a thin bar under the health -------------------------------- */
+
+.hud-stamina {
+  left: 2.8em;
+  bottom: 1.3em;
+  opacity: 0; /* a full bar is not drawn at all */
+}
+.hud-stamina.is-awake { opacity: 0.9; }
+
+.hud-stamina__track {
+  position: relative;
+  width: 12.5em;
+  height: 0.4em;
+  background: rgba(8, 6, 5, 0.55);
+  border: 1px solid rgba(216, 210, 196, 0.25);
+  filter: var(--mark-shadow);
+}
+
+.hud-stamina__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--bone);
+  transform-origin: left center;
+  transition: transform 0.07s linear, background-color 0.3s ease-out;
+}
+
+.hud-stamina.is-low .hud-stamina__fill { background: var(--fresh); }
+/* Out of breath: dull until sprinting is allowed again, and a short flash when it ran dry. */
+.hud-stamina.is-locked .hud-stamina__fill { background: var(--dried); }
+.hud-stamina.is-exhausted .hud-stamina__track {
+  border-color: var(--fresh);
+  transform: scaleY(2);
+  transform-origin: left bottom;
+}
+
 /* ---- weapon and ammunition, bottom right corner ------------------------- */
 
 .hud-ammo {

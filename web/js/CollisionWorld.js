@@ -1,11 +1,14 @@
 // CollisionWorld: axis-aligned boxes built from LevelData.collisionBoxes (the colliders, grown
 // to cover the turned and scaled props bound to them).
 // Knows nothing about meshes, so visuals can change without touching collision.
+const TOP_EPSILON = 1e-6; // slack when comparing a foot height with a box top
 const SKIN = 0.001; // keeps a resolved body from touching the face it was pushed out of
 const RAY_AXES = [['x', 'minX', 'maxX'], ['y', 'minY', 'maxY'], ['z', 'minZ', 'maxZ']];
 
 export class Aabb {
-  constructor(minX, minY, minZ, maxX, maxY, maxZ, id) {
+  /** `climbable` is false for invisible walls: a body may never step or jump onto them. */
+  constructor(minX, minY, minZ, maxX, maxY, maxZ, id, climbable = true) {
+    this.climbable = climbable;
     this.minX = minX;
     this.minY = minY;
     this.minZ = minZ;
@@ -20,7 +23,7 @@ export class Aabb {
     return new Aabb(
       c.x - c.w / 2, c.y, c.z - c.d / 2,
       c.x + c.w / 2, c.y + c.h, c.z + c.d / 2,
-      c.id
+      c.id, c.visible !== false
     );
   }
 
@@ -31,6 +34,11 @@ export class Aabb {
       z + r > this.minZ && z - r < this.maxZ &&
       y1 > this.minY && y0 < this.maxY
     );
+  }
+
+  /** True if the column's footprint (half-size r) at (x, z) overlaps this box from above or below. */
+  coversFootprint(x, z, r) {
+    return x + r > this.minX && x - r < this.maxX && z + r > this.minZ && z - r < this.maxZ;
   }
 
   rayDistance(origin, direction, maxDistance) {
@@ -112,6 +120,32 @@ export class CollisionWorld {
     return null;
   }
 
+  /**
+   * Height of the highest climbable box top under the footprint (half-size r) at (x, z) that a body
+   * with its feet at `feet` can stand on: the box starts at or below the feet and its top is no
+   * more than `lift` above them. 0 (the ground) when there is none.
+   */
+  supportAt(x, z, r, feet, lift = 0) {
+    const reach = feet + lift + TOP_EPSILON;
+    let top = 0;
+    for (let i = 0; i < this.boxes.length; i++) {
+      const box = this.boxes[i];
+      if (box.climbable && box.maxY > top && box.maxY <= reach && box.minY <= feet + TOP_EPSILON
+        && box.coversFootprint(x, z, r)) top = box.maxY;
+    }
+    return top;
+  }
+
+  /** Lowest underside of any box above `y` over the footprint at (x, z); Infinity when open sky. */
+  ceilingAt(x, z, r, y) {
+    let lowest = Infinity;
+    for (let i = 0; i < this.boxes.length; i++) {
+      const box = this.boxes[i];
+      if (box.minY >= y && box.minY < lowest && box.coversFootprint(x, z, r)) lowest = box.minY;
+    }
+    return lowest;
+  }
+
   raycast(origin, direction, maxDistance) {
     let distance = Infinity;
     for (const box of this.boxes) distance = Math.min(distance, box.rayDistance(origin, direction, maxDistance));
@@ -138,9 +172,11 @@ export class CollisionWorld {
   /**
    * Moves a column (half-size r, spanning y0..y1) from (x, z) by (dx, dz), sliding along boxes.
    * Axes are resolved one at a time, and long moves are split so thin walls cannot be skipped.
+   * `lift` lets the body step over climbable boxes whose top is within `lift` above y0 (invisible
+   * walls always block); 0 means every box that overlaps y0..y1 blocks.
    * @returns {{x:number, z:number, hitX:boolean, hitZ:boolean}}
    */
-  move(x, z, dx, dz, r, y0, y1, result = {}) {
+  move(x, z, dx, dz, r, y0, y1, result = {}, lift = 0) {
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / r));
     const sx = dx / steps;
     const sz = dz / steps;
@@ -150,7 +186,7 @@ export class CollisionWorld {
     for (let pass = 0; pass < this.boxes.length; pass++) {
       let resolved = false;
       for (const box of this.boxes) {
-        if (!box.overlapsColumn(x, z, r, y0, y1)) continue;
+        if (!box.overlapsColumn(x, z, r, y0 + (box.climbable ? lift : 0), y1)) continue;
         const left = x - box.minX + r;
         const right = box.maxX - x + r;
         const front = z - box.minZ + r;
@@ -173,7 +209,7 @@ export class CollisionWorld {
         x += sx;
         for (let i = 0; i < this.boxes.length; i++) {
           const b = this.boxes[i];
-          if (b.overlapsColumn(x, z, r, y0, y1)) {
+          if (b.overlapsColumn(x, z, r, y0 + (b.climbable ? lift : 0), y1)) {
             x = sx > 0 ? b.minX - r - SKIN : b.maxX + r + SKIN;
             hitX = true;
           }
@@ -183,7 +219,7 @@ export class CollisionWorld {
         z += sz;
         for (let i = 0; i < this.boxes.length; i++) {
           const b = this.boxes[i];
-          if (b.overlapsColumn(x, z, r, y0, y1)) {
+          if (b.overlapsColumn(x, z, r, y0 + (b.climbable ? lift : 0), y1)) {
             z = sz > 0 ? b.minZ - r - SKIN : b.maxZ + r + SKIN;
             hitZ = true;
           }

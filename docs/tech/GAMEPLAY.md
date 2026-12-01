@@ -114,6 +114,11 @@ classDiagram
 | `weapons/WeaponHolder.js` | `add`、`switchTo`、`current`、`update`。切走的槍仍會完成換彈，切槍不重設冷卻 |
 | `player/CombatPlayer.js`、`player/PlayerCombat.js` | 前者接合走動控制器、Damageable、WeaponHolder；後者是瀏覽器輸入與重用瞄準向量，不決定命中結果 |
 | `player/PlayerBody.js` | `PLAYER_BODY` 是玩家半徑 0.35 m、身高 1.8 m、視線高度 1.7 m 的單一來源，PlayerController、LevelData、PathFinder 共用 |
+| `player/Footing.js` | 玩家的腳：站在地上或箱子上、走進矮箱子自動踏上去（`FOOTING.stepHeight` 0.45 m）、跳上箱子（箱頂不超過起跳面 + `FOOTING.maxClimb` 0.85 m）、走出邊緣掉下去。比這高的箱子照舊擋住；`visible:false` 的隱形邊界牆（`Aabb.climbable` 為 false）永遠擋住。不 import three.js，server 的 `FeetCheck` 用同一份數字 |
+| `player/EyeSmoother.js` | 踏上或踏下時鏡頭高度的緩衝（每秒 11 的指數趨近），身體高度本身馬上到位 |
+| `player/Stamina.js` | `STAMINA` 是體力數字的單一來源（衝刺 4.5 秒耗盡、停手 1 秒後開始回、3.5 秒補滿、一跳扣 8%、耗盡後要回到 30% 才能再衝）；`Stamina` 類別是純邏輯，PlayerController 和 server 的 `RemoteController` 各跑一份 |
+| `player/StaminaCues.js` | 開啟單機／連線模式的體力限制，耗盡時發 `PLAYER_EXHAUSTED`（音效 `gasp`） |
+| `ui/hud/StaminaWidget.js`、`ui/hud/logic/StaminaMeter.js` | 血量下方的細條：衝刺或沒滿時才顯示，快沒了變紅，耗盡閃一下並維持暗紅直到可以再衝，滿了淡出 |
 | `player/PlayerSpeed.js` | `PLAYER_SPEED` 是走路 4.5 m/s、衝刺 7.0 m/s 的單一來源，PlayerController 和 server 的 `RemoteController` 速度檢查共用；不 import three.js |
 | `enemies/Enemy.js` | Entity 子類與 Damageable 組合，持有 Brain、重用路徑、碰撞結果與命中盒；`activate/deactivate` 為物件池生命週期 |
 | `enemies/Brain.js`、`enemies/behaviour/Nodes.js` | Brain Strategy 與最小 reactive 行為樹；Sequence 遇非成功就停止，Selector 遇非失敗就停止，running 會向上傳遞；下次 tick 從首個子節點重新判斷，沒有有記憶的游標 |
@@ -256,7 +261,8 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 彈藥箱：關卡 `type: "ammo"` marker → `AmmoCrateField` 裡的 `AmmoCrate`。按 E 把身上所有槍的彈匣和備彈補滿，之後這個箱子休息 60 秒（大家共用）。槍都滿的時候不會用掉。提示：`E  REFILL AMMO`、`AMMO  READY IN 42s`、`AMMO  FULL`。發 `AMMO_REFILLED`。畫面是 `AmmoCrateViews`：橄欖色箱子加綠色脈動邊框，休息時變暗。
 - E 現在交給 `InteractionList`（Composite）：`[PickupField, AmmoCrateField]`，誰在這裡有東西誰回應。兩者都實作 `take(player, ctx)` 和 `offerFor(player, out, time)`；offer 帶 `verb`（PICK UP／SWAP FOR／REFILL）和 `note`（FULL、READY IN …），`PromptWidget` 只照著拼字。
 
-- 跳躍：空白鍵，`PlayerController` 裡組合一個 `JumpMotion`（起跳 4.6 m/s、重力 13，約 0.8 m 高、0.7 秒）。只抬高眼睛，碰撞還是照地面算，所以跳不過矮牆和沙包。
+- 跳躍：空白鍵，`PlayerController` 裡組合一個 `Footing`（內含 `JumpMotion`：起跳 4.6 m/s、重力 13，頂點約 0.81 m、約 0.7 秒）。高度是腳的絕對高度：箱頂 ≤ 0.45 m 直接走上去，≤ 0.85 m 要跳上去，更高的擋住；可以站在箱子上、走出邊緣掉下去。`CollisionWorld.move` 多了 `lift` 參數（可踏上的高度），`supportAt`／`ceilingAt` 查腳下的面和頭上的天花板。
+- 體力：`PlayerController.stamina`（`limitSprint` 為 true 才限制，只有 `StaminaCues` 會打開；沒有 `play=1` 時不存在）。衝刺且實際速度超過走路的 60%（`SPRINT_MIN_SPEED_SHARE`）才耗體力，站著按 Shift 不耗。
 - 後座力：`RecoilKick` 聽自己的 `WEAPON_FIRED`，依武器 id 查表把視角往上（和隨機往旁邊）踢，約 0.25 秒內回來一部分，連射會一路往上飄。每把槍可以有自己的 `recoverShare`（回來的比例，沒寫就是 60%）。數值在 `RecoilKick.standard`：手槍 3.8°、回彈 80%（每發看得到槍口跳一下，約 0.4 秒內大部分回來，連點每發只淨上升約 0.8°）、步槍 0.9°、衝鋒槍 0.6°、霰彈槍 4.5°、狙擊槍 5°、左輪 4°。沒登記的（球棒、投擲物）不踢。射線用的是鏡頭中心，所以上抬後下一發自然打高；線上時送給 server 的視角也已包含後座力。
 - 散布：`BloomFire`（包著 `SpreadFire`）給手槍用：第一發準確，連點每發加約 1.1° 散布（最多約 3.4°），停手每秒消 0.04，停半秒就回到準確。手槍冷卻 0.4 秒（每秒 2.5 發），點再快也不會更快；每發 22 傷害（爆頭 ×2），Walker 身體 4 發、爆頭 2 發，Runner 身體 2 發、爆頭 1 發。
 

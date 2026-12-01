@@ -19,6 +19,10 @@ export class PlayerStatus {
     this.maxHealth = 1;
     /** True while this player lies on the ground waiting for a teammate. */
     this.down = false;
+    /** Sprint stamina, 0 (empty) to 1 (full); `staminaLocked` is true from running dry until sprinting is allowed again. */
+    this.stamina = 1;
+    this.staminaLocked = false;
+    this.sprinting = false;
     /** The hero this player picked online ('A', 'B', 'C'), or null (single player, or no hero select). */
     this.hero = null;
     this.armed = false;
@@ -65,6 +69,14 @@ export class PlayerStatus {
     this.threats = [];
     /** The other players as plain records { id, name, health, maxHealth, down, healing, hero }; hero is the one they picked online, else null. */
     this.mates = [];
+  }
+
+  /** Takes the sprint stamina from a controller that has one (a server-side controller has none). */
+  readStamina(controller) {
+    const stamina = controller?.stamina;
+    this.stamina = stamina ? stamina.ratio : 1;
+    this.staminaLocked = stamina ? stamina.exhausted : false;
+    this.sprinting = Boolean(controller?.sprinting);
   }
 
   /** Copies the slots into reused records; a holder without fixed slots lists what it has in order. */
@@ -124,6 +136,7 @@ export class PlayerStatus {
     this.health = player ? player.damageable.health : 0;
     this.maxHealth = player ? player.damageable.maxHealth : 1;
     this.down = player ? TeamPresentation.down(player) : false;
+    this.readStamina(player?.controller);
     // Melee weapons have no rounds to show, so the ammo display treats them as unarmed.
     this.armed = weapon !== null && weapon.usesAmmo !== false;
     this.ammo = weapon ? weapon.ammo : 0;

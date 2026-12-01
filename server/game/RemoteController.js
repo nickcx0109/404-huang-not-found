@@ -1,16 +1,32 @@
 import { PLAYER_BODY } from '../../web/js/player/PlayerBody.js';
 import { PLAYER_SPEED } from '../../web/js/player/PlayerSpeed.js';
+import { Stamina, STAMINA } from '../../web/js/player/Stamina.js';
 import { MoveBudget } from './MoveBudget.js';
+import { FeetCheck } from './FeetCheck.js';
 
 /**
  * How far a browser's reported moves may run ahead of the fastest legal walk (docs/tech/NETWORK.md, 手感 1):
  * speed × time × factor, plus a slack pool of `slack` metres that refills in `slackRefillSeconds`.
  */
 export const MOVE_TOLERANCE = Object.freeze({ factor: 1.5, slack: 0.5, slackRefillSeconds: 1 });
+/**
+ * How loosely a move is judged, by what the player may do right now. A sprint gets the full tolerance above;
+ * walking gets less because walking speed is a good deal under sprint speed; and a player who ran out of
+ * breath gets almost none and can keep only a short bank, so claiming "sprint" at 7 m/s while the bar is
+ * empty is cut back within a second instead of living off a full bank.
+ */
+export const PACES = Object.freeze({
+  sprint: Object.freeze({ speed: 'sprint', factor: 1.5, bankSeconds: 1 }),
+  walk: Object.freeze({ speed: 'walk', factor: 1.2, bankSeconds: 1 }),
+  winded: Object.freeze({ speed: 'walk', factor: 1, bankSeconds: 0.3 }),
+});
+/**
+ * Seconds of sprinting the server's stamina holds above the browser's full bar, so network delay never cuts
+ * a legit sprint short.
+ */
+export const SPRINT_GRACE_SECONDS = 0.5;
 /** Longest gap between two inputs that still earns movement; a stalled client cannot bank minutes of walking. */
 export const MAX_INPUT_GAP_SECONDS = 1;
-/** Feet may leave the ground only by a jump (JumpMotion peaks near 0.8 m). */
-export const MAX_FEET_HEIGHT = 1;
 /** Same pitch limit as the browser PlayerController (85 degrees). */
 export const MAX_PITCH = 85 * Math.PI / 180;
 
@@ -30,14 +46,15 @@ export const InputResult = Object.freeze({
  * A player driven by network `input` messages (docs/tech/GAMEPLAY.md, G8d 遠端控制器契約).
  * Plain data the GameSession reads like the browser's PlayerController: feet position x, y, z,
  * view yaw/pitch in radians (yaw 0 looks toward −Z, positive pitch looks up) and the writable
- * speedMultiplier. The browser computes its own movement; this class only checks it.
+ * speedMultiplier. The browser computes its own movement; this class only checks it: distance (walking
+ * speed, or sprint speed while the server's own Stamina allows sprinting) and feet height (FeetCheck).
  */
 export class RemoteController {
   /**
    * @param {{x: number, z: number, y?: number, yaw?: number}} spawn  yaw in radians
-   * @param {{now?: number, body?: object, speed?: number}} [options]  now: server ms the player appears
+   * @param {{now?: number, body?: object, speed?: number, walkSpeed?: number}} [options]  now: server ms the player appears
    */
-  constructor(spawn, { now = 0, body = PLAYER_BODY, speed = PLAYER_SPEED.sprint } = {}) {
+  constructor(spawn, { now = 0, body = PLAYER_BODY, speed = PLAYER_SPEED.sprint, walkSpeed = PLAYER_SPEED.walk } = {}) {
     this.x = spawn.x;
     this.y = spawn.y ?? 0;
     this.z = spawn.z;
@@ -46,6 +63,11 @@ export class RemoteController {
     this.speedMultiplier = 1;
     this.body = body;
     this.speed = speed;
+    this.walkSpeed = walkSpeed;
+    /** The same stamina the browser runs, with a little extra for network delay. */
+    this.stamina = new Stamina(STAMINA, { grace: SPRINT_GRACE_SECONDS });
+    this.feet = new FeetCheck({ body });
+    this.feet.reset(this.y);
     /** Last input seq processed (the snapshot's `ack`); -1 before the first. */
     this.ack = -1;
     this.lastInputAt = now;
@@ -63,17 +85,25 @@ export class RemoteController {
     return this;
   }
 
-  /** Metres per second this player may walk now (sprint × speedMultiplier). */
-  get rate() {
-    return this.speed * this.speedMultiplier;
+  /** The pace the next input is judged by: a claimed sprint needs stamina; without it the player walks, or is winded. */
+  paceFor(sprintClaimed) {
+    if (this.stamina.canSprint) return sprintClaimed ? PACES.sprint : PACES.walk;
+    return PACES.winded;
+  }
+
+  /** Metres per second a move at `pace` may cover (× speedMultiplier). */
+  rateAt(pace) {
+    return (pace.speed === 'sprint' ? this.speed : this.walkSpeed) * this.speedMultiplier;
   }
 
   /**
    * Furthest legal move for the next input if it arrives `seconds` after the last one: what the
-   * budget holds then (at most speed × 1 s × 1.5 earned by time, plus up to 0.5 m slack).
+   * budget holds then (at most rate × bank × factor earned by time, plus up to 0.5 m slack).
+   * `sprint` asks about an input that claims to sprint; it counts only while the stamina allows it.
    */
-  allowance(seconds) {
-    return this.budget.peek(this.rate, seconds);
+  allowance(seconds, sprint = false) {
+    const pace = this.paceFor(sprint);
+    return this.budget.peek(this.rateAt(pace), seconds, pace);
   }
 
   get rooted() {
@@ -89,11 +119,17 @@ export class RemoteController {
     this.ack = input.seq;
     const seconds = Math.min(Math.max((now - this.lastInputAt) / 1000, 0), MAX_INPUT_GAP_SECONDS);
     this.lastInputAt = now;
-    const limit = this.budget.refill(this.rate, seconds);
+    // Sprint speed needs the flag and some stamina; without either the move is held to walking speed.
+    const pace = this.paceFor(input.sprint === true);
+    const limit = this.budget.refill(this.rateAt(pace), seconds, pace);
     this.yaw = input.yaw;
     this.pitch = Math.min(Math.max(input.pitch, -MAX_PITCH), MAX_PITCH);
-    if (this.rooted) return InputResult.ROOTED;
+    if (this.rooted) {
+      this.stamina.update(seconds, false);
+      return InputResult.ROOTED;
+    }
 
+    const collision = this.session.context.collision;
     let dx = input.x - this.x;
     let dz = input.z - this.z;
     const distance = Math.hypot(dx, dz);
@@ -101,14 +137,35 @@ export class RemoteController {
       dx *= limit / distance;
       dz *= limit / distance;
     }
-    const moved = this.session.context.collision.move(this.x, this.z, dx, dz,
-      this.body.radius, 0, this.body.height, this._moved);
-    this.budget.spend(Math.hypot(moved.x - this.x, moved.z - this.z));
+    // The body walks at the height the feet check allows, so a box too tall to climb still blocks. While
+    // falling it walks at the height it fell from: its old spot, over a box edge, is not inside the box.
+    let y = this.feet.prepare(collision, this.x + dx, this.z + dz, input.y);
+    const walk = height => collision.move(this.x, this.z, dx, dz, this.body.radius, Math.max(height, this.y), Math.max(height, this.y) + this.body.height, this._moved);
+    let moved = walk(y);
+    const verdict = this.feet.settle(collision, moved.x, moved.z, y, seconds);
+    if (verdict.y !== y) {
+      y = verdict.y;
+      moved = walk(y);
+    }
+    const walked = Math.hypot(moved.x - this.x, moved.z - this.z);
+    this.budget.spend(walked);
     this.x = moved.x;
     this.z = moved.z;
-    this.y = Math.min(Math.max(input.y, 0), MAX_FEET_HEIGHT);
-    const exact = Math.abs(moved.x - input.x) < 1e-6 && Math.abs(moved.z - input.z) < 1e-6 && this.y === input.y;
+    this.y = y;
+    this._spendStamina(pace, walked, seconds, verdict.jumped);
+    const exact = Math.abs(moved.x - input.x) < 1e-6 && Math.abs(moved.z - input.z) < 1e-6 && Math.abs(y - input.y) < 1e-6;
     return exact ? InputResult.MOVED : InputResult.CLAMPED;
+  }
+
+  /**
+   * Sprinting costs stamina by the distance covered at sprint speed (so message timing cannot dodge it);
+   * the rest of the time is rest, and a jump takes its share.
+   */
+  _spendStamina(pace, walked, seconds, jumped) {
+    const sprintSeconds = pace === PACES.sprint ? walked / this.rateAt(pace) : 0;
+    this.stamina.update(sprintSeconds, true);
+    this.stamina.update(Math.max(seconds - sprintSeconds, 0), false);
+    if (jumped) this.stamina.spendJump();
   }
 
   /**
@@ -118,6 +175,7 @@ export class RemoteController {
   resume(now) {
     this.ack = -1;
     this.lastInputAt = now;
+    this.feet.reset(this.y);
   }
 
   /** Writes this player's view ray into `aim` ({origin, direction}), from the eyes along yaw/pitch. */
