@@ -20,10 +20,15 @@
 //   --quality <1-100>   JPEG quality, default 85
 //   --width / --height  viewport, default 1280 x 720
 //   --gpu               render on the real GPU instead of SwiftShader (software)
+//   --root <dir>        serve the pages from this checkout instead of the one the tool is in
+//                       (e.g. a git worktree of main without node_modules); playwright and the
+//                       server code still come from the tool's own checkout. With --url it only
+//                       decides where the level's bookmark list is read from.
 //   --url <origin>      use a server that is already running, e.g. http://localhost:8080
 //   --timeout <s>       seconds to wait for each shot to be ready, default 120; a shot that
 //                       times out is reported as failed and the others are still taken
 
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +65,7 @@ function readOptions() {
         width: { type: 'string', default: '1280' },
         height: { type: 'string', default: '720' },
         gpu: { type: 'boolean', default: false },
+        root: { type: 'string' },
         url: { type: 'string' },
         timeout: { type: 'string', default: String(READY_TIMEOUT_SECONDS) },
       },
@@ -74,9 +80,12 @@ function readOptions() {
   if (!['jpg', 'png'].includes(values.format)) fail('--format must be jpg or png');
   const timeout = Number(values.timeout);
   if (!Number.isFinite(timeout) || timeout <= 0) fail('--timeout must be a positive number of seconds');
+  const root = values.root ? resolve(values.root) : ROOT;
+  if (!existsSync(join(root, 'web', 'index.html'))) fail('--root ' + root + ' has no web/index.html');
   const list = (text) => (text ? text.split(',').map((s) => s.trim()).filter(Boolean) : []);
   return {
     level: values.level,
+    root,
     out: resolve(values.out),
     presets: list(values.presets),
     shots: list(values.shots),
@@ -93,13 +102,13 @@ function readOptions() {
   };
 }
 
-async function bookmarkNames(level) {
-  const file = join(ROOT, 'web', 'levels', level + '.json');
+async function bookmarkNames(root, level) {
+  const file = join(root, 'web', 'levels', level + '.json');
   let data;
   try {
     data = JSON.parse(await readFile(file, 'utf8'));
   } catch (err) {
-    fail('cannot read ' + relative(ROOT, file) + ': ' + err.message);
+    fail('cannot read ' + relative(root, file) + ': ' + err.message);
   }
   return (data.bookmarks || []).map((b) => b.name);
 }
@@ -134,7 +143,7 @@ async function takeShot(page, url, file, options) {
 
 async function main() {
   const options = readOptions();
-  const available = await bookmarkNames(options.level);
+  const available = await bookmarkNames(options.root, options.level);
   const shots = options.shots.length > 0 ? options.shots : available;
   const unknown = shots.filter((name) => !available.includes(name));
   if (unknown.length > 0) {
@@ -145,7 +154,7 @@ async function main() {
   const { chromium } = await loadPlaywright();
   await mkdir(options.out, { recursive: true });
 
-  const server = options.url ? null : await startServer({ port: 0, quiet: true });
+  const server = options.url ? null : await startServer({ port: 0, quiet: true, root: options.root });
   const origin = options.url || server.url;
   let browser;
   let failures = 0;
