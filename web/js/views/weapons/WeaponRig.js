@@ -16,7 +16,7 @@ import { Palette } from '../../Palette.js';
 //
 // Which weapon looks how comes from a ViewModelRegistry (views/standardViewModels.js). WHEN
 // something happens is the game's business: HeldWeaponDriver listens to the game's events and
-// calls equip(), fire(), reload(), finishReload() and showProgress() here. A weapon the
+// calls equip(), fire(), reload(), loadRound(), finishReload() and showProgress() here. A weapon the
 // registry does not know is not drawn.
 const NEAR = 0.01;
 const FAR = 10;
@@ -143,8 +143,12 @@ export class WeaponRig {
     return this.view ? this.view.reload(seconds, true) : false;
   }
 
-  finishReload() {
-    if (this.view) this.view.finishReload();
+  loadRound() {
+    return this.view?.loadRound?.() ?? false;
+  }
+
+  finishReload(interrupted) {
+    this.view?.finishReload(interrupted);
   }
 
   /** @param {number|null} fraction  how far a timed use (a bandage) has got, or null */
@@ -153,6 +157,7 @@ export class WeaponRig {
   }
 
   _show(model, view) {
+    this.view?.finishReload(true);
     if (this.model) this.holder.remove(this.model.root);
     if (this.flash.parent) this.flash.parent.remove(this.flash);
     this._flashTime = Infinity;

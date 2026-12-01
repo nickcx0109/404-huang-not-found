@@ -84,7 +84,7 @@ test('HeldWeaponDriver: shots and reloads of the player\'s own weapon only', () 
   assert.equal(calls.filter(call => call[0] === 'reload').length, 0, 'once');
   calls.length = 0;
   rifle.update(0, { events, time: ctx.time + rifle.reloadSeconds });
-  assert.deepEqual(calls.shift(), ['finishReload'], 'WEAPON_RELOADED ends it');
+  assert.deepEqual(calls.shift(), ['finishReload', false], 'WEAPON_RELOADED ends it');
   driver.dispose();
   rifle.fire({ events, time: 10 });
   assert.equal(calls.length, 0, 'nothing after dispose');

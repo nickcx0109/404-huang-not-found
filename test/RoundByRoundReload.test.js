@@ -65,18 +65,22 @@ test('RoundByRoundWeapon stops when the reserve runs out', () => {
 
 test('RoundByRoundWeapon: the trigger stops the reload and fires one loaded round', () => {
   const { ctx, log } = recorded();
+  ctx.events.on(EVENTS.WEAPON_FIRED, detail => log.push(['fired', detail.ammo]));
   let shots = 0;
   const gun = new Shotgun({ fire: () => { shots++; return null; } });
   gun.ammo = 0;
   gun.reload(ctx);
   assert.equal(gun.fire(ctx), false, 'an empty gun cannot fire, and the reload goes on');
   assert.equal(gun.reloading, true);
+  assert.deepEqual(log, []);
   ctx.time = gun.openSeconds + gun.roundSeconds;
   assert.equal(gun.fire(ctx), true, 'one round in is enough');
   assert.equal(shots, 1);
   assert.equal(gun.ammo, 0);
   assert.equal(gun.reloading, false);
-  assert.deepEqual(log, [['round', 1], ['reloaded', true]]);
+  ctx.time += gun.roundSeconds * 10;
+  gun.update(0, ctx);
+  assert.deepEqual(log, [['round', 1], ['reloaded', true], ['fired', 0]]);
 });
 
 test('RoundByRoundWeapon: a click while the gun is still cycling does not cut the reload short', () => {
