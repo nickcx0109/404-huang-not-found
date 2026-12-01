@@ -52,6 +52,44 @@ flowchart TD
 - **選角**：`Character` 資料（id、名字、代表武器、外觀參數、頭像圖）放 JSON，用註冊表；server 負責「三人不能選同一位」並廣播選擇結果。選的角色決定隊友看到的模型和 HUD 頭像。代表武器要不要變成開局武器，先不做（會動到平衡）。
 - **開場動畫**：先做「標題序列」（黑底→雜訊→MVIDIA 招牌閃爍→遊戲標題，10 秒內，任意鍵跳過），用 CSS／Canvas 或 Three.js 小場景，不依賴過場內容。之後過場畫好再接到單人開打前。
 
+## 選單的長相（M9 第一批，已做）
+
+主選單、多人入口、設定、組隊房間用同一套排版和元件，樣式在 `web/css/menu.css`（`HudAssets` 在 `hud.css` 之後載入，所以也只有 `play=1` 才有）。
+
+- **排版**：字和按鈕排在左邊一欄，右邊留給主視覺。窄視窗（寬 760px 以下）改成上下排、主視覺壓暗當底。
+- **主視覺**：`web/assets/ui/menu-gate.jpg`，第二章 MVIDIA 大門和琥珀招牌的遊戲實景（1600×900）。之後漫畫圖畫好，換掉這個檔案就好，程式和 CSS 不用動。
+- **顏色**：暖白（`--bone`）是文字，琥珀（`--amber`）是「現在選到的、有鍵盤焦點的」，紅色只給出錯和危急狀態。新畫面照這個用，不要拿紅色當選取色。
+- **鍵盤**：↑↓ 和 Tab 在同一個畫面的控制項之間循環（焦點不會跑到選單外），Enter 確認，Esc 回上一頁。滑鼠移到主選單某一行，焦點就跟過去，所以畫面上只會有一行亮著。
+
+| 元件 | 檔案 | 做什麼 |
+|---|---|---|
+| `MenuEntry` | `web/js/ui/hud/menu/MenuEntry.js` | 主選單的一行：名稱加一句說明。說明的字串鍵是 `<labelKey>.note`，字串表沒有就不顯示 |
+| `KeyHints` | `web/js/ui/hud/menu/KeyHints.js` | 選單左下角的按鍵提示；`show(id, visible)` 藏掉在這個畫面沒有用的鍵 |
+| `TeamSeats` | `web/js/ui/hud/logic/TeamSeats.js` | 純邏輯：把 server 給的名單排成固定三個座位（`you`／`mate`／`empty`、是不是房主）。有遊戲 ID（`displayId`）就顯示 ID |
+| `SeatCard` | `web/js/ui/hud/menu/SeatCard.js` | 畫一個座位：編號（顏色和遊戲裡那位玩家一樣）、名字、「房主」「你」標籤，或虛線框的「等待加入」 |
+
+要在主選單加一個入口：在 `MenuHud` 的 `actions` 加一筆、註冊對應的 `MenuScreen`，再到兩個字串表加 `menu.xxx` 和 `menu.xxx.note`。
+
+多人入口（`OnlineLobbyScreen`）上面是「你的名字」，下面並排兩種進房方式：「我要開隊」（建立隊伍）和「我有編號」（四碼＋加入隊伍），共用一條狀態列（連線中是琥珀燈閃爍、失敗是紅字）。組隊房間（`TeamRoomScreen`）由上到下是隊伍編號和複製鈕、怎麼把編號給隊友、三個座位、接下來會發生什麼；房主看到「開始遊戲」，其他人看到「等房主開始」。剪貼簿被瀏覽器擋住時，編號會被選取起來，按鈕改成提示按 Ctrl+C（Mac 是 ⌘C）。
+
+## 開場標題動畫（M5，已做）
+
+開啟遊戲時先播一段標題序列：黑底 → 雜訊 → MVIDIA 招牌閃爍 → `404 HUANG NOT FOUND`，共 8.5 秒，播完自動進下一個畫面，中途按任意鍵或點一下立刻跳過。第一次來的玩家接「建立玩家檔案」（M4），回訪玩家接主選單。
+
+| 類別 | 檔案 | 做什麼 |
+|---|---|---|
+| `IntroTimeline` | `web/js/ui/hud/logic/IntroTimeline.js` | 純邏輯：每一段幾秒、第幾秒在哪一段。總長超過 10 秒會直接丟錯（任務的上限寫在程式裡，不是靠人記） |
+| `SignFlicker` | `web/js/ui/hud/logic/SignFlicker.js` | 純邏輯：招牌點亮過程的亮度表（暗、閃幾下、亮） |
+| `IntroGate` | `web/js/ui/hud/logic/IntroGate.js` | 純邏輯：這次開頁面要不要播。同一個分頁只播一次（sessionStorage）；`debug=1`、`autoplay=1`、帶 `join=` 的邀請連結、換關卡重新載入都不播。`?intro=1` 一定播、`?intro=0` 一定不播 |
+| `IntroScreen` | `web/js/ui/hud/IntroScreen.js` | `MenuScreen` 子類別，註冊成 `intro`。自己跑時鐘（滑鼠沒鎖住時 HUD 不會每幀更新），雜訊畫在 96×54 的小 canvas 上放大 |
+
+- 招牌是遊戲實景：`web/assets/ui/intro-sign.jpg`（第二章大門招牌的正面特寫，手電筒關掉）。
+- `MenuScreen` 多了兩個可覆寫的方法：`onKey(event)`（回傳 true 表示這個畫面自己處理所有按鍵，`MenuHud` 就不管）和 `hidesHints`（這個畫面不顯示左下角按鍵提示）。之後有畫面要接管鍵盤，覆寫這兩個就好，不用在 `MenuHud` 加判斷。
+- 系統設定「減少動態效果」時只顯示標題 2.5 秒，沒有雜訊和閃爍。
+- 開場動畫不在返回路徑上：播完用 `MenuHud.replace()` 換畫面，Esc 回不去。
+- 瀏覽器自己的快捷鍵（F5、F12、Ctrl／⌘ 加別的鍵）一樣會跳過動畫，但按鍵會照常交給瀏覽器，不會被吃掉。
+- **邀請連結遇到第一次來的玩家**：網址帶 `join=` 但玩家還沒取名字時，不會直接用 PLAYER 入房；先出現「建立玩家檔案」，取完名字後直接到多人入口，隊伍編號已經填好，按「加入隊伍」就進去（`OnlineHost.invitation()`、`OnlineLobbyScreen.prefill()`）。已經有名字的玩家照舊直接加入。
+
 ## 拆項（依順序）
 
 | 代號 | 內容 | 相依 | 大小 |

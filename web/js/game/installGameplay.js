@@ -3,6 +3,7 @@ import { CarryOverStore } from '../level/CarryOverStore.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
+import { IntroGate } from '../ui/hud/logic/IntroGate.js';
 import { ModeSwitch } from './modes/ModeSwitch.js';
 import { LocalMode } from '../play/LocalMode.js';
 import { LocalEnemyViews } from '../play/LocalEnemyViews.js';
@@ -39,6 +40,12 @@ export async function installGameplay(app) {
   }
   // What the player brought from the previous level (installLevelFlow saved it); the first run only.
   let arrival = new CarryOverStore().take(app.level.name);
+  // The title sequence plays once, when the game is opened: not on a debug or automatic run, and
+  // not on a page that continues a level or is about to join a team.
+  app.intro = new IntroGate(IntroGate.tabStore(), {
+    param: app.options.intro,
+    quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(host?.joinCode()),
+  });
   const playAlone = () => modes.use(() => {
     const mode = new LocalMode(app, host ? host.localRunOptions() : {}, arrival);
     arrival = null;
@@ -97,12 +104,14 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   app.gameViews = [enemies, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
-  const menuOptions = {
+  // Built only when this run opens with the menu: taking the intro is a one-time thing.
+  const menuOptions = () => ({
     settings: app.settings, qualityOverride: app.options.quality, i18n: app.i18n, profile: app.profile,
-  };
+    intro: app.intro?.take() ?? false,
+  });
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
     i18n: app.i18n,
-    lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions),
+    lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions()),
     extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n })],
   });
   app.hud.onStartClick(() => app.player.requestLock());

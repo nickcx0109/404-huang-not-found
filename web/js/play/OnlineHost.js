@@ -61,15 +61,21 @@ export class OnlineHost {
           join: (name, code, displayId) => this.join(name, code, displayId),
         });
         const notice = this._notice;
+        // Taken here, also when it will not be shown, so it cannot turn up later in the same visit.
+        const intro = this.app.intro?.take() ?? false;
+        const invited = this.invitation();
+        if (invited) lobby.prefill(invited);
         if (notice) lobby.setStatus(i18n => teamErrorText(notice, i18n), { error: true });
         this._notice = null;
         this.lobby = lobby;
         return new MenuHud(doc, lobby, {
-          openMultiplayer: Boolean(notice),
+          openMultiplayer: Boolean(notice) || Boolean(invited),
           settings: this.app.settings,
           qualityOverride: this.app.options.quality,
           i18n: this.app.i18n,
           profile: this.profile,
+          // Coming back from a team with something to say is not the moment for the title sequence.
+          intro: intro && !notice,
         });
       },
     };
@@ -80,10 +86,27 @@ export class OnlineHost {
     this._return = playAlone;
   }
 
-  autoJoin() {
+  /** The team this page joins on load: `&join=CODE` in the link, else the team this tab was in; null for none. */
+  joinCode() {
     const linked = TeamCode.normalize(new URLSearchParams(globalThis.location?.search ?? '').get('join'));
     const code = TeamCode.isValid(linked) ? linked : this.tickets.load()?.code;
-    if (TeamCode.isValid(code)) {
+    return TeamCode.isValid(code) ? code : null;
+  }
+
+  /**
+   * The code of an invite link (`&join=CODE`) whose guest has no name yet, else null. Joining at
+   * once would seat them as PLAYER without their knowing; the menu asks for the name first and
+   * then opens the multiplayer entry with the code filled in.
+   */
+  invitation() {
+    const linked = TeamCode.normalize(new URLSearchParams(globalThis.location?.search ?? '').get('join'));
+    return TeamCode.isValid(linked) && !this.profile.hasName ? linked : null;
+  }
+
+  autoJoin() {
+    if (this.invitation()) return;
+    const code = this.joinCode();
+    if (code) {
       const identity = this.profile.resolve(this.profile.name);
       this.join(identity.name, code, identity.displayId);
     }

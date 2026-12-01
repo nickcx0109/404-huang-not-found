@@ -26,6 +26,12 @@ export class MenuScreen extends HudWidget {
     return button;
   }
 
+  /** A screen that takes every key itself (the title sequence) returns true; MenuHud then leaves the key alone. */
+  onKey(event) { return false; }
+
+  /** True on a screen the key hints do not belong under. */
+  get hidesHints() { return false; }
+
   enter() {
     this.el.hidden = false;
     this.focus();

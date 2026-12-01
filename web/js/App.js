@@ -58,6 +58,8 @@ export class AppOptions {
     this.bench = params.get('bench') === '1';
     this.play = !this.bench && params.get('play') === '1';
     this.autoplay = this.play && !this.shot && params.get('autoplay') === '1';
+    // ?intro=1 always plays the title sequence, ?intro=0 never does (IntroGate decides otherwise).
+    this.intro = params.get('intro');
     this.quality = params.get('quality');
     // ?server=ws://host:port (or the page's own server, or DEFAULT_SERVER_URL) offers team play on
     // the start screen; null hides it.

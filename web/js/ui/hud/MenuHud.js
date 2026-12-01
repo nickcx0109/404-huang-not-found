@@ -1,8 +1,10 @@
 import { HudWidget } from './HudWidget.js';
 import { MenuScreen } from './MenuScreen.js';
 import { MainMenuScreen } from './MainMenuScreen.js';
+import { IntroScreen } from './IntroScreen.js';
 import { ProfileScreen } from './ProfileScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
+import { KeyHints } from './menu/KeyHints.js';
 import { MenuRouter } from './logic/MenuRouter.js';
 import { I18n } from '../../i18n/I18n.js';
 
@@ -11,8 +13,16 @@ export class MenuHud extends HudWidget {
   #router = new MenuRouter();
   #screens = new Map();
   #start = null;
+  /** True while the multiplayer entry should open as soon as the main menu is reached. */
+  #thenMultiplayer = false;
 
-  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null } = {}) {
+  /**
+   * @param {Document} doc
+   * @param {MenuScreen|null} multiplayer  the wired multiplayer entry, or null without a server
+   * @param {{openMultiplayer?: boolean, settings?: Settings, qualityOverride?: string|null, i18n?: I18n,
+   *   profile?: PlayerProfile|null, intro?: boolean}} [options]  intro: open with the title sequence
+   */
+  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null, intro = false } = {}) {
     super(doc, 'menu');
     this.el.className += ' hud-screen';
     this.el.hidden = true;
@@ -27,7 +37,10 @@ export class MenuHud extends HudWidget {
       { id: 'settings', labelKey: 'menu.settings', label: '設定', activate: () => this.go('settings') },
     ];
     if (profile) {
-      this.register('profile', new ProfileScreen(doc, profile, () => this.#router.replace('main'), { i18n }));
+      this.register('profile', new ProfileScreen(doc, profile, () => {
+        this.replace('main');
+        this.#enterMultiplayerIfAsked();
+      }, { i18n }));
     }
     this.register('main', new MainMenuScreen(doc, actions, { i18n, profile }));
     this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
@@ -46,25 +59,48 @@ export class MenuHud extends HudWidget {
     }
     this.register('multiplayer', multiplayer);
 
-    if (openMultiplayer) {
-      this.go('main');
-      this.go('multiplayer');
-    } else if (profile && !profile.hasName) {
-      this.go('profile');
+    // Under every screen: what the keys do.
+    this.hints = new KeyHints(doc, [
+      { id: 'move', keys: ['\u2191', '\u2193'], labelKey: 'menu.hint.move' },
+      { id: 'confirm', keys: ['Enter'], labelKey: 'menu.hint.confirm' },
+      { id: 'back', keys: ['Esc'], labelKey: 'menu.hint.back' },
+    ], i18n);
+    this.el.appendChild(this.hints.el);
+    this._unsubscribe.push(i18n.onChange(() => this.hints.retranslate()));
+
+    // Where a visit begins: a first-time player names themselves, everyone else gets the main menu.
+    // A page that asks for the multiplayer entry (back from a team, or an invite link) gets it
+    // right after, so a first-time player names themselves before they enter a room.
+    const first = profile && !profile.hasName ? 'profile' : 'main';
+    this.#thenMultiplayer = openMultiplayer;
+    const begin = () => {
+      this.replace(first);
+      if (first === 'main') this.#enterMultiplayerIfAsked();
+    };
+    if (intro && !openMultiplayer) {
+      this.register('intro', new IntroScreen(doc, begin, { i18n }));
+      this.go('intro');
     } else {
-      this.go('main');
+      begin();
     }
 
     this.handleKey = event => {
       if (this.el.hidden || event.isComposing) return;
+      if (this.#screens.get(this.#router.current).onKey(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
         this.back();
         return;
       }
-      if (event.target?.matches?.('input[type="range"], select')) return;
-      const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      // Tab walks the same ring as the arrows, so the focus never leaves the menu for the page behind it.
+      const tab = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0;
+      if (!tab && event.target?.matches?.('input[type="range"], select')) return;
+      const step = tab || { ArrowUp: -1, ArrowDown: 1 }[event.key];
       if (!step) return;
       event.preventDefault();
       event.stopPropagation();
@@ -78,11 +114,38 @@ export class MenuHud extends HudWidget {
     this.#screens.set(id, screen.mount(this.el));
   }
 
-  go(id) { return this.#router.go(id); }
+  go(id) {
+    const moved = this.#router.go(id);
+    this.#showHints();
+    return moved;
+  }
 
   back() {
     if (this.#screens.get(this.#router.current)?.blocksBack) return false;
-    return this.#router.back();
+    const moved = this.#router.back();
+    this.#showHints();
+    return moved;
+  }
+
+  #enterMultiplayerIfAsked() {
+    if (!this.#thenMultiplayer) return;
+    this.#thenMultiplayer = false;
+    this.go('multiplayer');
+  }
+
+  /** Shows `id` in place of the current screen, which Esc will not come back to. */
+  replace(id) {
+    const moved = this.#router.replace(id);
+    this.#showHints();
+    return moved;
+  }
+
+  /** The Esc hint is shown only where Esc leads somewhere: not on the first screen, not while a screen holds the player. */
+  #showHints() {
+    const screen = this.#screens.get(this.#router.current);
+    if (!this.hints) return;
+    this.hints.el.hidden = Boolean(screen?.hidesHints);
+    this.hints.show('back', this.#router.canGoBack && !screen?.blocksBack);
   }
 
   onStartClick(handler) { this.#start = handler; }
@@ -94,6 +157,7 @@ export class MenuHud extends HudWidget {
     this.el.hidden = status.state !== 'lobby';
     if (this.el.hidden) return;
     const screen = this.#screens.get(this.#router.current);
+    this.#showHints();
     screen.sync(status);
     if (wasHidden) screen.focus();
   }

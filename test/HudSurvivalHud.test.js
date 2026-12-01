@@ -65,7 +65,7 @@ test('SurvivalHud keeps the viewer error display and draws health, ammunition an
   assert.equal(ammo.reserve.textContent, '60');
   assert.equal(ammo.rounds.length, 12);
   assert.equal(line.el.textContent, '剩餘 1 隻');
-  assert.equal(doc.head.children.length, 2, 'fonts and hud.css are added with the HUD, not by index.html');
+  assert.equal(doc.head.children.length, 3, 'fonts, hud.css and menu.css are added with the HUD, not by index.html');
 
   hud.showError('failure', ['detail']);
   assert.equal(elements['#start'].hidden, true);

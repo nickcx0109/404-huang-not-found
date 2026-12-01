@@ -6,6 +6,9 @@ export class MenuRouter {
 
   get current() { return this.#current; }
 
+  /** True when back() has a screen to return to. */
+  get canGoBack() { return this.#history.length > 0; }
+
   register(id, screen) {
     if (this.#screens.has(id)) throw new Error('Duplicate menu screen: ' + id);
     this.#screens.set(id, screen);
