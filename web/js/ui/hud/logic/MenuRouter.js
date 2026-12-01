@@ -6,6 +6,9 @@ export class MenuRouter {
 
   get current() { return this.#current; }
 
+  /** True when back() has a screen to return to. */
+  get canGoBack() { return this.#history.length > 0; }
+
   register(id, screen) {
     if (this.#screens.has(id)) throw new Error('Duplicate menu screen: ' + id);
     this.#screens.set(id, screen);
@@ -16,6 +19,14 @@ export class MenuRouter {
     if (id === this.#current) return false;
     if (!this.#screens.has(id)) throw new Error('Unknown menu screen: ' + id);
     if (this.#current !== null) this.#history.push(this.#current);
+    this.#activate(id);
+    return true;
+  }
+
+  /** Switches to `id` without pushing the current screen onto the back stack. */
+  replace(id) {
+    if (id === this.#current) return false;
+    if (!this.#screens.has(id)) throw new Error('Unknown menu screen: ' + id);
     this.#activate(id);
     return true;
   }

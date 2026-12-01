@@ -11,6 +11,7 @@ import { LobbyScreen } from '../web/js/ui/hud/LobbyScreen.js';
 import { OnlineLobbyScreen } from '../web/js/ui/hud/OnlineLobbyScreen.js';
 import { PlayerName } from '../web/js/net/PlayerName.js';
 import { teamErrorText } from '../web/js/net/teamErrors.js';
+import { I18n } from '../web/js/i18n/I18n.js';
 
 test('PickupMirror places the level\'s weapon spots and fills them only from snapshots', () => {
   const catalog = createWeaponCatalog();
@@ -43,7 +44,7 @@ test('the team room shows the code and roster until the server game runs', () =>
   const view = new NetworkedSession({ you: 'p2', room });
   let read = status(view);
   assert.equal(read.teamCode, 'AB2C');
-  assert.deepEqual(read.roster, [{ id: 'p1', name: 'Ann', you: false, host: false }, { id: 'p2', name: 'Bo', you: true, host: false }]);
+  assert.deepEqual(read.roster, [{ id: 'p1', name: 'Ann', you: false, host: false, hero: null }, { id: 'p2', name: 'Bo', you: true, host: false, hero: null }]);
   assert.equal(LobbyScreen.describe(read), null, 'the single-player start screen stays hidden online');
   assert.equal(TeamRoomScreen.describe(read).title, 'AB2C');
   assert.equal(TeamRoomScreen.describe(read).action, '開始遊戲');
@@ -85,16 +86,51 @@ test('only the host sees the start button; the others read 等房主開始', () 
   assert.equal(screen.el.hidden, false);
   assert.equal(screen.button.hidden, true, 'no start button for a guest');
   assert.equal(screen.hint.textContent, TeamRoomScreen.describe(guest).hint);
-  assert.equal(screen.roster.children[0].textContent, 'Ann（房主）');
+  assert.equal(screen.hint.classList.contains('is-waiting'), true, 'a guest can only wait');
+  assert.equal(screen.roster.children.length, 3, 'three seats, taken or not');
+  assert.deepEqual(screen.seats.map(seat => seat.name.textContent), ['Ann', 'Bo', '等待加入…']);
+  assert.deepEqual(screen.seats.map(seat => seat.host.textContent), ['房主', '', '']);
+  assert.deepEqual(screen.seats.map(seat => seat.you.hidden), [true, false, true]);
+  assert.equal(screen.seats[0].el.attributes['aria-label'], 'Ann（房主）');
+  assert.equal(screen.seats[2].el.classList.contains('is-empty'), true);
   screen.sync(host);
   assert.equal(screen.button.hidden, false);
+  assert.equal(screen.hint.classList.contains('is-waiting'), false, 'the host decides when to start');
 
   // The host leaves: the server names p2, who now gets the button.
   guestView.applyRoom({ ...hosted, host: 'p2', players: [{ id: 'p2', name: 'Bo' }] });
   screen.sync(status(guestView));
   assert.equal(screen.button.hidden, false);
-  // The fake node keeps old children when textContent is cleared; the newest three are the list.
-  assert.equal(screen.roster.children.at(-3).textContent, 'Bo（房主）（你）');
+  assert.equal(screen.seats[0].el.attributes['aria-label'], 'Bo（房主）（你）');
+  assert.deepEqual(screen.seats.map(seat => seat.el.classList.contains('is-empty')), [false, true, true]);
+});
+
+test('the copy button copies the team code, or selects it and names the keys when the clipboard is refused', async () => {
+  const screen = new TeamRoomScreen({ createElement: fakeNode });
+  assert.equal(await screen.copy(), false, 'no code yet: nothing to copy');
+  screen.sync(status(new NetworkedSession({ you: 'p2', room })));
+  assert.equal(screen.codeLabel.textContent, '隊伍編號');
+  assert.equal(screen.title.textContent, 'AB2C');
+
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const written = [];
+  try {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true,
+      value: { platform: 'Win32', clipboard: { writeText: async text => { written.push(text); } } } });
+    assert.equal(await screen.copy(), true);
+    assert.deepEqual(written, ['AB2C']);
+    assert.equal(screen.copyButton.textContent, '已複製');
+
+    Object.defineProperty(globalThis, 'navigator', { configurable: true,
+      value: { platform: 'Win32', clipboard: { writeText: async () => { throw new Error('refused'); } } } });
+    assert.equal(await screen.copy(), false);
+    assert.equal(screen.copyButton.textContent, '按 Ctrl+C 複製', 'the code stays on screen to copy by hand');
+  } finally {
+    if (real) Object.defineProperty(globalThis, 'navigator', real);
+    else delete globalThis.navigator;
+  }
+  assert.equal(TeamRoomScreen.copyKeys('MacIntel'), '\u2318C');
+  assert.equal(TeamRoomScreen.copyKeys('Linux x86_64'), 'Ctrl+C');
 });
 
 test('not-host has its own text', () => {
@@ -121,7 +157,8 @@ function fakeNode(tag) {
 test('OnlineLobbyScreen remembers the name, cleans the code and keeps typing away from the game', () => {
   const store = new Map([['net:player-name', 'Nick']]);
   const names = new PlayerName({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
-  const screen = new OnlineLobbyScreen({ createElement: fakeNode }, { names });
+  const i18n = new I18n();
+  const screen = new OnlineLobbyScreen({ createElement: fakeNode }, { names, i18n });
   assert.equal(screen.nameInput.value, 'Nick');
   const calls = [];
   screen.onTeam({ create: name => calls.push(['create', name]), join: (name, code) => calls.push(['join', name, code]) });
@@ -133,6 +170,9 @@ test('OnlineLobbyScreen remembers the name, cleans the code and keeps typing awa
   screen.joinButton.onclick();
   assert.equal(calls.length, 0, 'a short code is not sent');
   assert.equal(screen.status.classList.contains('is-error'), true);
+  assert.match(screen.status.textContent, /隊伍編號/);
+  i18n.setLocale('en');
+  assert.equal(screen.status.textContent, 'Team code must be 4 alphanumeric characters.');
   screen.codeInput.value = 'ab-2c';
   screen.codeInput.dispatch('input');
   assert.equal(screen.codeInput.value, 'AB2C');
@@ -144,4 +184,38 @@ test('OnlineLobbyScreen remembers the name, cleans the code and keeps typing awa
   screen.setStatus('建立隊伍中…', { busy: true });
   assert.equal(screen.createButton.disabled, true);
   assert.equal(screen.joinButton.disabled, true);
+  assert.equal(screen.status.classList.contains('is-busy'), true, 'the status lamp beats while the server is asked');
+  screen.setStatus('', {});
+  assert.equal(screen.status.classList.contains('is-busy'), false);
+});
+
+test('an invite link fills in the team code and says what is left to do', () => {
+  const i18n = new I18n();
+  const screen = new OnlineLobbyScreen({ createElement: fakeNode }, { names: new PlayerName(null), i18n });
+  assert.equal(screen.prefill('ab2c'), true);
+  assert.equal(screen.codeInput.value, 'AB2C');
+  assert.match(screen.status.textContent, /AB2C.*加入隊伍/);
+  assert.equal(screen.status.classList.contains('is-error'), false);
+  i18n.setLocale('en');
+  assert.match(screen.status.textContent, /AB2C.*Join Team/);
+  assert.equal(screen.prefill('nope!'), false, 'a broken code is not put in the field');
+  assert.equal(screen.codeInput.value, 'AB2C');
+});
+
+test('OnlineLobbyScreen says who you are in the room and what each way in does, in both languages', () => {
+  const names = new PlayerName(null);
+  const i18n = new I18n();
+  const screen = new OnlineLobbyScreen({ createElement: fakeNode }, { names, i18n });
+  assert.equal(screen.nameLabel.textContent, '你的名字');
+  assert.equal(screen.nameInput.placeholder, 'PLAYER', 'the empty field shows the name you get without typing');
+  assert.match(screen.nameNote.textContent, /PLAYER/);
+  assert.equal(screen.createChoice.title.textContent, '我要開隊');
+  assert.equal(screen.joinChoice.title.textContent, '我有編號');
+  assert.equal(screen.joinButton.textContent, '加入隊伍');
+  i18n.setLocale('en');
+  assert.equal(screen.nameLabel.textContent, 'Your name');
+  assert.equal(screen.createChoice.title.textContent, 'Start a team');
+  assert.match(screen.joinChoice.note.textContent, /4-character code/);
+  assert.equal(screen.or.textContent, 'or');
+  assert.equal(screen.joinButton.textContent, 'Join Team');
 });
