@@ -65,6 +65,7 @@ export const zhTW = Object.freeze({
   'online.join.note': '輸入房主給你的四碼編號。',
   'online.back': '返回',
   'online.badCode': '隊伍編號是 {length} 個英文字母或數字。',
+  'online.invited': '邀請連結的隊伍編號 {code} 已經填好，按「加入隊伍」。',
   'online.creating': '建立隊伍中…',
   'online.joining': '加入隊伍 {code} 中…',
 

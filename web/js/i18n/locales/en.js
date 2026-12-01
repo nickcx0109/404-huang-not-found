@@ -65,6 +65,7 @@ export const en = Object.freeze({
   'online.join.note': 'Enter the 4-character code your host sent you.',
   'online.back': 'Back',
   'online.badCode': 'Team code must be {length} alphanumeric characters.',
+  'online.invited': 'Team code {code} from your invite link is filled in. Press Join Team.',
   'online.creating': 'Creating team…',
   'online.joining': 'Joining team {code}…',
 

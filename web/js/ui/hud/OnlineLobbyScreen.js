@@ -99,6 +99,15 @@ export class OnlineLobbyScreen extends MenuScreen {
     this._handlers = handlers;
   }
 
+  /** An invite link brought the player here: the code is filled in and one press of 「加入隊伍」 is left. */
+  prefill(code) {
+    const clean = TeamCode.normalize(code);
+    if (!TeamCode.isValid(clean)) return false;
+    this.codeInput.value = clean;
+    this.setStatus(i18n => i18n.t('online.invited', { code: clean }));
+    return true;
+  }
+
   /** Keeps the message renderer so visible status text can follow language changes. */
   setStatus(message, { busy = false, error = false } = {}) {
     this._statusMessage = typeof message === 'function' ? message : () => message;

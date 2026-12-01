@@ -13,6 +13,8 @@ export class MenuHud extends HudWidget {
   #router = new MenuRouter();
   #screens = new Map();
   #start = null;
+  /** True while the multiplayer entry should open as soon as the main menu is reached. */
+  #thenMultiplayer = false;
 
   /**
    * @param {Document} doc
@@ -35,7 +37,10 @@ export class MenuHud extends HudWidget {
       { id: 'settings', labelKey: 'menu.settings', label: '設定', activate: () => this.go('settings') },
     ];
     if (profile) {
-      this.register('profile', new ProfileScreen(doc, profile, () => this.replace('main'), { i18n }));
+      this.register('profile', new ProfileScreen(doc, profile, () => {
+        this.replace('main');
+        this.#enterMultiplayerIfAsked();
+      }, { i18n }));
     }
     this.register('main', new MainMenuScreen(doc, actions, { i18n, profile }));
     this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
@@ -64,15 +69,19 @@ export class MenuHud extends HudWidget {
     this._unsubscribe.push(i18n.onChange(() => this.hints.retranslate()));
 
     // Where a visit begins: a first-time player names themselves, everyone else gets the main menu.
+    // A page that asks for the multiplayer entry (back from a team, or an invite link) gets it
+    // right after, so a first-time player names themselves before they enter a room.
     const first = profile && !profile.hasName ? 'profile' : 'main';
-    if (openMultiplayer) {
-      this.go('main');
-      this.go('multiplayer');
-    } else if (intro) {
-      this.register('intro', new IntroScreen(doc, () => this.replace(first), { i18n }));
+    this.#thenMultiplayer = openMultiplayer;
+    const begin = () => {
+      this.replace(first);
+      if (first === 'main') this.#enterMultiplayerIfAsked();
+    };
+    if (intro && !openMultiplayer) {
+      this.register('intro', new IntroScreen(doc, begin, { i18n }));
       this.go('intro');
     } else {
-      this.go(first);
+      begin();
     }
 
     this.handleKey = event => {
@@ -116,6 +125,12 @@ export class MenuHud extends HudWidget {
     const moved = this.#router.back();
     this.#showHints();
     return moved;
+  }
+
+  #enterMultiplayerIfAsked() {
+    if (!this.#thenMultiplayer) return;
+    this.#thenMultiplayer = false;
+    this.go('multiplayer');
   }
 
   /** Shows `id` in place of the current screen, which Esc will not come back to. */

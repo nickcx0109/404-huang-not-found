@@ -189,6 +189,19 @@ test('OnlineLobbyScreen remembers the name, cleans the code and keeps typing awa
   assert.equal(screen.status.classList.contains('is-busy'), false);
 });
 
+test('an invite link fills in the team code and says what is left to do', () => {
+  const i18n = new I18n();
+  const screen = new OnlineLobbyScreen({ createElement: fakeNode }, { names: new PlayerName(null), i18n });
+  assert.equal(screen.prefill('ab2c'), true);
+  assert.equal(screen.codeInput.value, 'AB2C');
+  assert.match(screen.status.textContent, /AB2C.*加入隊伍/);
+  assert.equal(screen.status.classList.contains('is-error'), false);
+  i18n.setLocale('en');
+  assert.match(screen.status.textContent, /AB2C.*Join Team/);
+  assert.equal(screen.prefill('nope!'), false, 'a broken code is not put in the field');
+  assert.equal(screen.codeInput.value, 'AB2C');
+});
+
 test('OnlineLobbyScreen says who you are in the room and what each way in does, in both languages', () => {
   const names = new PlayerName(null);
   const i18n = new I18n();
