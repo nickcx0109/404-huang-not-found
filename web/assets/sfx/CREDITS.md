@@ -7,8 +7,8 @@
 | `katana_swing_1~5.ogg` | `sword.8 / 10 / 7 / 9 / 5.ogg` | StarNinjas | CC0 | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes |
 | `katana_hit_1~5.ogg` | `sword_clash.1 / 9 / 3 / 2 / 10.ogg` | StarNinjas | CC0 | 同上 |
 | `explosion.flac` | `synthetic_explosion_1.flac` | qubodup | CC0 | https://opengameart.org/content/synthesized-explosion |
-| `chainsaw_idle.ogg` | 「Chainsaw revving in distance」43.0～46.55 秒（待機） | Tomas Herudek | 待確認 | 使用者提供的 `chainsaw-revving-in-distance-tomas-herudek-1-00-49.mp3`（來源網站待補） |
-| `chainsaw_cut.ogg` | 同一個檔案 8.9～11.9 秒（油門全開） | 同上 | 同上 | 同上 |
+| `chainsaw_idle.ogg` | Chainsaw using（Stihl MS260，57.0～60.0 秒，待機） | Joseph Sardin（BigSoundBank） | CC0 | https://bigsoundbank.com/chainsaw-using-s0983.html |
+| `chainsaw_cut.ogg` | Chainsaw starting（Stihl MS260，14.0～16.75 秒，油門全開） | 同上 | CC0 | https://bigsoundbank.com/chainsaw-starting-s0982.html |
 | `gun/pistol.ogg` | Glock 17 | Gun Sound（gunsoundeffect.com） | — | https://gunsoundeffect.com/weapon/153-glock-17/ |
 | `gun/revolver.ogg` | Colt Python | 同上 | 同上 | https://gunsoundeffect.com/weapon/18-colt-python/ |
 | `gun/rifle.ogg` | AK-47 | 同上 | 同上 | https://gunsoundeffect.com/weapon/4-ak47/ |
@@ -42,4 +42,6 @@
 
 程式合成的音效（`web/js/audio/SynthSounds.js`）只在檔案還沒載入或載入失敗時出現。
 
-**電鋸（`chainsaw_*.ogg`）**用 `tools/audio/cut_chainsaw.py` 從原始檔剪出來：濾掉引擎以外的低頻隆隆聲、高頻嘶聲和背景雜音（ffmpeg `afftdn`），把忽大忽小的音量拉平，頭尾交叉淡化成無縫循環。待機比鋸東西小聲。
+**電鋸（`chainsaw_*.ogg`）**用 `tools/audio/cut_chainsaw.py` 從 BigSoundBank 的原始檔（`<資料夾>/bsb/0982.ogg`、`0983.ogg`）剪出來：濾掉引擎以外的低頻隆隆聲、高頻嘶聲和背景雜音（ffmpeg `afftdn`），把忽大忽小的音量拉平，頭尾交叉淡化成無縫循環，再把偶爾冒出的尖峰壓掉。待機比鋸東西小聲。
+
+電鋸原本用的是 Tomas Herudek 的「Chainsaw revving in distance」（Uppbeat 的音效 https://uppbeat.io/sfx/chainsaw-revving-in-distance/15234/36701 ，使用者下載，G28b 之前沒記來源）。Uppbeat 的授權（https://uppbeat.io/uppbeat-basic-license ）綁在帳號上，禁止轉散布原始音檔，免費方案每次使用還要附署名代碼，放進公開的 GitHub repo 不安全，所以 2026-12-01 換成上面兩段 CC0 錄音。BigSoundBank 的授權頁 https://bigsoundbank.com/licenses.html 和兩個音效頁都寫 Creative Commons CC0 1.0 Universal（可商用、不用問、不強制署名），2026-12-01 確認。作者希望（非必須）的署名是「Joseph SARDIN - BigSoundBank.com」，有放製作名單時加上。

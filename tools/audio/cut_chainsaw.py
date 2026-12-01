@@ -1,7 +1,9 @@
-"""Cuts the chainsaw loops (idle and cutting) out of Tomas Herudek's "Chainsaw revving in distance".
+"""Cuts the chainsaw loops (idle and cutting) out of Joseph Sardin's CC0 Stihl MS260 recordings (G28b).
 
-    python tools/audio/cut_chainsaw.py <path to the .mp3>
+    python tools/audio/cut_chainsaw.py <download folder>
 
+The download folder holds BigSoundBank's originals by sound number (bsb/0982.ogg, bsb/0983.ogg), the
+same layout cut_sfx.py uses. Source and license are in web/assets/sfx/CREDITS.md.
 Writes web/assets/sfx/chainsaw_idle.ogg and chainsaw_cut.ogg. Needs ffmpeg on PATH and numpy.
 
 For each loop: take a steady stretch of the recording, filter out the surroundings (rumble below the
@@ -19,9 +21,11 @@ RATE = 44100
 FADE = 0.25  # seconds of cross-fade at the loop seam
 CLEAN = 'highpass=f=90,highpass=f=90,lowpass=f=11000,afftdn=nr=18:nf=-38:tn=1'
 LOOPS = {
-    # name: (start s, loop length s, target RMS dBFS)
-    'chainsaw_idle': (43.0, 3.3, -18.0),
-    'chainsaw_cut': (8.9, 2.75, -12.0),
+    # name: (source, start s, loop length s, target RMS dBFS)
+    # Idle: "Chainsaw using" (s0983), a steady stretch of idling between two cuts.
+    'chainsaw_idle': ('bsb/0983.ogg', 57.0, 3.0, -18.0),
+    # Cutting: "Chainsaw starting" (s0982), the engine held at full throttle.
+    'chainsaw_cut': ('bsb/0982.ogg', 14.0, 2.75, -14.0),
 }
 OUT = Path(__file__).resolve().parents[2] / 'web' / 'assets' / 'sfx'
 
@@ -48,11 +52,14 @@ def loop(samples, length):
     return body
 
 
-def level(samples, rms_db, peak_db=-1.0):
+def level(samples, rms_db, peak_db=-1.0, knee=0.5):
+    """Sets the loudness, then soft-limits the few random spikes that would otherwise cap it."""
     samples = samples * 10 ** (rms_db / 20) / np.sqrt(np.mean(samples ** 2))
-    peak = np.max(np.abs(samples))
     limit = 10 ** (peak_db / 20)
-    return samples * (limit / peak) if peak > limit else samples
+    over = np.abs(samples) > knee
+    room = limit - knee
+    samples[over] = np.sign(samples[over]) * (knee + room * np.tanh((np.abs(samples[over]) - knee) / room))
+    return samples
 
 
 def write(samples, path):
@@ -61,9 +68,9 @@ def write(samples, path):
     subprocess.run(command, input=samples.astype(np.float32).tobytes(), check=True)
 
 
-def main(source):
-    for name, (start, length, rms_db) in LOOPS.items():
-        raw = decode(source, start, length + FADE + 0.2)
+def main(folder):
+    for name, (source, start, length, rms_db) in LOOPS.items():
+        raw = decode(Path(folder) / source, start, length + FADE + 0.2)
         write(level(loop(flatten(raw), length), rms_db), OUT / f'{name}.ogg')
         print('wrote', OUT / f'{name}.ogg')
 
