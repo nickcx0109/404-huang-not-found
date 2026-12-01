@@ -182,3 +182,58 @@ test('cutscene.css only uses cs- prefixed classes, and the centred glitch comes 
   const centred = css.indexOf('.cs-caption.cs-caption--center.cs-glitch {');
   assert.ok(plain >= 0 && centred > plain, 'the centred glitch rule must win over the plain one');
 });
+
+test('KeyClick makes no sound until the audio context is running, and never queues ticks', async () => {
+  const { KeyClick } = await import('../web/js/cutscenes/KeyClick.js');
+  const made = [];
+  class FakeContext {
+    constructor() {
+      this.state = 'suspended';
+      this.currentTime = 0;
+      this.destination = {};
+      this.resumed = 0;
+      this.closed = false;
+      made.push(this);
+    }
+    resume() { this.resumed += 1; this.state = 'running'; return Promise.resolve(); }
+    close() { this.closed = true; return Promise.resolve(); }
+    createGain() {
+      return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: n => n, disconnect() {} };
+    }
+    createOscillator() {
+      const osc = { frequency: { setValueAtTime() {} }, started: 0, connect: n => n, disconnect() {}, start() { osc.started += 1; }, stop() {} };
+      this.oscillators.push(osc);
+      return osc;
+    }
+    oscillators = [];
+  }
+
+  const click = new KeyClick({ audioContext: FakeContext });
+  click.play(); // before unlock: nothing, and no context made
+  assert.equal(made.length, 0);
+
+  click.unlock();
+  assert.equal(made.length, 1);
+  assert.equal(made[0].resumed, 1, 'unlock resumes a suspended context');
+  click.unlock();
+  assert.equal(made.length, 1, 'unlock twice keeps the one context');
+
+  click.play();
+  assert.equal(made[0].oscillators.length, 1);
+  assert.equal(made[0].oscillators[0].started, 1);
+
+  made[0].state = 'suspended'; // e.g. the tab lost focus
+  click.play();
+  assert.equal(made[0].oscillators.length, 1, 'no tick is queued while suspended');
+
+  assert.equal(new KeyClick({ audioContext: FakeContext, volume: 0 }).volume, 0);
+  const quiet = new KeyClick({ audioContext: FakeContext, volume: 0 });
+  quiet.unlock();
+  quiet.play();
+  assert.equal(made[1].oscillators.length, 0, 'volume 0 makes no oscillator');
+
+  assert.equal(new KeyClick({ audioContext: null }).unlock(), undefined, 'no WebAudio: stays silent');
+  click.close();
+  assert.equal(made[0].closed, true);
+  assert.equal(click.ctx, null);
+});
