@@ -1,6 +1,7 @@
 import { LevelFlow } from './LevelFlow.js';
 import { EVENTS } from '../game/events.js';
 import { CarryOverStore } from './CarryOverStore.js';
+import { zhTW } from '../i18n/locales/zh-TW.js';
 
 // Connects LevelFlow to the running page: the E key, the on-screen prompt, hiding a cleared
 // block, loading the next level, and remembering cleared blocks for the browser session.
@@ -48,7 +49,8 @@ function createPrompt() {
   const element = document.createElement('div');
   element.className = 'flow-prompt';
   element.hidden = true;
-  element.innerHTML = '<span class="flow-prompt__text">按住 E 搬開障礙物</span><i class="flow-prompt__bar"><b></b></i>';
+  element.innerHTML = '<span class="flow-prompt__text"></span><i class="flow-prompt__bar"><b></b></i>';
+  element.querySelector('span').textContent = zhTW['prompt.clearWay'];
   document.body.appendChild(element);
   const bar = element.querySelector('b');
   return {
@@ -69,7 +71,7 @@ function createHudPrompt(events) {
       const progress = status ? status.progress : null;
       if (progress === shown) return;
       shown = progress;
-      events.emit(EVENTS.PROMPT_CHANGED, status ? { id, text: 'HOLD E   CLEAR THE WAY', progress } : { id, text: null });
+      events.emit(EVENTS.PROMPT_CHANGED, status ? { id, key: 'prompt.clearWay', progress } : { id, text: null });
     },
     remove() {},
   };

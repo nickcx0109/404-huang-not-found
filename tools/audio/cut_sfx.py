@@ -36,7 +36,10 @@ CUTS = [
     ('round_revolver_1', f'{SHELLS}/Subsequent Shells.mp3', 0.62, 0.36, -1, pitch(1.6) + ',' + LOUD),
     ('round_revolver_2', f'{SHELLS}/First Shell.mp3', 0.30, 0.32, -1, pitch(1.7) + ',' + LOUD),
     ('revolver_close', 'bsb/1985.ogg', 0.28, 0.2, -1, LOUD),
-    # Magazine guns: the reload is done; topping up at an ammo box.
+    # Magazine handling before insertion, then the slide release in a separate recording (G30).
+    ('magazine_eject', 'bsb/1989.ogg', 0.08, 0.22, -1, LOUD),
+    ('weapon_cock', 'bsb/1984.ogg', 1.44, 0.19, -1, LOUD),
+    # Topping up at an ammo box.
     ('ammo_refill', 'bsb/1989.ogg', 0.08, 0.67, -1, LOUD),
     # A spent case falling on the ground a moment after each shot.
     ('casing_9mm_1', 'bsb/1355.ogg', 0.05, 0.6, -16, ''),

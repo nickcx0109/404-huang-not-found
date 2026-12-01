@@ -96,10 +96,8 @@
     "real/pickup_melee_1.ogg",
     "real/pickup_melee_2.ogg"
   ],
-  "reload": [
-    "real/reload_1.ogg",
-    "real/reload_2.ogg"
-  ],
+  "magazine_eject": "real/magazine_eject.ogg",
+  "weapon_cock": "real/weapon_cock.ogg",
   "swing": "real/swing.ogg",
   "throw": [
     "real/throw_1.ogg",

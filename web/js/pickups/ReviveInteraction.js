@@ -53,7 +53,9 @@ export class ReviveInteraction {
 
   progressFor(player) {
     const task = this.tasks.get(player?.id);
-    return task ? { text: 'REVIVING ' + (task.target.name ?? task.target.id), fraction: Math.min(1, task.elapsed / this.seconds) } : null;
+    if (!task) return null;
+    const name = task.target.name ?? task.target.id;
+    return { text: 'REVIVING ' + name, name, fraction: Math.min(1, task.elapsed / this.seconds) };
   }
 
   dispose() {

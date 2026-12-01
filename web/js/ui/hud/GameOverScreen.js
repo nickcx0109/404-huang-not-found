@@ -1,9 +1,10 @@
 import { ResultScreen } from './ResultScreen.js';
+import { I18n } from '../../i18n/I18n.js';
 
 export class GameOverScreen extends ResultScreen {
-  constructor(doc) { super(doc, 'game-over-screen'); }
+  constructor(doc, options) { super(doc, 'game-over-screen', options); }
 
-  static describe(status) {
-    return status.state === 'game-over' ? this.result('GAME OVER', status) : null;
+  static describe(status, i18n = I18n.default) {
+    return status.state === 'game-over' ? this.result(i18n.t('result.gameOver'), status, i18n) : null;
   }
 }

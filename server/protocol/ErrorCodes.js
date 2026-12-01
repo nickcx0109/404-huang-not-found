@@ -7,5 +7,7 @@ export const ErrorCode = Object.freeze({
   BAD_LEVEL: 'bad-level',
   NOT_HOST: 'not-host',
   START_FAILED: 'start-failed',
+  HERO_TAKEN: 'hero-taken',
+  NOT_PICKING: 'not-picking',
   SERVER_ERROR: 'server-error',
 });

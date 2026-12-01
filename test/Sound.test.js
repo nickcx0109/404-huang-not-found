@@ -125,14 +125,36 @@ test('WeaponSounds plays my shots and swings, the hit cue only on a hit, and ign
   events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'katana', hit: null });
   events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'katana', hit: { targetId: 'z1' } });
   events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'grenade', hit: null });
-  events.emit(EVENTS.WEAPON_RELOADED, { ownerId: 'p1', weaponId: 'pistol' });
-  assert.deepEqual(output.cues, ['shot_pistol', 'katana_swing', 'katana_swing', 'katana_hit', 'reload']);
+  assert.deepEqual(output.cues, ['shot_pistol', 'katana_swing', 'katana_swing', 'katana_hit']);
+});
+
+test('WeaponSounds plays the magazine release at the start and chambers only on completion', () => {
+  const { events, output, board } = setup();
+  board.install(new WeaponSounds(events, 'p1')
+    .register('rifle', { reloadStart: 'magazine_eject', reload: 'weapon_cock' }));
+  const reload = { ownerId: 'p1', weaponId: 'rifle' };
+  events.emit(EVENTS.WEAPON_RELOAD_STARTED, { ...reload, ownerId: 'p2', duration: 2.5 });
+  events.emit(EVENTS.WEAPON_RELOADED, { ...reload, ownerId: 'p2' });
+  events.emit(EVENTS.WEAPON_RELOADED, { ...reload, weaponId: 'unknown' });
+  assert.deepEqual(output.cues, []);
+
+  events.emit(EVENTS.WEAPON_RELOAD_STARTED, { ...reload, duration: 2.5 });
+  assert.deepEqual(output.cues, ['magazine_eject']);
+  board.update(2.5);
+  events.emit(EVENTS.WEAPON_RELOADED, { ...reload, interrupted: true });
+  assert.deepEqual(output.cues, ['magazine_eject']);
+
+  events.emit(EVENTS.WEAPON_RELOAD_STARTED, { ...reload, duration: 2.5 });
+  events.emit(EVENTS.WEAPON_RELOADED, reload);
+  assert.deepEqual(output.cues, ['magazine_eject', 'magazine_eject', 'weapon_cock']);
 });
 
 test('WeaponSounds clicks every round in, and closes a full reload but not one cut short', () => {
   const { events, output, board } = setup();
   board.install(new WeaponSounds(events, 'p1')
     .register('shotgun', { fire: 'shot_shotgun', round: 'shell_insert', reload: 'shotgun_pump' }));
+  events.emit(EVENTS.WEAPON_RELOAD_STARTED, { ownerId: 'p1', weaponId: 'shotgun', duration: 2 });
+  assert.deepEqual(output.cues, []);
   events.emit(EVENTS.ROUND_LOADED, { ownerId: 'p1', weaponId: 'shotgun', ammo: 1 });
   events.emit(EVENTS.ROUND_LOADED, { ownerId: 'p2', weaponId: 'shotgun', ammo: 1 });
   events.emit(EVENTS.ROUND_LOADED, { ownerId: 'p1', weaponId: 'shotgun', ammo: 2 });

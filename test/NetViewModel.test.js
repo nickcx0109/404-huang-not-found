@@ -104,6 +104,7 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   assert.equal(status.reserve, Infinity, 'null reserve with rounds is the endless pistol reserve');
   assert.deepEqual([status.pickup, status.pickupSwap, status.pickupVerb], ['RIFLE', true, 'SWAP FOR']);
   assert.deepEqual([status.action, status.actionProgress], ['正在治療 ANN', 0.25]);
+  assert.equal(status.actionKey, null, 'older servers can still send plain text');
   assert.deepEqual(status.slots.map(slot => slot.id), [null, 'pistol', 'bat']);
   assert.equal(status.selected, 1);
   assert.deepEqual([status.state, status.wave, status.kills, status.canMove], ['playing', 2, 7, true]);
@@ -111,7 +112,7 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   assert.deepEqual([status.x, status.z, status.yaw], [1.5, 2.5, 0.3]);
   assert.deepEqual(status.threats, [{ id: 'enemy-4', x: 3, z: 4 }], 'dead zombies are no threat');
   assert.equal(status.enemies, 1);
-  assert.deepEqual(status.mates, [{ id: 'p1', name: 'ANN', health: 30, maxHealth: 100, down: true, healing: true }]);
+  assert.deepEqual(status.mates, [{ id: 'p1', name: 'ANN', health: 30, maxHealth: 100, down: true, healing: true, hero: null }]);
 
   view.applySnapshot(snapshot(150, { players: [player('p2', { weapon: 'bat', ammo: null, reserve: null })] }));
   status.read(view);

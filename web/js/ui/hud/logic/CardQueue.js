@@ -15,7 +15,7 @@ export class CardQueue {
   }
 
   /**
-   * @param {string} text
+   * @param {string|symbol} text  literal text or a key the event card translates
    * @param {{sticky?: boolean}} options  a sticky card pushes everything else aside and never fades (game over)
    */
   push(text, { sticky = false } = {}) {

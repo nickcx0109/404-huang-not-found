@@ -2,6 +2,7 @@ import { NetClient } from '../net/NetClient.js';
 import { TeamConnector } from '../net/TeamConnector.js';
 import { TeamCode } from '../net/TeamCode.js';
 import { PlayerName } from '../net/PlayerName.js';
+import { PlayerProfile } from '../core/PlayerProfile.js';
 import { RejoinTickets } from '../net/RejoinTickets.js';
 import { teamErrorText } from '../net/teamErrors.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
@@ -24,6 +25,7 @@ export class OnlineHost {
     this.modes = modes;
     this.url = app.options.server;
     this.names = new PlayerName(OnlineHost.storage());
+    this.profile = app.profile ?? new PlayerProfile(OnlineHost.storage());
     this.tickets = new RejoinTickets(OnlineHost.tabStorage());
     this.lobby = null;
     this.busy = false;
@@ -53,14 +55,28 @@ export class OnlineHost {
   localRunOptions() {
     return {
       lobbyScreen: doc => {
-        const lobby = new OnlineLobbyScreen(doc, { names: this.names });
-        lobby.onTeam({ create: name => this.create(name), join: (name, code) => this.join(name, code) });
+        const lobby = new OnlineLobbyScreen(doc, { names: this.names, profile: this.profile, i18n: this.app.i18n });
+        lobby.onTeam({
+          create: (name, displayId) => this.create(name, displayId),
+          join: (name, code, displayId) => this.join(name, code, displayId),
+        });
         const notice = this._notice;
-        if (notice) lobby.setStatus(teamErrorText(notice), { error: true });
+        // Taken here, also when it will not be shown, so it cannot turn up later in the same visit.
+        const intro = this.app.intro?.take() ?? false;
+        const invited = this.invitation();
+        if (invited) lobby.prefill(invited);
+        if (notice) lobby.setStatus(i18n => teamErrorText(notice, i18n), { error: true });
         this._notice = null;
         this.lobby = lobby;
         return new MenuHud(doc, lobby, {
-          openMultiplayer: Boolean(notice), settings: this.app.settings, qualityOverride: this.app.options.quality,
+          openMultiplayer: Boolean(notice) || Boolean(invited),
+          settings: this.app.settings,
+          qualityOverride: this.app.options.quality,
+          i18n: this.app.i18n,
+          profile: this.profile,
+          // Coming back from a team with something to say is not the moment for the title sequence.
+          intro: intro && !notice,
+          chapters: this.app.chapters ?? null,
         });
       },
     };
@@ -71,24 +87,44 @@ export class OnlineHost {
     this._return = playAlone;
   }
 
-  autoJoin() {
+  /** The team this page joins on load: `&join=CODE` in the link, else the team this tab was in; null for none. */
+  joinCode() {
     const linked = TeamCode.normalize(new URLSearchParams(globalThis.location?.search ?? '').get('join'));
     const code = TeamCode.isValid(linked) ? linked : this.tickets.load()?.code;
-    if (TeamCode.isValid(code)) this.join(this.names.use(this.names.load()), code);
+    return TeamCode.isValid(code) ? code : null;
   }
 
-  create(name) {
-    return this._connect(team => team.create(name, this.app.options.level), '建立隊伍中…');
+  /**
+   * The code of an invite link (`&join=CODE`) whose guest has no name yet, else null. Joining at
+   * once would seat them as PLAYER without their knowing; the menu asks for the name first and
+   * then opens the multiplayer entry with the code filled in.
+   */
+  invitation() {
+    const linked = TeamCode.normalize(new URLSearchParams(globalThis.location?.search ?? '').get('join'));
+    return TeamCode.isValid(linked) && !this.profile.hasName ? linked : null;
   }
 
-  join(name, code) {
-    return this._connect(team => team.join(name, code, this.tickets.tokenFor(code)), '加入隊伍 ' + code + ' 中…');
+  autoJoin() {
+    if (this.invitation()) return;
+    const code = this.joinCode();
+    if (code) {
+      const identity = this.profile.resolve(this.profile.name);
+      this.join(identity.name, code, identity.displayId);
+    }
   }
 
-  async _connect(request, text) {
+  create(name, displayId = this.profile.format(name)) {
+    return this._connect(team => team.create(name, this.app.options.level, displayId), i18n => i18n.t('online.creating'));
+  }
+
+  join(name, code, displayId = this.profile.format(name)) {
+    return this._connect(team => team.join(name, code, this.tickets.tokenFor(code), displayId), i18n => i18n.t('online.joining', { code }));
+  }
+
+  async _connect(request, message) {
     if (this.busy) return false;
     this.busy = true;
-    this.lobby?.setStatus(text, { busy: true });
+    this.lobby?.setStatus(message, { busy: true });
     const client = new NetClient({ url: this.url });
     try {
       const room = await request(new TeamConnector(client));
@@ -108,7 +144,7 @@ export class OnlineHost {
       this.busy = false;
       const code = error?.code ?? 'connection-failed';
       if (!error?.code) console.warn('[net] ' + (error?.message ?? error));
-      this.lobby?.setStatus(teamErrorText(code), { error: true });
+      this.lobby?.setStatus(i18n => teamErrorText(code, i18n), { error: true });
       return false;
     }
   }
