@@ -1,29 +1,75 @@
-01 — c1_01
+Opening cutscene: where every shot comes from
+=============================================
+
+All clips are Wan 2.2 image-to-video (I2V), 848x480, 16 fps, 81 frames (5.06 s), generated locally.
+Raw clips: D:\ai-video\out\opening\   Source pictures: D:\ai-video\in\ (new storyboards) or the
+c1_XX.webp storyboards in this folder (old ones). Generation logs with the full prompt and negative
+prompt: D:\ai-video\out\opening\log.json, log_fix.json, log_new.json.
+Each web clip is the "sA" take, re-encoded to H.264 (crf 24-28, no audio, faststart) as <id>.mp4.
+
+Shot table (opening.json order)
+  #  id          media       raw clip / source                  seed  script shot
+  1  c1_01       c1_01.mp4   c1_01_sA, from c1_01.webp          1101  c1_01
+  2  c1_02       c1_02.mp4   n02_sA, from s02_n.png             1102  c1_02 (redrawn)
+  3  c1_03       c1_03.mp4   c1_03_sA, from c1_03.webp          1103  c1_03
+  4  c1_04       c1_04.mp4   c1_04_sA, from c1_04.webp          1104  c1_04
+  5  c1_05       c1_05.mp4   c1_05_sA, from c1_05.webp          1105  c1_05
+  6  c1_06       c1_06.mp4   c1_06_sA, from c1_06.webp          1106  c1_06
+  7  c1_07       c1_07.mp4   c1_07_sA, from c1_07.webp          1107  c1_07
+  8  c1_city     c1_city.webp  still image, from s08_n.png      -     c1_08 (slow push-in 1.0 -> 1.12, no video: the clip grew passers-by)
+  9  c1_rooftop  c1_rooftop.mp4  n09b_sA, from s09_n2.png       1109  c1_09
+ 10  c1_camp     c1_camp.mp4  n10_sA, from s10_n.png            1110  c1_10
+ 11  c1_phone    c1_phone.mp4 n11_sA, from s11_n.png            1111  c1_11
+ 12  c1_08       c1_08.mp4   c1_08_sA, from c1_08.webp          1108  c1_12 (split-screen call, looped to fit the captions)
+ 13  c1_arm      c1_arm.mp4  n13b_sA, from s13_n2.png           1113  c1_13-c1_15 (merged)
+ 14  c1_09       c1_09.mp4   c1_09_sA, from c1_09.webp          1109  c1_16 (leaving the cabin)
+ 15  c1_10       c1_10.mp4   c1_10_sA, from c1_10.webp          1110  c1_17 (into the forest)
+     title                                                            chapter title card
+
+Prompts (raw, before the shared style suffix in the generation logs)
+
+01 c1_01
 The camera slowly pushes toward the stage as the audience raises their hands and begins applauding.
 
-02 — c1_02
-He raises the chip higher while its green light pulses. Fixed camera.
+02 c1_02
+He raises the glowing chip slightly higher and smiles; the chip's green light pulses. Fixed camera.
 
-03 — c1_03
+03 c1_03
 The camera tracks slowly from left to right along the glowing neck implants as the audience applauds.
 
-04 — c1_04
+04 c1_04
 The screen's chip image breaks into worsening glitches, then flashes completely white. Lao Huang freezes. Fixed camera.
 
-05 — c1_05
+05 c1_05
 The chip flickers violently; his neck jerks as raised veins spread upward beneath the skin. Fixed camera.
 
-06 — c1_06
+06 c1_06
 The infected lunge at nearby attendees as the crowd surges toward the camera. Remaining stage lights go out. Handheld camera shakes.
 
-07 — c1_07
+07 c1_07
 Lao Huang turns and runs backstage as the first zombie pulls itself onto the stage. Fixed camera.
 
-08 — c1_12
-B and C watch A's phone and lean closer as she listens. Lao Huang shouts and gestures; wind ruffles his hair. Fixed split-screen camera.
+08 c1_city (not a clip)
+Still image s08_n.png. Wan clips of this scene made passers-by appear, so it plays as a CSS push-in instead.
 
-09 — c1_17
+09 c1_rooftop
+Strong wind whips his white hair and coat; he pants and presses the phone to his ear, waiting for the call to connect. Distant fires flicker. Fixed camera.
+
+10 c1_camp
+Fog drifts slowly from left to right across the campsite; the camera slowly pushes toward the lit cabin window. Embers glow faintly.
+
+11 c1_phone
+The phone vibrates on the table, the screen glow pulses, the hand reaches in and picks up the phone. Fixed top-down camera.
+
+12 c1_08
+B and C watch A's phone and lean closer as she listens. Lao Huang shouts and gestures; wind ruffles his hair. Fixed split-screen camera.
+(The clip is 5.06 s but the three captions need 9 s, so the shot loops it: duration 9.8, loop true.)
+
+13 c1_arm
+The three women nervously ready their weapons: the left one tightens her grip on the bat, the middle one slams the magazine into the rifle, the right one holsters the pistol. Fixed camera.
+
+14 c1_09
 B nods, C swallows, and A pulls the door open. Cold wind and fog rush into the cabin. Fixed camera.
 
-10 — c1_18
+15 c1_10
 The three women cautiously walk deeper into the forest; their light beams sway as fog gradually swallows their silhouettes. Fixed rear camera.
