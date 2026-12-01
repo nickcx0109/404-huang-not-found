@@ -23,12 +23,6 @@
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **G27b 一發一發裝的動畫**（等 G27）
   - 內容：現在左輪、霰彈槍的換彈動畫還是一整段，被拉長或縮短到剩下的時間。改成「打開 → 每發一個循環 → 關上」，聽 `ROUND_LOADED` 推進；裝到一半開火時直接收回。
-- [ ] **G31 殭屍的打擊感（槍和近戰）**：現在子彈或刀打中殭屍只有 0.14 秒的受擊動作（`play/zombieMotion.js` 的 `ZOMBIE_TIMING.hit`，`EnemyViews` 聽 `ENTITY_DAMAGED`），看起來像沒打到。要做出「打中了」的感覺：
-  - 噴血：命中點噴一小團血霧和血滴，打頭更多、往子彈方向噴；地上或牆上留一點血跡，幾秒後淡掉（數量有上限，見 PERFORMANCE_PLAN）。做成新的效果類別（例如 `effects/BloodSpray.js`）聽事件產生，不寫進敵人或武器邏輯。
-  - 踉蹌：被打中時停頓或往後退一小步，傷害越大退越多，霰彈槍近距離可以打退；爆頭時頭往後仰。邏輯部分（停頓多久、退多遠）放在 `enemies/` 用 Strategy 或註冊加（例如 `HitReaction`），要有測試；畫面部分放 `play/`。Tank 這類重型殭屍退得少或不退。
-  - 近戰（武士刀、球棒、電鋸）也要有：武士刀砍中要有重擊感，殭屍明顯往後退一步、身體往後仰，打中瞬間畫面停一下（hit stop，約 0.05 秒）再加一點鏡頭震動；球棒退得更遠，電鋸是持續頓住、慢慢往後推。退多遠照武器登記（和 `SlashStyles` 一樣用註冊表），不在武器類別裡寫 `if`。
-  - 線上：踉蹌在 server 算、跟著快照同步；血是純畫面，由各自的瀏覽器聽轉送來的 `ENTITY_DAMAGED` 產生。
-  - 沒有 `play=1` 時畫面不變；截圖比對要過。
 
 ## 介面與流程
 
@@ -52,7 +46,6 @@
 
 - [ ] **B19 純邏輯資料夾裡有畫面程式**：AGENTS.md 說 `game/`、`weapons/`、`pickups/` 不依賴 DOM，但 `game/installGameplay.js` 用了 `window`、`document`（鍵盤、滑鼠鎖定、`__gameDebug`），`weapons/WeaponRig.js`、`WeaponModel.js`、`weapons/models/`、`pickups/AmmoCrateViews.js`、`WeaponPickupViews.js`、`standardPickupModels.js` 用了 Three.js。把它們搬到 `play/` 或新的 `views/` 資料夾（`installGameplay` 拆成純設定和接瀏覽器的兩半），讓資料夾規則名符其實；只搬檔案和 import，不改行為，`npm test` 和截圖比對要過。
 - [ ] **B24** `tools/hud-overlap.mjs` 每個尺寸都回報 `ammo box not visible`：`debug.start()` 之後滑鼠沒鎖住，暫停畫面（M2 的 `PauseHud`）蓋在上面，HUD 元件變成 `visibility: hidden`，工具就判定彈藥看不見。位置的數字是對的（各尺寸彈藥和道具欄都沒重疊），壞的只有「看不看得見」這個檢查。修法：量之前先把 `.hud-pause` 藏起來，或檢查改成只看位置。
-- [ ] **B25** 線上遊戲中（或選角中）按重新整理就回不了隊伍：頁面關閉時 `installGameplay` 的 `pagehide` 會呼叫 `OnlineMode.dispose()`，它送出 `leave`，server 就把座位拿掉；重新載入後用 token 加入會被拒絕（`started`），票也被清掉。G8i 的重連因此只對「連線中斷」有效，對「重新整理」無效（`OnlineHost` 開頭的註解說重新載入可以回來，和實際行為不一樣）。要不要改成頁面關閉時只斷線、不送 `leave`（座位保留 60 秒），要大家決定：這樣關掉分頁的人也會在隊伍裡多留 60 秒。
 
 ## 其他
 
@@ -67,7 +60,9 @@
 
 ## 已完成
 
+- G31 殭屍打擊感：噴血、後仰、近戰擊退和停格、鏡頭晃動，`HitReaction` 註冊表（PR #100）
 - G28b 電鋸錄音換成 BigSoundBank CC0 錄音，來源和授權寫進 CREDITS（PR #103）
+- B25 選角或線上遊戲中重新整理可回原座位並保留角色（PR #102）
 - B26 道具拿滿時提示改指向可用的彈藥箱（PR #101）
 - G30 換彈一開始就有聲音（PR #95）
 - B20 發光材質改用註冊表 `GlowMaterialRegistry`（PR #98）

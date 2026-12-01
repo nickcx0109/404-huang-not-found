@@ -36,6 +36,15 @@ export class ModeSwitch {
     return mode;
   }
 
+  /** Disposes the current mode for a page unload (reload, close) instead of an in-place switch. */
+  unload() {
+    if (this.disposed) return;
+    this.disposed = true;
+    const previous = this.current;
+    this.current = null;
+    previous?.unload();
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;

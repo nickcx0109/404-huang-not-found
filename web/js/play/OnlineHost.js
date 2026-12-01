@@ -154,6 +154,7 @@ export class OnlineHost {
     this.modes.use(() => new OnlineMode(this.app, {
       client, room,
       onLeave: notice => this._leave(notice),
+      onRoom: next => this.tickets.save(next),
       onRenamed: next => this._play(client, next),
       onLevel: next => {
         this.tickets.save(next);
