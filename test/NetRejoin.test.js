@@ -4,9 +4,14 @@ import { NetClient } from '../web/js/net/NetClient.js';
 import { TeamConnector } from '../web/js/net/TeamConnector.js';
 import { NetworkedSession } from '../web/js/net/NetworkedSession.js';
 import { RejoinTickets } from '../web/js/net/RejoinTickets.js';
+import { GameMode } from '../web/js/game/modes/GameMode.js';
+import { ModeSwitch } from '../web/js/game/modes/ModeSwitch.js';
+import { PageUnloadLifecycle } from '../web/js/game/modes/PageUnloadLifecycle.js';
+import { HERO_IDS } from '../web/js/game/heroes/heroes.js';
 import { parseServerMessage } from '../web/js/net/protocol.js';
 import { RoomServer } from '../server/RoomServer.js';
 import { LevelCatalog } from '../server/rooms/LevelCatalog.js';
+import { HeroSelectGate } from '../server/rooms/StartGate.js';
 import { SessionRoomGame, STEP_SECONDS } from '../server/game/SessionRoomGame.js';
 import { FakeTime, socketFactory } from './helpers/netFakes.js';
 
@@ -107,11 +112,12 @@ test('TeamConnector passes a kept token to the join', async () => {
  * `server.receive`, what the server sends arrives as the socket's message, and a drop closes
  * the server side too.
  */
-function bridgedServer(t) {
+function bridgedServer(t, options = {}) {
   const clock = { ms: 1_000_000 };
   const now = () => clock.ms;
   const games = [];
   const server = new RoomServer({
+    ...options,
     now, levels: new LevelCatalog(['ch2']),
     createGame: () => {
       const game = new SessionRoomGame({ now, sessionOptions: { rng: () => 0.5 } });
@@ -130,6 +136,11 @@ function bridgedServer(t) {
       socket.send = data => {
         send(data);
         server.receive(connection, data);
+      };
+      const close = socket.close.bind(socket);
+      socket.close = (...args) => {
+        close(...args);
+        server.disconnect(connection);
       };
       const drop = socket.drop.bind(socket);
       socket.drop = () => {
@@ -230,4 +241,128 @@ test('a reconnect after the grace period is refused with started', async t => {
   guest.factory.last.open();
   assert.deepEqual(errors, ['started']);
   assert.equal(guest.client.room, null);
+});
+
+/** Mirrors OnlineMode's leave / unload / handoff lifecycle without DOM or Three.js. */
+class OnlineLifecycleProbe extends GameMode {
+  constructor(client, tickets) {
+    super();
+    this.client = client;
+    this.tickets = tickets;
+    this.left = false;
+    this.handedOff = false;
+    this._unloading = false;
+    this.disposed = false;
+  }
+
+  leave() {
+    if (this.left) return;
+    this.left = true;
+    this.client.leave();
+    this.tickets.clear();
+  }
+
+  unload() {
+    if (this.disposed) return;
+    this._unloading = true;
+    this.dispose();
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    if (!this.left && !this.handedOff) {
+      this.left = true;
+      if (this._unloading) this.client.disconnect();
+      else this.client.leave();
+    }
+  }
+}
+
+test('pagehide preserves the seat and hero during picking and gameplay while leave releases it', async t => {
+  const { server, browser, run, games } = bridgedServer(t, { createGate: () => new HeroSelectGate() });
+  const timers = { setTimeout: () => 0, clearTimeout: () => {} };
+  const host = browser();
+  const guest = browser();
+  const storage = new MemoryStorage();
+  const tickets = new RejoinTickets(storage);
+
+  const created = new TeamConnector(host.client, { timers }).create('Ann', 'ch2');
+  host.factory.last.open();
+  const code = (await created).code;
+
+  const joined = new TeamConnector(guest.client, { timers }).join('Bo', code);
+  guest.factory.last.open();
+  const roomBeforeReload = await joined;
+  tickets.save(roomBeforeReload);
+  assert.equal(roomBeforeReload.you, 'p2');
+
+  const listeners = new Set();
+  const target = {
+    addEventListener: (type, fn) => { if (type === 'pagehide') listeners.add(fn); },
+    removeEventListener: (type, fn) => { if (type === 'pagehide') listeners.delete(fn); },
+  };
+  const installMode = client => {
+    const modes = new ModeSwitch();
+    const probe = modes.use(() => new OnlineLifecycleProbe(client, tickets));
+    new PageUnloadLifecycle(target, () => modes.unload());
+    return { modes, probe };
+  };
+  const reload = async (tab, expectedState) => {
+    for (const fn of [...listeners]) fn({ persisted: false });
+    assert.equal(tab.factory.last.messages.some(m => m.t === 'leave'), false, 'unload must not send leave');
+    assert.equal(server.findRoom(code).isAway('p2'), true);
+    assert.deepEqual(tickets.load(), { code, token: roomBeforeReload.token });
+
+    const reloaded = browser();
+    const saved = tickets.load();
+    const rejoined = new TeamConnector(reloaded.client, { timers }).join('Bo', saved.code, saved.token);
+    reloaded.factory.last.open();
+    const room = await rejoined;
+    assert.equal(room.state, expectedState);
+    assert.equal(room.you, 'p2');
+    assert.equal(room.token, saved.token);
+    assert.equal(room.players.find(player => player.id === 'p2').hero, guestHero);
+    assert.equal(server.findRoom(code).isAway('p2'), false);
+    return reloaded;
+  };
+  const [hostHero, guestHero] = HERO_IDS;
+  const { modes } = installMode(guest.client);
+  host.client.start();
+  guest.client.pick(guestHero);
+  assert.equal(guest.client.room.state, 'picking');
+  assert.equal(guest.client.room.players.find(player => player.id === 'p2').hero, guestHero);
+
+  // BFCache pagehide (persisted: true) must preserve the live mode, socket and ticket.
+  for (const fn of [...listeners]) fn({ persisted: true });
+  assert.equal(modes.disposed, false);
+  assert.equal(server.findRoom(code).isAway('p2'), false);
+  assert.deepEqual(tickets.load(), { code, token: roomBeforeReload.token });
+
+  const pickingTab = await reload(guest, 'picking');
+  assert.equal(modes.disposed, true);
+  const { modes: playingModes } = installMode(pickingTab.client);
+  host.client.pick(hostHero);
+  run(4);
+  games[0].session.playerById('p2').damageable.health = 57;
+
+  const reloaded = await reload(pickingTab, 'playing');
+  assert.equal(playingModes.disposed, true);
+  assert.equal(games[0].session.playerById('p2').damageable.health, 57);
+
+  // Explicit leave sends `leave`, clears the ticket, and frees the seat immediately.
+  const { modes: reloadedModes, probe } = installMode(reloaded.client);
+  probe.leave();
+  reloadedModes.dispose();
+  assert.equal(reloaded.factory.last.messages.some(m => m.t === 'leave'), true);
+  assert.equal(tickets.load(), null);
+  assert.equal(games[0].session.playerById('p2'), undefined, 'explicit leave removes the seat immediately');
+
+  const late = browser();
+  const errors = [];
+  late.client.on('error', err => errors.push(err.code));
+  late.client.connect();
+  late.factory.last.open();
+  late.client.join('Bo', code, roomBeforeReload.token);
+  assert.deepEqual(errors, ['started']);
 });

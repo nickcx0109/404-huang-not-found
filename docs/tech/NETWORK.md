@@ -78,7 +78,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **不等了。** 房主在 `picking` 時再送一次 `start`：還沒選的人依序拿到剩下的角色，遊戲開始。進入 `picking` 後 1.5 秒內的第二個 `start` 不算數（`FORCE_DELAY_MS`）：那是同一次按鍵（連點、按住 Enter），不然房主手滑一下，整隊就跳過選角了。
 - **有上限。** 選角最多 60 秒（`HERO_SELECT_LIMIT_MS`），時間到 `RoomServer.tick` 會呼叫 `Room.settle(now)`，沒選的人拿到剩下的角色，遊戲開始。所以不會因為房主不選也不按、或有人用舊版頁面，整隊卡住。`picking` 期間的 `room` 訊息多一個 `pickSeconds`（上限秒數），選角畫面會把它寫出來。
 - **有人離開。** 選角途中按「離開隊伍」會把他的角色空出來；剩下的人如果都選好了就開始。
-- **有人斷線。** 房間進入 `picking` 之後，連線中斷和遊戲中一樣保留座位（`Room.drop`，60 秒）：選好的角色還是他的，用 token 連回來會回到選角畫面。他還沒選的話，隊伍會等到他回來、座位過期、60 秒上限到，或房主按「不等了」。注意：自己按重新整理或關分頁不算斷線，頁面關閉時 client 會送 `leave`（`OnlineMode.dispose`），所以那是離開隊伍，遊戲中也一樣（TODO B25）。
+- **有人斷線。** 房間進入 `picking` 之後，斷線會保留座位和已選角色（`Room.drop`，60 秒）。重新整理或關閉分頁時，`OnlineMode.unload` 只關閉 WebSocket。重新整理後，同一分頁會帶 token 回到原座位；房間還在選角時會回到選角畫面，已開打時會進入原本的遊戲。若玩家還沒選角，隊伍最多等到選角時限，房主也可按「不等了」提前開始。
 - **開始失敗。** 關卡載入失敗時房間回到 `lobby`，選的角色清掉，所有人收到 `start-failed`。
 - **進不來。** 房間一進入 `picking` 就不再收新成員（`started`）。
 - **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張 `HeroCard`（人像由 `HeroPortrait` 用 3D 模型的同一組零件畫出正面），只回報點擊，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。
@@ -91,7 +91,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **保留位置。** 遊戲開始後連線斷了（socket close），`RoomServer.disconnect` 不再讓人離開，而是 `Room.drop` 把位置保留 60 秒（`REJOIN_GRACE_MS`）：同一個玩家 id 留在 `GameSession` 裡，血量、武器、位置都不動；沒有 input 進來所以站在原地（殭屍照樣打得到他，隊友照樣能救），手上的救援放開（`RoomGame.memberAway`）。名單裡那個人多 `away: true`，其他人照常玩。大廳裡斷線照舊等於離開。
 - **拿回位置。** 新連線送 `join` 帶同一個 `code` 和 `token`，`Room.reclaim` 把位置還給他（`RoomGame.memberBack`：`RemoteController.resume` 把 `ack` 歸零到 −1，新連線的 `seq` 可以從 1 重新數），接著每個人收到新的 `room`，他馬上收到快照。舊連線 server 還沒發現斷掉時（TCP 半開）也一樣能拿回，舊連線被靜靜踢出房間。
 - **過期。** `RoomServer.tick` 每步呼叫 `Room.expire(now)`：超過期限的位置當作離開（`memberLeft`，從 session 拿掉）；token 跟著失效，之後再帶它加入就是 `started`。全部位置都過期，房間刪掉。主動按離開（`leave`）是馬上離開，不保留。
-- **瀏覽器。** `NetClient` 記下最後一則 `room` 的 `token`，斷線重連後自動送的 `join` 會帶上；`OnlineMode` 收到重連後的 `room` 時把 `PoseReconciler`、`InputSender` 重設，下一張快照把玩家放回 server 上的位置，編號沒變所以 HUD、音效、開火都不用重建。`OnlineHost` 用 `RejoinTickets` 把 `{code, token}` 存在 sessionStorage `net:rejoin`（只有這個分頁，讀寫都包 try/catch，被擋就不記）：分頁重新整理時自動帶 token 加入同一隊，按離開或加入失敗就清掉。
+- **瀏覽器。** `NetClient` 記下最後一則 `room` 的 `token`，斷線重連後自動送的 `join` 會帶上；`OnlineMode` 收到重連後的 `room` 時把 `PoseReconciler`、`InputSender` 重設，下一張快照把玩家放回 server 上的位置，編號沒變所以 HUD、音效、開火都不用重建。`OnlineHost` 用 `RejoinTickets` 把 `{code, token}` 存在 sessionStorage `net:rejoin`（限同一分頁，儲存被擋時無法記票）。按離隊或在結算畫面按 Enter 會送出 `leave`、釋放座位並清票；加入失敗也會清票。
 
 ## input 頻率限制（G8n）
 
