@@ -126,6 +126,8 @@ export class LevelData {
     this.markers = LevelData._readMarkers(raw, v);
     /** How the level is won, e.g. { type: 'hold', seconds: 180 }, or null (survive until everyone is down). */
     this.objective = LevelData._readObjective(raw, v);
+    /** Settings of the ambient horde that keeps zombies coming (see AmbientHordeDirector), or null for the wave table. */
+    this.horde = LevelData._readHorde(raw, v);
     this.bounds = LevelData._readBounds(raw, v, this);
 
     this._checkSpawnsAreFree(v);
@@ -381,6 +383,13 @@ export class LevelData {
     }
     if (raw.objective.seconds !== undefined) v.number(raw.objective, 'seconds', 'objective', { positive: true });
     return Object.freeze({ ...raw.objective });
+  }
+
+  /** Optional `horde` block; its numbers are checked by HordeSettings when the session starts. */
+  static _readHorde(raw, v) {
+    if (raw.horde === undefined || raw.horde === null) return null;
+    if (!v.object(raw.horde, 'horde')) return null;
+    return Object.freeze({ ...raw.horde });
   }
 
   /** Optional named gameplay points: objective, defence posts, pickups ... */
