@@ -210,24 +210,45 @@ export class PathFinder {
     return this._state[index] === FREE;
   }
 
+  /**
+   * The free cell closest to (x, z) that can be seen from it. A cell behind a wall is never
+   * chosen, even when it is nearer: otherwise a player squeezed into a gap next to a wall had a
+   * goal on the far side, no route led there and every zombie stood still. When nothing in
+   * reach can be seen, the nearest free cell is used as before.
+   */
   _nearestFree(x, z) {
     const col = Math.floor((x - this.minX) / this.cell);
     const row = Math.floor((z - this.minZ) / this.cell);
     const reach = Math.ceil(1.5 / this.cell);
     let best = -1;
     let bestDistance = Infinity;
+    let seen = -1;
+    let seenDistance = Infinity;
     for (let dr = -reach; dr <= reach; dr++) {
       for (let dc = -reach; dc <= reach; dc++) {
         if (!this._free(col + dc, row + dr)) continue;
         const centreX = this.minX + (col + dc + 0.5) * this.cell;
         const centreZ = this.minZ + (row + dr + 0.5) * this.cell;
         const distance = Math.hypot(centreX - x, centreZ - z);
+        const index = (row + dr) * this.cols + col + dc;
         if (distance < bestDistance) {
           bestDistance = distance;
-          best = (row + dr) * this.cols + col + dc;
+          best = index;
+        }
+        if (distance < seenDistance && this._visible(x, z, centreX, centreZ, distance)) {
+          seenDistance = distance;
+          seen = index;
         }
       }
     }
-    return best;
+    return seen >= 0 ? seen : best;
+  }
+
+  /** True when no collider stands between (x, z) and a cell centre at `distance`, at waist height. */
+  _visible(x, z, toX, toZ, distance) {
+    if (distance < 1e-6 || typeof this.collision.raycast !== 'function') return true;
+    const hit = this.collision.raycast({ x, y: this.height * 0.5, z },
+      { x: (toX - x) / distance, y: 0, z: (toZ - z) / distance }, distance);
+    return hit === null || hit === undefined || hit === Infinity || hit >= distance - 1e-6;
   }
 }
