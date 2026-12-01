@@ -24,20 +24,23 @@ export class MoveBudget {
     this.slack = slack;
   }
 
-  /** Metres the `walk` pool may hold at `speed` m/s. */
-  walkCap(speed) {
-    return speed * this.factor * this.bankSeconds;
+  /** Metres the `walk` pool may hold at `speed` m/s, by `pace` ({factor, bankSeconds}; the budget's own by default). */
+  walkCap(speed, pace = this) {
+    return speed * pace.factor * pace.bankSeconds;
   }
 
   /** What may be walked after `seconds` more at `speed` m/s, without changing the pools. */
-  peek(speed, seconds) {
-    return Math.min(this.walk + speed * this.factor * seconds, this.walkCap(speed))
+  peek(speed, seconds, pace = this) {
+    return Math.min(this.walk + speed * pace.factor * seconds, this.walkCap(speed, pace))
       + Math.min(this.slack + this.slackRate * seconds, this.slackCap);
   }
 
-  /** Lets `seconds` of server time pass at `speed` m/s; returns the metres now available. */
-  refill(speed, seconds) {
-    this.walk = Math.min(this.walk + speed * this.factor * seconds, this.walkCap(speed));
+  /**
+   * Lets `seconds` of server time pass at `speed` m/s; returns the metres now available.
+   * A stricter `pace` also cuts what an earlier, looser stretch left in the pool.
+   */
+  refill(speed, seconds, pace = this) {
+    this.walk = Math.min(this.walk + speed * pace.factor * seconds, this.walkCap(speed, pace));
     this.slack = Math.min(this.slack + this.slackRate * seconds, this.slackCap);
     return this.available;
   }
