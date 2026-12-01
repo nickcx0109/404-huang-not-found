@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasHiddenPart, startServer } from '../tools/serve.mjs';
@@ -29,5 +31,21 @@ test('the dev server serves the game but no hidden file, however it is named', a
     }
   } finally {
     await server.close();
+  }
+});
+
+test('startServer({ root }) serves another checkout instead of this one', async () => {
+  const other = await mkdtemp(join(tmpdir(), 'serve-root-'));
+  await mkdir(join(other, 'web'));
+  await writeFile(join(other, 'web', 'marker.txt'), 'other checkout');
+  const server = await startServer({ port: 0, quiet: true, root: other });
+  try {
+    const marker = await fetch(server.url + '/web/marker.txt');
+    assert.equal(marker.status, 200);
+    assert.equal(await marker.text(), 'other checkout');
+    assert.equal((await fetch(server.url + '/web/index.html')).status, 404);
+  } finally {
+    await server.close();
+    await rm(other, { recursive: true, force: true });
   }
 });
