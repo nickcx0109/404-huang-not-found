@@ -21,6 +21,7 @@
 
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
+- [~] **G32 第一章持續生怪**：第一章不再倒數「剩餘 N 隻」，殭屍在路上前後左右一直生（前多後少），跑得快就越前越多；`AmbientHordeDirector`、`horde` 資料區塊、`Objective.statusLine`。（進行中：@nickcx0109，分支 feat/ch1-horde）
 
 ## 介面與流程
 
