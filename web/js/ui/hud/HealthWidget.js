@@ -2,6 +2,8 @@ import { EVENTS } from '../../game/events.js';
 import { HudWidget } from './HudWidget.js';
 import { HealthMeter } from './logic/HealthMeter.js';
 import { BrushStroke } from './logic/BrushStroke.js';
+import { HeroPortrait } from './menu/HeroPortrait.js';
+import { HERO_APPEARANCES } from '../../play/heroAppearances.js';
 import { I18n } from '../../i18n/I18n.js';
 
 const HIT_FLASH_SECONDS = 0.22;
@@ -11,6 +13,7 @@ const HIT_FLASH_SECONDS = 0.22;
  * When hurt the stroke drops at once and leaves a dark red piece behind that drains away;
  * below the low-health threshold the number turns red and throbs.
  * While you are down a line above it says so in words, next to the same mark teammates get.
+ * Online, the face of the hero you picked stands beside the number, as it does for teammates.
  */
 export class HealthWidget extends HudWidget {
   constructor(doc, { meter = new HealthMeter(), stroke = new BrushStroke({ width: 250, height: 27, seed: 23 }), i18n = I18n.default } = {}) {
@@ -21,6 +24,10 @@ export class HealthWidget extends HudWidget {
     this.downLine.hidden = true;
     this.downLine.textContent = i18n.t('health.down');
     this._down = false;
+    this.face = this.part('span', 'hud-health__face');
+    this.face.setAttribute('aria-hidden', 'true');
+    this.face.hidden = true;
+    this._hero = null;
     this._unsubscribe.push(i18n.onChange(() => { this.downLine.textContent = this.i18n.t('health.down'); }));
     this.number = this.part('div', 'hud-health__num hud-num');
     const shadow = this.part('div', 'hud-health__stroke');
@@ -49,6 +56,14 @@ export class HealthWidget extends HudWidget {
     }
     // Being down must stay on screen; low health pins the widget as well (show()).
     if (down) this.attention.pin(true);
+    const hero = status.hero ?? null;
+    if (hero !== this._hero) {
+      this._hero = hero;
+      const look = HERO_APPEARANCES.find(candidate => candidate.id === hero) ?? null;
+      HeroPortrait.draw(this.face, look, { crop: 'head' });
+      this.face.hidden = !look;
+      this.el.classList.toggle('has-hero', Boolean(look));
+    }
   }
 
   show(health, max) {

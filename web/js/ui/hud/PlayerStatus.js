@@ -19,6 +19,8 @@ export class PlayerStatus {
     this.maxHealth = 1;
     /** True while this player lies on the ground waiting for a teammate. */
     this.down = false;
+    /** The hero this player picked online ('A', 'B', 'C'), or null (single player, or no hero select). */
+    this.hero = null;
     this.armed = false;
     this.ammo = 0;
     this.magazine = 0;

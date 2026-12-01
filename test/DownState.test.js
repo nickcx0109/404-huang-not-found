@@ -56,3 +56,16 @@ test('PlayerStatus says when the local player is down', () => {
   assert.equal(new PlayerStatus().read(session, 'me').down, false);
   assert.equal(new PlayerStatus().down, false);
 });
+
+test('online, your own health carries the face of the hero you picked', () => {
+  const health = new HealthWidget(doc(), { i18n: new I18n() });
+  health.sync({ health: 80, maxHealth: 100, down: false, hero: null });
+  assert.equal(health.face.hidden, true, 'single player: no face');
+  health.sync({ health: 80, maxHealth: 100, down: false, hero: 'B' });
+  assert.equal(health.face.hidden, false);
+  assert.match(health.face.innerHTML, /viewBox="-0.26 0 0.52 0.52"/, 'the head of the figure, as for teammates');
+  assert.equal(health.el.classList.contains('has-hero'), true);
+  health.sync({ health: 80, maxHealth: 100, down: false, hero: 'no-such-hero' });
+  assert.equal(health.face.hidden, true);
+  assert.equal(new PlayerStatus().hero, null);
+});
