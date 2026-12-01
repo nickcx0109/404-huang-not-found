@@ -347,3 +347,86 @@
   50% { transform: translate(3px, -1px) skewX(-2deg); }
   100% { transform: translate(-2px, 1px) skewX(1deg); }
 }
+
+/* card shot: mission list and character introduction on a dark page */
+.cs-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 9cqw;
+  background:
+    repeating-linear-gradient(0deg, rgba(118, 255, 58, 0.035) 0 1px, transparent 1px 5cqh),
+    radial-gradient(ellipse at 30% 40%, #0d2214 0%, #040a06 70%, #000 100%);
+  font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+}
+.cs-card--mission { flex-direction: column; justify-content: center; align-items: flex-start; gap: 5cqh; }
+.cs-card-kicker {
+  font: 700 2.6cqh 'Share Tech Mono', ui-monospace, Consolas, monospace;
+  letter-spacing: 0.4em;
+  color: var(--caption-magenta);
+}
+.cs-card-title {
+  margin: 0;
+  font-size: 8.5cqh;
+  letter-spacing: 0.18em;
+  color: var(--caption-green);
+  text-shadow: 0 0 14px rgba(118, 255, 58, 0.5);
+}
+.cs-card-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2.6cqh; }
+.cs-card-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  font-size: 5.6cqh;
+  color: var(--paper);
+}
+.cs-card-no { color: var(--caption-green); text-shadow: 0 0 10px rgba(118, 255, 58, 0.45); }
+.cs-card-text { letter-spacing: 0.08em; }
+
+.cs-card--character { justify-content: center; gap: 7cqw; }
+.cs-card-portrait {
+  position: relative;
+  flex: none;
+  margin: 0;
+  width: 52cqh;
+  height: 70cqh;
+  overflow: hidden;
+  border: 1.1cqh solid var(--paper);
+  box-shadow: 0 0 0 0.55cqh var(--ink), 1.6cqh 1.6cqh 0 0.55cqh rgba(118, 255, 58, 0.28);
+  background: #000;
+}
+.cs-card-tag {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0.2em 0.7em;
+  font: 700 4cqh 'Share Tech Mono', ui-monospace, Consolas, monospace;
+  color: var(--ink);
+  background: var(--paper);
+}
+.cs-card-info { display: flex; flex-direction: column; gap: 3cqh; max-width: 60cqh; }
+.cs-card-name {
+  margin: 0;
+  font-size: 11cqh;
+  letter-spacing: 0.12em;
+  color: var(--paper);
+  text-shadow: 0.5cqh 0.5cqh 0 var(--ink), 0 0 16px rgba(233, 220, 192, 0.25);
+}
+.cs-card-weapon {
+  width: fit-content;
+  padding: 0.25em 0.9em;
+  font-size: 4.2cqh;
+  letter-spacing: 0.14em;
+  color: #04120a;
+  background: var(--caption-green);
+}
+.cs-card-line {
+  margin: 0;
+  padding-left: 0.8em;
+  font-size: 4.2cqh;
+  line-height: 1.6;
+  color: #cfd9cc;
+  border-left: 0.6cqh solid var(--caption-magenta);
+}
