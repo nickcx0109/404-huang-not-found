@@ -42,7 +42,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `start` | | 只有房主（`room.host`）可以按開始，其他人會收到 `not-host`。有選角的 server（`HeroSelectGate`）第一次 `start` 讓房間進入 `picking`；房主在 `picking` 時再送一次 `start` 是「不等了」：還沒選的人拿到剩下的角色，遊戲開始 |
 | `pick` | `hero`（`A`、`B`、`C`） | 選角：只有房間在 `picking` 時有效。成功時所有人收到新的 `room`；角色已被別人選走時，只有送的人收到 `hero-taken`；不在選角階段收到 `not-picking` |
 | `ping` | `c`（client 時間 ms） | 對時用，server 回 `pong` |
-| `input` | `seq`, `x`, `z`, `y`, `yaw`, `pitch` | 每秒 30 次，自己算好的位置和視角 |
+| `input` | `seq`, `x`, `z`, `y`, `yaw`, `pitch`, `sprint?`（有按住衝刺且體力允許；沒帶就當走路） | 每秒 30 次，自己算好的位置和視角 |
 | `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
 
 ### Server → Client
@@ -99,7 +99,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 ## 手感
 
-1. **自己的移動零延遲。** 瀏覽器照舊用 `PlayerController` 算移動，送 `input` 給 server。server 用 `RemoteController` 收下位置，檢查移動距離不超過一個跟著時間累積的額度（`MoveBudget`）：每過一秒多「速度 × 1.5」公尺（最多存 1 秒份），另有 0.5 m 寬限，用掉後約 1 秒補滿；額度只隨 server 時間增加，所以送再多則 input 也跑不快。也檢查碰撞；不合理就夾回去，並在快照裡給正確位置，client 看到差距超過 1 m 才拉回。
+1. **自己的移動零延遲。** 瀏覽器照舊用 `PlayerController` 算移動，送 `input` 給 server。server 用 `RemoteController` 收下位置，檢查移動距離不超過一個跟著時間累積的額度（`MoveBudget`）：每過一秒多「速度 × 1.5」公尺（最多存 1 秒份），另有 0.5 m 寬限，用掉後約 1 秒補滿；額度只隨 server 時間增加，所以送再多則 input 也跑不快。也檢查碰撞和腳的高度（`FeetCheck`）；不合理就夾回去，並在快照裡給正確位置，client 看到差距超過 1 m 才拉回。
 2. **別人和殭屍用補間。** `SnapshotBuffer` 存最近約 1 秒的快照，畫面時間 = 估計的 server 時間 − 100 ms，在前後兩張快照之間線性補間（角度走最短的方向）。缺快照時最多往前外插 250 ms，之後停在原地。
 3. **開槍倒回時間。** server 每一步把殭屍位置存進歷史（約 1 秒）。收到 `fire` 時，把殭屍暫時放回 `at − 100 ms`（client 看到的時間）的位置做命中判定，再放回去。倒回最多 250 ms，超過就用 250 ms。
 4. **本地先播回饋。** 槍聲、火光、後座、彈殼在本地按下去就播；傷害數字、殭屍死亡、子彈數以 server 為準。
@@ -110,7 +110,10 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 `server/game/` 裡的類別，房間開始後才建立；server 不 import three.js。
 
 - `SessionRoomGame extends RoomGame`：`server/main.mjs` 的 `createGame` 每個房間建一個。開始時讀 `web/levels/<level>.json`，`p1`～`p3` 站在關卡的 `spawns.players[0..2]`（不夠就用最後一個），呼叫 `createSession()` 再 `start()`；讀檔失敗或沒有出生點就丟錯，房間收到 `start-failed` 留在 lobby。`tick(dt)` 把真實經過的時間累積成固定的 1/30 秒步，快照每 50 ms 一張（每秒 20 張；一步是 33 ms，所以三步裡送兩張，落在第 2、3、5、6… 步）。計時器晚了最多一次補 5 步，其餘丟掉。
-- `RemoteController`：每個玩家一個，`input` 收進來就處理，不等下一步。`seq` 不比上一個大就整則忽略；`ack` 是最後處理的 `seq`。允許的距離來自 `MoveBudget`（token bucket，單位公尺）：每則 input 抵達時，依和上一則抵達的間隔（最多算 1 秒）補進 `PLAYER_SPEED.sprint × speedMultiplier × 間隔 × 1.5`，這部分最多存 1 秒份（網路卡住後一次到的一串 input 不會被夾）；另外的 0.5 m 寬限池用掉後每秒補 0.5 m、最多 0.5 m。移動先扣累積的距離、再扣寬限，扣的是碰撞之後實際走的距離。所以任何一段時間 T 內最多走「速度 × 1.5 × T + 1 秒份 + 0.5 m + 0.5 m/s × T」，和送多少則 input 無關（以前每則都給 0.5 m，每秒 300 則就能多跑 150 m/s）。超過就沿原方向縮短，再用 `CollisionWorld.move` 走一次，所以穿不過牆。`session.canMove` 是 false 或 `session.isRooted(id)` 時只改視角不移動。`y` 夾在 0～1 m（只有跳躍會離地），`pitch` 夾在 ±85°。
+- `RemoteController`：每個玩家一個，`input` 收進來就處理，不等下一步。`seq` 不比上一個大就整則忽略；`ack` 是最後處理的 `seq`。允許的距離來自 `MoveBudget`（token bucket，單位公尺）：每則 input 抵達時，依和上一則抵達的間隔（最多算 1 秒）補進 `PLAYER_SPEED.sprint × speedMultiplier × 間隔 × 1.5`，這部分最多存 1 秒份（網路卡住後一次到的一串 input 不會被夾）；另外的 0.5 m 寬限池用掉後每秒補 0.5 m、最多 0.5 m。移動先扣累積的距離、再扣寬限，扣的是碰撞之後實際走的距離。所以任何一段時間 T 內最多走「速度 × 1.5 × T + 1 秒份 + 0.5 m + 0.5 m/s × T」，和送多少則 input 無關（以前每則都給 0.5 m，每秒 300 則就能多跑 150 m/s）。超過就沿原方向縮短，再用 `CollisionWorld.move` 走一次，所以穿不過牆。`session.canMove` 是 false 或 `session.isRooted(id)` 時只改視角不移動。`pitch` 夾在 ±85°。
+  - **速度與體力。** server 替每個玩家跑一份 `Stamina`（和瀏覽器同樣的數字，多 0.5 秒寬限防網路延遲）。每則 input 依「步調」（`PACES`）判斷額度：`input.sprint` 為 true 且體力允許 → `sprint`（衝刺速度 × 1.5、存 1 秒份）；沒帶 `sprint` → `walk`（走路速度 × 1.2、存 1 秒份）；體力耗盡中 → `winded`（走路速度 × 1.0、只存 0.3 秒份，所以喊衝刺也只能走路）。衝刺的體力按走的距離 ÷ 衝刺速度扣（所以 input 到達的時間抖動騙不了），其他時間算休息；一跳扣 `jumpCost`。站著按住衝刺不扣也不多給額度。一直宣稱衝刺的作弊者，一段時間內最多比「有體力就衝、沒體力就走」的誠實玩家多約一成。
+  - **腳的高度。** `FeetCheck` 用和瀏覽器 `Footing` 同樣的 `FOOTING` 數字：回報的 `y` 先夾在 0～（站著的面 + 0.85 m）、離箱頂不到 0.02 m 就貼上去；身體用這個高度做碰撞，所以太高的箱子照樣擋、`visible:false` 的邊界牆永遠擋；離地時必須跟著跳躍拋物線（起跳面 + 4.6t − 6.5t² + 0.3 m），停在半空會被壓回地面。站在箱子上是合法的，不會被拉回。起跳那一則扣體力。
+  - 已知限制：落地一則再跳可以交替「貼地／半空」，最多比真的連跳多懸空一點；殭屍仍只在地面走（見 GAMEPLAY.md）。
 - `fire` 是扣一次扳機：server 發一次 `FIRE_REQUESTED`，武器自己的冷卻決定有沒有射出去。自動武器按住時，client 每次本地扳機會發射就送一則 `fire`（最多和 input 一樣每秒 30 次）。
 - 動作：`ActionRegistry` 依 `kind` 找處理類別。`fire`、`secondary` 先用這個玩家最後接受的姿勢填 `ctx.aim`；`fire` 在 `ShotRewind` 裡判定：殭屍暫時放到 `EnemyHistory` 在 `at − 100 ms` 的位置（最多倒回 250 ms，不會超過現在），判定完放回去。`pickup`、`secondary` 先把玩家位置同步成最後接受的座標。`revive` 呼叫 `session.revives.hold(id, holding)`。
 - 有人離開（或斷線保留的位置過期）：那個玩家從 `ctx.players` 拿掉並 dispose，放開救援，其他人繼續玩；最後一個人離開時 Session dispose。斷線還在保留期間的玩家留在 session 裡（見「斷線重連」）。
