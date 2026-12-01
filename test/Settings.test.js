@@ -40,6 +40,9 @@ test('valid changes persist and only changed values notify observers', () => {
   assert.equal(settings.set('sensitivity', 0.03), false);
   assert.equal(settings.set('invertY', 1), false);
   assert.equal(settings.set('quality', 'medium'), false);
+  assert.equal(settings.set('language', 'unknown'), false);
+  assert.equal(settings.set('language', 'en'), true);
+  assert.equal(settings.set('language', 'en'), false);
   assert.equal(settings.set('musicVolume', 0), true);
   assert.equal(settings.set('musicVolume', 0), false);
   off();

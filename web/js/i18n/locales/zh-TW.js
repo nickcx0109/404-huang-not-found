@@ -1,0 +1,137 @@
+export const zhTW = Object.freeze({
+  // Main Menu & HUD
+  'menu.title': '404 HUANG NOT FOUND',
+  'menu.summary': '撐過屍潮',
+  'SURVIVE THE WAVES': '撐過屍潮',
+  'HOLD THE GATE UNTIL THE LOCK OPENS': '守住大門直到門鎖解除',
+  'GATE OPENS IN': '大門開啟倒數',
+  'menu.solo': '單人模式',
+  'menu.multiplayer': '多人模式',
+  'menu.settings': '設定',
+  'menu.noServer': '目前未設定多人連線伺服器',
+  'menu.back': '返回',
+
+  // Settings
+  'settings.title': '設定',
+  'settings.language': '語言',
+  'settings.language.zh-TW': '繁體中文',
+  'settings.language.en': 'English',
+  'settings.sensitivity': '滑鼠靈敏度',
+  'settings.invertY': '反轉 Y 軸',
+  'settings.masterVolume': '主音量',
+  'settings.effectsVolume': '音效',
+  'settings.musicVolume': '音樂',
+  'settings.quality': '畫質',
+  'settings.quality.auto': '自動',
+  'settings.quality.high': '高',
+  'settings.quality.low': '低',
+  'settings.qualityOverrideNote': '目前畫質由網址的 quality 參數指定。',
+  'settings.back': '返回',
+
+  // Pause
+  'pause.title': '暫停',
+  'pause.resume': '繼續遊戲',
+  'pause.settings': '設定',
+
+  // Multiplayer Lobby
+  'online.title': '多人模式',
+  'online.heading': '多人連線（最多 3 人）',
+  'online.namePlaceholder': '你的名字',
+  'online.createTeam': '建立隊伍',
+  'online.codePlaceholder': '隊伍編號',
+  'online.joinTeam': '輸入編號加入',
+  'online.back': '返回',
+  'online.badCode': '隊伍編號是 {length} 個英文字母或數字。',
+  'online.creating': '建立隊伍中…',
+  'online.joining': '加入隊伍 {code} 中…',
+
+  // Team Room
+  'team.codeTitle': '隊伍編號',
+  'team.copy': '複製編號',
+  'team.copied': '已複製',
+  'team.copyFailed': '按 Ctrl+C 複製',
+  'team.leave': '離開隊伍',
+  'team.summary': '隊伍編號：把它告訴隊友，他們在開始畫面輸入編號加入',
+  'team.starting': '遊戲開始中…',
+  'team.waitingHostReady': '人到齊後按開始（最多 3 人）',
+  'team.waitingHost': '等房主開始（最多 3 人）',
+  'team.actionStarting': '開始中…',
+  'team.startGame': '開始遊戲',
+  'team.hostSuffix': '（房主）',
+  'team.youSuffix': '（你）',
+  'team.waitingTeammate': '等待隊友…',
+  'team.down': '倒地',
+  'team.carriesHealing': '持有治療用品',
+
+  // Connection Screen
+  'connection.reconnectingTitle': '連線中斷',
+  'connection.reconnectingHint': '重新連上後會自動回到隊伍',
+  'connection.lostTitle': '連線已中斷',
+  'connection.lostHint': '回到開始畫面後可以重新建立或加入隊伍',
+  'connection.leaveTeam': '離開隊伍',
+  'connection.returnToLobby': '回到開始畫面',
+
+  // Network Errors
+  'error.no-room': '找不到這個隊伍編號，請確認後再試一次。',
+  'error.full': '這個隊伍已經滿了（最多 3 人）。',
+  'error.started': '這個隊伍已經開始遊戲，無法加入。',
+  'error.bad-level': '伺服器沒有這個關卡。',
+  'error.bad-message': '伺服器看不懂這個要求。',
+  'error.not-host': '只有房主可以開始遊戲，請等房主按開始。',
+  'error.start-failed': '遊戲沒能開始，請再按一次開始。',
+  'error.server-error': '伺服器發生錯誤，請再試一次。',
+  'error.bad-code': '隊伍編號是 4 個字元。',
+  'error.timeout': '伺服器沒有回應，請稍後再試。',
+  'error.connection-failed': '連不上伺服器。',
+  'error.connection-lost': '和伺服器的連線中斷了。',
+  'error.reconnecting': '連線中斷，正在重新連線…',
+  'error.generic': '發生錯誤（{code}）。',
+
+  // Lobby & Continue
+  'lobby.title': '404 HUANG NOT FOUND',
+  'lobby.summary': '撐過屍潮',
+  'lobby.hint': 'WASD 移動／滑鼠瞄準和開火／R 換彈／E 拾取／1–7 道具／Esc 暫停',
+  'lobby.action': '點一下開始',
+  'continue.title': '點一下繼續',
+  'continue.hint': '已保留生命值、彈藥和道具',
+  'continue.action': '繼續',
+
+  // Game Over & Victory
+  'result.gameOver': '遊戲結束',
+  'result.victory': '勝利',
+  'result.summary': '撐到第 {wave} 波／擊殺 {kills}',
+  'result.hint': '按 Enter 或點擊按鈕返回大廳',
+  'result.restart': '重新開始',
+
+  // Status Line
+  'status.restart': '點擊重新開始或按 Enter',
+  'status.lobby': '點一下開始',
+  'status.waveBreak': '下一波倒數 {seconds} 秒',
+  'status.enemiesLeft': '剩餘 {enemies} 隻',
+
+  // Prompts
+  'prompt.swap': 'E　換成 {name}',
+  'prompt.pickup': 'E　拾取 {name}',
+  'prompt.clearWay': '按住 E 搬開障礙物',
+  'prompt.travel': '按 E 與隊友前往下一區',
+  'prompt.readyIn': '{seconds} 秒後可補充',
+  'AMMO': '彈藥',
+  'PICK UP': '拾取',
+  'SWAP FOR': '換成',
+  'REFILL': '補充',
+  'HOLD TO REVIVE': '按住以救起',
+  'FULL': '已滿',
+
+  'action.healSelf': '自我治療',
+  'action.healOther': '正在治療 {name}',
+  'action.healedBy': '{name} 正在治療你',
+  'action.revive': '正在救起 {name}',
+  'ammo.reload': 'R　換彈',
+  'ammo.reloading': '換彈中',
+  'ammo.out': '彈藥用盡',
+  'card.clear': '屍潮已清除',
+  'card.died': '你已死亡',
+
+  // Survival HUD instructions
+  'hud.instructions': '滑鼠：視角／左鍵開火、使用　右鍵：治療隊友　WASD：移動　空白鍵：跳　R：換彈　E：撿起　1–7、滾輪：換武器',
+});

@@ -11,6 +11,7 @@ import { LobbyScreen } from '../web/js/ui/hud/LobbyScreen.js';
 import { OnlineLobbyScreen } from '../web/js/ui/hud/OnlineLobbyScreen.js';
 import { PlayerName } from '../web/js/net/PlayerName.js';
 import { teamErrorText } from '../web/js/net/teamErrors.js';
+import { I18n } from '../web/js/i18n/I18n.js';
 
 test('PickupMirror places the level\'s weapon spots and fills them only from snapshots', () => {
   const catalog = createWeaponCatalog();
@@ -121,7 +122,8 @@ function fakeNode(tag) {
 test('OnlineLobbyScreen remembers the name, cleans the code and keeps typing away from the game', () => {
   const store = new Map([['net:player-name', 'Nick']]);
   const names = new PlayerName({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
-  const screen = new OnlineLobbyScreen({ createElement: fakeNode }, { names });
+  const i18n = new I18n();
+  const screen = new OnlineLobbyScreen({ createElement: fakeNode }, { names, i18n });
   assert.equal(screen.nameInput.value, 'Nick');
   const calls = [];
   screen.onTeam({ create: name => calls.push(['create', name]), join: (name, code) => calls.push(['join', name, code]) });
@@ -133,6 +135,9 @@ test('OnlineLobbyScreen remembers the name, cleans the code and keeps typing awa
   screen.joinButton.onclick();
   assert.equal(calls.length, 0, 'a short code is not sent');
   assert.equal(screen.status.classList.contains('is-error'), true);
+  assert.match(screen.status.textContent, /隊伍編號/);
+  i18n.setLocale('en');
+  assert.equal(screen.status.textContent, 'Team code must be 4 alphanumeric characters.');
   screen.codeInput.value = 'ab-2c';
   screen.codeInput.dispatch('input');
   assert.equal(screen.codeInput.value, 'AB2C');

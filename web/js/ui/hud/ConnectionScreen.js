@@ -1,5 +1,6 @@
 import { ScreenWidget } from './ScreenWidget.js';
 import { teamErrorText } from '../../net/teamErrors.js';
+import { I18n } from '../../i18n/I18n.js';
 
 /**
  * Online only: covers the game while the connection to the server is down. While NetClient
@@ -7,21 +8,29 @@ import { teamErrorText } from '../../net/teamErrors.js';
  * without us) it says why and offers the way back to the start screen.
  */
 export class ConnectionScreen extends ScreenWidget {
-  constructor(doc) {
-    super(doc, 'connection-screen');
+  constructor(doc, { i18n = I18n.default } = {}) {
+    super(doc, 'connection-screen', null, { i18n });
   }
 
   /** @param {() => void} handler  leave the team and go back to the start screen */
   onLeave(handler) { this.button.onclick = handler; }
 
-  static describe(status) {
+  static describe(status, i18n = I18n.default) {
     if (status.connection === 'reconnecting') {
-      return { title: '連線中斷', summary: teamErrorText('reconnecting'), hint: '重新連上後會自動回到隊伍',
-        action: '離開隊伍' };
+      return {
+        title: i18n.t('connection.reconnectingTitle'),
+        summary: teamErrorText('reconnecting', i18n),
+        hint: i18n.t('connection.reconnectingHint'),
+        action: i18n.t('connection.leaveTeam'),
+      };
     }
     if (status.connection === 'lost') {
-      return { title: '連線已中斷', summary: teamErrorText(status.notice ?? 'connection-lost'),
-        hint: '回到開始畫面後可以重新建立或加入隊伍', action: '回到開始畫面' };
+      return {
+        title: i18n.t('connection.lostTitle'),
+        summary: teamErrorText(status.notice ?? 'connection-lost', i18n),
+        hint: i18n.t('connection.lostHint'),
+        action: i18n.t('connection.returnToLobby'),
+      };
     }
     return null;
   }

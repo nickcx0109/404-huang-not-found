@@ -104,6 +104,7 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   assert.equal(status.reserve, Infinity, 'null reserve with rounds is the endless pistol reserve');
   assert.deepEqual([status.pickup, status.pickupSwap, status.pickupVerb], ['RIFLE', true, 'SWAP FOR']);
   assert.deepEqual([status.action, status.actionProgress], ['正在治療 ANN', 0.25]);
+  assert.equal(status.actionKey, null, 'older servers can still send plain text');
   assert.deepEqual(status.slots.map(slot => slot.id), [null, 'pistol', 'bat']);
   assert.equal(status.selected, 1);
   assert.deepEqual([status.state, status.wave, status.kills, status.canMove], ['playing', 2, 7, true]);

@@ -15,6 +15,7 @@ import { ObjectiveWidget } from './ObjectiveWidget.js';
 import { LobbyScreen } from './LobbyScreen.js';
 import { GameOverScreen } from './GameOverScreen.js';
 import { VictoryScreen } from './VictoryScreen.js';
+import { I18n } from '../../i18n/I18n.js';
 
 /**
  * The in-game HUD: a composite of HudWidget objects on one layer above the 3D view.
@@ -28,29 +29,35 @@ export class SurvivalHud extends Hud {
    * @param {EventBus} events    the game's event bus
    * @param {string} playerId    the player this screen belongs to
    */
-  constructor(root, events, playerId, status = new PlayerStatus()) {
+  constructor(root, events, playerId, status = new PlayerStatus(), { i18n = I18n.default } = {}) {
     super(root);
     const doc = root.ownerDocument;
     this.doc = doc;
     this.events = events;
     this.playerId = playerId;
     this.status = status;
+    this.i18n = i18n;
     this.widgets = [];
     this.layer = doc.createElement('div');
     this.layer.className = 'hud';
     this.assets = new HudAssets(doc).install(this.layer);
     root.appendChild(this.layer);
     const instructions = this.start.querySelector('p');
-    if (instructions) instructions.textContent = '滑鼠：視角／左鍵開火、使用　右鍵：治療隊友　WASD：移動　空白鍵：跳　R：換彈　E：撿起　1–7、滾輪：換武器';
+    if (instructions) instructions.textContent = i18n.t('hud.instructions');
+    this._unsubscribeHud = [
+      i18n.onChange(() => {
+        if (instructions) instructions.textContent = i18n.t('hud.instructions');
+      }),
+    ];
   }
 
   /**
    * The HUD with every finished widget.
    * @param {{lobby?: LobbyScreen|null}} [options]  start screen to use instead of the plain one
    */
-  static standard(root, events, playerId, { lobby = null, extra = [] } = {}) {
-    return SurvivalHud.compose(new SurvivalHud(root, events, playerId), {
-      lobby: lobby ?? new LobbyScreen(root.ownerDocument), extra,
+  static standard(root, events, playerId, { lobby = null, extra = [], i18n = I18n.default } = {}) {
+    return SurvivalHud.compose(new SurvivalHud(root, events, playerId, undefined, { i18n }), {
+      lobby: lobby ?? new LobbyScreen(root.ownerDocument, { i18n }), extra,
     });
   }
 
@@ -61,21 +68,22 @@ export class SurvivalHud extends Hud {
    */
   static compose(hud, { lobby, crosshair = null, extra = [] }) {
     const doc = hud.doc;
+    const language = { i18n: hud.i18n };
     // The overlay goes first so every other widget is drawn on top of it.
     hud.add(new DamageOverlay(doc))
       .add(new HealthWidget(doc))
-      .add(new AmmoWidget(doc))
-      .add(new StatusLine(doc))
+      .add(new AmmoWidget(doc, language))
+      .add(new StatusLine(doc, language))
       .add(crosshair ?? new CrosshairWidget(doc))
-      .add(new PromptWidget(doc))
-      .add(new EventCard(doc))
-      .add(new TeamWidget(doc))
+      .add(new PromptWidget(doc, language))
+      .add(new EventCard(doc, language))
+      .add(new TeamWidget(doc, language))
       .add(new InventoryWidget(doc))
       .add(new SlashWidget(doc))
-      .add(new ObjectiveWidget(doc))
+      .add(new ObjectiveWidget(doc, language))
       .add(lobby)
-      .add(new GameOverScreen(doc))
-      .add(new VictoryScreen(doc));
+      .add(new GameOverScreen(doc, language))
+      .add(new VictoryScreen(doc, language));
     for (const widget of extra) hud.add(widget);
     return hud;
   }
@@ -108,6 +116,7 @@ export class SurvivalHud extends Hud {
   }
 
   dispose() {
+    for (const unsub of this._unsubscribeHud) unsub?.();
     if (this._startHandler) this.start.removeEventListener('click', this._startHandler);
     for (const widget of this.widgets) widget.dispose();
     this.widgets.length = 0;

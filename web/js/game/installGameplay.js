@@ -30,6 +30,7 @@ import { installAudio } from '../audio/installAudio.js';
  */
 export async function installGameplay(app) {
   const modes = new ModeSwitch();
+  const unbindLanguage = app.i18n.bindSettings(app.settings);
   app.modes = modes;
   let host = null;
   if (app.options.server) {
@@ -56,6 +57,7 @@ export async function installGameplay(app) {
   window.addEventListener('pagehide', () => {
     window.removeEventListener('keydown', onRestartKey);
     modes.dispose();
+    unbindLanguage();
     app.player.dispose();
     app.quality.dispose();
   }, { once: true });
@@ -95,10 +97,11 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   app.gameViews = [enemies, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
-  const menuOptions = { settings: app.settings, qualityOverride: app.options.quality };
+  const menuOptions = { settings: app.settings, qualityOverride: app.options.quality, i18n: app.i18n };
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
+    i18n: app.i18n,
     lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions),
-    extra: [new PauseHud(document, app.settings, app.options.quality)],
+    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n })],
   });
   app.hud.onStartClick(() => app.player.requestLock());
   app.hud.updateGame(0, app.game, true);

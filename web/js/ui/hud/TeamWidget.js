@@ -2,6 +2,7 @@ import { EVENTS } from '../../game/events.js';
 import { HudWidget } from './HudWidget.js';
 import { TeamPresentation } from './logic/TeamPresentation.js';
 import { HealthMeter } from './logic/HealthMeter.js';
+import { I18n } from '../../i18n/I18n.js';
 
 /**
  * Teammates, bottom left: a call sign and a very thin bar each.
@@ -9,10 +10,14 @@ import { HealthMeter } from './logic/HealthMeter.js';
  * With nobody else in the game the widget is empty.
  */
 export class TeamWidget extends HudWidget {
-  constructor(doc) {
+  constructor(doc, { i18n = I18n.default } = {}) {
     super(doc, 'team', { holdSeconds: 4 });
+    this.i18n = i18n;
     /** One entry per teammate, in the order of PlayerStatus.mates. */
     this.rows = [];
+    this._unsubscribe.push(i18n.onChange(() => {
+      for (const row of this.rows) this._translate(row);
+    }));
   }
 
   bind(events) {
@@ -70,13 +75,20 @@ export class TeamWidget extends HudWidget {
       const name = this.part('span', 'hud-team__name', el);
       const icon = this.part('span', 'hud-team__healing', el);
       icon.textContent = TeamPresentation.healingIcon.glyph;
-      icon.setAttribute('title', TeamPresentation.healingIcon.label);
-      icon.setAttribute('aria-label', TeamPresentation.healingIcon.label);
       icon.setAttribute('role', 'img');
       icon.hidden = true;
-      this.part('span', 'hud-team__state', el).textContent = 'DOWN';
+      const state = this.part('span', 'hud-team__state', el);
       const fill = this.part('i', 'hud-team__fill', this.part('div', 'hud-team__bar', el));
-      return { id: mate.id, el, fill, name, avatar, icon, healing: false, meter: new HealthMeter(), down: false };
+      const row = { id: mate.id, el, fill, name, avatar, icon, state, healing: false, meter: new HealthMeter(), down: false };
+      this._translate(row);
+      return row;
     });
+  }
+
+  _translate({ state, icon }) {
+    state.textContent = this.i18n.t('team.down');
+    const label = this.i18n.t('team.carriesHealing');
+    icon.setAttribute('title', label);
+    icon.setAttribute('aria-label', label);
   }
 }

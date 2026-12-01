@@ -3,6 +3,7 @@ import { MenuScreen } from './MenuScreen.js';
 import { MainMenuScreen } from './MainMenuScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
 import { MenuRouter } from './logic/MenuRouter.js';
+import { I18n } from '../../i18n/I18n.js';
 
 /** Hosts the registered pre-game menu states in one HUD overlay. */
 export class MenuHud extends HudWidget {
@@ -10,26 +11,33 @@ export class MenuHud extends HudWidget {
   #screens = new Map();
   #start = null;
 
-  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride } = {}) {
+  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default } = {}) {
     super(doc, 'menu');
     this.el.className += ' hud-screen';
     this.el.hidden = true;
     this.attention.pin(true);
+    this.i18n = i18n;
 
     const back = () => this.back();
     const actions = [
-      { label: '單人模式', activate: () => this.#start?.() },
-      { label: '多人模式', activate: () => this.go('multiplayer') },
-      { label: '設定', activate: () => this.go('settings') },
+      { id: 'solo', labelKey: 'menu.solo', label: '單人模式', activate: () => this.#start?.() },
+      { id: 'multiplayer', labelKey: 'menu.multiplayer', label: '多人模式', activate: () => this.go('multiplayer') },
+      { id: 'settings', labelKey: 'menu.settings', label: '設定', activate: () => this.go('settings') },
     ];
-    this.register('main', new MainMenuScreen(doc, actions));
-    this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride));
+    this.register('main', new MainMenuScreen(doc, actions, { i18n }));
+    this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
     if (multiplayer) {
       multiplayer.onBack(back);
     } else {
-      multiplayer = new MenuScreen(doc, '多人模式');
-      multiplayer.part('p', 'hud-screen-summary').textContent = '目前未設定多人連線伺服器';
-      multiplayer.addButton('返回', back);
+      multiplayer = new MenuScreen(doc, i18n.t('menu.multiplayer'));
+      const summary = multiplayer.part('p', 'hud-screen-summary');
+      summary.textContent = i18n.t('menu.noServer');
+      const backBtn = multiplayer.addButton(i18n.t('menu.back'), back);
+      this._unsubscribe.push(i18n.onChange(() => {
+        multiplayer.setTitle(i18n.t('menu.multiplayer'));
+        summary.textContent = i18n.t('menu.noServer');
+        backBtn.textContent = i18n.t('menu.back');
+      }));
     }
     this.register('multiplayer', multiplayer);
 
