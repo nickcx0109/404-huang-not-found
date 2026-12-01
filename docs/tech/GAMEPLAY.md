@@ -257,7 +257,8 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - E 現在交給 `InteractionList`（Composite）：`[PickupField, AmmoCrateField]`，誰在這裡有東西誰回應。兩者都實作 `take(player, ctx)` 和 `offerFor(player, out, time)`；offer 帶 `verb`（PICK UP／SWAP FOR／REFILL）和 `note`（FULL、READY IN …），`PromptWidget` 只照著拼字。
 
 - 跳躍：空白鍵，`PlayerController` 裡組合一個 `JumpMotion`（起跳 4.6 m/s、重力 13，約 0.8 m 高、0.7 秒）。只抬高眼睛，碰撞還是照地面算，所以跳不過矮牆和沙包。
-- 後座力：`RecoilKick` 聽自己的 `WEAPON_FIRED`，依武器 id 查表把視角往上（和隨機往旁邊）踢，60% 在約 0.25 秒內回來，連射會一路往上飄。數值在 `installGameplay`：手槍 1.6°、步槍 0.9°、衝鋒槍 0.6°、霰彈槍 4.5°、左輪 4°。沒登記的（球棒、投擲物）不踢。
+- 後座力：`RecoilKick` 聽自己的 `WEAPON_FIRED`，依武器 id 查表把視角往上（和隨機往旁邊）踢，約 0.25 秒內回來一部分，連射會一路往上飄。每把槍可以有自己的 `recoverShare`（回來的比例，沒寫就是 60%）。數值在 `RecoilKick.standard`：手槍 6°、回彈 45%（連點每發淨上升約 3.3°，要自己往下拉）、步槍 0.9°、衝鋒槍 0.6°、霰彈槍 4.5°、狙擊槍 5°、左輪 4°。沒登記的（球棒、投擲物）不踢。射線用的是鏡頭中心，所以上抬後下一發自然打高；線上時送給 server 的視角也已包含後座力。
+- 散布：`BloomFire`（包著 `SpreadFire`）給手槍用：第一發準確，連點每發加約 1.1° 散布（最多約 3.4°），停手每秒消 0.04，停半秒就回到準確。手槍冷卻 0.25 秒（每秒 4 發），點再快也不會更快。
 
 ## 音效（G10）
 
