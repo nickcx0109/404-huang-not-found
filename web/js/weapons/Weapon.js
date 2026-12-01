@@ -50,7 +50,7 @@ export class Weapon {
     const shot = this.createShot(ctx);
     if (this.usesAmmo) this.ammo--;
     this.nextFireAt = ctx.time + this.cooldownSeconds;
-    const hit = this.fireMode.fire(shot, ctx, this.ownerId);
+    const hit = this.fireMode.fire(shot, ctx, this.ownerId, this.id);
     this.onFired(ctx, hit);
     ctx.events.emit(EVENTS.WEAPON_FIRED, { ownerId: this.ownerId, weaponId: this.id, ...this.ammoSnapshot(), hit });
     return true;

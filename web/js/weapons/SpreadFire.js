@@ -6,7 +6,7 @@ export class SpreadFire {
     this.fireMode = fireMode;
   }
 
-  fire(shot, ctx, ownerId) {
+  fire(shot, ctx, ownerId, weaponId = null) {
     const rng = this.rng ?? ctx.rng ?? Math.random;
     const forward = ctx.aim.direction;
     const forwardLength = Math.hypot(forward.x, forward.y, forward.z);
@@ -34,7 +34,7 @@ export class SpreadFire {
       direction.x /= length;
       direction.y /= length;
       direction.z /= length;
-      const hit = this.fireMode.fire(shot, pelletContext, ownerId);
+      const hit = this.fireMode.fire(shot, pelletContext, ownerId, weaponId);
       if (firstHit === null && hit !== null) firstHit = hit;
     }
     return firstHit;

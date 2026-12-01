@@ -12,7 +12,7 @@ export class MeleeSwing {
     this._toTarget = { x: 0, y: 0, z: 0 };
   }
 
-  fire(shot, ctx, ownerId) {
+  fire(shot, ctx, ownerId, weaponId = null) {
     const { origin, direction } = ctx.aim;
     const facing = Math.hypot(direction.x, direction.z);
     if (facing < 1e-6) return null;
@@ -35,7 +35,7 @@ export class MeleeSwing {
     }
     if (!target) return null;
     ctx.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({
-      amount: shot.damage, sourceId: ownerId, targetId: target.id, hitPart: 'body', kind: 'melee',
+      amount: shot.damage, sourceId: ownerId, targetId: target.id, hitPart: 'body', kind: 'melee', weaponId,
     }));
     return { targetId: target.id, hitPart: 'body', distance: best };
   }

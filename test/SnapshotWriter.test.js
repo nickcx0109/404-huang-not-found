@@ -149,7 +149,7 @@ test('EventRelay forwards the curated events as plain, parseable messages and st
   const fired = sent.find(message => message.name === EVENTS.WEAPON_FIRED);
   assert.deepEqual(fired.detail, { ownerId: 'p1', weaponId: 'pistol', ammo: 11, reserve: null, hit: { targetId: zombie.id, hitPart: 'head' } });
   const downed = sent.filter(message => message.name === EVENTS.ENTITY_DAMAGED).at(-1);
-  assert.deepEqual(downed.detail, { targetId: 'p2', sourceId: zombie.id, amount: 100, health: 0, hitPart: 'body', kind: 'bullet', downed: true });
+  assert.deepEqual(downed.detail, { targetId: 'p2', sourceId: zombie.id, amount: 100, health: 0, hitPart: 'body', kind: 'bullet', weaponId: null, downed: true });
   for (const message of sent) {
     assert.equal(message.t, 'event');
     assert.deepEqual(parseServerMessage(JSON.stringify(message)), message, message.name);
