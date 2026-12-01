@@ -24,6 +24,8 @@ export class SnapshotStatus extends PlayerStatus {
     this.roster = [];
     /** The hero this player picked ('A', 'B', 'C'), or null; roster entries carry everyone's as `hero`. */
     this.hero = null;
+    /** How long the server lets the team choose heroes at most, in seconds, or null. */
+    this.pickSeconds = null;
     this.isHost = true;
     this.connection = 'open';
     this.notice = null;
@@ -97,6 +99,7 @@ export class SnapshotStatus extends PlayerStatus {
       record.hero = players[index].hero ?? null;
     }
     this.hero = view.heroOf?.(playerId) ?? null;
+    this.pickSeconds = view.room?.pickSeconds ?? null;
     this.isHost = host === null || host === playerId;
     this.roster.length = players.length;
     this.connection = view.connection;

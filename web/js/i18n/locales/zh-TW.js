@@ -110,6 +110,7 @@ export const zhTW = Object.freeze({
   // Hero select (online, after the host pressed start)
   'heroes.title': '選擇角色',
   'heroes.summary': '每人選一位，不能重複。全員選好就開始。',
+  'heroes.limit': '最多等 {seconds} 秒，時間到沒選的人會拿到剩下的角色。',
   'heroes.free': '可選',
   'heroes.mine': '你的角色',
   'heroes.taken': '{name} 選了',

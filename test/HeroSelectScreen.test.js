@@ -24,7 +24,19 @@ function fakeNode(tag) {
   };
   return node;
 }
-const fakeDoc = () => ({ createElement: fakeNode, pointerLockElement: null, addEventListener() {}, removeEventListener() {} });
+function fakeDoc() {
+  const listeners = {};
+  return {
+    createElement: fakeNode, pointerLockElement: null, activeElement: null,
+    addEventListener(type, listener) { (listeners[type] ??= []).push(listener); },
+    removeEventListener(type, listener) { listeners[type] = (listeners[type] ?? []).filter(item => item !== listener); },
+    key(key, extra = {}) {
+      const event = { key, target: null, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {}, ...extra };
+      for (const listener of listeners.keydown ?? []) listener(event);
+      return event;
+    },
+  };
+}
 
 const roster = (heroes = [null, null, null]) => [
   { id: 'p1', name: 'Ann', you: false, host: true, hero: heroes[0] },
@@ -72,6 +84,8 @@ test('HeroSelectScreen shows while the team chooses and stays up while the game 
   assert.equal(HeroSelectScreen.describe(status({ state: 'team-lobby' }), i18n), null);
   assert.equal(HeroSelectScreen.describe(status({ state: 'playing' }), i18n), null);
   assert.equal(HeroSelectScreen.describe(status(), i18n).title, '選擇角色');
+  assert.equal(HeroSelectScreen.describe(status(), i18n).summary, '每人選一位，不能重複。全員選好就開始。');
+  assert.match(HeroSelectScreen.describe(status({ pickSeconds: 60 }), i18n).summary, /最多等 60 秒/, 'the server\'s limit is passed on');
   assert.equal(HeroSelectScreen.describe(status({ state: 'starting', hero: 'A' }), i18n).hint, '全員選好，遊戲開始中…');
   assert.equal(HeroSelectScreen.describe(status({ state: 'starting', hero: null }), i18n), null, 'a server without hero select never shows it');
   assert.equal(TeamRoomScreen.describe(status({ state: 'starting', hero: 'A', teamCode: 'AB2C' }), i18n), null,
@@ -93,6 +107,8 @@ test('HeroSelectScreen reports clicks, marks the cards and lets only the host hu
   assert.equal(screen.forceNote.hidden, true);
   assert.equal(screen.hint.textContent, '選一位角色。');
   assert.equal(screen.hint.classList.contains('is-waiting'), false);
+  assert.ok(screen.cards[0].el.focused > 0, 'the focus starts on a hero');
+  assert.equal(screen.button.focused, 0, 'never on the button that begins without waiting');
   screen.cards[2].el.onclick();
   screen.leaveButton.onclick();
   assert.deepEqual(calls, ['pick C', 'leave']);
@@ -122,4 +138,29 @@ test('HeroSelectScreen reports clicks, marks the cards and lets only the host hu
   assert.equal(screen.leaveButton.textContent, 'Leave Team');
   screen.sync(status({ state: 'playing' }));
   assert.equal(screen.el.hidden, true);
+});
+
+test('the host\'s second Enter lands on a hero, and the focus leaves a card that was just taken', () => {
+  const doc = fakeDoc();
+  const screen = new HeroSelectScreen(doc, { i18n: new I18n() });
+  let forced = 0;
+  screen.onForce(() => { forced++; });
+  screen.sync(status({ isHost: true }));
+  assert.equal(screen.button.hidden, false);
+  assert.equal(screen.button.focused, 0);
+  assert.ok(screen.cards[0].el.focused > 0);
+  assert.equal(forced, 0);
+
+  // Someone takes the card the player has the focus on.
+  doc.activeElement = screen.cards[0].el;
+  const before = screen.cards[1].el.focused;
+  screen.sync(status({ isHost: true, roster: roster(['A', null, null]) }));
+  assert.equal(screen.cards[0].el.disabled, true);
+  assert.equal(screen.cards[1].el.focused, before + 1, 'the focus moves on to a hero that is still free');
+  // A change elsewhere leaves the focus where the player put it.
+  doc.activeElement = screen.cards[2].el;
+  screen.sync(status({ isHost: true, roster: roster(['A', null, 'B']) }));
+  assert.equal(screen.cards[1].el.focused, before + 1);
+  assert.equal(screen.button.focused, 0);
+  screen.dispose();
 });

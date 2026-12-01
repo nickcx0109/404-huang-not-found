@@ -110,6 +110,7 @@ export const en = Object.freeze({
   // Hero select (online, after the host pressed start)
   'heroes.title': 'CHOOSE YOUR HERO',
   'heroes.summary': 'One each, no two alike. The game begins when everyone has chosen.',
+  'heroes.limit': 'After {seconds} seconds anyone who has not chosen gets a hero that is left.',
   'heroes.free': 'Free',
   'heroes.mine': 'Your hero',
   'heroes.taken': 'Taken by {name}',

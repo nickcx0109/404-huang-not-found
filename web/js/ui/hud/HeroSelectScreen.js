@@ -56,12 +56,24 @@ export class HeroSelectScreen extends ScreenWidget {
     // Also while the game is being set up after the last pick, so the team room does not flash back in.
     const starting = status.state === 'starting' && Boolean(status.hero);
     if (status.state !== 'hero-select' && !starting) return null;
+    // A server that limits the choosing says for how long; the screen passes it on.
+    const limit = status.pickSeconds > 0 ? ' ' + i18n.t('heroes.limit', { seconds: status.pickSeconds }) : '';
     return {
       title: i18n.t('heroes.title'),
-      summary: i18n.t('heroes.summary'),
+      summary: i18n.t('heroes.summary') + limit,
       hint: starting ? i18n.t('heroes.allSet') : HeroSelectScreen.waiting(status.roster, i18n),
       action: i18n.t('heroes.force'),
     };
+  }
+
+  /**
+   * The focus starts on a hero, never on 「不等了，直接開始」: a second Enter after 「開始遊戲」 must
+   * not skip the choosing for the whole team.
+   */
+  focusFirst() {
+    const card = this.cards.find(candidate => !candidate.el.disabled && candidate.state !== 'mine')
+      ?? this.cards.find(candidate => !candidate.el.disabled);
+    card?.el.focus?.({ preventScroll: true });
   }
 
   /** @param {(heroId: string) => void} handler */
@@ -90,6 +102,9 @@ export class HeroSelectScreen extends ScreenWidget {
         // Once the game is being set up nothing can change any more.
         if (!choosing) this.cards[index].el.disabled = true;
       }
+      // The card that had the focus may just have been taken: keep the focus on something that can be pressed.
+      const active = this.doc.activeElement;
+      if (!active || active.disabled || this.el.contains?.(active) === false) this.focusFirst();
     }
     const notice = status.notice ? teamErrorText(status.notice, this.i18n) : '';
     if (this.error.textContent !== notice) this.error.textContent = notice;
