@@ -6,6 +6,10 @@ import { EVENTS } from '../game/events.js';
 import { Stagger } from './Stagger.js';
 import { AttackReach } from './AttackReach.js';
 
+
+/** Within this distance a zombie with no route walks straight at its target (metres). */
+export const DIRECT_APPROACH_RANGE = 12;
+
 export class Enemy extends Entity {
   /**
    * @param {{health: number, speed: number, brain: Brain, attackDamage?: number, pushScale?: number, stunScale?: number}} stats
@@ -120,11 +124,24 @@ export class Enemy extends Entity {
       this.planRoute(target, ctx);
       this.nextPathAt = ctx.time + (distance > 20 ? 1.5 : 0.75);
     }
-    if (this.route.length === 0) return;
+    if (this.route.length === 0) {
+      // No route (the target stands in a gap too narrow for the path grid): close in directly,
+      // sliding along whatever is in the way, instead of standing still.
+      if (distance < DIRECT_APPROACH_RANGE) this.stepToward(target.position.x, target.position.z, dt, ctx);
+      return;
+    }
     while (this.routeIndex < this.route.length - 1 && this.passedWaypoint(ctx.pathFinder.cell)) this.routeIndex++;
     const atGoal = this.routeIndex === this.route.length - 1;
     const dx = (atGoal ? target.position.x : this.route.points[this.routeIndex * 2]) - position.x;
     const dz = (atGoal ? target.position.z : this.route.points[this.routeIndex * 2 + 1]) - position.z;
+    this.stepToward(position.x + dx, position.z + dz, dt, ctx);
+  }
+
+  /** One step straight at (x, z) at walking speed, sliding along colliders. */
+  stepToward(x, z, dt, ctx) {
+    const position = this.position;
+    const dx = x - position.x;
+    const dz = z - position.z;
     const length = Math.hypot(dx, dz);
     if (length < 1e-6) return;
     const step = Math.min(this.speed * dt, length);
