@@ -8,7 +8,7 @@ import { EVENTS } from '../game/events.js';
  * Returns a summary of the closest hit (or null) so the crosshair shows a hit like any other weapon.
  */
 export class MeleeSweep extends MeleeSwing {
-  fire(shot, ctx, ownerId) {
+  fire(shot, ctx, ownerId, weaponId = null) {
     const { origin, direction } = ctx.aim;
     const facing = Math.hypot(direction.x, direction.z);
     if (facing < 1e-6) return null;
@@ -26,7 +26,7 @@ export class MeleeSweep extends MeleeSwing {
       if (centre > enemy.radius && (dx * fx + dz * fz) / centre < shot.minDot) continue;
       if (centre > 1e-6 && this._blocked(ctx, origin, dx, dz, centre, reach)) continue;
       ctx.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({
-        amount: shot.damage, sourceId: ownerId, targetId: enemy.id, hitPart: 'body', kind: 'melee',
+        amount: shot.damage, sourceId: ownerId, targetId: enemy.id, hitPart: 'body', kind: 'melee', weaponId,
       }));
       if (Math.max(0, reach) < best) {
         best = Math.max(0, reach);
