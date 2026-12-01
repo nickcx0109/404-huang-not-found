@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { PLAYER_BODY } from './player/PlayerBody.js';
-import { JumpMotion } from './player/JumpMotion.js';
+import { Footing } from './player/Footing.js';
+import { Stamina } from './player/Stamina.js';
 import { SETTINGS_DEFAULTS } from './core/Settings.js';
-import { PLAYER_SPEED } from './player/PlayerSpeed.js';
+import { PLAYER_SPEED, SPRINT_MIN_SPEED_SHARE } from './player/PlayerSpeed.js';
 
 // PlayerController: first-person walking. Pointer-lock mouse look + WASD,
-// eye height 1.7 m, AABB collision against the level's CollisionWorld.
+// eye height 1.7 m, AABB collision against the level's CollisionWorld. Low boxes are stepped or
+// jumped onto (Footing); sprinting costs Stamina and is refused while it is run dry.
 const DEFAULTS = Object.freeze({
   ...PLAYER_BODY,
   walkSpeed: PLAYER_SPEED.walk,     // m/s
@@ -49,9 +51,16 @@ export class PlayerController {
     this.rooted = false;
     this.speedMultiplier = 1;
     this.onLockChange = null;
-    this._movement = { x: 0, z: 0, hitX: false, hitZ: false };
-    /** Space jumps; the jump only lifts the eyes, walls still stop the player as if on the ground. */
-    this.jump = new JumpMotion();
+    /** Where the feet stand: on the ground or on a box. Space jumps; low boxes are stepped or jumped onto. */
+    this.footing = new Footing(collision, { body: this.options });
+    /** Sprinting drains it; Shift does nothing while it is run dry (only when `limitSprint` is on). */
+    this.stamina = new Stamina();
+    /** Off in the plain walk-through; the game turns it on so running costs stamina. */
+    this.limitSprint = false;
+    /** True while the player really sprints this frame (Shift held, moving, and stamina left). */
+    this.sprinting = false;
+    /** Called once each time the stamina runs dry (the gasp sound hangs on this). */
+    this.onExhausted = null;
 
     this._keys = { forward: false, back: false, left: false, right: false, sprint: false, jump: false };
     this.camera.rotation.order = 'YXZ';
@@ -73,6 +82,11 @@ export class PlayerController {
     document.addEventListener('pointerlockchange', this._onLockChange);
   }
 
+  /** Feet height above the world ground: 0 on the ground, more on top of a box or in a jump. */
+  get y() {
+    return this.footing.y;
+  }
+
   get locked() {
     return document.pointerLockElement === this.dom;
   }
@@ -89,7 +103,9 @@ export class PlayerController {
     this.pitch = 0;
     this.velocityX = 0;
     this.velocityZ = 0;
-    this.jump.reset();
+    this.footing.place(this.x, this.z);
+    this.stamina.reset();
+    this.sprinting = false;
     this._syncCamera();
   }
 
@@ -107,7 +123,9 @@ export class PlayerController {
       strafe /= length;
     }
 
-    const speed = (active && k.sprint ? o.sprintSpeed : o.walkSpeed) * this.speedMultiplier;
+    // Sprinting needs the key, a direction to go in, and some stamina; running dry drops back to a walk.
+    this.sprinting = active && k.sprint && length > 0 && (!this.limitSprint || this.stamina.canSprint);
+    const speed = (this.sprinting ? o.sprintSpeed : o.walkSpeed) * this.speedMultiplier;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
     // forward = (-sin, -cos), right = (cos, -sin) on the XZ plane
@@ -119,17 +137,15 @@ export class PlayerController {
     this.velocityZ += (targetZ - this.velocityZ) * blend;
 
     if (Math.abs(this.velocityX) > 1e-4 || Math.abs(this.velocityZ) > 1e-4) {
-      const moved = this.collision.move(
-        this.x, this.z,
-        this.velocityX * dt, this.velocityZ * dt,
-        o.radius, 0, o.height, this._movement
-      );
+      const moved = this.footing.move(this.x, this.z, this.velocityX * dt, this.velocityZ * dt);
       this.x = moved.x;
       this.z = moved.z;
       if (moved.hitX) this.velocityX = 0;
       if (moved.hitZ) this.velocityZ = 0;
     }
-    this.jump.update(dt);
+    this.footing.update(dt, this.x, this.z);
+    const running = this.sprinting && Math.hypot(this.velocityX, this.velocityZ) > o.walkSpeed * SPRINT_MIN_SPEED_SHARE;
+    if (this.stamina.update(dt, running) && this.onExhausted) this.onExhausted();
     this._syncCamera();
   }
 
@@ -165,9 +181,14 @@ export class PlayerController {
   _setKey(event, down) {
     const action = KEY_BINDINGS[event.code];
     if (!action) return;
-    if (action === 'jump' && down && !event.repeat && this.enabled && !this.rooted) this.jump.jump();
+    if (action === 'jump' && down && !event.repeat && this.enabled && !this.rooted) this._jump();
     this._keys[action] = down;
     if (this.enabled) event.preventDefault();
+  }
+
+  _jump() {
+    if (!this.footing.jump()) return;
+    if (this.stamina.spendJump() && this.onExhausted) this.onExhausted();
   }
 
   _releaseKeys() {
@@ -192,7 +213,7 @@ export class PlayerController {
   }
 
   _syncCamera() {
-    this.camera.position.set(this.x, this.options.eyeHeight + this.jump.height, this.z);
+    this.camera.position.set(this.x, this.options.eyeHeight + this.footing.y + this.footing.eyeLag, this.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
   }
 }
