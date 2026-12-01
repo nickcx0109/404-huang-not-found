@@ -369,7 +369,7 @@ test('a player running down chapter 1 meets a horde that does not run out and is
   assert.equal(session.wave, 1, 'never a second wave');
   assert.deepEqual(waveEvents, [], 'never a wave break');
   assert.ok(session.state === 'playing' || session.state === 'game-over');
-  assert.ok(peak <= settings.maxAliveFor(1) && peak >= 10, `peak alive ${peak}`);
+  assert.ok(peak <= settings.maxAwakeFor(1) && peak >= 10, `peak alive ${peak}`);
   assert.ok(farthest <= settings.reclaimDistance + 8, `a zombie ${farthest} m away was kept`);
   session.dispose();
 });

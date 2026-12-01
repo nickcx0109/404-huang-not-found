@@ -37,6 +37,12 @@ export class DirectionMix {
     return DirectionMix.wrap(chosen.from + rng() * (chosen.to - chosen.from));
   }
 
+  /** A bearing inside the front sector only. */
+  pickFront(rng) {
+    const front = this.sectors[0];
+    return front.from + rng() * (front.to - front.from);
+  }
+
   /** 'front', 'left', 'back' or 'right' for a bearing. */
   sectorOf(bearing) {
     const angle = DirectionMix.wrap(bearing);

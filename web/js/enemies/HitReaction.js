@@ -82,10 +82,10 @@ export class HitReactions {
     const gun = (pause, push, extra) => new HitReaction({ pause, pausePerDamage: 0.0016, push, pushPerDamage: 0.0035,
       lean: 0.16, seconds: 0.26, ...extra });
     return new HitReactions()
-      // A 22-damage pistol shot stops a zombie for about a quarter of a second (7 server ticks; a headshot a third
-      // longer) and knocks it back about 0.24 m, with the body tipping back about 15 degrees. At 2.5 shots a second
-      // a walker (1.6 m/s) still gains about 0.05 m a second: it is held and shoved, but it keeps coming.
-      .register('pistol', gun(0.19, 0.16, { headPause: 1.6, lean: 0.26, headBack: 0.16, headshotBack: 0.9, seconds: 0.3 }))
+      // A 22-damage pistol shot stops a zombie for about 0.28 s (8 server ticks; a headshot a third longer) and knocks
+      // it back about 0.3 m, with the body tipping back about 15 degrees. At 2.5 shots a second a walker (3.8 m/s)
+      // still gains about 0.4 m a second: it is held and shoved, but it keeps coming.
+      .register('pistol', gun(0.245, 0.223, { headPause: 1.6, lean: 0.26, headBack: 0.16, headshotBack: 0.9, seconds: 0.3 }))
       // The automatic guns fire several times a second, so each hit rocks less and the shots add up.
       .register('rifle', gun(0.07, 0.04, { lean: 0.2 }))
       .register('smg', gun(0.06, 0.03, { lean: 0.14, seconds: 0.2 }))

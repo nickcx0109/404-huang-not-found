@@ -15,7 +15,7 @@ import { HitReactionSystem } from '../enemies/HitReactionSystem.js';
 export class GameSession {
   constructor(ctx, { factory, director, breakSeconds = 8,
     damagePipeline = new DamagePipeline([new HeadshotRule()]), separation = null, pickups = null,
-    objective = new EndlessObjective(), hitReactions = null }) {
+    objective = new EndlessObjective(), hitReactions = null, lod = null }) {
     if (ctx.session) throw new Error('Context already has an authority');
     if (!Number.isFinite(breakSeconds) || breakSeconds < 0) throw new RangeError('Invalid break duration');
     this.context = ctx;
@@ -23,6 +23,8 @@ export class GameSession {
     this.factory = factory;
     this.director = director;
     this.separation = separation;
+    /** Puts far-behind zombies to rest and wakes them when the players return (HordeLod), or null. */
+    this.lod = lod;
     /** Ground pickups and ammo crate interactions, or null when the level has none. */
     this.pickups = pickups;
     const sight = new LineOfSight(ctx.collision);
@@ -155,6 +157,7 @@ export class GameSession {
 
   simulate(dt) {
     const ctx = this.context;
+    ctx.pathBudget.refill();
     for (const player of ctx.players) player.update(dt, ctx);
     for (let index = ctx.enemies.length - 1; index >= 0; index--) {
       const enemy = ctx.enemies[index];
@@ -181,6 +184,7 @@ export class GameSession {
     this.simulate(dt);
     this.updateEffects(dt);
     this.separation?.apply(this.context);
+    this.lod?.update(dt, this);
     if (!this.anyPlayerAlive) this.changeState(this.states.gameOver);
     else if (!this.advanceObjective(dt)) {
       this.spawnDue(dt);

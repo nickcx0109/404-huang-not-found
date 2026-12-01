@@ -2,7 +2,8 @@ import { WaveDirector } from './WaveDirector.js';
 import { ENEMY_TYPES } from './WaveTable.js';
 import { HordeSettings } from './horde/HordeSettings.js';
 import { DirectionMix } from './horde/DirectionMix.js';
-import { RouteGuide, FacingGuide } from './horde/ForwardGuide.js';
+import { createGuide } from './horde/ForwardGuide.js';
+import { FrontDensity } from './horde/FrontDensity.js';
 import { LineOfSight } from '../pickups/LineOfSight.js';
 
 /** Seconds to wait before looking for a spawn point again after none was found. */
@@ -19,7 +20,9 @@ const DEGREES = Math.PI / 180;
  * runs (chapter 1 on the road). A new one appears every `spawnInterval` seconds on a ring round a
  * player, more of them ahead along the road than beside or behind, never in sight and always on a
  * spot they can walk to. A zombie left far behind is quietly handed back (`nextReclaim`), which frees
- * its place for a new one in front, so the faster the players run the thicker it gets ahead.
+ * its place for a new one in front, so the faster the players run the thicker it gets ahead. With a `front`
+ * block it also keeps the road ahead thick (FrontDensity) however fast they run; with a `rest` block the ones
+ * left behind are put to rest by HordeLod before they are ever handed back.
  *
  * All numbers come from the level's `horde` block (HordeSettings); the director has none of its own.
  */
@@ -29,8 +32,9 @@ export class AmbientHordeDirector extends WaveDirector {
     super();
     this.settings = data instanceof HordeSettings ? data : new HordeSettings(data);
     this.mix = new DirectionMix(this.settings.directions, this.settings.arcs);
-    this.guide = this.settings.route ?
-      new RouteGuide(this.settings.route, { lookAhead: this.settings.lookAhead }) : new FacingGuide();
+    this.guide = createGuide(this.settings);
+    /** Keeps the road ahead thick, or null when the level did not ask for it. */
+    this.front = this.settings.front ? new FrontDensity(this.settings.front) : null;
     this._typeTotal = ENEMY_TYPES.reduce((sum, type) => sum + this.settings.types[type], 0);
     this._wait = 0;
     this._ahead = { x: 0, z: 0 };
@@ -38,6 +42,8 @@ export class AmbientHordeDirector extends WaveDirector {
     this._from = { position: { x: 0, y: 0, z: 0 } };
     this._to = { position: { x: 0, y: 0, z: 0 } };
     this._anchor = null;
+    /** True while the current spawn is a top-up of the road ahead: it comes from the front and from beyond the fog. */
+    this._topUp = false;
     this._sight = null;
     this._feet = null;
     this._route = null;
@@ -66,7 +72,10 @@ export class AmbientHordeDirector extends WaveDirector {
     if (standing.length === 0) return false;
     let alive = 0;
     for (const enemy of ctx.enemies) if (enemy.damageable.alive) alive++;
-    if (alive >= this.settings.maxAliveFor(ctx.players.length)) return false;
+    // A thin road ahead is filled up to the awake cap, whatever `maxAlive` says; otherwise the ordinary limit holds.
+    this._topUp = this.front !== null && this.front.survey(ctx, standing, this.guide) &&
+      alive < this.settings.maxAwakeFor(ctx.players.length);
+    if (!this._topUp && alive >= this.settings.maxAliveFor(ctx.players.length)) return false;
 
     let pathChecks = PATH_CHECKS;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -79,7 +88,7 @@ export class AmbientHordeDirector extends WaveDirector {
       result.x = this._to.position.x;
       result.y = 0;
       result.z = this._to.position.z;
-      this._wait = this.settings.spawnInterval;
+      this._wait = this._topUp ? this.front.interval : this.settings.spawnInterval;
       return true;
     }
     // Nothing fit this time (walls, eyes on every point): try again shortly, keep the interval.
@@ -106,14 +115,17 @@ export class AmbientHordeDirector extends WaveDirector {
   /** Picks a point round a random standing player into `_to`; true when it passes every cheap check. */
   _candidate(ctx, standing) {
     const settings = this.settings;
-    const anchor = standing[Math.floor(ctx.rng() * standing.length)];
-    this._anchor = anchor.controller;
-    const yaw = Number.isFinite(anchor.controller.yaw) ? anchor.controller.yaw : 0;
-    const ahead = this.guide.forward(anchor.controller.x, anchor.controller.z, yaw, this._ahead);
-    const heading = Math.atan2(-ahead.x, -ahead.z) + this.mix.pick(ctx.rng);
-    const distance = settings.minDistance + ctx.rng() * (settings.maxDistance - settings.minDistance);
-    const x = anchor.controller.x - Math.sin(heading) * distance;
-    const z = anchor.controller.z - Math.cos(heading) * distance;
+    const anchor = this._topUp ? this.front.anchor : standing[Math.floor(ctx.rng() * standing.length)].controller;
+    this._anchor = anchor;
+    const yaw = Number.isFinite(anchor.yaw) ? anchor.yaw : 0;
+    const ahead = this.guide.forward(anchor.x, anchor.z, yaw, this._ahead);
+    const bearing = this._topUp ? this.mix.pickFront(ctx.rng) : this.mix.pick(ctx.rng);
+    const heading = Math.atan2(-ahead.x, -ahead.z) + bearing;
+    // A top-up starts beyond the fog (where nobody can see it appear), at the near edge of the zone it fills.
+    const nearest = this._topUp ? Math.max(settings.minDistance, Math.min(settings.fogDistance, settings.maxDistance - 1)) : settings.minDistance;
+    const distance = nearest + ctx.rng() * (settings.maxDistance - nearest);
+    const x = anchor.x - Math.sin(heading) * distance;
+    const z = anchor.z - Math.cos(heading) * distance;
     const radius = ctx.pathFinder.radius;
     const bounds = ctx.collision.bounds;
     if (x - radius < bounds.minX || x + radius > bounds.maxX ||

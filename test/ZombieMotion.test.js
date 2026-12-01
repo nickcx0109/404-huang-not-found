@@ -59,3 +59,21 @@ test('a tank tips back less than a walker, a runner more', () => {
   assert.ok(zombieAppearance('tank').recoil < zombieAppearance('walker').recoil);
   assert.ok(zombieAppearance('runner').recoil > zombieAppearance('walker').recoil);
 });
+
+test('every zombie steps at a natural rate for its speed, so its feet do not slide', async () => {
+  const { Walker } = await import('../web/js/enemies/Walker.js');
+  const { Runner } = await import('../web/js/enemies/Runner.js');
+  const { Tank } = await import('../web/js/enemies/Tank.js');
+  const { Exploder } = await import('../web/js/enemies/Exploder.js');
+  const deps = { events: { on() {}, emit() {} }, pathFinder: { radius: 0.35, height: 1.8, createRoute: () => ({ points: [], length: 0 }) } };
+  const classes = { walker: Walker, runner: Runner, tank: Tank, exploder: Exploder };
+  const rates = {};
+  for (const [type, EnemyType] of Object.entries(classes)) {
+    const { speed } = new EnemyType(deps);
+    const { stride } = zombieAppearance(type);
+    assert.ok(stride <= 1, `${type}: the body advances ${stride} m per half step, more than the feet can swing`);
+    rates[type] = speed / (2 * stride); // full steps (one leg round) per second
+    assert.ok(rates[type] >= 0.7 && rates[type] <= 3.8, `${type} steps ${rates[type].toFixed(2)} times a second`);
+  }
+  assert.ok(rates.runner > rates.walker && rates.walker > rates.tank, 'the faster the zombie, the quicker its legs');
+});

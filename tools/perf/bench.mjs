@@ -8,6 +8,7 @@ const { values } = parseArgs({
     level: { type: 'string', default: 'ch2' },
     quality: { type: 'string', default: 'default' },
     gpu: { type: 'boolean', default: false },
+    zombies: { type: 'string', default: '' },
   },
 });
 const { level, quality, gpu } = values;
@@ -23,6 +24,7 @@ try {
   page.on('pageerror', error => console.error('[page error]', error.message));
   const params = new URLSearchParams({ level, bench: '1' });
   if (quality !== 'default') params.set('quality', quality);
+  if (values.zombies) params.set('zombies', values.zombies);
   await page.goto(server.url + '/web/index.html?' + params, { timeout: 120000 });
   await page.waitForFunction(() => window.__benchmark || window.__error, null, { polling: 250, timeout: 120000 });
   const { result, error } = await page.evaluate(() => ({ result: window.__benchmark, error: window.__error }));

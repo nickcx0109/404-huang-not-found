@@ -120,7 +120,7 @@ test('under steady pistol fire a walker is held and shoved but still creeps clos
   for (const dt of [1 / 20, 1 / 30, 1 / 60]) {
     const walker = volley('walker', { dt });
     assert.ok(walker.perSecond > 0, `at ${Math.round(1 / dt)} Hz the walker nets ${walker.perSecond} m/s`);
-    assert.ok(walker.perSecond < 0.3, 'but it is mostly held: ' + walker.perSecond);
+    assert.ok(walker.perSecond < 0.5, 'but it is mostly held: ' + walker.perSecond);
     assert.ok(walker.stoppedShare > 0.5, 'stopped more than half the time: ' + walker.stoppedShare);
     assert.ok(walker.backBy > 0.15, 'each shot visibly knocks it back: ' + walker.backBy);
     assert.ok(volley('runner', { dt }).perSecond > walker.perSecond, 'a runner shrugs it off more');

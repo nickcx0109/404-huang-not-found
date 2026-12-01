@@ -3,6 +3,7 @@ import { clampFrameTime } from '../core/frameTime.js';
 import { RemoteEnemyViews } from '../play/RemoteEnemyViews.js';
 
 const ZOMBIES = 40;
+const MAX_ZOMBIES = 80;
 const COLUMNS = 8;
 const WARMUP_MS = 3000;
 const SAMPLE_MS = 20000;
@@ -13,6 +14,9 @@ export class PerformanceBenchmark {
     this.app = app;
     this.stats = new FrameTimeStats();
     this.views = new RemoteEnemyViews(app.scene, app.style);
+    // ?zombies=60 measures a bigger crowd; the default stays the same so old numbers still compare.
+    const asked = Number(new URLSearchParams(globalThis.location?.search ?? '').get('zombies'));
+    this.zombies = Number.isInteger(asked) && asked >= 1 && asked <= MAX_ZOMBIES ? asked : ZOMBIES;
   }
 
   start() {
@@ -22,7 +26,7 @@ export class PerformanceBenchmark {
     app.camera.position.set(spawn.x, 2.5, spawn.z);
     app.camera.rotation.set(-8 * Math.PI / 180, yaw, 0, 'YXZ');
     app.hud.setStartVisible(false);
-    this.views.update(Array.from({ length: ZOMBIES }, (_, index) => {
+    this.views.update(Array.from({ length: this.zombies }, (_, index) => {
       const side = (index % COLUMNS - (COLUMNS - 1) / 2) * 0.95;
       const depth = 6 + Math.floor(index / COLUMNS) * 1.1;
       return {

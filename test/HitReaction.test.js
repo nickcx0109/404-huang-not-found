@@ -101,7 +101,7 @@ test('the melee weapons are ordered as the design says: katana steps back, bat s
   assert.ok(katana >= 0.8 && katana <= 1.2, 'about one step: ' + katana);
   assert.ok(bat > katana * 1.4, 'the bat sends them further');
   assert.ok(push('chainsaw', 20) < 0.15, 'one cut barely moves it');
-  assert.ok(katana > push('pistol', 34) * 3);
+  assert.ok(katana > push('pistol', 34) * 2.5);
   const saw = table.forDamage(dmg('chainsaw', 20));
   assert.ok(saw.pauseFor(20) > 0.1, 'longer than the 0.1 s between cuts, so it stays held');
   assert.ok(table.forDamage(dmg('katana', 70)).freeze >= 0.05 && table.forDamage(dmg('katana', 70)).shake > 0);
