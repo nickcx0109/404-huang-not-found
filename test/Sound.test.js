@@ -129,6 +129,44 @@ test('WeaponSounds plays my shots and swings, the hit cue only on a hit, and ign
   assert.deepEqual(output.cues, ['shot_pistol', 'katana_swing', 'katana_swing', 'katana_hit', 'reload']);
 });
 
+test('WeaponSounds clicks every round in, and closes a full reload but not one cut short', () => {
+  const { events, output, board } = setup();
+  board.install(new WeaponSounds(events, 'p1')
+    .register('shotgun', { fire: 'shot_shotgun', round: 'shell_insert', reload: 'shotgun_pump' }));
+  events.emit(EVENTS.ROUND_LOADED, { ownerId: 'p1', weaponId: 'shotgun', ammo: 1 });
+  events.emit(EVENTS.ROUND_LOADED, { ownerId: 'p2', weaponId: 'shotgun', ammo: 1 });
+  events.emit(EVENTS.ROUND_LOADED, { ownerId: 'p1', weaponId: 'shotgun', ammo: 2 });
+  events.emit(EVENTS.WEAPON_RELOADED, { ownerId: 'p1', weaponId: 'shotgun', interrupted: true });
+  events.emit(EVENTS.WEAPON_RELOADED, { ownerId: 'p1', weaponId: 'shotgun', interrupted: false });
+  events.emit(EVENTS.ROUND_LOADED, { ownerId: 'p1', weaponId: 'rifle', ammo: 2 });
+  assert.deepEqual(output.cues, ['shell_insert', 'shell_insert', 'shotgun_pump']);
+});
+
+test('SoundBoard.later plays a cue once the board clock gets there', () => {
+  const { output, board } = setup();
+  board.later(0.4, 'casing_9mm');
+  board.update(0.3);
+  assert.deepEqual(output.cues, []);
+  board.update(0.1);
+  assert.deepEqual(output.cues, ['casing_9mm']);
+  board.update(1);
+  assert.deepEqual(output.cues, ['casing_9mm'], 'once');
+  board.later(0.1, 'casing_9mm');
+  board.dispose();
+  board.update(1);
+  assert.deepEqual(output.cues, ['casing_9mm'], 'nothing after dispose');
+});
+
+test('WeaponSounds drops a spent case a moment after each shot', () => {
+  const { events, output, board } = setup();
+  board.install(new WeaponSounds(events, 'p1', { casingSeconds: 0.45 })
+    .register('pistol', { fire: 'shot_pistol', casing: 'casing_9mm' }));
+  events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'pistol', hit: null });
+  assert.deepEqual(output.cues, ['shot_pistol']);
+  board.update(0.45);
+  assert.deepEqual(output.cues, ['shot_pistol', 'casing_9mm']);
+});
+
 test('WeaponSounds idles the chainsaw in hand, cuts while firing and goes quiet when put away', () => {
   const { events, output, board } = setup();
   board.install(new WeaponSounds(events, 'p1', { workingSeconds: 0.2 })

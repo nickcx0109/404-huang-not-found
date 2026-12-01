@@ -31,9 +31,9 @@ test('Rifle uses prototype ammo, fire rate and reload with simulation deadlines'
   assert.equal(shots, 30);
   assert.equal(rifle.reload(ctx), true);
   assert.equal(rifle.reload(ctx), false);
-  ctx.time = 4.699;
+  ctx.time = 3 + rifle.reloadSeconds - 0.001;
   assert.equal(rifle.fire(ctx), false);
-  ctx.time = 4.7;
+  ctx.time = 3 + rifle.reloadSeconds;
   rifle.update(0, ctx);
   assert.equal(rifle.ammo, 30);
   assert.equal(rifle.reserve, 180);
@@ -41,7 +41,7 @@ test('Rifle uses prototype ammo, fire rate and reload with simulation deadlines'
   rifle.ammo = 0;
   rifle.reserve = 2;
   assert.equal(rifle.reload(ctx), true);
-  ctx.time += 1.7;
+  ctx.time += rifle.reloadSeconds;
   rifle.update(0, ctx);
   assert.equal(rifle.ammo, 2);
   assert.equal(rifle.reserve, 0);

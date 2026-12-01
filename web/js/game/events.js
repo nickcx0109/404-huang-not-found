@@ -6,6 +6,8 @@
  * WEAPON_CHANGED also reports equipped/absorbed stack state, including holstered stacks.
  * WEAPON_RELOAD_STARTED adds duration: real seconds at start, accounting for reload buffs
  * and their expiry. Later effects may alter completion time. Rejected reloads emit nothing.
+ * ROUND_LOADED: a gun loaded one round at a time (revolver, shotgun) put one more in.
+ * WEAPON_RELOADED may add interrupted: true when the trigger cut such a reload short.
  * WEAPON_REFILLED is per weapon, emitted only when refill(ctx) changes ammunition;
  * AMMO_REFILLED remains the per-crate notification { ownerId, crateId }.
  */
@@ -29,6 +31,7 @@ export const EVENTS = Object.freeze({
   WEAPON_RELOAD_STARTED: 'weapon.reload-started',
   WEAPON_REFILLED: 'weapon.refilled',
   WEAPON_RELOADED: 'weapon.reloaded',
+  ROUND_LOADED: 'weapon.round-loaded',
   WEAPON_CHANGED: 'weapon.changed',
   WEAPON_PICKED_UP: 'weapon.picked-up',
   AMMO_REFILLED: 'ammo.refilled',

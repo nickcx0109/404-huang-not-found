@@ -32,9 +32,9 @@ test('Shotgun respects prototype fire rate, empty magazine and reload deadlines'
   assert.equal(shots, 6);
   assert.equal(shotgun.reload(ctx), true);
   assert.equal(shotgun.reload(ctx), false);
-  ctx.time = 8.099;
-  assert.equal(shotgun.fire(ctx), false);
-  ctx.time = 8.1;
+  ctx.time = 6 + shotgun.openSeconds + shotgun.roundSeconds - 0.001;
+  assert.equal(shotgun.fire(ctx), false, 'no shell in yet');
+  ctx.time = 6 + shotgun.reloadSeconds;
   shotgun.update(0, ctx);
   assert.equal(shotgun.ammo, 6);
   assert.equal(shotgun.reserve, 30);
@@ -42,7 +42,7 @@ test('Shotgun respects prototype fire rate, empty magazine and reload deadlines'
   shotgun.ammo = 0;
   shotgun.reserve = 2;
   assert.equal(shotgun.reload(ctx), true);
-  ctx.time += 2.1;
+  ctx.time += shotgun.reloadSeconds;
   shotgun.update(0, ctx);
   assert.equal(shotgun.ammo, 2);
   assert.equal(shotgun.reserve, 0);
@@ -156,7 +156,7 @@ test('WeaponHolder selects all three slots, keeps cooldown and finishes holstere
   assert.equal(shotgun.fire(ctx), false);
   assert.equal(shotgun.reload(ctx), true);
   weapons.switchTo(1);
-  ctx.time += 2.1;
+  ctx.time += shotgun.reloadSeconds;
   weapons.update(0, ctx);
   assert.equal(shotgun.ammo, 6);
   assert.equal(shotgun.reserve, 34);
