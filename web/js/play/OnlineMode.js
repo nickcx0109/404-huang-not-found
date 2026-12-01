@@ -22,6 +22,8 @@ import { EffectViews } from '../effects/EffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
 import { RecoilKick } from '../player/RecoilKick.js';
+import { HitShake } from '../player/HitShake.js';
+import { ViewKicks } from '../player/ViewKicks.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { SnapshotStatus } from '../ui/hud/SnapshotStatus.js';
 import { OnlineCrosshair } from '../ui/hud/OnlineCrosshair.js';
@@ -117,7 +119,7 @@ export class OnlineMode extends GameMode {
     this.swingHits = new OnlineSwingHits(events, id);
     this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
       view: this.view, now, beforeAction: () => this._sendPose(true) });
-    const recoil = RecoilKick.standard(events, id);
+    const recoil = new ViewKicks(RecoilKick.standard(events, id), new HitShake(events, id));
     this.combat = new PlayerCombat(player, app.camera, this.ctx, id, recoil);
     app.combat = this.combat;
 

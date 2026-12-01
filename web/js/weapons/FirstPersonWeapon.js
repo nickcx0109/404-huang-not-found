@@ -3,6 +3,7 @@ import { HeldWeaponDriver } from './views/HeldWeaponDriver.js';
 import { standardViewModels } from './views/standardViewModels.js';
 import { STANDARD_MODELS } from './models/standardModels.js';
 import { MuzzleLight } from '../MuzzleLight.js';
+import { HitStop } from '../player/HitStop.js';
 
 const STYLE_URL = '../art/style/chapters/weapons.json';
 const MODELS_URL = 'assets/models/';
@@ -15,9 +16,10 @@ const MODELS_URL = 'assets/models/';
  * WeaponRig draws; MuzzleLight lights the level when a gun fires; HeldWeaponDriver turns the game's weapon events into its animations.
  */
 export class FirstPersonWeapon {
-  constructor(rig, driver, { player, flashlight, clock, muzzleLight = null }) {
+  constructor(rig, driver, { player, flashlight, clock, muzzleLight = null, hitStop = null }) {
     this.rig = rig;
     this.muzzleLight = muzzleLight;
+    this.hitStop = hitStop;
     this.driver = driver;
     this.player = player;
     this.flashlight = flashlight;
@@ -47,14 +49,15 @@ export class FirstPersonWeapon {
     const driver = new HeldWeaponDriver(ctx.events, player.id, player.weapons, rig);
     const world = rig.config.muzzleFlash.world;
     const muzzleLight = world ? new MuzzleLight(app.camera, ctx.events, world) : null;
-    return new FirstPersonWeapon(rig, driver, { player: app.player, flashlight: app.flashlight, clock: () => ctx.time, muzzleLight });
+    return new FirstPersonWeapon(rig, driver, { player: app.player, flashlight: app.flashlight, clock: () => ctx.time, muzzleLight, hitStop: new HitStop(ctx.events, player.id) });
   }
 
   /** @param {number} dt seconds  @param {number} time seconds on the animation clock */
   update(dt, time) {
     if (this.frozen) return;
     this.driver.update(this.clock());
-    this.rig.update(dt, time, this.player, this.flashlight.on);
+    // A heavy blow holds the weapon still for a moment (hit stop); the rest of the game runs on.
+    this.rig.update(this.hitStop ? this.hitStop.consume(dt) : dt, time, this.player, this.flashlight.on);
     this.driver.presentSwing();
     this.muzzleLight?.update(dt);
   }
@@ -94,5 +97,6 @@ export class FirstPersonWeapon {
     this.driver.dispose();
     this.rig.dispose();
     this.muzzleLight?.dispose();
+    this.hitStop?.dispose();
   }
 }

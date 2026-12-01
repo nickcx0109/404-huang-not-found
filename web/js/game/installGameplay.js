@@ -18,6 +18,8 @@ import { AmmoCrateViews } from '../pickups/AmmoCrateViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { RecoilKick } from '../player/RecoilKick.js';
+import { HitShake } from '../player/HitShake.js';
+import { ViewKicks } from '../player/ViewKicks.js';
 import { WeaponPickupViews } from '../pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { FirstPersonWeapon } from '../weapons/FirstPersonWeapon.js';
@@ -89,7 +91,7 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   }
   const { weaponPickups, ammoCrates } = app.game.pickups;
   const pickupViews = new WeaponPickupViews(app.scene, weaponPickups, ctx.events);
-  const recoil = RecoilKick.standard(ctx.events, player.id, { rng: ctx.rng });
+  const recoil = new ViewKicks(RecoilKick.standard(ctx.events, player.id, { rng: ctx.rng }), new HitShake(ctx.events, player.id, { rng: ctx.rng }));
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
