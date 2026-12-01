@@ -18,6 +18,8 @@
 | `real/hit_*`、`real/headshot_*`、`real/kill` | `squish_01~04 / 06`、`squishsplat_impact`、`squishpop` | EZduzziteh | CC0 | https://opengameart.org/content/squish-sounds-effects |
 | `real/hurt_*` | `slightscream-01 / 03 / 06 / 08 / 12.flac` | qubodup | CC0 | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds |
 | `real/reload_1~2` | Gun, loading #1／#2 接上 Pistol, cocking #1／#2（推入彈匣、放開滑套） | Joseph Sardin（BigSoundBank） | CC0 | https://bigsoundbank.com/gun-loading-1-s1988.html（s1989、s1984、s1985） |
+| `real/magazine_eject.ogg` | Gun, loading #2（0.08～0.30 秒，取插入前的彈匣操作聲作為退匣音效） | 同上 | CC0 | https://bigsoundbank.com/gun-loading-2-s1989.html |
+| `real/weapon_cock.ogg` | Pistol, cocking #1（1.44～1.63 秒，滑套復位聲） | 同上 | CC0 | https://bigsoundbank.com/pistol-cocking-1-s1984.html |
 | `real/ammo_refill` | Gun, loading #2 | 同上 | CC0 | https://bigsoundbank.com/gun-loading-2-s1989.html |
 | `real/pickup_gun` | Pistol, cocking #1 | 同上 | CC0 | https://bigsoundbank.com/pistol-cocking-1-s1984.html |
 | `real/revolver_close` | Pistol, cocking #2 | 同上 | CC0 | https://bigsoundbank.com/pistol-cocking-2-s1985.html |
