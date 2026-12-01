@@ -1,5 +1,6 @@
 import { ShotTypes } from './ShotTypes.js';
 import { ImageShot } from './ImageShot.js';
+import { NewsShot } from './NewsShot.js';
 import { SplitShot } from './SplitShot.js';
 import { TitleShot } from './TitleShot.js';
 import { VideoShot } from './VideoShot.js';
@@ -7,6 +8,7 @@ import { VideoShot } from './VideoShot.js';
 export function createShotTypes() {
   return new ShotTypes()
     .register('image', ImageShot)
+    .register('news', NewsShot)
     .register('split', SplitShot)
     .register('title', TitleShot)
     .register('video', VideoShot);

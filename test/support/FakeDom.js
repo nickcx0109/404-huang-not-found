@@ -30,6 +30,10 @@ export class FakeElement extends EventTarget {
     this.scrollWidth = 3000;
   }
 
+  get parentElement() {
+    return this.parent;
+  }
+
   set className(value) {
     this.classes = new Set(value.split(/\s+/).filter(Boolean));
   }

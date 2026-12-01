@@ -222,3 +222,88 @@
 }
 .cs-start-box h1 { margin: 0 0 10px; font-size: 22px; font-weight: 600; letter-spacing: 0.1em; }
 .cs-start-box p { margin: 4px 0; font-size: 14px; opacity: 0.8; }
+
+/* news shot: picture, station plate + LIVE tag, headline bar and ticker, all in the game's greens */
+.cs-news {
+  --news-dark: #0a1b10;
+  --news-green: #76ff3a;
+  font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+}
+.cs-news-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.7) 100%);
+}
+.cs-news-top {
+  position: absolute;
+  top: 5cqh;
+  left: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 1.2cqh;
+  font-size: 3.4cqh;
+}
+.cs-news-channel {
+  padding: 0.45em 1.4em 0.45em 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #dcf8d0;
+  background: var(--news-dark);
+  border-left: 1.4cqh solid var(--news-green);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.4cqh) 100%, 0 100%);
+}
+.cs-news-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.45em 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #fff;
+  background: #d3202a;
+}
+.cs-news-dot {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: #fff;
+}
+.cs-news-dot.cs-off { opacity: 0.15; }
+.cs-news-lower {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.cs-news-headline {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 88%;
+  margin: 0 0 1.2cqh 4cqh;
+  padding: 0.45em 1em;
+  font-size: 4.2cqh;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: rgba(10, 27, 16, 0.94);
+  border-left: 0.9cqh solid var(--news-green);
+}
+.cs-news-ticker {
+  position: relative;
+  height: 5.4cqh;
+  overflow: hidden;
+  background: var(--news-dark);
+  border-top: 0.35cqh solid var(--news-green);
+}
+.cs-news-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 5.4cqh;
+  font-size: 2.9cqh;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #c9f5b5;
+  will-change: transform;
+}
