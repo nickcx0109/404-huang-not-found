@@ -22,13 +22,15 @@ export class IntroScreen extends MenuScreen {
   /**
    * @param {Document} doc
    * @param {() => void} onDone  called once, when the sequence ends or is skipped
-   * @param {{i18n?: I18n, timeline?: IntroTimeline, flicker?: SignFlicker, now?: () => number,
+   * @param {{i18n?: I18n, still?: boolean, timeline?: IntroTimeline, flicker?: SignFlicker, now?: () => number,
    *   schedule?: (callback: () => void) => unknown, cancel?: (handle: unknown) => void, random?: () => number}} [options]
-   *   now: milliseconds; schedule/cancel: the next frame (requestAnimationFrame in the browser)
+   *   now: milliseconds; schedule/cancel: the next frame (requestAnimationFrame in the browser);
+   *   still: the player asked for less motion, so nothing moves: no static, only the name
    */
   constructor(doc, onDone, {
     i18n = I18n.default,
-    timeline = IntroTimeline.forMotion(IntroScreen.prefersReducedMotion()),
+    still = IntroScreen.prefersReducedMotion(),
+    timeline = IntroTimeline.forMotion(still),
     flicker = new SignFlicker(),
     now = () => globalThis.performance.now(),
     schedule = IntroScreen.frames().schedule,
@@ -38,6 +40,7 @@ export class IntroScreen extends MenuScreen {
     super(doc, i18n.t('menu.title'));
     this.i18n = i18n;
     this.timeline = timeline;
+    this.still = Boolean(still);
     this.flicker = flicker;
     this._onDone = onDone;
     this._now = now;
@@ -98,10 +101,18 @@ export class IntroScreen extends MenuScreen {
     super.exit();
   }
 
-  /** Any key ends the sequence; MenuHud asks every screen before it handles a key itself. */
-  onKey() {
+  /**
+   * Any key ends the sequence; MenuHud asks every screen before it handles a key itself.
+   * The answer says whether the key was used up: a browser shortcut (F5, F12, Ctrl+R, ...) still
+   * ends the sequence but goes on to the browser.
+   */
+  onKey(event) {
     this.finish();
-    return true;
+    return !IntroScreen.isBrowserShortcut(event);
+  }
+
+  static isBrowserShortcut(event) {
+    return Boolean(event?.ctrlKey || event?.metaKey || event?.altKey) || /^F\d{1,2}$/.test(event?.key ?? '');
   }
 
   /** One step of the sequence: show where the timeline is, then wait for the next frame. */
@@ -128,7 +139,7 @@ export class IntroScreen extends MenuScreen {
     }
     const sign = phase === 'sign' ? this.flicker.levelAt(progress) : phase === 'title' ? SIGN_BEHIND_TITLE : 0;
     this.sign.style?.setProperty('--sign', sign.toFixed(2));
-    const noise = NOISE_LEVEL[phase] ?? 0;
+    const noise = this.still ? 0 : NOISE_LEVEL[phase] ?? 0;
     this.noise.style?.setProperty('--noise', noise.toFixed(2));
     if (noise > 0) this._drawNoise();
   }

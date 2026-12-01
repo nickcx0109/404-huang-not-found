@@ -109,17 +109,51 @@ test('any key or a click skips the title sequence at once', () => {
   const i18n = new I18n();
   const screen = new IntroScreen(fakeDoc(), () => {}, { ...fakeClock().options, i18n, timeline: new IntroTimeline() });
   assert.equal(screen.onKey({ key: 'Escape' }), true, 'the screen takes every key');
+  for (const shortcut of [{ key: 'F5' }, { key: 'F12' }, { key: 'r', ctrlKey: true }, { key: 'r', metaKey: true }]) {
+    let ended = 0;
+    const intro = new IntroScreen(fakeDoc(), () => { ended++; }, { ...fakeClock().options, timeline: new IntroTimeline() });
+    intro.enter();
+    assert.equal(intro.onKey(shortcut), false, 'a browser shortcut goes on to the browser');
+    assert.equal(ended, 1, 'and still ends the sequence');
+  }
   i18n.setLocale('en');
   assert.equal(screen.skipHint.textContent, 'Press any key to skip');
 });
 
-function menu({ name = '', intro = true } = {}) {
+test('with less motion asked for, the sequence is the name alone and no static is drawn', () => {
+  const clock = fakeClock();
+  let done = 0;
+  let drawn = 0;
+  const doc = fakeDoc();
+  const create = doc.createElement;
+  doc.createElement = tag => {
+    const node = create(tag);
+    if (tag === 'canvas') node.getContext = () => { drawn++; return null; };
+    return node;
+  };
+  const screen = new IntroScreen(doc, () => { done++; }, { ...clock.options, still: true });
+  assert.deepEqual(screen.timeline.phases.map(phase => phase.id), ['title']);
+  screen.enter();
+  assert.equal(screen.el.attributes['data-phase'], 'title');
+  assert.equal(screen.noise.vars['--noise'], '0.00');
+  clock.to(1);
+  clock.to(2);
+  assert.equal(drawn, 0, 'the static canvas is never touched');
+  clock.to(2.6);
+  assert.equal(done, 1);
+
+  const moving = new IntroScreen(doc, () => {}, { ...fakeClock().options, still: false, timeline: new IntroTimeline() });
+  moving.enter();
+  assert.equal(moving.timeline.phases.length, 4);
+});
+
+function menu({ name = '', intro = true, openMultiplayer = false } = {}) {
   const doc = fakeDoc();
   const store = new Map(name ? [['404.player-profile', JSON.stringify({ name, tag: '0427' })]] : []);
   const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
   const settings = new Settings(storage);
   const profile = new PlayerProfile(storage, { random: () => 0.0427 });
-  const hud = new MenuHud(doc, null, { settings, i18n: new I18n(), profile, intro });
+  const hud = new MenuHud(doc, null, { settings, i18n: new I18n(), profile, intro, openMultiplayer });
   hud.sync({ state: 'lobby' });
   return { doc, hud, profile };
 }
@@ -146,4 +180,24 @@ test('after the title sequence a first-time player names themselves; a returning
   assert.equal(showing(plain.hud), '404 HUANG NOT FOUND', 'without the sequence the menu opens directly');
   assert.equal(plain.doc.key('a').prevented, false, 'ordinary screens leave other keys alone');
   plain.hud.dispose();
+});
+
+test('a page that asks for the multiplayer entry gets it after the name, and never the title sequence', () => {
+  const guest = menu({ openMultiplayer: true });
+  assert.equal(showing(guest.hud), '建立玩家檔案', 'a first-time player names themselves before entering a room');
+  assert.equal(guest.hud.back(), false, 'and cannot slip past the name screen');
+  const panel = guest.hud.el.children.find(node => node.attributes.role === 'dialog' && !node.hidden);
+  const form = panel.children.find(node => node.className === 'hud-profile-form');
+  form.children.find(node => node.tag === 'input').value = 'Kyle';
+  form.children.find(node => node.tag === 'button').onclick();
+  assert.equal(guest.profile.displayId, 'Kyle#0427');
+  assert.equal(showing(guest.hud), '多人模式', 'then straight on to the multiplayer entry');
+  assert.equal(guest.hud.back(), true);
+  assert.equal(showing(guest.hud), '404 HUANG NOT FOUND', 'with the main menu behind it');
+  guest.hud.dispose();
+
+  const named = menu({ name: 'Kyle', openMultiplayer: true });
+  assert.equal(showing(named.hud), '多人模式');
+  assert.equal(named.hud.hints.el.hidden, false, 'no title sequence in the way');
+  named.hud.dispose();
 });
