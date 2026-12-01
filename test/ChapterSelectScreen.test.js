@@ -44,7 +44,7 @@ test('ChapterCard shows the number, the name and the goal, and says when a cutsc
   const i18n = new I18n();
   const chapter = ChapterCatalog.standard().byId('ch2');
   assert.deepEqual(ChapterCard.describe(chapter, i18n),
-    { number: '第 2 章', title: '堅守陣地', goal: '守住公司總部的大門，撐到開鎖完成。', tag: '' });
+    { number: '第 2 章', title: '堅守陣地', goal: '守住公司總部的大門，撐到開鎖完成。', tag: '', action: '開始' });
   assert.equal(ChapterCard.describe(chapter, i18n, { opening: true }).tag, '先播開場過場');
   const chosen = [];
   const card = new ChapterCard(fakeDoc(), chapter, { i18n, picture: picture(chapter), onChoose: picked => chosen.push(picked.id) });
@@ -52,6 +52,7 @@ test('ChapterCard shows the number, the name and the goal, and says when a cutsc
   assert.equal(card.picture.src, 'pictures/ch2.jpg');
   assert.equal(card.picture.alt, '', 'the picture is decoration; the words carry the meaning');
   assert.equal(card.tag.hidden, true);
+  assert.equal(card.action.textContent, '開始', 'the card says what pressing it does');
   card.el.onclick();
   assert.deepEqual(chosen, ['ch2']);
   card.el.dispatch('pointerenter');

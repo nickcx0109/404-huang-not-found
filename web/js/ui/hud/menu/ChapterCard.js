@@ -1,6 +1,7 @@
 /**
- * One chapter in the chapter select: a picture from the game, 「第 1 章」, the chapter's name and
- * its goal in one line. The whole card is a button. A tag says when the chapter opens with a cutscene.
+ * One chapter in the chapter select: a picture from the game, 「第 1 章」, the chapter's name, its
+ * goal in one line and 「開始」. The whole card is a button; 「開始」 is the label that says so.
+ * A tag says when the chapter opens with a cutscene.
  */
 export class ChapterCard {
   /**
@@ -31,6 +32,7 @@ export class ChapterCard {
     this.title = node('span', 'hud-chapter__title', words);
     this.goal = node('span', 'hud-chapter__goal', words);
     this.tag = node('span', 'hud-chapter__tag', words);
+    this.action = node('span', 'hud-chapter__action', words);
     this.retranslate(i18n);
   }
 
@@ -41,6 +43,7 @@ export class ChapterCard {
       title: i18n.t('chapter.' + chapter.id + '.title'),
       goal: i18n.t('chapter.' + chapter.id + '.goal'),
       tag: opening ? i18n.t('chapters.withOpening') : '',
+      action: i18n.t('chapters.begin'),
     };
   }
 
@@ -57,6 +60,7 @@ export class ChapterCard {
     this.goal.textContent = text.goal;
     this.tag.textContent = text.tag;
     this.tag.hidden = !text.tag;
+    this.action.textContent = text.action;
   }
 
   dispose() {

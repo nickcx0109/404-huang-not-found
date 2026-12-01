@@ -295,6 +295,17 @@
   letter-spacing: 0.08em;
 }
 .hud-chapter__tag[hidden] { display: none; }
+/* What pressing the card does, set like a button at the foot of it. */
+.hud-chapter__action {
+  justify-self: start;
+  margin-top: 0.7em;
+  padding: 0.35em 1.2em 0.25em;
+  border: 1px solid rgba(216, 210, 196, 0.6);
+  font: 700 1em var(--num);
+  letter-spacing: 0.14em;
+}
+.hud-chapter:hover .hud-chapter__action,
+.hud-chapter:focus .hud-chapter__action { color: rgb(var(--ink)); background: var(--amber); border-color: var(--amber); }
 .hud-chapter:hover,
 .hud-chapter:focus {
   outline: 2px solid var(--amber);
