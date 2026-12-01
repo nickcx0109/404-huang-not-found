@@ -15,6 +15,9 @@ test('ChapterOpenings offers a cutscene only when the page and the script are bo
   assert.equal(openings.urlFor(chapters[0]), null, 'nothing is offered before the server answered');
   await openings.probe(chapters);
   assert.equal(openings.urlFor(chapters[0]), 'http://game.test/web/cutscene.html?name=opening');
+  assert.equal(openings.urlFor(chapters[0], 'index.html?level=ch1&play=1&quality=low'),
+    'http://game.test/web/cutscene.html?name=opening&next=index.html%3Flevel%3Dch1%26play%3D1%26quality%3Dlow',
+    'the cutscene page is told where to go afterwards');
   assert.equal(openings.urlFor(chapters[1]), null, 'a script that is not there');
   assert.equal(openings.urlFor(chapters[2]), null, 'a chapter without an opening');
   assert.ok(asked.every(url => !url.includes('null')), 'chapters without an opening are not asked about');
@@ -35,12 +38,15 @@ test('ChapterOpenings offers a cutscene only when the page and the script are bo
 
 test('ChapterLauncher starts at once, loads the level, or plays the opening first', () => {
   const chapters = { ch1: { id: 'ch1', level: 'ch1', opening: 'opening' }, ch2: { id: 'ch2', level: 'ch2', opening: null } };
-  const setup = ({ currentLevel = 'ch2', available = [], search = '?level=ch2&play=1&server=ws://h:1&from=x&spawn=2&intro=1' } = {}) => {
+  const setup = ({ currentLevel = 'ch2', available = [], remembers = true, search = '?level=ch2&play=1&server=ws://h:1&from=x&spawn=2&intro=1' } = {}) => {
     const log = { started: 0, navigated: [], issued: [] };
     const launcher = new ChapterLauncher({
       currentLevel,
-      tickets: { issue: level => { log.issued.push(level); return true; } },
-      openings: { urlFor: chapter => (available.includes(chapter.id) ? 'http://game.test/web/cutscene.html?name=' + chapter.opening : null) },
+      tickets: { issue: level => { log.issued.push(level); return remembers; } },
+      openings: { urlFor: (chapter, next) => {
+        log.next = next;
+        return available.includes(chapter.id) ? 'http://game.test/web/cutscene.html?name=' + chapter.opening : null;
+      } },
       navigate: url => log.navigated.push(url),
       search: () => search,
     });
@@ -49,7 +55,7 @@ test('ChapterLauncher starts at once, loads the level, or plays the opening firs
 
   const here = setup();
   assert.equal(here.launcher.launch(chapters.ch2, here.start), 'started');
-  assert.deepEqual(here.log, { started: 1, navigated: [], issued: [] }, 'the loaded chapter starts without a page load');
+  assert.deepEqual([here.log.started, here.log.navigated, here.log.issued], [1, [], []], 'the loaded chapter starts without a page load');
 
   const other = setup();
   assert.equal(other.launcher.launch(chapters.ch1, other.start), 'level');
@@ -62,6 +68,15 @@ test('ChapterLauncher starts at once, loads the level, or plays the opening firs
   assert.equal(withOpening.log.started, 0, 'the cutscene comes first even when the level is already loaded');
   assert.deepEqual(withOpening.log.issued, ['ch1']);
   assert.deepEqual(withOpening.log.navigated, ['http://game.test/web/cutscene.html?name=opening']);
+  assert.equal(withOpening.log.next, 'index.html?level=ch1&play=1&server=ws%3A%2F%2Fh%3A1', 'the way back keeps the lasting options');
+
+  // Storage is blocked: a cutscene would end on the menu and round again, so it is left out.
+  const forgetful = setup({ currentLevel: 'ch1', available: ['ch1'], remembers: false });
+  assert.equal(forgetful.launcher.launch(chapters.ch1, forgetful.start), 'started');
+  assert.deepEqual([forgetful.log.started, forgetful.log.navigated], [1, []]);
+  const forgetfulElsewhere = setup({ currentLevel: 'ch2', available: ['ch1'], remembers: false });
+  assert.equal(forgetfulElsewhere.launcher.launch(chapters.ch1, forgetfulElsewhere.start), 'level');
+  assert.deepEqual(forgetfulElsewhere.log.navigated, ['?level=ch1&play=1&server=ws%3A%2F%2Fh%3A1'], 'the level is loaded without the cutscene');
 
   const floor = setup({ currentLevel: 'ch3_2f' });
   assert.equal(floor.launcher.launch({ id: 'ch3', level: 'ch3', opening: null }, floor.start), 'level', 'choosing a chapter goes to its first level');

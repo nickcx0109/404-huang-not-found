@@ -7,7 +7,8 @@ const PER_VISIT = Object.freeze(['from', 'spawn', 'join', 'intro', 'shot']);
  *   - otherwise straight into the game: at once when the chapter's first level is already loaded,
  *     else by loading that level.
  * Before leaving the page it issues a ChapterTicket, so the page that comes next (after the
- * cutscene, or the other level) goes to 「點一下開始」 instead of the menu.
+ * cutscene, or the other level) goes to 「點一下開始」 instead of the menu. When the ticket cannot
+ * be kept, the cutscene is skipped rather than played in a loop.
  * Pure logic: the page's address, the navigation and the start are injected.
  */
 export class ChapterLauncher {
@@ -15,7 +16,7 @@ export class ChapterLauncher {
    * @param {object} parts
    * @param {string} parts.currentLevel  the level this page shows
    * @param {{issue(level: string): boolean}} parts.tickets
-   * @param {{urlFor(chapter: object): string|null}} parts.openings
+   * @param {{urlFor(chapter: object, next?: string): string|null}} parts.openings
    * @param {(url: string) => void} parts.navigate  loads another page
    * @param {() => string} [parts.search]  the page's query string
    */
@@ -42,13 +43,26 @@ export class ChapterLauncher {
    * @returns {'started'|'opening'|'level'} what happened
    */
   launch(chapter, start) {
-    const opening = this.openings.urlFor(chapter);
-    if (!opening && chapter.level === this.currentLevel) {
+    const here = chapter.level === this.currentLevel;
+    const levelSearch = ChapterLauncher.levelSearch(this.search(), chapter.level);
+    // The cutscene page is told where the chapter is, with this page's lasting options.
+    const opening = this.openings.urlFor(chapter, 'index.html' + levelSearch);
+    if (!opening && here) {
       start();
       return 'started';
     }
-    this.tickets.issue(chapter.level);
-    this.navigate(opening ?? ChapterLauncher.levelSearch(this.search(), chapter.level));
-    return opening ? 'opening' : 'level';
+    const remembered = this.tickets.issue(chapter.level);
+    if (opening && remembered) {
+      this.navigate(opening);
+      return 'opening';
+    }
+    // No ticket could be kept (storage is blocked): the page after a cutscene would open on the
+    // menu again and the chapter would never begin. The cutscene is left out instead.
+    if (here) {
+      start();
+      return 'started';
+    }
+    this.navigate(levelSearch);
+    return 'level';
   }
 }

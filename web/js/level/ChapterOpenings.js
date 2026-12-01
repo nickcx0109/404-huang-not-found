@@ -41,11 +41,16 @@ export class ChapterOpenings {
     return this.#available.has(chapter.id);
   }
 
-  /** The address that plays the chapter's opening, or null when there is nothing to play. */
-  urlFor(chapter) {
+  /**
+   * The address that plays the chapter's opening, or null when there is nothing to play.
+   * @param {string|null} [next]  where the cutscene page should go when it ends, relative to its own
+   *   folder (`index.html?level=ch1&play=1&...`); passed on as `&next=` for the page to honour
+   */
+  urlFor(chapter, next = null) {
     if (!this.has(chapter)) return null;
     const url = new URL(this.page, this.base);
     url.searchParams.set('name', chapter.opening);
+    if (next) url.searchParams.set('next', next);
     return url.href;
   }
 
