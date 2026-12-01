@@ -21,6 +21,14 @@ export class Shot {
     return [];
   }
 
+  preload() {}
+
+  resolveDuration(fallback) {
+    return fallback;
+  }
+
+  dispose() {}
+
   /** Builds the shot's element. Subclasses must override. */
   build() {
     throw new Error(`${this.constructor.name} must implement build()`);

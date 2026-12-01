@@ -65,7 +65,40 @@ test('content types follow the file extension', () => {
   assert.equal(contentTypeOf('palette.json'), 'application/json; charset=utf-8');
   assert.equal(contentTypeOf('wall.png'), 'image/png');
   assert.equal(contentTypeOf('car.glb'), 'model/gltf-binary');
+  assert.equal(contentTypeOf('clip.mp4'), 'video/mp4');
+  assert.equal(contentTypeOf('clip.webm'), 'video/webm');
   assert.equal(contentTypeOf('noext'), 'application/octet-stream');
+});
+
+test('video files support byte ranges while regular assets keep their full response', async t => {
+  const root = await makeRoot(t);
+  await writeFile(join(root, 'web', 'clip.webm'), '0123456789');
+  const { base } = await startGameHttp(t, root);
+  const video = base + '/web/clip.webm';
+  const head = await fetch(video, { method: 'HEAD' });
+  assert.equal(head.headers.get('accept-ranges'), 'bytes');
+  assert.equal(head.headers.get('content-type'), 'video/webm');
+  assert.equal(head.headers.get('content-length'), '10');
+  for (const [range, header, body] of [
+    ['bytes=2-4', 'bytes 2-4/10', '234'],
+    ['bytes=8-', 'bytes 8-9/10', '89'],
+    ['bytes=-2', 'bytes 8-9/10', '89'],
+    ['bytes=8-99', 'bytes 8-9/10', '89'],
+  ]) {
+    const response = await fetch(video, { headers: { Range: range } });
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get('content-range'), header);
+    assert.equal(await response.text(), body);
+  }
+  const outside = await fetch(video, { headers: { Range: 'bytes=10-' } });
+  assert.equal(outside.status, 416);
+  assert.equal(outside.headers.get('content-range'), 'bytes */10');
+  const malformed = await fetch(video, { headers: { Range: 'bytes=-' } });
+  assert.equal(malformed.status, 200);
+  assert.equal(await malformed.text(), '0123456789');
+  const script = await fetch(base + '/web/js/main.js', { headers: { Range: 'bytes=0-2' } });
+  assert.equal(script.status, 200);
+  assert.equal(await script.text(), 'export {};\n');
 });
 
 test('RedirectRoute keeps the request query and lets the target win on a clash', () => {

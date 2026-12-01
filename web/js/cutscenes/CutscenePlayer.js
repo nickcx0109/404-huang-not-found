@@ -23,13 +23,15 @@ export class CutscenePlayer {
     this.current = null; // { entry, shot, caption, keys }
     this.raf = 0;
     this.resolve = null;
+    this.moveCaption = null;
+    this.preloadAbort = new AbortController();
     this.loaded = []; // decoded pictures, kept alive so shots reuse them instead of fetching again
   }
 
-  /** Loads every picture first so no shot pops in half-drawn. */
+  /** Prepares media before playback and resolves timing from loaded clips. */
   async preload() {
     const files = new Set(this.shots.flatMap(shot => shot.pictures));
-    this.loaded = await Promise.all([...files].map(async src => {
+    const pictures = Promise.all([...files].map(async src => {
       const img = new Image();
       img.src = src;
       try {
@@ -39,6 +41,12 @@ export class CutscenePlayer {
       }
       return img;
     }));
+    const [loaded] = await Promise.all([
+      pictures,
+      ...this.shots.map(shot => shot.preload(this.preloadAbort.signal)),
+    ]);
+    this.loaded = loaded;
+    this.timeline.resolveDurations(entry => this.shots[entry.index].resolveDuration(entry.initialDuration));
   }
 
   /**
@@ -51,10 +59,18 @@ export class CutscenePlayer {
       this.resolve = resolve;
       let t = Math.max(0, Number.isFinite(from) ? from : 0);
       if (freeze) {
-        this.#render(t, false, true);
+        this.#render(t, false, true, true);
         return;
       }
       let last = null; // the first frame draws `t` itself without moving the clock
+      this.moveCaption = direction => {
+        const next = this.timeline.captionTime(t, direction);
+        if (next === undefined) return false;
+        t = next + 1e-9; // keep the line start inclusive after subtracting the shot offset
+        this.#render(t, false, false, true);
+        last = null;
+        return true;
+      };
       const frame = now => {
         if (last !== null) t += Math.min(MAX_FRAME_SECONDS, Math.max(0, (now - last) / 1000));
         last = now;
@@ -66,22 +82,29 @@ export class CutscenePlayer {
   }
 
   skip() {
+    this.preloadAbort.abort();
     this.#finish('skipped');
+  }
+
+  navigateCaption(direction) {
+    return this.moveCaption?.(direction) ?? false;
   }
 
   /** Ends playback and drops everything held for the shots. */
   dispose() {
-    this.#finish('skipped');
+    this.skip();
+    for (const shot of this.shots) shot.dispose();
     this.loaded = [];
   }
 
   /** Draws time `t`; returns false once the cutscene is over. */
-  #render(t, withSound, immediate) {
+  #render(t, withSound, immediate, seek = false) {
     const at = this.timeline.at(t);
     if (!at) return false;
-    if (at.entry !== this.current?.entry) this.#show(at.entry, at.local, immediate);
+    const changed = at.entry !== this.current?.entry;
+    if (changed) this.#show(at.entry, at.local, immediate);
     const { entry, shot, caption } = this.current;
-    shot.update(at.local / entry.duration);
+    shot.update(at.local / entry.duration, { time: at.local, playing: !immediate, seek: changed || seek });
     if (caption) {
       const tw = entry.captions;
       caption.update(tw.at(at.local), tw.cursorOn(at.local));
@@ -111,6 +134,7 @@ export class CutscenePlayer {
   #finish(how) {
     if (!this.resolve) return;
     cancelAnimationFrame(this.raf);
+    this.moveCaption = null;
     this.#clear();
     const resolve = this.resolve;
     this.resolve = null;

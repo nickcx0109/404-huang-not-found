@@ -1,0 +1,107 @@
+import { parseVideo, videoTime } from './logic/VideoTiming.js';
+
+const LOAD_TIMEOUT_MS = 4000;
+const SYNC_TOLERANCE_SECONDS = 0.25;
+
+/** A video filling one panel, driven by the same clock as the captions. */
+export class VideoPanel {
+  constructor(spec, assetUrl) {
+    this.spec = parseVideo(spec);
+    this.src = assetUrl(this.spec.video);
+    this.media = null;
+    this.failed = false;
+    this.load = null;
+    this.playAttempt = null;
+  }
+
+  get duration() {
+    return this.failed ? undefined : this.media?.duration;
+  }
+
+  preload(signal) {
+    if (signal?.aborted || this.load) return this.load;
+    const media = document.createElement('video');
+    this.media = media;
+    media.className = 'cs-video';
+    media.preload = 'auto';
+    media.playsInline = true;
+    media.loop = this.spec.loop;
+    media.muted = this.spec.muted;
+    media.addEventListener('error', () => {
+      if (this.media === media) this.#fail();
+    });
+    this.load = new Promise(resolve => {
+      const done = () => {
+        clearTimeout(timeout);
+        media.removeEventListener('loadeddata', ready);
+        media.removeEventListener('error', done);
+        signal?.removeEventListener('abort', done);
+        resolve();
+      };
+      const ready = () => {
+        if (!(Number.isFinite(media.duration) && media.duration > 0)) this.#fail();
+        done();
+      };
+      const timeout = setTimeout(() => {
+        this.#fail();
+        done();
+      }, LOAD_TIMEOUT_MS);
+      media.addEventListener('loadeddata', ready);
+      media.addEventListener('error', done);
+      signal?.addEventListener('abort', done);
+      media.src = this.src;
+    });
+    return this.load;
+  }
+
+  build() {
+    const element = document.createElement('div');
+    element.className = 'cs-panel';
+    this.placeholder = document.createElement('span');
+    this.placeholder.className = 'cs-video-placeholder';
+    this.placeholder.textContent = '影片無法播放';
+    this.placeholder.hidden = !this.failed;
+    element.append(this.placeholder);
+    if (this.media) element.append(this.media);
+    return element;
+  }
+
+  update(_progress, { time, playing, seek } = {}) {
+    const media = this.media;
+    if (this.failed || !media || media.readyState === 0 || time === undefined) return;
+    const target = videoTime(time, media.duration, this.spec.loop);
+    if (seek || (!media.seeking && Math.abs(media.currentTime - target) > SYNC_TOLERANCE_SECONDS)) {
+      media.currentTime = target;
+    }
+    if (playing && target < media.duration && media.paused && !media.ended && !this.playAttempt) {
+      const attempt = media.play();
+      this.playAttempt = attempt;
+      attempt.catch(() => {
+        if (this.playAttempt === attempt) this.#fail();
+      }).finally(() => {
+        if (this.playAttempt === attempt) this.playAttempt = null;
+      });
+    }
+  }
+
+  unmount() {
+    this.playAttempt = null;
+    this.media?.pause();
+    this.placeholder = null;
+  }
+
+  dispose() {
+    if (!this.media) return;
+    this.unmount();
+    this.media.removeAttribute('src');
+    this.media.load();
+    this.media = null;
+  }
+
+  #fail() {
+    this.failed = true;
+    this.media.pause();
+    this.media.hidden = true;
+    if (this.placeholder) this.placeholder.hidden = false;
+  }
+}

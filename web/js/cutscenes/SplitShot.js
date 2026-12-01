@@ -1,29 +1,49 @@
 import { Shot } from './Shot.js';
 import { PicturePanel } from './PicturePanel.js';
+import { VideoPanel } from './VideoPanel.js';
 import { SplitLine } from './logic/SplitLine.js';
+import { hasVideo, videoDuration } from './logic/VideoTiming.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
+function createPanel(spec, assetUrl) {
+  const Panel = hasVideo(spec) ? VideoPanel : PicturePanel;
+  return new Panel(spec, assetUrl);
+}
+
 /**
- * Two pictures side by side, cut along a slanted line like comic panels.
- * JSON: `{ type: "split", line: { top, bottom }, left: { image, move? }, right: { image, move? } }`.
+ * Two panels side by side, cut along a slanted line like comic panels.
  */
 export class SplitShot extends Shot {
+  static durationFor(spec, fallback) {
+    return hasVideo(spec.left) || hasVideo(spec.right) ? videoDuration(spec, fallback) : fallback;
+  }
+
   constructor(spec, options) {
     super(spec, options);
     this.line = new SplitLine(spec.line);
-    this.left = new PicturePanel(spec.left, options.assetUrl);
-    this.right = new PicturePanel(spec.right, options.assetUrl);
+    this.panels = {
+      left: createPanel(spec.left, options.assetUrl),
+      right: createPanel(spec.right, options.assetUrl),
+    };
   }
 
   get pictures() {
-    return [this.left.src, this.right.src];
+    return Object.values(this.panels).flatMap(panel => panel.pictures ?? []);
+  }
+
+  preload(signal) {
+    return Promise.all(Object.values(this.panels).map(panel => panel.preload?.(signal)));
+  }
+
+  resolveDuration(fallback) {
+    return videoDuration(this.spec, fallback, ...Object.values(this.panels).map(panel => panel.duration));
   }
 
   build() {
     const root = document.createElement('div');
     root.className = 'cs-split';
-    for (const [side, panel] of [['left', this.left], ['right', this.right]]) {
+    for (const [side, panel] of Object.entries(this.panels)) {
       const element = panel.build();
       element.classList.add(`cs-${side}`);
       element.style.clipPath = this.line.clipPath(side);
@@ -33,9 +53,17 @@ export class SplitShot extends Shot {
     return root;
   }
 
-  update(progress) {
-    this.left.update(progress);
-    this.right.update(progress);
+  update(progress, timing) {
+    for (const panel of Object.values(this.panels)) panel.update(progress, timing);
+  }
+
+  unmount() {
+    for (const panel of Object.values(this.panels)) panel.unmount?.();
+    super.unmount();
+  }
+
+  dispose() {
+    for (const panel of Object.values(this.panels)) panel.dispose?.();
   }
 
   /** The panel border along the cut: a cream strip with ink edges. */

@@ -11,6 +11,7 @@ export class CutsceneOverlay {
     this.host = host;
     /** Called when the player asks to skip (Esc or the skip button). */
     this.onSkip = () => {};
+    this.onCaption = () => false;
     this.abort = new AbortController();
     this.cancelStart = () => {};
 
@@ -30,10 +31,12 @@ export class CutsceneOverlay {
     // Esc skips at any time, including before the first click; capture phase so
     // the page under the overlay (menu, pause screen) does not also react.
     window.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
+      if (event.key === 'Escape') this.onSkip();
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        if (!this.onCaption(event.key === 'ArrowLeft' ? -1 : 1)) return;
+      } else return;
       event.preventDefault();
       event.stopPropagation();
-      this.onSkip();
     }, { capture: true, signal: this.abort.signal });
   }
 

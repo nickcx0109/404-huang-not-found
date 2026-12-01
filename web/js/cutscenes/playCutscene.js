@@ -2,18 +2,9 @@ import { loadCutscene } from './CutsceneLoader.js';
 import { CutsceneOverlay } from './CutsceneOverlay.js';
 import { CutscenePlayer } from './CutscenePlayer.js';
 import { KeyClick } from './KeyClick.js';
-import { ShotTypes } from './ShotTypes.js';
-import { ImageShot } from './ImageShot.js';
-import { SplitShot } from './SplitShot.js';
-import { TitleShot } from './TitleShot.js';
+import { createShotTypes } from './createShotTypes.js';
 
-/** The kinds of shots the game knows. A new kind of shot = one more `register` line here. */
-export function createShotTypes() {
-  return new ShotTypes()
-    .register('image', ImageShot)
-    .register('split', SplitShot)
-    .register('title', TitleShot);
-}
+export { createShotTypes };
 
 const STYLE_URL = new URL('../../css/cutscene.css', import.meta.url).href;
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap';
@@ -39,9 +30,10 @@ let playing = false;
  * @param {HTMLElement} [options.host=document.body]  element the overlay is added to
  * @param {boolean} [options.clickToStart=false]  show "click to play" first (for a page nobody has clicked yet)
  * @param {number} [options.from=0]  start this many seconds in
+ * @param {string} [options.at]  take `from` relative to this shot after preloading
  * @param {boolean} [options.freeze=false]  draw the moment `from` and stay there (screenshots; never resolves)
  * @param {() => void} [options.onReady]  called when the pictures are loaded (with `freeze`: once drawn)
- * @param {ShotTypes} [options.shotTypes]  to add shot kinds; default `createShotTypes()`
+ * @param {import('./ShotTypes.js').ShotTypes} [options.shotTypes]  to add shot kinds
  * @param {KeyClick} [options.keyClick]  typing sound; default a new `KeyClick`
  * @param {(id: string) => Promise<object|null>} [options.loader]  how scripts are found; default `loadCutscene`
  * @param {object} [options.script]  an already loaded `loadCutscene(id)` result
@@ -52,6 +44,7 @@ export async function playCutscene(id, options = {}) {
     host = globalThis.document?.body,
     clickToStart = false,
     from = 0,
+    at = null,
     freeze = false,
     onReady = null,
     shotTypes = createShotTypes(),
@@ -65,7 +58,7 @@ export async function playCutscene(id, options = {}) {
   let overlay = null;
   let player = null;
   try {
-    const loaded = script ?? await loader(id);
+    const loaded = script ?? await loader(id, { shotTypes });
     if (!loaded) return 'missing';
 
     await ensureStyles();
@@ -80,12 +73,14 @@ export async function playCutscene(id, options = {}) {
       overlay.cancelStart();
       player.skip();
     };
+    overlay.onCaption = direction => player.navigateCaption(direction);
 
     await player.preload();
     if (skipped) return 'skipped';
+    const start = at === null ? from : loaded.timeline.startOf(at) + from;
 
     if (freeze) {
-      const frozen = player.play({ from, freeze: true });
+      const frozen = player.play({ from: start, freeze: true });
       onReady?.();
       return await frozen;
     }
@@ -98,7 +93,7 @@ export async function playCutscene(id, options = {}) {
       keyClick.unlock();
     }
     overlay.showSkipButton();
-    return await player.play({ from });
+    return await player.play({ from: start });
   } catch (error) {
     console.error(error);
     return 'error';

@@ -30,11 +30,23 @@ export const MIME = Object.freeze({
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg',
   '.wav': 'audio/wav',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
 });
 
 /** Content-Type for a file name; unknown extensions are plain bytes. */
 export function contentTypeOf(filePath) {
   return MIME[extname(filePath).toLowerCase()] || 'application/octet-stream';
+}
+
+/** Single byte ranges let a video seek without downloading its whole file. */
+function videoRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header ?? '');
+  if (!match || (!match[1] && !match[2])) return null;
+  const [, first, last] = match;
+  const start = first ? Number(first) : Math.max(0, size - Number(last));
+  const end = first && last ? Math.min(Number(last), size - 1) : size - 1;
+  return start <= end ? { start, end } : false;
 }
 
 /** True when any part of a path (split on / or a backslash) is hidden, e.g. `.git`, `.env`, `web/.cache`. */
@@ -120,15 +132,35 @@ export class StaticFiles {
       }
       if (!info.isFile()) return sendText(res, 404, `Not Found: ${url.pathname}`);
       if (!(await this.isServable(filePath))) return sendText(res, 403, 'Forbidden');
-      res.writeHead(200, {
-        'Content-Type': contentTypeOf(filePath),
+      const type = contentTypeOf(filePath);
+      const headers = {
+        'Content-Type': type,
         'Content-Length': info.size,
         'Cache-Control': this.cacheControl,
         'X-Content-Type-Options': 'nosniff',
-      });
+      };
+      let range = null;
+      if (type.startsWith('video/')) {
+        headers['Accept-Ranges'] = 'bytes';
+        if (req.method === 'GET' && !req.headers['if-range']) range = videoRange(req.headers.range, info.size);
+        if (range === false) {
+          return sendText(res, 416, '', { 'Content-Range': `bytes */${info.size}` });
+        }
+        if (range) {
+          const { start, end } = range;
+          headers['Content-Range'] = `bytes ${start}-${end}/${info.size}`;
+          headers['Content-Length'] = end - start + 1;
+        }
+      }
+      const status = range ? 206 : 200;
+      res.writeHead(status, headers);
       if (req.method === 'HEAD') res.end();
-      else createReadStream(filePath).on('error', () => res.destroy()).pipe(res);
-      return 200;
+      else {
+        const stream = createReadStream(filePath, range ?? undefined);
+        res.on('close', () => stream.destroy());
+        stream.on('error', () => res.destroy()).pipe(res);
+      }
+      return status;
     } catch {
       return sendText(res, 404, `Not Found: ${url.pathname}`);
     }

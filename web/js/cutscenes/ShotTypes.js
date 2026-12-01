@@ -16,6 +16,10 @@ export class ShotTypes {
     return this.#types.has(type);
   }
 
+  durationFor(spec, fallback) {
+    return this.#types.get(spec.type)?.durationFor?.(spec, fallback) ?? fallback;
+  }
+
   create(spec, options) {
     const ShotClass = this.#types.get(spec.type);
     if (!ShotClass) {
