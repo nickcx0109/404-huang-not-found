@@ -6,6 +6,7 @@ import { IntroScreen } from './IntroScreen.js';
 import { ProfileScreen } from './ProfileScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
 import { KeyHints } from './menu/KeyHints.js';
+import { FocusRing } from './menu/FocusRing.js';
 import { MenuRouter } from './logic/MenuRouter.js';
 import { I18n } from '../../i18n/I18n.js';
 
@@ -111,11 +112,7 @@ export class MenuHud extends HudWidget {
         return;
       }
       // Tab walks the same ring as the arrows, so the focus never leaves the menu for the page behind it.
-      const tab = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0;
-      if (!tab && event.target?.matches?.('input[type="range"], select')) return;
-      // Left and right move as well (chapter cards stand in a row), except in a text field, where they move the caret.
-      const sideways = event.target?.matches?.('input, textarea') ? 0 : { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-      const step = tab || { ArrowUp: -1, ArrowDown: 1 }[event.key] || sideways;
+      const step = FocusRing.stepFor(event);
       if (!step) return;
       event.preventDefault();
       event.stopPropagation();
