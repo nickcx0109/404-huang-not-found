@@ -11,13 +11,29 @@ export const GateResult = Object.freeze({ ...PickResult, CLOSED: 'closed' });
 export class StartGate {
   /**
    * The host pressed start in the lobby.
+   * @param {number} now  server clock, ms
    * @returns {boolean} true to begin the game now, false to hold the room until the gate says so
    */
-  open(room) {
+  open(room, now) {
     return true;
   }
 
-  /** The host pressed start again while the room is held: settle whatever is undecided so the game can begin. */
+  /** May the host's next start cut the hold short at `now`? A gate can ask for a moment first. */
+  canForce(room, now) {
+    return true;
+  }
+
+  /** Has the room been held long enough at `now` that the game should begin without waiting? */
+  overdue(room, now) {
+    return false;
+  }
+
+  /** How long the hold lasts at most, in seconds, for the players to read; null when there is no limit. */
+  get holdSeconds() {
+    return null;
+  }
+
+  /** The hold ends now (the host pressed start again, or it ran out): settle whatever is undecided so the game can begin. */
   force(room) {}
 
   /** May the held room begin now (asked after every change)? */
@@ -42,21 +58,45 @@ export class StartGate {
   reset(room) {}
 }
 
+/** A second start this soon after the first is the same press (a double click, a held Enter), not a decision. */
+export const FORCE_DELAY_MS = 1500;
+/** Hero select never holds a team longer than this; then the undecided get what is left. */
+export const HERO_SELECT_LIMIT_MS = 60_000;
+
 /**
  * Every member picks one of the three heroes before the game begins; no two get the same one.
  * The game begins by itself once everyone in the room has picked. The host may press start again
- * to begin at once: members who have not picked are given the heroes that are left.
+ * to begin at once, and after `limitMs` the room begins anyway: in both cases members who have
+ * not picked are given the heroes that are left. So no member, and no host who went away, can
+ * hold the team for ever.
  */
 export class HeroSelectGate extends StartGate {
-  constructor(picks = new HeroPicks()) {
+  /** @param {HeroPicks} [picks]  @param {{forceDelayMs?: number, limitMs?: number}} [options] */
+  constructor(picks = new HeroPicks(), { forceDelayMs = FORCE_DELAY_MS, limitMs = HERO_SELECT_LIMIT_MS } = {}) {
     super();
     this.picks = picks;
+    this.forceDelayMs = forceDelayMs;
+    this.limitMs = limitMs;
     this.opened = false;
+    this.openedAt = 0;
   }
 
-  open(room) {
+  open(room, now) {
     this.opened = true;
+    this.openedAt = now;
     return false;
+  }
+
+  canForce(room, now) {
+    return this.opened && now - this.openedAt >= this.forceDelayMs;
+  }
+
+  overdue(room, now) {
+    return this.opened && now - this.openedAt >= this.limitMs;
+  }
+
+  get holdSeconds() {
+    return Math.round(this.limitMs / 1000);
   }
 
   force(room) {

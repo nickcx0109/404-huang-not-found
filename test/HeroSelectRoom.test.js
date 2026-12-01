@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room, RoomState, StartResult, AdmitRefusal } from '../server/rooms/Room.js';
 import { RoomGame } from '../server/rooms/RoomGame.js';
-import { StartGate, HeroSelectGate, GateResult } from '../server/rooms/StartGate.js';
+import { StartGate, HeroSelectGate, GateResult, FORCE_DELAY_MS, HERO_SELECT_LIMIT_MS } from '../server/rooms/StartGate.js';
 import { FakeMember } from './support/FakeMember.js';
 
 class CountingGame extends RoomGame {
@@ -84,11 +84,48 @@ test('a member may change their mind while the room is still choosing', () => {
 
 test('the host pressing start again begins at once: the undecided get the heroes that are left', () => {
   const { room, game } = heroRoom();
-  room.start();
+  room.start(10_000);
   room.pick('p3', 'A');
-  assert.equal(room.start(), StartResult.STARTED);
+  assert.equal(room.start(10_000 + FORCE_DELAY_MS), StartResult.STARTED);
   assert.deepEqual(game.rosterAtStart, ['B', 'C', 'A']);
-  assert.equal(room.start(), StartResult.ALREADY_PLAYING);
+  assert.equal(room.start(20_000), StartResult.ALREADY_PLAYING);
+});
+
+test('the same press arriving twice does not skip the choosing', () => {
+  const { room, game, members: [a] } = heroRoom();
+  assert.equal(room.start(10_000), StartResult.HELD);
+  assert.equal(room.start(10_050), StartResult.HELD, 'a double click on start');
+  assert.equal(room.start(10_000 + FORCE_DELAY_MS - 1), StartResult.HELD, 'a held Enter');
+  assert.equal(game.starts, 0);
+  assert.equal(room.state, RoomState.PICKING);
+  assert.deepEqual(a.last.players.map(player => player.hero ?? null), [null, null, null], 'nobody was given a hero behind their back');
+  assert.equal(room.start(10_000 + FORCE_DELAY_MS), StartResult.STARTED, 'a moment later it is a decision');
+});
+
+test('hero select has a time limit: then the room begins with the heroes that are left', () => {
+  const { room, game, members: [a] } = heroRoom();
+  room.start(10_000);
+  assert.equal(a.last.pickSeconds, HERO_SELECT_LIMIT_MS / 1000, 'the room says how long it will wait');
+  room.pick('p2', 'C');
+  assert.equal(room.settle(10_000 + HERO_SELECT_LIMIT_MS - 1), false);
+  assert.equal(game.starts, 0);
+  assert.equal(room.settle(10_000 + HERO_SELECT_LIMIT_MS), true, 'a host who neither picks nor presses start cannot hold the team for ever');
+  assert.deepEqual(game.rosterAtStart, ['A', 'C', 'B']);
+  assert.equal(room.state, RoomState.PLAYING);
+  assert.equal('pickSeconds' in a.last, false, 'only said while the room chooses');
+  assert.equal(room.settle(99_000_000), false, 'nothing left to settle');
+
+  const lobby = heroRoom();
+  assert.equal(lobby.room.settle(99_000_000), false, 'a lobby is never hurried');
+  const plain = new Room('ABCD', 'ch2', new CountingGame());
+  plain.add(new FakeMember(), 'Ann');
+  assert.equal(plain.settle(99_000_000), false);
+
+  const quick = new Room('ABCD', 'ch2', new CountingGame(), { gate: new HeroSelectGate(undefined, { forceDelayMs: 0, limitMs: 5000 }) });
+  quick.add(new FakeMember(), 'Ann');
+  quick.start(0);
+  assert.equal(quick.describeFor('p1').pickSeconds, 5);
+  assert.equal(quick.start(0), StartResult.STARTED, 'a gate can be built without the pause');
 });
 
 test('a member leaving while the room chooses frees their hero; the rest go on', () => {
@@ -109,10 +146,38 @@ test('a member leaving while the room chooses frees their hero; the rest go on',
   assert.equal(second.game.starts, 1, 'the last undecided member left: everyone else has picked, so the game begins');
   assert.equal(second.room.state, RoomState.PLAYING);
 
-  const dropped = heroRoom(['Ann', 'Bo']);
-  dropped.room.start();
-  assert.equal(dropped.room.drop('p2', 99_000), false, 'a lost connection while choosing is leaving, as in the lobby');
-  assert.equal(dropped.room.size, 1);
+});
+
+test('a connection lost while the room chooses keeps its seat and its hero until the player is back or the deadline passes', () => {
+  const { room, game, members: [a] } = heroRoom(['Ann', 'Bo']);
+  room.start();
+  room.pick('p2', 'B');
+  const token = a.last.token;
+  assert.equal(room.drop('p2', 99_000), true, 'the team is set: a reload must not cost the seat');
+  assert.equal(room.size, 2);
+  assert.deepEqual(a.last.players.map(player => [player.id, player.away ?? false, player.hero ?? null]), [['p1', false, null], ['p2', true, 'B']]);
+  assert.equal(room.pick('p1', 'B'), 'taken', 'the hero of someone who is away is still theirs');
+
+  const back = new FakeMember('Bo again');
+  const seat = [...room.members.values()].find(entry => entry.id === 'p2');
+  assert.deepEqual(room.reclaim(seat.token, back)?.id, 'p2');
+  assert.equal(back.last.state, 'picking', 'back on the hero select');
+  assert.equal(back.last.players[1].hero, 'B');
+  assert.notEqual(seat.token, token, 'every seat has its own token');
+
+  // Away and undecided: the team waits, until the seat expires or the host presses start again.
+  const waiting = heroRoom(['Ann', 'Bo']);
+  waiting.room.start();
+  waiting.room.drop('p2', 99_000);
+  assert.equal(waiting.room.pick('p1', 'A'), 'ok');
+  assert.equal(waiting.game.starts, 0, 'still waiting for the one who is away');
+  assert.deepEqual(waiting.room.expire(99_000), ['p2']);
+  assert.equal(waiting.game.starts, 1, 'the seat expired and everyone left has picked');
+
+  const lobby = heroRoom(['Ann', 'Bo']);
+  assert.equal(lobby.room.drop('p2', 99_000), false, 'in the lobby a lost connection is still just leaving');
+  assert.equal(lobby.room.size, 1);
+  assert.equal(game.starts, 0);
 });
 
 test('a game that fails to start sends the room back to the lobby with the picks cleared', () => {

@@ -49,7 +49,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 | `t` | 欄位 | 說明 |
 |---|---|---|
-| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?}]`, `level`, `state`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）或 `playing`；`hero` 是那位玩家選的角色，遊戲中也一直帶著 |
+| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?}]`, `level`, `state`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）或 `playing`；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`picking` 時另有 `pickSeconds`（選角最多等幾秒） |
 | `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`not-host`、`hero-taken`、`not-picking`、`start-failed`、`server-error` | 被拒絕的原因；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
 | `pong` | `c`, `s`（server 時間 ms） | 對時 |
 | `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`，以及 HUD 用的 `goal`, `objective`, `breakSeconds` | 每秒 20 次 |
@@ -75,8 +75,10 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **搶同一位。** `HeroPicks`（`web/js/game/heroes/HeroPicks.js`，純邏輯，server 和測試共用）一次只處理一則 `pick`：先到的拿到，後到的收到 `hero-taken`。兩個人同時點同一張卡，一定只有一個人拿到。
 - **改主意。** 在 `picking` 期間可以再 `pick` 別的角色，原本那位會空出來。
 - **全員選好。** 最後一個人選完，server 自己開始遊戲（`Room.beginWhenReady`），不用房主再按。
-- **不等了。** 房主在 `picking` 時再送一次 `start`：還沒選的人依序拿到剩下的角色，遊戲開始。
-- **有人離開。** 選角途中離開（或斷線，選角階段的斷線和大廳一樣算離開）會把他的角色空出來；剩下的人如果都選好了就開始。
+- **不等了。** 房主在 `picking` 時再送一次 `start`：還沒選的人依序拿到剩下的角色，遊戲開始。進入 `picking` 後 1.5 秒內的第二個 `start` 不算數（`FORCE_DELAY_MS`）：那是同一次按鍵（連點、按住 Enter），不然房主手滑一下，整隊就跳過選角了。
+- **有上限。** 選角最多 60 秒（`HERO_SELECT_LIMIT_MS`），時間到 `RoomServer.tick` 會呼叫 `Room.settle(now)`，沒選的人拿到剩下的角色，遊戲開始。所以不會因為房主不選也不按、或有人用舊版頁面，整隊卡住。`picking` 期間的 `room` 訊息多一個 `pickSeconds`（上限秒數），選角畫面會把它寫出來。
+- **有人離開。** 選角途中按「離開隊伍」會把他的角色空出來；剩下的人如果都選好了就開始。
+- **有人斷線或重新整理。** 房間進入 `picking` 之後，斷線和遊戲中一樣保留座位（`Room.drop`，60 秒）：選好的角色還是他的，用 token 回來會回到選角畫面。他還沒選的話，隊伍會等到他回來、座位過期，或房主按「不等了」。
 - **開始失敗。** 關卡載入失敗時房間回到 `lobby`，選的角色清掉，所有人收到 `start-failed`。
 - **進不來。** 房間一進入 `picking` 就不再收新成員（`started`）。
 - **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張 `HeroCard`（人像由 `HeroPortrait` 用 3D 模型的同一組零件畫出正面），只回報點擊，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。

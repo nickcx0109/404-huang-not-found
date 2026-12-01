@@ -59,7 +59,7 @@ export class StartCommand extends Command {
     const room = client.room;
     if (!room.isPlaying && !room.isHost(client.playerId)) return server.fail(client, ErrorCode.NOT_HOST);
     // A failed start already told every member start-failed.
-    if (room.start() === StartResult.ALREADY_PLAYING) server.fail(client, ErrorCode.STARTED);
+    if (room.start(server.now()) === StartResult.ALREADY_PLAYING) server.fail(client, ErrorCode.STARTED);
   }
 }
 

@@ -22,8 +22,9 @@ function heroServer() {
   let next = 0;
   const codes = new RoomCodes({ random: () => (Math.floor(next++ / 4) % 31 + 0.5) / 31 });
   const games = [];
+  const clock = { now: 5000 };
   const server = new RoomServer({
-    codes, now: () => 5000, levels: new LevelCatalog(['ch2']),
+    codes, now: () => clock.now, levels: new LevelCatalog(['ch2']),
     createGame: () => { const game = new CountingGame(); games.push(game); return game; },
     createGate: () => new HeroSelectGate(),
   });
@@ -33,7 +34,7 @@ function heroServer() {
     return connection;
   };
   const send = (connection, message) => server.receive(connection, JSON.stringify(message));
-  return { server, games, connect, send };
+  return { server, games, connect, send, clock };
 }
 
 test('the pick message is validated: a hero must be A, B or C', () => {
@@ -83,16 +84,39 @@ test('over the wire: host starts, both click the same hero, one hears hero-taken
 });
 
 test('over the wire: the host presses start twice to begin without waiting', () => {
-  const { games, connect, send } = heroServer();
+  const { games, connect, send, clock } = heroServer();
   const ann = connect('Ann');
   const bo = connect('Bo');
   send(ann, { t: 'create', name: 'Ann', level: 'ch2' });
   send(bo, { t: 'join', name: 'Bo', code: ann.last.code });
   send(ann, { t: 'start' });
+  send(ann, { t: 'start' });
+  assert.equal(games[0].starts, 0, 'a double click is one press');
+  assert.equal(ann.ofType('error').length, 0);
   send(bo, { t: 'pick', hero: 'A' });
+  clock.now += 2000;
   send(ann, { t: 'start' });
   assert.equal(games[0].starts, 1);
   assert.deepEqual(ann.last.players.map(player => player.hero), ['B', 'A']);
   send(ann, { t: 'start' });
   assert.equal(ann.last.code, 'started');
+});
+
+test('over the wire: a team that takes too long is started by the server tick', () => {
+  const { server, games, connect, send, clock } = heroServer();
+  const ann = connect('Ann');
+  const bo = connect('Bo');
+  send(ann, { t: 'create', name: 'Ann', level: 'ch2' });
+  send(bo, { t: 'join', name: 'Bo', code: ann.last.code });
+  send(ann, { t: 'start' });
+  assert.equal(bo.last.pickSeconds, 60);
+  send(bo, { t: 'pick', hero: 'C' });
+  clock.now += 59_000;
+  server.tick(1 / 30);
+  assert.equal(games[0].starts, 0);
+  clock.now += 1_000;
+  server.tick(1 / 30);
+  assert.equal(games[0].starts, 1);
+  assert.deepEqual(bo.last.players.map(player => player.hero), ['A', 'C']);
+  assert.equal(bo.last.state, 'playing');
 });

@@ -100,14 +100,15 @@ export class Room {
   }
 
   /**
-   * The member's connection is gone. In the lobby that is leaving; during a game the seat is
-   * held until `until` (server ms) so the player can come back with their token.
+   * The member's connection is gone. In the lobby that is leaving; once start was pressed (the
+   * team is choosing heroes, or playing) the seat is held until `until` (server ms) so the player
+   * can come back with their token: a reload must not cost a seat nobody else can take.
    * @returns {boolean} true when the seat is held, false when the player was removed
    */
   drop(playerId, until) {
     const entry = this.members.get(playerId);
     if (!entry) return false;
-    if (!this.isPlaying) {
+    if (this.state === RoomState.LOBBY) {
       this.remove(playerId);
       return false;
     }
@@ -160,17 +161,30 @@ export class Room {
    * again while held, the gate settles what is undecided and the game begins.
    * The game begins only if it starts: if it refuses (returns false) or throws, the room goes
    * back to the lobby and every member gets `error` `start-failed`.
+   * @param {number} [now]  server clock, ms
    * @returns {string} a StartResult value
    */
-  start() {
+  start(now = Date.now()) {
     if (this.isPlaying) return StartResult.ALREADY_PLAYING;
-    if (this.state === RoomState.LOBBY && !this.gate.open(this)) {
+    if (this.state === RoomState.LOBBY && !this.gate.open(this, now)) {
       this.state = RoomState.PICKING;
       this.announce();
       return StartResult.HELD;
     }
-    if (this.state === RoomState.PICKING) this.gate.force(this);
+    if (this.state === RoomState.PICKING) {
+      // The same press arriving twice (a double click, a held Enter) must not skip the choosing.
+      if (!this.gate.canForce(this, now)) return StartResult.HELD;
+      this.gate.force(this);
+    }
     return this.begin();
+  }
+
+  /** Called every server tick: a room held past its gate's limit begins without waiting. Returns true when it did. */
+  settle(now) {
+    if (this.state !== RoomState.PICKING || this.isEmpty || !this.gate.overdue(this, now)) return false;
+    this.gate.force(this);
+    this.begin();
+    return true;
   }
 
   /**
@@ -240,8 +254,12 @@ export class Room {
 
   /** The `room` message as one member sees it, with that member's own rejoin token. */
   describeFor(playerId) {
-    return { t: 'room', code: this.code, you: playerId, host: this.host, players: this.players, level: this.level,
+    const message = { t: 'room', code: this.code, you: playerId, host: this.host, players: this.players, level: this.level,
       state: this.state, token: this.members.get(playerId)?.token ?? null };
+    // While the room is held, how long the hold lasts at most, so the screen can say so.
+    const hold = this.state === RoomState.PICKING ? this.gate.holdSeconds : null;
+    if (hold) message.pickSeconds = hold;
+    return message;
   }
 
   /** Sends every member the current roster with their own `you`. */

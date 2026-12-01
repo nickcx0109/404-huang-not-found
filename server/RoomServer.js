@@ -101,6 +101,7 @@ export class RoomServer {
           this.rooms.delete(room.code);
           continue;
         }
+        room.settle(now);
         room.tick(dt);
       } catch (error) {
         this.logger.error(`[room-server] tick failed in room ${room.code}:`, error);
