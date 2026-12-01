@@ -10,11 +10,12 @@ import { GameOverState } from './states/GameOverState.js';
 import { VictoryState } from './states/VictoryState.js';
 import { EVENTS } from './events.js';
 import { EndlessObjective } from './objectives/EndlessObjective.js';
+import { HitReactionSystem } from '../enemies/HitReactionSystem.js';
 
 export class GameSession {
   constructor(ctx, { factory, director, breakSeconds = 8,
     damagePipeline = new DamagePipeline([new HeadshotRule()]), separation = null, pickups = null,
-    objective = new EndlessObjective() }) {
+    objective = new EndlessObjective(), hitReactions = null }) {
     if (ctx.session) throw new Error('Context already has an authority');
     if (!Number.isFinite(breakSeconds) || breakSeconds < 0) throw new RangeError('Invalid break duration');
     this.context = ctx;
@@ -29,6 +30,8 @@ export class GameSession {
     /** How this level is won (an Objective); the default never wins. */
     this.objective = objective;
     this.damagePipeline = damagePipeline;
+    /** Rocks a zombie back when a player's hit lands (HitReactionSystem); `hitReactions` swaps the table. */
+    this.staggering = new HitReactionSystem(ctx, hitReactions ?? undefined);
     this.breakSeconds = breakSeconds;
     this.wave = 0;
     this.kills = 0;
@@ -236,6 +239,7 @@ export class GameSession {
     if (this.disposed) return;
     this.disposed = true;
     for (const unsubscribe of this._subscriptions) unsubscribe();
+    this.staggering.dispose();
     this.machine.change(null);
     this.revives.dispose();
     this.factory.dispose();
