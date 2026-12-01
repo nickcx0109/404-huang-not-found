@@ -49,13 +49,13 @@
 - [ ] **C4 影片鏡頭**：組員把分鏡做成影片後，加一個 `VideoShot`（繼承 `Shot`、在 `ShotTypes` 註冊），JSON 用 `{ type: "video", video }`；分割畫面的兩邊也要能放影片。
 - [ ] **O3 清掉已合併的遠端分支**：GitHub 上 90 個分支裡有 81 個已經合進 main。列出來給大家確認後刪掉（`git push origin --delete <分支>`），每個人本地再 `git fetch --prune`。之後 PR 合併時勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
-- [ ] **O5 截圖比對工具只能拍目前資料夾**：`tools/art/shots.mjs` 用自己所在的位置當專案根目錄，要比對「main」和「我的分支」得另開 worktree，還要把 `node_modules` 連過去，agent 很容易拍成兩次同一份。加一個 `--root <資料夾>` 參數，或寫一個 `tools/art/compare-branch.mjs <分支>` 自動拍 main 和目前分支再比對。
 
 
 ---
 
 ## 已完成
 
+- O5 截圖比對工具：`shots.mjs --root` 和 `compare-branch.mjs` 自動拍基準分支與目前資料夾再比對（PR #107）
 - B24 `tools/hud-overlap.mjs` 量測前先關掉暫停畫面，不再誤報彈藥看不見（PR #106）
 - G27b 左輪與霰彈槍逐發裝填動畫，支援開槍和切槍中斷（PR #105）
 - B19 純邏輯資料夾裡有畫面程式（PR #104）
