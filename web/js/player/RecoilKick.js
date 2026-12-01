@@ -4,9 +4,10 @@ const DEGREES = Math.PI / 180;
 
 /**
  * Gun recoil: each shot of the player's gun kicks the view up (and a little to one side). The kick lands
- * almost at once and most of it comes back down over a quarter second, so holding the trigger walks the
- * aim upward and the player has to pull down. How hard each weapon kicks comes from `register`, so a new
- * gun only adds one line and weapons without an entry (melee, throwables) do not kick.
+ * almost at once and part of it comes back down over a quarter second, so firing again and again walks the
+ * aim upward and the player has to pull down. How hard each weapon kicks, and how much of that kick comes
+ * back, comes from `register`, so a new gun only adds one line and weapons without an entry (melee,
+ * throwables) do not kick.
  * Pure numbers: whoever owns the camera applies `update`'s result to it.
  */
 export class RecoilKick {
@@ -15,7 +16,7 @@ export class RecoilKick {
     this.rng = rng;
     this.settleRate = settleRate;
     this.recoverRate = recoverRate;
-    this.recoverShare = recoverShare;
+    this.recoverShare = checkedShare(recoverShare);
     this.table = new Map();
     this.pending = { pitch: 0, yaw: 0 };
     this.recovering = { pitch: 0, yaw: 0 };
@@ -28,7 +29,7 @@ export class RecoilKick {
   /** Every gun's kick (degrees up per shot, most it swings sideways); single player and online share it. */
   static standard(events, ownerId, options) {
     return new RecoilKick(events, ownerId, options)
-      .register('pistol', { pitch: 1.6, yaw: 0.4 })
+      .register('pistol', { pitch: 6, yaw: 1, recoverShare: 0.45 })
       .register('rifle', { pitch: 0.9, yaw: 0.35 })
       .register('smg', { pitch: 0.6, yaw: 0.45 })
       .register('shotgun', { pitch: 4.5, yaw: 0.8 })
@@ -36,10 +37,15 @@ export class RecoilKick {
       .register('revolver', { pitch: 4, yaw: 0.6 });
   }
 
-  /** @param {{pitch: number, yaw?: number}} degrees  upward kick and the most it can swing sideways */
-  register(weaponId, { pitch, yaw = 0 }) {
+  /**
+   * @param {{pitch: number, yaw?: number, recoverShare?: number}} kick  degrees up per shot, the most it can
+   *   swing sideways, and the share (0..1) of it that comes back down; the rest stays until the player pulls it down
+   */
+  register(weaponId, { pitch, yaw = 0, recoverShare = this.recoverShare }) {
     if (!(pitch >= 0) || !(yaw >= 0)) throw new RangeError('Invalid recoil for ' + weaponId);
-    this.table.set(weaponId, Object.freeze({ pitch: pitch * DEGREES, yaw: yaw * DEGREES }));
+    this.table.set(weaponId, Object.freeze({
+      pitch: pitch * DEGREES, yaw: yaw * DEGREES, recoverShare: checkedShare(recoverShare),
+    }));
     return this;
   }
 
@@ -49,8 +55,8 @@ export class RecoilKick {
     const yaw = (this.rng() * 2 - 1) * strength.yaw;
     this.pending.pitch += strength.pitch;
     this.pending.yaw += yaw;
-    this.recovering.pitch += strength.pitch * this.recoverShare;
-    this.recovering.yaw += yaw * this.recoverShare;
+    this.recovering.pitch += strength.pitch * strength.recoverShare;
+    this.recovering.yaw += yaw * strength.recoverShare;
     return true;
   }
 
@@ -71,4 +77,9 @@ export class RecoilKick {
   dispose() {
     this._unsubscribe();
   }
+}
+
+function checkedShare(share) {
+  if (!(share >= 0 && share <= 1)) throw new RangeError('Recover share must be between 0 and 1');
+  return share;
 }
