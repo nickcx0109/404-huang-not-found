@@ -5,12 +5,13 @@ import { SWING_EVENTS } from './swingEvents.js';
  * Tells the first-person weapon what the player's held weapon just did. No Three.js, no DOM.
  *
  * It only listens and reads; it never changes a weapon. The game's events say when the weapon in
- * hand changes (WEAPON_CHANGED), fires (WEAPON_FIRED) and finishes a reload (WEAPON_RELOADED).
+ * hand changes (WEAPON_CHANGED), fires (WEAPON_FIRED), loads a round (ROUND_LOADED)
+ * and finishes a reload (WEAPON_RELOADED).
  * `update` still reads reload and bandage state (`reloading`, `progress(time)`) so equipping
  * during an ongoing reload also starts the view at the correct remaining duration.
  *
  * The target is whatever draws the weapon (WeaponRig):
- *   equip(weaponId|null), fire({hit}), reload(seconds), finishReload(), showProgress(fraction|null)
+ *   equip(weaponId|null), fire({hit}), reload(seconds), loadRound(), finishReload(interrupted), showProgress(fraction|null)
  */
 export class HeldWeaponDriver {
   /**
@@ -39,10 +40,15 @@ export class HeldWeaponDriver {
           events.emit(SWING_EVENTS.QUEUED, detail);
         }
       })),
+      events.on(EVENTS.ROUND_LOADED, mine(detail => {
+        this._sync();
+        if (detail.weaponId === this.weapon?.id && this.target.loadRound?.()) this._reloading = true;
+      })),
       events.on(EVENTS.WEAPON_RELOADED, mine(detail => {
+        this._sync();
         if (detail.weaponId !== this.weapon?.id) return;
         this._reloading = false;
-        this.target.finishReload();
+        this.target.finishReload(detail.interrupted === true);
       })),
       events.on(SWING_EVENTS.HIT_CONFIRMED, mine(detail => {
         this._sync();
@@ -60,11 +66,11 @@ export class HeldWeaponDriver {
     if (reloading && !this._reloading) {
       const left = typeof weapon.reloadSecondsLeft === 'function' ? weapon.reloadSecondsLeft(time)
         : Number.isFinite(weapon.reloadEndsAt) ? weapon.reloadEndsAt - time : weapon.reloadSeconds;
-      this.target.reload(Math.max(0.05, Math.min(weapon.reloadSeconds, left)));
+      this._reloading = this.target.reload(Math.max(0.05, Math.min(weapon.reloadSeconds, left))) !== false;
     } else if (!reloading && this._reloading) {
-      this.target.finishReload();
+      this._reloading = false;
+      this.target.finishReload(true);
     }
-    this._reloading = reloading;
     const progress = typeof weapon?.progress === 'function' ? weapon.progress(time) : null;
     this.target.showProgress(progress ? progress.fraction : null);
   }
