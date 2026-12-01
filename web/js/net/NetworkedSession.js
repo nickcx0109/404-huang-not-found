@@ -84,7 +84,7 @@ export class NetworkedSession {
   applyEvent(name, detail) {
     if (detail?.ownerId !== this.you) return;
     if (name === EVENTS.WEAPON_FIRED || name === EVENTS.WEAPON_RELOADED || name === EVENTS.WEAPON_CHANGED
-      || name === EVENTS.WEAPON_RELOAD_STARTED) {
+      || name === EVENTS.WEAPON_RELOAD_STARTED || name === EVENTS.ROUND_LOADED) {
       if ('ammo' in detail) this.ammo = detail.ammo;
       if ('reserve' in detail) this.reserve = detail.reserve;
     }
