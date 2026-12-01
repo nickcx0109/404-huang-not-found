@@ -95,9 +95,8 @@ export class Enemy extends Entity {
     if (!target?.damageable.alive) return;
     const position = this.position;
     const distance = Math.hypot(target.position.x - position.x, target.position.z - position.z);
-    if (ctx.time >= this.nextPathAt) {
-      ctx.pathFinder.findPathInto(position.x, position.z, target.position.x, target.position.z, this.route);
-      this.routeIndex = 0;
+    if (ctx.time >= this.nextPathAt && ctx.pathBudget.take()) {
+      this.planRoute(target, ctx);
       this.nextPathAt = ctx.time + (distance > 20 ? 1.5 : 0.75);
     }
     if (this.route.length === 0) return;
@@ -112,6 +111,24 @@ export class Enemy extends Entity {
       this.radius, position.y, position.y + this.height, this._movement);
     position.x = this._movement.x;
     position.z = this._movement.z;
+  }
+
+  /**
+   * Chooses how to get to `target`: straight at them when the way is clear (no search at all), otherwise the
+   * path finder's route. A straight route is the single point of the goal; `moveToward` then aims at the
+   * player's live position, so it needs no refresh while they move.
+   */
+  planRoute(target, ctx) {
+    const position = this.position;
+    const finder = ctx.pathFinder;
+    this.routeIndex = 0;
+    if (finder.lineFree(position.x, position.z, target.position.x, target.position.z)) {
+      this.route.points[0] = target.position.x;
+      this.route.points[1] = target.position.z;
+      this.route.length = 1;
+    } else {
+      finder.findPathInto(position.x, position.z, target.position.x, target.position.z, this.route);
+    }
   }
 
   /**

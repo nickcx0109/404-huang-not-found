@@ -39,6 +39,11 @@ export class PathFinder {
   /** Clear cached walkability after authoritative collision changes. */
   invalidate() { this._state.fill(UNKNOWN); }
 
+  /** Works out every cell now (about 10 ms on chapter 1) instead of the first time a search touches it. */
+  warm() {
+    for (let row = 0; row < this.rows; row++) for (let col = 0; col < this.cols; col++) this._free(col, row);
+  }
+
   createRoute() {
     const count = this.cols * this.rows;
     this._routeQueue ??= new Int32Array(count);
@@ -89,6 +94,21 @@ export class PathFinder {
         route.points[index * 2 + axis] = route.points[other * 2 + axis];
         route.points[other * 2 + axis] = value;
       }
+    }
+    return true;
+  }
+
+  /**
+   * True when a body can walk the straight line from one point to the other: every 0.25 m along it lies in a
+   * free cell (so a search would only find the same line). Cheap: the cells are cached, nothing is allocated.
+   */
+  lineFree(x0, z0, x1, z1) {
+    const length = Math.hypot(x1 - x0, z1 - z0);
+    const steps = Math.max(1, Math.ceil(length / (this.cell / 2)));
+    for (let step = 0; step <= steps; step++) {
+      const x = x0 + (x1 - x0) * step / steps;
+      const z = z0 + (z1 - z0) * step / steps;
+      if (!this._free(Math.floor((x - this.minX) / this.cell), Math.floor((z - this.minZ) / this.cell))) return false;
     }
     return true;
   }
