@@ -6,6 +6,7 @@ import { GameSession } from './GameSession.js';
 import { Objectives } from './objectives/Objectives.js';
 import { TimedWaveDirector } from './TimedWaveDirector.js';
 import { AmbientHordeDirector } from './AmbientHordeDirector.js';
+import { HordeLod } from './horde/HordeLod.js';
 import { CrowdSeparation } from './CrowdSeparation.js';
 import { SURVIVAL_WAVES } from './waves/survival.js';
 import { Difficulty } from './Difficulty.js';
@@ -108,6 +109,12 @@ export function createSession(levelRaw, {
   const director = level.horde ? new AmbientHordeDirector(difficulty.horde(level.horde)) :
     new TimedWaveDirector(difficulty.waves(SURVIVAL_WAVES));
   const objective = Objectives.standard().create(level.objective);
+  // A crowded level spreads its path searches over several steps and knows its walkable ground up front, so no
+  // single step has to learn the map while a crowd is waiting.
+  if (level.horde) {
+    if (director.settings.pathSearchesPerStep) ctx.pathBudget.perStep = director.settings.pathSearchesPerStep;
+    ctx.pathFinder.warm();
+  }
 
   const catalog = createWeaponCatalog();
   // Dealt like cards, so every weapon lies somewhere before any lies twice.
@@ -133,6 +140,7 @@ export function createSession(levelRaw, {
 
   return new GameSession(ctx, {
     factory, director, separation: new CrowdSeparation(),
+    lod: director.settings?.rest ? new HordeLod(director.settings) : null,
     pickups: new PickupInteraction({ weaponPickups: pickups, ammoCrates: crates }), objective,
   });
 }
