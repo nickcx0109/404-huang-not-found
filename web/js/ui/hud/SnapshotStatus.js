@@ -22,8 +22,7 @@ export class SnapshotStatus extends PlayerStatus {
      */
     this.teamCode = '';
     this.roster = [];
-    /** The hero this player picked ('A', 'B', 'C'), or null; roster entries carry everyone's as `hero`. */
-    this.hero = null;
+    // `hero` (PlayerStatus) is this player's pick; roster entries carry everyone's as `hero`.
     /** How long the server lets the team choose heroes at most, in seconds, or null. */
     this.pickSeconds = null;
     this.isHost = true;
@@ -38,6 +37,7 @@ export class SnapshotStatus extends PlayerStatus {
     const spec = me?.weapon ? this.weapons.specOf(me.weapon) : null;
     this.health = me ? me.health : 0;
     this.maxHealth = me?.maxHealth > 0 ? me.maxHealth : 100;
+    this.down = Boolean(me?.downed);
     const ammo = me ? view.ammo : null;
     this.armed = Boolean(spec) && ammo !== null && spec.usesAmmo;
     this.ammo = this.armed ? this.weapons.predictedAmmo(ammo) : 0;

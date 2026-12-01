@@ -14,12 +14,21 @@ import { I18n } from '../../i18n/I18n.js';
  * The screen only reports clicks (`onPick`, `onForce`, `onLeave`); it never talks to the server.
  */
 export class HeroSelectScreen extends ScreenWidget {
-  constructor(doc, { i18n = I18n.default } = {}) {
+  /**
+   * @param {Document} doc
+   * @param {{i18n?: I18n, now?: () => number, settleMs?: number}} [options]
+   *   now: milliseconds; settleMs: how long after the screen appears a press on a card is still
+   *   taken for the press that brought the screen up (the host's Enter on 「開始遊戲」, repeated)
+   */
+  constructor(doc, { i18n = I18n.default, now = () => globalThis.performance?.now?.() ?? Date.now(), settleMs = 400 } = {}) {
     super(doc, 'hero-screen', null, { i18n });
+    this._now = now;
+    this._settleMs = settleMs;
+    this._shownAt = -Infinity;
     this.list = this.part('div', 'hud-heroes', this.panel);
     this.cards = HEROES.map(hero => {
       const look = HERO_APPEARANCES.find(candidate => candidate.id === hero.id) ?? null;
-      const card = new HeroCard(doc, hero, look, { i18n: this.i18n, onPick: id => this._pick?.(id) });
+      const card = new HeroCard(doc, hero, look, { i18n: this.i18n, onPick: id => this.choose(id) });
       this.list.appendChild(card.el);
       return card;
     });
@@ -76,6 +85,13 @@ export class HeroSelectScreen extends ScreenWidget {
     card?.el.focus?.({ preventScroll: true });
   }
 
+  /** A card was pressed: reported, unless the screen has only just appeared under the player's finger. */
+  choose(heroId) {
+    if (this._now() - this._shownAt < this._settleMs) return false;
+    this._pick?.(heroId);
+    return true;
+  }
+
   /** @param {(heroId: string) => void} handler */
   onPick(handler) { this._pick = handler; }
 
@@ -85,8 +101,10 @@ export class HeroSelectScreen extends ScreenWidget {
   onLeave(handler) { this.leaveButton.onclick = handler; }
 
   sync(status) {
+    const wasHidden = this.el.hidden;
     super.sync(status);
     if (this.el.hidden) return;
+    if (wasHidden) this._shownAt = this._now();
     const choosing = status.state === 'hero-select';
     // Only the host may hurry the team, and only while someone is still choosing.
     const canForce = choosing && status.isHost !== false && !HeroLineup.complete(status.roster);

@@ -95,7 +95,8 @@ test('HeroSelectScreen shows while the team chooses and stays up while the game 
 
 test('HeroSelectScreen reports clicks, marks the cards and lets only the host hurry the team', () => {
   const i18n = new I18n();
-  const screen = new HeroSelectScreen(fakeDoc(), { i18n });
+  let clock = 0;
+  const screen = new HeroSelectScreen(fakeDoc(), { i18n, now: () => clock });
   const calls = [];
   screen.onPick(hero => calls.push('pick ' + hero));
   screen.onForce(() => calls.push('force'));
@@ -109,6 +110,9 @@ test('HeroSelectScreen reports clicks, marks the cards and lets only the host hu
   assert.equal(screen.hint.classList.contains('is-waiting'), false);
   assert.ok(screen.cards[0].el.focused > 0, 'the focus starts on a hero');
   assert.equal(screen.button.focused, 0, 'never on the button that begins without waiting');
+  screen.cards[0].el.onclick();
+  assert.deepEqual(calls, [], 'a press in the instant the screen appears is the press that opened it, not a choice');
+  clock = 500;
   screen.cards[2].el.onclick();
   screen.leaveButton.onclick();
   assert.deepEqual(calls, ['pick C', 'leave']);
