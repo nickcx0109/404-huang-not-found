@@ -191,7 +191,7 @@ export class NetClient {
   }
 
   /** Sends the locally simulated pose with the next input `seq`; returns false when not sent. */
-  sendInput({ x, y, z, yaw, pitch }) {
+  sendInput({ x, y, z, yaw, pitch, sprint = false }) {
     if (!this.isOpen) return false;
     if (![x, y, z, yaw, pitch].every(Number.isFinite)) throw new TypeError('NetClient input needs finite x, y, z, yaw, pitch');
     const seq = this._inputSeq + 1;
@@ -203,6 +203,7 @@ export class NetClient {
       y: roundCoord(y),
       yaw: roundAngle(yaw),
       pitch: roundAngle(pitch),
+      sprint: Boolean(sprint),
     });
     if (sent) this._inputSeq = seq;
     return sent;

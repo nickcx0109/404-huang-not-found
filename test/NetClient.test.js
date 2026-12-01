@@ -76,8 +76,8 @@ test('NetClient numbers input with an incrementing seq and rounds per protocol',
   client.sendInput({ x: 1.23456, y: 0.5, z: -2.98765, yaw: 1.234567, pitch: -0.0123456 });
   client.sendInput({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 });
   assert.deepEqual(factory.last.messages, [
-    { t: 'input', seq: 1, x: 1.23, z: -2.99, y: 0.5, yaw: 1.235, pitch: -0.012 },
-    { t: 'input', seq: 2, x: 0, z: 0, y: 0, yaw: 0, pitch: 0 },
+    { t: 'input', seq: 1, x: 1.23, z: -2.99, y: 0.5, yaw: 1.235, pitch: -0.012, sprint: false },
+    { t: 'input', seq: 2, x: 0, z: 0, y: 0, yaw: 0, pitch: 0, sprint: false },
   ]);
   assert.equal(client.inputSeq, 2);
   assert.throws(() => client.sendInput({ x: Number.NaN, y: 0, z: 0, yaw: 0, pitch: 0 }), TypeError);
