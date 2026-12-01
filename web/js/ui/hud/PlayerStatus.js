@@ -17,6 +17,10 @@ export class PlayerStatus {
   constructor() {
     this.health = 0;
     this.maxHealth = 1;
+    /** True while this player lies on the ground waiting for a teammate. */
+    this.down = false;
+    /** The hero this player picked online ('A', 'B', 'C'), or null (single player, or no hero select). */
+    this.hero = null;
     this.armed = false;
     this.ammo = 0;
     this.magazine = 0;
@@ -117,6 +121,7 @@ export class PlayerStatus {
     const weapon = player?.weapons.current ?? null;
     this.health = player ? player.damageable.health : 0;
     this.maxHealth = player ? player.damageable.maxHealth : 1;
+    this.down = player ? TeamPresentation.down(player) : false;
     // Melee weapons have no rounds to show, so the ammo display treats them as unarmed.
     this.armed = weapon !== null && weapon.usesAmmo !== false;
     this.ammo = weapon ? weapon.ammo : 0;

@@ -71,7 +71,7 @@ export class SurvivalHud extends Hud {
     const language = { i18n: hud.i18n };
     // The overlay goes first so every other widget is drawn on top of it.
     hud.add(new DamageOverlay(doc))
-      .add(new HealthWidget(doc))
+      .add(new HealthWidget(doc, language))
       .add(new AmmoWidget(doc, language))
       .add(new StatusLine(doc, language))
       .add(crosshair ?? new CrosshairWidget(doc))

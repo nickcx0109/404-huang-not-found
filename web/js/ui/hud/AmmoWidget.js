@@ -13,14 +13,19 @@ const RECOIL_SECONDS = 0.09;
 const REFILL_SECONDS = 0.7;
 
 /**
- * Ammunition, bottom right: rounds in the magazine (large), rounds in reserve (small),
- * one row of cartridge icons that go dark as they are fired, and a notice when the magazine is empty.
+ * Weapon and ammunition, bottom right corner: the outline of what is in hand, rounds in the
+ * magazine (large), rounds in reserve (small), one row of cartridge icons that go dark as they
+ * are fired, and a notice when the magazine is empty. With a weapon that uses no rounds only
+ * the outline shows.
  */
 export class AmmoWidget extends HudWidget {
   constructor(doc, { meter = new AmmoMeter(), i18n = I18n.default } = {}) {
     super(doc, 'ammo', { holdSeconds: 3 });
     this.meter = meter;
     this.i18n = i18n;
+    // The same outline as the inventory row of this item (hud-inventory__icon--<id> in hud.css).
+    this.weapon = this.part('i', 'hud-ammo__weapon hud-inventory__icon');
+    this._weapon = null;
     const count = this.part('div', 'hud-ammo__count');
     this.magazine = this.part('b', 'hud-ammo__mag hud-num', count);
     this.reserve = this.part('span', 'hud-ammo__reserve', count);
@@ -50,7 +55,22 @@ export class AmmoWidget extends HudWidget {
     }));
   }
 
+  /** The id of the item in hand, or null with empty hands. */
+  static inHand(status) {
+    return status.slots?.[status.selected]?.id ?? null;
+  }
+
   sync(status) {
+    const weapon = AmmoWidget.inHand(status);
+    if (weapon !== this._weapon) {
+      if (this._weapon !== null) this.weapon.classList.remove('hud-inventory__icon--' + this._weapon);
+      this._weapon = weapon;
+      if (weapon !== null) this.weapon.classList.add('hud-inventory__icon--' + weapon);
+      // An item without an outline is named in type, as in the inventory.
+      this.weapon.textContent = weapon === null ? '' : weapon.toUpperCase();
+      this.weapon.hidden = weapon === null;
+      this.attention.poke();
+    }
     const meter = this.meter;
     if (!meter.set(status)) return;
     if (meter.resized) this._buildRounds(meter.icons);

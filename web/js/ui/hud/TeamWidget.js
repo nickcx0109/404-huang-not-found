@@ -7,8 +7,9 @@ import { HERO_APPEARANCES } from '../../play/heroAppearances.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
- * Teammates, bottom left: a call sign and a very thin bar each.
- * A teammate who is down gets a red call sign and the word DOWN.
+ * Teammates, bottom left above your own health: a call sign and a very thin bar each.
+ * A teammate who is down gets a red call sign, the down mark and the word DOWN, so the state
+ * does not rest on colour alone.
  * With nobody else in the game the widget is empty.
  */
 export class TeamWidget extends HudWidget {
@@ -81,7 +82,7 @@ export class TeamWidget extends HudWidget {
       icon.textContent = TeamPresentation.healingIcon.glyph;
       icon.setAttribute('role', 'img');
       icon.hidden = true;
-      const state = this.part('span', 'hud-team__state', el);
+      const state = this.part('span', 'hud-team__state hud-down', el);
       const fill = this.part('i', 'hud-team__fill', this.part('div', 'hud-team__bar', el));
       const row = { id: mate.id, el, fill, name, avatar, icon, state, healing: false, meter: new HealthMeter(), down: false, hero: undefined };
       this._translate(row);

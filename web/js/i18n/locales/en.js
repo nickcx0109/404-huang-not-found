@@ -44,6 +44,10 @@ export const en = Object.freeze({
 
   // Settings
   'settings.title': 'SETTINGS',
+  'settings.tab.general': 'General',
+  'settings.tab.controls': 'Controls',
+  'settings.tab.audio': 'Audio',
+  'settings.tab.video': 'Video',
   'settings.language': 'Language',
   'settings.language.zh-TW': '繁體中文',
   'settings.language.en': 'English',
@@ -196,6 +200,7 @@ export const en = Object.freeze({
   'action.healOther': 'HEALING {name}',
   'action.healedBy': '{name} IS HEALING YOU',
   'action.revive': 'REVIVING {name}',
+  'health.down': 'DOWN  WAIT FOR A TEAMMATE',
   'ammo.reload': 'R  RELOAD',
   'ammo.reloading': 'RELOADING',
   'ammo.out': 'NO AMMO',

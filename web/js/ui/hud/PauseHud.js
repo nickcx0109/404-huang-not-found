@@ -2,6 +2,7 @@ import { HudWidget } from './HudWidget.js';
 import { MenuScreen } from './MenuScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
 import { MenuRouter } from './logic/MenuRouter.js';
+import { FocusRing } from './menu/FocusRing.js';
 import { I18n } from '../../i18n/I18n.js';
 
 const ACTIVE_STATES = new Set(['playing', 'wave-break']);
@@ -37,11 +38,21 @@ export class PauseHud extends HudWidget {
 
     this.#unsubscribe.push(i18n.onChange(() => this.retranslate()));
 
+    const screens = { pause: this.pause, settings: this.settings };
     this.handleKey = event => {
-      if (this.el.hidden || event.key !== 'Escape' || event.isComposing) return;
+      if (this.el.hidden || event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.#router.back();
+        return;
+      }
+      // Tab and the arrow keys walk the screen that shows, as they do in the main menu.
+      const step = FocusRing.stepFor(event);
+      if (!step) return;
       event.preventDefault();
       event.stopPropagation();
-      this.#router.back();
+      screens[this.#router.current].focus(step);
     };
     doc.addEventListener('keydown', this.handleKey, true);
   }
