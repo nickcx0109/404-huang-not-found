@@ -47,6 +47,7 @@
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
 - [ ] **B19** `tools/hud-overlap.mjs` 每個尺寸都回報 `ammo box not visible`：`debug.start()` 之後滑鼠沒鎖住，暫停畫面（M2 的 `PauseHud`）蓋在上面，HUD 元件變成 `visibility: hidden`，工具就判定彈藥看不見。位置的數字是對的（各尺寸彈藥和道具欄都沒重疊），壞的只有「看不看得見」這個檢查。修法：量之前先把 `.hud-pause` 藏起來，或檢查改成只看位置。
+- [ ] **B20** 線上遊戲中（或選角中）按重新整理就回不了隊伍：頁面關閉時 `installGameplay` 的 `pagehide` 會呼叫 `OnlineMode.dispose()`，它送出 `leave`，server 就把座位拿掉；重新載入後用 token 加入會被拒絕（`started`），票也被清掉。G8i 的重連因此只對「連線中斷」有效，對「重新整理」無效（`OnlineHost` 開頭的註解說重新載入可以回來，和實際行為不一樣）。要不要改成頁面關閉時只斷線、不送 `leave`（座位保留 60 秒），要大家決定：這樣關掉分頁的人也會在隊伍裡多留 60 秒。
 
 ## 其他
 
