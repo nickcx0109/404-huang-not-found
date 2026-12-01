@@ -21,8 +21,6 @@
 
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
-- [ ] **G27b 一發一發裝的動畫**（等 G27）
-  - 內容：現在左輪、霰彈槍的換彈動畫還是一整段，被拉長或縮短到剩下的時間。改成「打開 → 每發一個循環 → 關上」，聽 `ROUND_LOADED` 推進；裝到一半開火時直接收回。
 
 ## 介面與流程
 
@@ -59,6 +57,7 @@
 
 ## 已完成
 
+- G27b 左輪與霰彈槍逐發裝填動畫，支援開槍和切槍中斷（PR #105）
 - B19 純邏輯資料夾裡有畫面程式（PR #104）
 - G31 殭屍打擊感：噴血、後仰、近戰擊退和停格、鏡頭晃動，`HitReaction` 註冊表（PR #100）
 - G28b 電鋸錄音換成 BigSoundBank CC0 錄音，來源和授權寫進 CREDITS（PR #103）
