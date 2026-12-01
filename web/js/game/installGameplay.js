@@ -10,6 +10,7 @@ import { ChapterOpenings } from '../level/ChapterOpenings.js';
 import { ChapterTicket } from '../level/ChapterTicket.js';
 import { ChapterLauncher } from '../level/ChapterLauncher.js';
 import { ModeSwitch } from './modes/ModeSwitch.js';
+import { PageUnloadLifecycle } from './modes/PageUnloadLifecycle.js';
 import { LocalMode } from '../play/LocalMode.js';
 import { LocalEnemyViews } from '../play/LocalEnemyViews.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
@@ -82,13 +83,13 @@ export async function installGameplay(app) {
     }
   };
   window.addEventListener('keydown', onRestartKey);
-  window.addEventListener('pagehide', () => {
+  new PageUnloadLifecycle(window, () => {
     window.removeEventListener('keydown', onRestartKey);
-    modes.dispose();
+    modes.unload();
     unbindLanguage();
     app.player.dispose();
     app.quality.dispose();
-  }, { once: true });
+  });
   if (app.options.debug) installDebug(app, modes);
 }
 

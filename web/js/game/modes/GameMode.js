@@ -44,5 +44,14 @@ export class GameMode {
     return null;
   }
 
+  /**
+   * Called when the page is unloading (reload, navigation, tab close) rather than switching modes
+   * in-place. Defaults to `dispose()`; online play overrides it to close the socket without
+   * leaving the team so the server holds the seat for a rejoin.
+   */
+  unload() {
+    this.dispose();
+  }
+
   dispose() {}
 }

@@ -55,14 +55,16 @@ export class OnlineMode extends GameMode {
   /**
    * @param {App} app
    * @param {{client: NetClient, room: object, onLeave: (notice?: string) => void,
-   *   onRenamed?: (room: object) => void}} options  `onRenamed` builds a new OnlineMode on the same
+   *   onRoom?: (room: object) => void, onRenamed?: (room: object) => void,
+   *   onLevel?: (room: object) => void}} options  `onRenamed` builds a new OnlineMode on the same
    *   client when the server gives this page another player id (a rejoin into a different slot)
    */
-  constructor(app, { client, room, onLeave, onRenamed = null, onLevel = null }) {
+  constructor(app, { client, room, onLeave, onRoom = null, onRenamed = null, onLevel = null }) {
     super();
     this.app = app;
     this.client = client;
     this.onLeave = onLeave;
+    this.onRoom = onRoom;
     this.onRenamed = onRenamed;
     this.onLevel = onLevel;
     this.flowMirror = app.flow ? new LevelFlowMirror(app.level, app.built.collision, app.built.root) : null;
@@ -72,6 +74,8 @@ export class OnlineMode extends GameMode {
     this.left = false;
     /** True once the client was passed on to a new OnlineMode: disposing must not leave the team. */
     this.handedOff = false;
+    /** True when torn down by a page unload / reload: drop the socket without sending `leave`. */
+    this._unloading = false;
     const id = room.you;
     this.playerId = id;
     const events = app.events;
@@ -317,6 +321,7 @@ export class OnlineMode extends GameMode {
   }
 
   _room(room) {
+    this.onRoom?.(room);
     if (room.level !== this.app.options.level && this.onLevel) {
       this.handedOff = true;
       this.onLevel(room);
@@ -403,12 +408,20 @@ export class OnlineMode extends GameMode {
     });
   }
 
+  /** Page unload / reload: close the socket without `leave` so the server holds the seat. */
+  unload() {
+    if (this.disposed) return;
+    this._unloading = true;
+    this.dispose();
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
     if (!this.left && !this.handedOff) {
       this.left = true;
-      this.client.leave();
+      if (this._unloading) this.client.disconnect();
+      else this.client.leave();
     }
     this.ctx.session.disposed = true;
     for (const unsubscribe of this._unsubscribe) unsubscribe();
