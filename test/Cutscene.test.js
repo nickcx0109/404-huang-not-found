@@ -172,6 +172,7 @@ test('ShotTypes creates the registered class for each type and refuses unknown o
   assert.throws(() => types.create({ type: 'video' }, options), /Unknown shot type "video"/);
   assert.throws(() => types.register('still', Still), /already registered/);
 });
+
 test('every shot of the opening keeps the picture covering the frame while it moves', async () => {
   const base = new URL('../web/assets/cutscenes/', import.meta.url);
   const timeline = new CutsceneTimeline(JSON.parse(await readFile(new URL('opening.json', base), 'utf8')));
@@ -273,4 +274,30 @@ test('KeyClick makes no sound until the audio context is running, and never queu
   click.close();
   assert.equal(made[0].closed, true);
   assert.equal(click.ctx, null);
+});
+
+test('loadCutscene returns null for a cutscene that does not exist, and the timeline for one that does', async () => {
+  const { loadCutscene } = await import('../web/js/cutscenes/CutsceneLoader.js');
+  const base = new URL('http://x.test/assets/cutscenes/');
+  const script = { shots: [{ id: 'a', type: 'image', duration: 1 }], next: 'index.html' };
+  const fetchFn = async url => (String(url) === 'http://x.test/assets/cutscenes/found.json'
+    ? { ok: true, json: async () => script }
+    : { ok: false, status: 404 });
+
+  const found = await loadCutscene('found', { fetchFn, base });
+  assert.equal(found.id, 'found');
+  assert.equal(found.timeline.next, 'index.html');
+  assert.equal(String(found.scriptUrl), 'http://x.test/assets/cutscenes/found.json');
+  assert.equal(await loadCutscene('nope', { fetchFn, base }), null);
+  assert.equal(await loadCutscene('../secret', { fetchFn, base }), null);
+  assert.equal(await loadCutscene(undefined, { fetchFn, base }), null);
+  assert.equal(await loadCutscene('found', { fetchFn: async () => { throw new Error('offline'); }, base }), null);
+  await assert.rejects(loadCutscene('found', { fetchFn: async () => ({ ok: true, json: async () => ({}) }), base }), RangeError);
+});
+
+test('playCutscene resolves "missing" without touching the page when the cutscene does not exist', async () => {
+  const { playCutscene } = await import('../web/js/cutscenes/playCutscene.js');
+  assert.equal(await playCutscene('nope', { loader: async () => null }), 'missing');
+  // the busy flag was released, so the next call is answered normally too
+  assert.equal(await playCutscene('nope-again', { loader: async () => null }), 'missing');
 });
