@@ -276,7 +276,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - `waves(data)`：回傳放大後的波次資料副本。每種數量和 overflow 都乘 `count`，同時活著的上限也乘（但不超過 `maxAliveCap`，預設 40），生怪間隔除以 `count`（最短 0.05 秒），休息時間不變。
 - `tune(enemy)`：速度乘 `speed`，近戰和自爆傷害乘 `damage`。由 `EnemyFactory` 的 `prepare` 在每隻殭屍第一次建出來時呼叫一次；物件池重複使用同一隻，所以不會越用越快。
-- `createSession()` 預設使用 `new Difficulty({ count: 10, speed: 2 })`，傷害為 1 倍。第一波 40 隻、同時最多 30 隻，走路殭屍 3.2 m/s（比玩家走路 4.5 m/s 慢）、跑者 6.8 m/s（比玩家衝刺 7 m/s 慢一點）。
+- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 3.8 m/s（比玩家走路 4.5 m/s 慢）、Runner 6.8（比衝刺 7.0 慢一點）、Exploder 4.2、Tank 2.0。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
 
 ## G32 持續生怪（第一章）
 
@@ -289,6 +289,10 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `openEnded`：開放式的 director 沒有「這一波結束」，`GameSession` 不會進入波次休息。
 - `Difficulty.horde(data)` 照 `hordeScale` 放大 `maxAlive`、`perExtraPlayer`、縮短 `spawnInterval`，預設倍率 1，資料不變。
 - 任務列：`Objective.statusLine`（預設 `null`）有值時，HUD 最上面的 `StatusLine` 在戰鬥中顯示這行字；沒有值就留白。所有關卡都不再顯示「剩餘 N 隻」（波次休息、等待開始、結算的字照舊）。第一章用 `ReachObjective`（關卡檔 `"objective": {"type": "reach", ...}`）顯示「找到裝甲車」。線上時 `SnapshotWriter` 在 snapshot 加 `line`，client 的 `SnapshotStatus.statusLine` 讀它。
+- 前方補怪（`front` 區塊，`FrontDensity`）：一直往前衝時，前方 `minDistance`～`maxDistance`（15～35 m）、左右各 `halfAngle`（45°）內的活殭屍少於 `target`（12）就用 `front.interval`（1.5 s）的節奏補，補的點從霧外開始（看不到出現），**不受 `maxAlive` 限制**，只受 `maxAwake`（40，三人最多 48）限制。接觸一隻殭屍就被打 10 血，所以 `interval` 是強度旋鈕：越小，衝刺不開槍越快死。
+- 休眠（`rest` 區塊，`HordeLod`、`DormantHorde`）：離所有玩家超過 `sleepDistance`（30 m，要 ≥ 霧距離，沒人看到它消失）、又不在玩家前方 `aheadAngle`（75°）內的殭屍，變成只剩 `{type, x, z, health, speed}` 五個數字的紀錄（`GameSession.despawn()`：沒有模型、沒有 AI、不找路、不進 snapshot），不算在 `maxAlive` / `maxAwake`，前方的名額照樣補。休眠的紀錄每 `rest.interval`（0.25 s）以自己速度 × `drift`（1）朝最近的玩家直線走一點（沿牆滑，不穿牆）；玩家回頭到 `wakeDistance`（24 m，小於 `sleepDistance`，不會在邊界閃爍）內，最近的先醒，每次最多 `wakePerCheck`（3）隻，醒來帶著原本的種類和血量，不發 `ENEMY_SPAWNED`（不會有生怪音效）。休眠總數最多 `maxDormant`（120，上限 400），滿了就忘掉離玩家最遠的那筆。每筆紀錄是固定的小物件重複使用，滿 120 筆也只有幾 KB，休眠期間不配置新物件。判定在 server 上做，client 只看到醒著的殭屍，snapshot 不變。沒有 `rest` 的關卡不受影響。
+- 找路預算（`pathSearchesPerStep`，`PathBudget`）：BFS 找路是伺服器一步裡最貴的事（40 隻時佔 94%），而且很多隻同一步一起找會卡一下。現在殭屍和玩家之間直線走得通（`PathFinder.lineFree`）就不找路，直走；要找路的每步最多 `pathSearchesPerStep`（3）個，沒輪到的下一步再找；`PathFinder.warm()` 在開局先把格子快取算好，第一次找路不會卡。沒設這個數字（其他關卡）就不限。
+- 量測：`node tools/perf/horde.mjs --zombies 40 --players 3`（server 一步的耗時，不開瀏覽器）、`node tools/perf/bench.mjs --level ch1 --zombies 60`（畫面）。
 - 新增另一種生怪方式：繼承 `WaveDirector`，在 `createSession()` 之外的地方註冊或換上去，不要在 `GameSession` 加判斷。
 
 ## 新增武器
