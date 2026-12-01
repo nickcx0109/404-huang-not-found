@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EVENTS } from '../game/events.js';
+import { EVENTS } from '../../game/events.js';
 import { pickupPlacement } from './PickupModelLibrary.js';
 import { standardPickupModels } from './standardPickupModels.js';
 

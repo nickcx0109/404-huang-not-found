@@ -1,6 +1,6 @@
 ﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PickupModelLibrary, pickupPlacement } from '../web/js/pickups/PickupModelLibrary.js';
+import { PickupModelLibrary, pickupPlacement } from '../web/js/views/pickups/PickupModelLibrary.js';
 
 test('placement centres the footprint and rests the lowest point above the floor', () => {
   const placement = pickupPlacement({

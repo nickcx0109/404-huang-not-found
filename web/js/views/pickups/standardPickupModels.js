@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { StaticBatcher } from '../StaticBatcher.js';
-import { STANDARD_MODELS } from '../weapons/models/standardModels.js';
-import { loadWeaponStyle } from '../weapons/models/loadWeaponStyle.js';
+import { StaticBatcher } from '../../StaticBatcher.js';
+import { STANDARD_MODELS } from '../../weapons/models/standardModels.js';
+import { loadWeaponStyle } from '../../weapons/models/loadWeaponStyle.js';
 import { PickupModelLibrary } from './PickupModelLibrary.js';
 
 const SIDE = [0, 0, Math.PI / 2];
