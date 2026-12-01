@@ -278,6 +278,19 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `tune(enemy)`：速度乘 `speed`，近戰和自爆傷害乘 `damage`。由 `EnemyFactory` 的 `prepare` 在每隻殭屍第一次建出來時呼叫一次；物件池重複使用同一隻，所以不會越用越快。
 - `createSession()` 預設使用 `new Difficulty({ count: 10, speed: 2 })`，傷害為 1 倍。第一波 40 隻、同時最多 30 隻，走路殭屍 3.2 m/s（比玩家走路 4.5 m/s 慢）、跑者 6.8 m/s（比玩家衝刺 7 m/s 慢一點）。
 
+## G32 持續生怪（第一章）
+
+關卡檔有 `horde` 區塊時，`createSession()` 用 `AmbientHordeDirector`（`WaveDirector` 的子類別）代替 `TimedWaveDirector`；沒有 `horde` 的關卡（第二章等）照舊走波次，行為不變。單機和線上 server 都經過 `createSession()`，所以是同一份邏輯。
+
+- `AmbientHordeDirector`：每 `spawnInterval` 秒在某個站著的玩家周圍 `minDistance`～`maxDistance`（18～35 m）的環上生一隻。點要通過：在地圖範圍內、不卡碰撞、離所有玩家夠遠、玩家看不到（超過霧距離、被牆擋住，或在視野 `viewHalfAngle` 以外），而且走得到玩家（直線走得通，或 `PathFinder` 的路徑不超過直線的 `maxPathRatio` 倍）。活著的數量到 `maxAlive`（隨人數和 `Difficulty` 增加，最多 40）就不生。找不到點就 0.25 秒後再試。
+- `DirectionMix`：前、左、後、右四個扇形，權重來自 `directions`（預設前 45%、兩側 35%、後 20%），`arcs` 是前後扇形的角度。`ForwardGuide` 決定哪裡是「前」：`RouteGuide` 沿 `route`（關卡的路線）往前看 `lookAhead` 公尺，轉角前就先轉向，和玩家面向無關；沒有 `route` 時用 `FacingGuide`（玩家面向）。
+- 窄路上兩側的點多半在牆外走不到，會被丟掉重抽，所以實際分布偏向前後（約 7：3），兩側出現在轉彎和開闊處。
+- `nextReclaim(ctx)`：離所有玩家超過 `reclaimDistance`（60 m，等於 snapshot 的 `SNAPSHOT_RANGE`，線上玩家不會看到它消失）的殭屍由 `GameSession.despawn()` 悄悄收回物件池，不算擊殺、不發事件，空出的名額會生在前面。
+- `openEnded`：開放式的 director 沒有「這一波結束」，`GameSession` 不會進入波次休息。
+- `Difficulty.horde(data)` 照 `hordeScale` 放大 `maxAlive`、`perExtraPlayer`、縮短 `spawnInterval`，預設倍率 1，資料不變。
+- 任務列：`Objective.statusLine`（預設 `null`）有值時，HUD 最上面的 `StatusLine` 顯示這行字而不是「剩餘 N 隻」。第一章用 `ReachObjective`（關卡檔 `"objective": {"type": "reach", ...}`）顯示「找到裝甲車」。線上時 `SnapshotWriter` 在 snapshot 加 `line`，client 的 `SnapshotStatus.statusLine` 讀它。
+- 新增另一種生怪方式：繼承 `WaveDirector`，在 `createSession()` 之外的地方註冊或換上去，不要在 `GameSession` 加判斷。
+
 ## 新增武器
 
 1. 從 `weapons/Weapon.js`、`weapons/Pistol.js`、`test/Weapon.test.js` 開始，新增自己的檔案與具名 export，不更動 Pistol 範例來冒充新武器。
