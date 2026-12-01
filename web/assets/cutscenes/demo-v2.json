@@ -1,0 +1,85 @@
+{
+  "name": "demo-v2",
+  "note": "Demo for the opening v2 building blocks: terminal, news (voice, captions that follow the voice, ticker), a second terminal, a mission card and a character card, with a music bed that ducks under the voice and a few sound effects. Play it with cutscene.html?name=demo-v2. The anchor voice is a test recording; the sounds in demo/ are generated placeholders.",
+  "next": "index.html?level=ch1&play=1",
+  "music": { "src": "demo/drone.ogg", "volume": 0.5, "fadeIn": 1.2, "fadeOut": 1.5, "duck": 0.3 },
+  "shots": [
+    {
+      "id": "boot",
+      "type": "terminal",
+      "lines": [
+        { "text": "$ neuro-deploy --all --no-review", "level": "dim", "charSeconds": 0.03 },
+        { "text": "Pushing firmware v4.0... 100%", "level": "ok" },
+        { "text": "FATAL: Segmentation fault", "level": "error", "pauseBefore": 0.5 },
+        { "text": "ERROR 404: HUMAN NOT FOUND", "level": "error", "charSeconds": 0.07 }
+      ],
+      "scanlines": true,
+      "glitch": true,
+      "sfx": [
+        { "src": "demo/blip.ogg", "at": 0.4, "volume": 0.5 },
+        { "src": "demo/thud.ogg", "at": 3.1 }
+      ]
+    },
+    {
+      "id": "news",
+      "type": "news",
+      "image": "c1_city.webp",
+      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.1 } },
+      "channel": "ZNN 新聞台",
+      "tag": "插播",
+      "headline": "全球多處晶片持有者失控　多國宣布緊急狀態",
+      "ticker": ["全球晶片持有者異變", "多國宣布緊急狀態", "MVIDIA 總部已全面封鎖"],
+      "voice": "demo/anchor.mp3",
+      "sfx": [{ "src": "demo/blip.ogg", "at": 0.1, "volume": 0.6 }],
+      "captions": {
+        "delaySeconds": 0.3,
+        "lines": [
+          "各位觀眾晚安，現在為您插播一則最新消息。",
+          "今晚八點左右，全球多處傳出",
+          "晶片持有者突然失控、攻擊他人的事件，",
+          "目前死傷人數仍在持續攀升。",
+          "包括台北、東京、紐約在內，",
+          "多座城市已經宣布進入緊急狀態。",
+          "政府呼籲民眾緊閉門窗，非必要不要外出。"
+        ]
+      }
+    },
+    {
+      "id": "git",
+      "type": "terminal",
+      "lines": [
+        { "text": "Author: Claude", "level": "info" },
+        { "text": "push firmware v4.0 to all devices", "level": "warn" },
+        { "text": "Reviewed-by: (none)", "level": "error", "charSeconds": 0.06 }
+      ],
+      "scanlines": true,
+      "sfx": [{ "src": "demo/blip.ogg", "at": 0.3, "volume": 0.5 }]
+    },
+    {
+      "id": "mission",
+      "type": "card",
+      "layout": "mission",
+      "kicker": "MISSION",
+      "title": "今晚的任務",
+      "items": ["找到裝甲車", "衝進總部", "頂樓會合"],
+      "sfx": [
+        { "src": "demo/blip.ogg", "at": 0.3, "volume": 0.5 },
+        { "src": "demo/blip.ogg", "at": 0.9, "volume": 0.5 },
+        { "src": "demo/blip.ogg", "at": 1.4, "volume": 0.5 },
+        { "src": "demo/blip.ogg", "at": 1.9, "volume": 0.5 }
+      ]
+    },
+    {
+      "id": "hero",
+      "type": "card",
+      "layout": "character",
+      "image": "c1_08.webp",
+      "move": { "from": { "scale": 1.5, "x": -8, "y": 3 }, "to": { "scale": 1.5, "x": -8, "y": 3 } },
+      "tag": "A",
+      "name": "角色 A",
+      "weapon": "球棒",
+      "line": "山上沒裝晶片，也沒打算裝。",
+      "sfx": [{ "src": "demo/thud.ogg", "at": 0.3 }]
+    }
+  ]
+}
