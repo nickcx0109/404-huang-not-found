@@ -29,7 +29,8 @@
 | `Atmosphere`、`Flashlight`、`PostFX` | 霧、環境光、手電筒與後製；數值仍由 palette 決定 |
 | `PlayerController`、`Hud` | 既有走動／滑鼠鎖定控制，以及 DOM 提示、錯誤與效能資訊 |
 | `core/` | 不需 Three.js、DOM 或外部套件的 Observer、物件池與 State pattern |
-| `game/`、`game/states/` | App 擁有 GameSession，GameContext 傳遞依賴；四種 State、WaveDirector、集中事件常數。installGameplay 是唯一跨模組具體範例組合點 |
+| `game/`、`game/states/` | App 擁有 GameSession，GameContext 傳遞依賴；四種 State、WaveDirector、集中事件常數。情境由 `createSession.js` 組裝，不依賴瀏覽器 |
+| `play/`、`views/` | `play/installGameplay.js` 接上瀏覽器輸入、模式切換與 HUD；`views/weapons/` 與 `views/pickups/` 提供 Three.js 外觀 |
 | `entities/` | 純邏輯 Entity、Damageable 組合、DamageInfo 值物件與 DamagePipeline 責任鏈 |
 | `weapons/`、`player/` | Weapon 模板、HitscanFire 策略、Pistol 範例、WeaponHolder、玩家戰鬥與瀏覽器輸入；PlayerBody 是共用尺寸來源 |
 | `enemies/`、`enemies/behaviour/` | Enemy 基底、Brain 策略、最小行為樹、Walker 範例、註冊 Factory 與 ObjectPool |

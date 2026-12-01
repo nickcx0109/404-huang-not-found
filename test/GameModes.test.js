@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameMode } from '../web/js/game/modes/GameMode.js';
 import { ModeSwitch } from '../web/js/game/modes/ModeSwitch.js';
-import { PageUnloadLifecycle } from '../web/js/game/modes/PageUnloadLifecycle.js';
+import { PageUnloadLifecycle } from '../web/js/play/PageUnloadLifecycle.js';
 
 class FakeMode extends GameMode {
   constructor(log, name) {

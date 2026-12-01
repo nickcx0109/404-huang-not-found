@@ -2,7 +2,7 @@
 
 ## 1. 單機與線上共用模擬
 
-遊戲用原生 ES modules，把武器、敵人、傷害、波次與勝負規則集中在 `GameSession`，把輸入和呈現交給各自的宿主。`createSession(level, options)` 組裝 `GameContext`、碰撞／尋路、玩家、敵人工廠、拾取物和目標。單機的 `LocalMode` 透過 `createGameplayRun()` 傳入瀏覽器的 `PlayerController`、場景碰撞、事件匯流排和敵人外觀工廠，在瀏覽器更新 Session。線上的 `SessionRoomGame` 改傳每個隊員的 `RemoteController`，用同一個工廠在 Node 建立 Session，以固定步長執行權威模擬並送出快照及事件。瀏覽器的 `OnlineMode` 處理本地移動預測和遠端畫面插值，從 server 接收傷害與彈藥等權威結果。兩種模式共用規則，差異集中在控制器、更新時鐘和呈現介面。 [createSession](../../web/js/game/createSession.js) · [installGameplay](../../web/js/game/installGameplay.js) · [LocalMode](../../web/js/play/LocalMode.js) · [SessionRoomGame](../../server/game/SessionRoomGame.js) · [OnlineMode](../../web/js/play/OnlineMode.js)
+遊戲用原生 ES modules，把武器、敵人、傷害、波次與勝負規則集中在 `GameSession`，把輸入和呈現交給各自的宿主。`createSession(level, options)` 組裝 `GameContext`、碰撞／尋路、玩家、敵人工廠、拾取物和目標。單機的 `LocalMode` 透過 `createGameplayRun()` 傳入瀏覽器的 `PlayerController`、場景碰撞、事件匯流排和敵人外觀工廠，在瀏覽器更新 Session。線上的 `SessionRoomGame` 改傳每個隊員的 `RemoteController`，用同一個工廠在 Node 建立 Session，以固定步長執行權威模擬並送出快照及事件。瀏覽器的 `OnlineMode` 處理本地移動預測和遠端畫面插值，從 server 接收傷害與彈藥等權威結果。兩種模式共用規則，差異集中在控制器、更新時鐘和呈現介面。 [createSession](../../web/js/game/createSession.js) · [installGameplay](../../web/js/play/installGameplay.js) · [LocalMode](../../web/js/play/LocalMode.js) · [SessionRoomGame](../../server/game/SessionRoomGame.js) · [OnlineMode](../../web/js/play/OnlineMode.js)
 
 ## 2. 主要類別關係
 
