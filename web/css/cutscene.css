@@ -307,3 +307,43 @@
   color: #c9f5b5;
   will-change: transform;
 }
+
+/* terminal shot: black screen, phosphor text that types itself */
+.cs-term {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #06140a 0%, #010403 75%, #000 100%);
+  font-family: 'Share Tech Mono', ui-monospace, Consolas, monospace;
+}
+.cs-term-screen {
+  position: absolute;
+  inset: 9cqh 7cqw;
+  font-size: 3.8cqh;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+}
+.cs-term-line { white-space: pre-wrap; min-height: 1.55em; }
+.cs-term-info { color: #76ff3a; text-shadow: 0 0 8px rgba(118, 255, 58, 0.55); }
+.cs-term-ok { color: #9dffc4; text-shadow: 0 0 8px rgba(157, 255, 196, 0.5); }
+.cs-term-warn { color: #ffd23a; text-shadow: 0 0 8px rgba(255, 210, 58, 0.5); }
+.cs-term-error { color: #ff3b3b; text-shadow: 0 0 10px rgba(255, 59, 59, 0.7); }
+.cs-term-dim { color: #5f8a68; }
+.cs-term-cursor { margin-left: 0.1em; }
+/* moving bright band (scanlines: true) */
+.cs-term-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10cqh;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(118, 255, 58, 0), rgba(118, 255, 58, 0.07), rgba(118, 255, 58, 0));
+}
+/* short jitter with a colour split when an error line appears (glitch: true) */
+.cs-term.cs-term-glitch .cs-term-screen { animation: cs-term-jitter 0.09s steps(2) infinite; }
+.cs-term.cs-term-glitch .cs-term-line { text-shadow: -3px 0 rgba(255, 43, 214, 0.8), 3px 0 rgba(43, 240, 255, 0.8); }
+@keyframes cs-term-jitter {
+  0% { transform: translate(0, 0) skewX(0deg); }
+  50% { transform: translate(3px, -1px) skewX(-2deg); }
+  100% { transform: translate(-2px, 1px) skewX(1deg); }
+}

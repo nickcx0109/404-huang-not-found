@@ -44,6 +44,7 @@ export class FakeElement extends EventTarget {
 
   append(...nodes) {
     for (const node of nodes) {
+      node.remove(); // like the real DOM, appending moves a node
       node.parent = this;
       this.children.push(node);
     }
