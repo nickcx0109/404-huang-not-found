@@ -6,7 +6,7 @@ import { Aabb, CollisionWorld } from '../web/js/CollisionWorld.js';
 import { createSession } from '../web/js/game/createSession.js';
 import { EVENTS } from '../web/js/game/events.js';
 import { Sniper } from '../web/js/weapons/Sniper.js';
-import { VIEWS } from '../web/js/weapons/views/standardViewModels.js';
+import { VIEWS } from '../web/js/views/weapons/views/standardViewModels.js';
 
 const context = () => ({ events: new EventBus(), time: 0 });
 const dryFire = { fire: () => null };

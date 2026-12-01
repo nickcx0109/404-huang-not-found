@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../web/js/core/EventBus.js';
-import { Clip } from '../web/js/weapons/Clip.js';
-import { SwingClipState } from '../web/js/weapons/views/SwingClipState.js';
-import { HeldWeaponDriver } from '../web/js/weapons/views/HeldWeaponDriver.js';
-import { SWING_EVENTS } from '../web/js/weapons/views/swingEvents.js';
+import { Clip } from '../web/js/views/weapons/Clip.js';
+import { SwingClipState } from '../web/js/views/weapons/views/SwingClipState.js';
+import { HeldWeaponDriver } from '../web/js/views/weapons/views/HeldWeaponDriver.js';
+import { SWING_EVENTS } from '../web/js/views/weapons/views/swingEvents.js';
 
 const view = () => ({ id: 'katana', announce() {}, machine: { change() {} }, states: { idle: null } });
 const cut = (name, start, end) => new Clip(name, 0.4, { 'gun.pos.y': [[0, 0], [0.4, 0]] }, [[start, 'swing'], [end, 'cut']]);

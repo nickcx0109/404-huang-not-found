@@ -2,7 +2,7 @@
 
 ## 1. 單機與線上共用模擬
 
-遊戲用原生 ES modules，把武器、敵人、傷害、波次與勝負規則集中在 `GameSession`，把輸入和呈現交給各自的宿主。`createSession(level, options)` 組裝 `GameContext`、碰撞／尋路、玩家、敵人工廠、拾取物和目標。單機的 `LocalMode` 透過 `createGameplayRun()` 傳入瀏覽器的 `PlayerController`、場景碰撞、事件匯流排和敵人外觀工廠，在瀏覽器更新 Session。線上的 `SessionRoomGame` 改傳每個隊員的 `RemoteController`，用同一個工廠在 Node 建立 Session，以固定步長執行權威模擬並送出快照及事件。瀏覽器的 `OnlineMode` 處理本地移動預測和遠端畫面插值，從 server 接收傷害與彈藥等權威結果。兩種模式共用規則，差異集中在控制器、更新時鐘和呈現介面。 [createSession](../../web/js/game/createSession.js) · [installGameplay](../../web/js/game/installGameplay.js) · [LocalMode](../../web/js/play/LocalMode.js) · [SessionRoomGame](../../server/game/SessionRoomGame.js) · [OnlineMode](../../web/js/play/OnlineMode.js)
+遊戲用原生 ES modules，把武器、敵人、傷害、波次與勝負規則集中在 `GameSession`，把輸入和呈現交給各自的宿主。`createSession(level, options)` 組裝 `GameContext`、碰撞／尋路、玩家、敵人工廠、拾取物和目標。單機的 `LocalMode` 透過 `createGameplayRun()` 傳入瀏覽器的 `PlayerController`、場景碰撞、事件匯流排和敵人外觀工廠，在瀏覽器更新 Session。線上的 `SessionRoomGame` 改傳每個隊員的 `RemoteController`，用同一個工廠在 Node 建立 Session，以固定步長執行權威模擬並送出快照及事件。瀏覽器的 `OnlineMode` 處理本地移動預測和遠端畫面插值，從 server 接收傷害與彈藥等權威結果。兩種模式共用規則，差異集中在控制器、更新時鐘和呈現介面。 [createSession](../../web/js/game/createSession.js) · [installGameplay](../../web/js/play/installGameplay.js) · [LocalMode](../../web/js/play/LocalMode.js) · [SessionRoomGame](../../server/game/SessionRoomGame.js) · [OnlineMode](../../web/js/play/OnlineMode.js)
 
 ## 2. 主要類別關係
 
@@ -86,7 +86,7 @@ classDiagram
     KatanaView --> SwingClipState : fire
 ```
 
-`WeaponView` 建立 idle、equip、fire、reload 所需的狀態。`KatanaView.createStates()` 換上 `SwingClipState`，用兩段 Clip 的 `swing`／`cut` marker 對齊刀身與刀光。 [WeaponView](../../web/js/weapons/WeaponView.js) · [KatanaView](../../web/js/weapons/views/KatanaView.js) · [SwingClipState](../../web/js/weapons/views/SwingClipState.js) · [View 清單](../../web/js/weapons/views/standardViewModels.js)
+`WeaponView` 建立 idle、equip、fire、reload 所需的狀態。`KatanaView.createStates()` 換上 `SwingClipState`，用兩段 Clip 的 `swing`／`cut` marker 對齊刀身與刀光。 [WeaponView](../../web/js/views/weapons/WeaponView.js) · [KatanaView](../../web/js/views/weapons/views/KatanaView.js) · [SwingClipState](../../web/js/views/weapons/views/SwingClipState.js) · [View 清單](../../web/js/views/weapons/views/standardViewModels.js)
 
 ### HUD
 
@@ -147,9 +147,9 @@ classDiagram
 | Pattern | 程式位置 | 帶來的效果 |
 |---|---|---|
 | Strategy | [Weapon.js](../../web/js/weapons/Weapon.js) → `Weapon.fireMode`、[SpreadFire.js](../../web/js/weapons/SpreadFire.js) → `SpreadFire`、[Brain.js](../../web/js/enemies/Brain.js) → `Brain`、[GameMode.js](../../web/js/game/modes/GameMode.js) → `GameMode` | 分別抽換射擊演算法、敵人決策和頁面更新方式。 |
-| State | [StateMachine.js](../../web/js/core/StateMachine.js) → `StateMachine`、[GameSession.js](../../web/js/game/GameSession.js) → `GameSession`、[WeaponView.js](../../web/js/weapons/WeaponView.js) → `WeaponState` | 由目前 State 處理生命週期與更新。Session 切換 lobby、playing、waveBreak、gameOver、victory，武器 View 用同一個機制切換動畫狀態。 |
+| State | [StateMachine.js](../../web/js/core/StateMachine.js) → `StateMachine`、[GameSession.js](../../web/js/game/GameSession.js) → `GameSession`、[WeaponView.js](../../web/js/views/weapons/WeaponView.js) → `WeaponState` | 由目前 State 處理生命週期與更新。Session 切換 lobby、playing、waveBreak、gameOver、victory，武器 View 用同一個機制切換動畫狀態。 |
 | Observer | [EventBus.js](../../web/js/core/EventBus.js) → `EventBus`、[events.js](../../web/js/game/events.js) → `EVENTS` | 發送端透過事件廣播，HUD、音效等各自訂閱與取消訂閱。 |
-| Registry／Factory | [EnemyFactory.js](../../web/js/enemies/EnemyFactory.js) → `EnemyFactory`、[WeaponCatalog.js](../../web/js/pickups/WeaponCatalog.js) → `WeaponCatalog`、[ViewModelRegistry.js](../../web/js/weapons/views/ViewModelRegistry.js) → `ViewModelRegistry`、[PropFactory.js](../../web/js/PropFactory.js) → `PropFactory` | 註冊名稱對應的類別或建置函式，讓呼叫端依 id 取得敵人、武器、第一人稱外觀和場景道具。 |
+| Registry／Factory | [EnemyFactory.js](../../web/js/enemies/EnemyFactory.js) → `EnemyFactory`、[WeaponCatalog.js](../../web/js/pickups/WeaponCatalog.js) → `WeaponCatalog`、[ViewModelRegistry.js](../../web/js/views/weapons/views/ViewModelRegistry.js) → `ViewModelRegistry`、[PropFactory.js](../../web/js/PropFactory.js) → `PropFactory` | 註冊名稱對應的類別或建置函式，讓呼叫端依 id 取得敵人、武器、第一人稱外觀和場景道具。 |
 | Registry | [SlashStyles.js](../../web/js/ui/hud/logic/SlashStyles.js) → `SlashStyles` | 依武器 id 取刀光設定，同一個 Widget 可讀取不同刀光樣式。 |
 | Template Method | [Weapon.js](../../web/js/weapons/Weapon.js) → `Weapon.fire()` | 共用流程檢查冷卻與彈藥、執行射擊策略和發事件。子類透過 `createShot()`、`onFired()` 提供差異。 |
 | Adapter | [NetEventTranslator.js](../../web/js/net/NetEventTranslator.js) → `NetEventTranslator`、[OnlineSwingHits.js](../../web/js/net/OnlineSwingHits.js) → `OnlineSwingHits` | 把網路 payload 轉成既有本地事件，並把本機玩家的權威命中確認轉到揮砍呈現使用的事件。 |
@@ -207,7 +207,7 @@ updateGame(dt, session) {
 
 1. **玩法類別。** 在 `web/js/weapons/` 新增 `Weapon` 子類。參考 [Rifle.js](../../web/js/weapons/Rifle.js)，透過 `super()` 提供唯一 id、彈匣、備彈、冷卻、換彈時間與射擊策略，覆寫 `createShot()` 提供射擊規格。單束射線可沿用 [HitscanFire.js](../../web/js/weapons/HitscanFire.js)，有散布時可沿用 [SpreadFire.js](../../web/js/weapons/SpreadFire.js)。
 2. **拾取與線上規格。** 在 [createSession.js](../../web/js/game/createSession.js) 的 `createWeaponCatalog()` 註冊相同 id、建構函式、顯示名稱與地上模型尺寸。預設加入 `weapon` pool，由既有 marker 和 `ItemDeck` 分配。若要指定一個固定拾取點，可在 `web/levels/` 的關卡 JSON 設定 marker 的 `item`。線上 [WeaponSpecs.js](../../web/js/net/WeaponSpecs.js) 直接從同一份 catalog 建立預測規格，既有 `fire`／`reload` action 即可沿用。 [PickupField](../../web/js/pickups/PickupField.js) · [ItemDeck](../../web/js/pickups/ItemDeck.js) · [協定](NETWORK.md)
-3. **第一人稱外觀。** 在 `web/js/weapons/views/` 新增 View 子類，定義握姿和 Clip，參考 [RifleView.js](../../web/js/weapons/views/RifleView.js) 與 [ClipKit.js](../../web/js/weapons/views/ClipKit.js)。在 `web/js/weapons/models/` 加入模型建置函式，並用相同 id 更新 [standardViewModels.js](../../web/js/weapons/views/standardViewModels.js) 及 [standardModels.js](../../web/js/weapons/models/standardModels.js)。
+3. **第一人稱外觀。** 在 `web/js/views/weapons/views/` 新增 View 子類，定義握姿和 Clip，參考 [RifleView.js](../../web/js/views/weapons/views/RifleView.js) 與 [ClipKit.js](../../web/js/views/weapons/views/ClipKit.js)。在 `web/js/views/weapons/models/` 加入模型建置函式，並用相同 id 更新 [standardViewModels.js](../../web/js/views/weapons/views/standardViewModels.js) 及 [standardModels.js](../../web/js/views/weapons/models/standardModels.js)。
 4. **操作回饋。** 需要獨立槍聲或拾取聲時，在 [installAudio.js](../../web/js/audio/installAudio.js) 的 `WEAPON_CUES` 或 `PickupSounds` 登記。需要後座力時，更新 [RecoilKick.standard()](../../web/js/player/RecoilKick.js) 的設定。近戰需要螢幕刀光時，可在 [SlashStyles.standard()](../../web/js/ui/hud/logic/SlashStyles.js) 註冊樣式。
 5. **驗證。** 參考 [Weapon.test.js](../../test/Weapon.test.js) 測冷卻、彈藥與換彈，並更新 `test/WeaponViewModels.test.js` 的武器案例及槍口火光預期。執行 `npm test`，再在單機與線上各驗證拾取、切換、開火、換彈與第一人稱動畫。
 
@@ -215,4 +215,4 @@ updateGame(dt, session) {
 
 - 本文件取材自 `7846ffc` 的程式。該版本實跑 `npm test` 共 **610 項通過**。指令由 Node 內建 runner 執行 `test/**/*.test.js`。 [package.json](../../package.json)
 - 純邏輯測試直接匯入 ES modules，透過模擬時間、可注入的亂數和 plain controller 驅動，不需瀏覽器。涵蓋事件訂閱、狀態切換、武器、敵人行為，以及同一個 Session 工廠以一名或三名玩家跑第二章。 [EventBus.test.js](../../test/EventBus.test.js) · [StateMachine.test.js](../../test/StateMachine.test.js) · [Weapon.test.js](../../test/Weapon.test.js) · [ChaseBrain.test.js](../../test/ChaseBrain.test.js) · [createSession.test.js](../../test/createSession.test.js)
-- DOM 與 Three.js 留在 App、渲染外觀和 UI 等呈現端。HUD 把資料判讀與繪製所需的計算放到可單獨測的模組，第一人稱 View 註冊也接收模型工廠以便在 Node 驗證。房間測試使用真實 `RoomServer` 配合測試連線，驗證 server 行為和 protocol。 [HudAmmoMeter.test.js](../../test/HudAmmoMeter.test.js) · [standardViewModels.js](../../web/js/weapons/views/standardViewModels.js) · [SessionRoomGame.test.js](../../test/SessionRoomGame.test.js)
+- DOM 與 Three.js 留在 App、渲染外觀和 UI 等呈現端。HUD 把資料判讀與繪製所需的計算放到可單獨測的模組，第一人稱 View 註冊也接收模型工廠以便在 Node 驗證。房間測試使用真實 `RoomServer` 配合測試連線，驗證 server 行為和 protocol。 [HudAmmoMeter.test.js](../../test/HudAmmoMeter.test.js) · [standardViewModels.js](../../web/js/views/weapons/views/standardViewModels.js) · [SessionRoomGame.test.js](../../test/SessionRoomGame.test.js)

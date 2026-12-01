@@ -6,7 +6,7 @@ import { NetworkedSession } from '../web/js/net/NetworkedSession.js';
 import { RejoinTickets } from '../web/js/net/RejoinTickets.js';
 import { GameMode } from '../web/js/game/modes/GameMode.js';
 import { ModeSwitch } from '../web/js/game/modes/ModeSwitch.js';
-import { PageUnloadLifecycle } from '../web/js/game/modes/PageUnloadLifecycle.js';
+import { PageUnloadLifecycle } from '../web/js/play/PageUnloadLifecycle.js';
 import { HERO_IDS } from '../web/js/game/heroes/heroes.js';
 import { parseServerMessage } from '../web/js/net/protocol.js';
 import { RoomServer } from '../server/RoomServer.js';

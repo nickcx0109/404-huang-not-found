@@ -1,4 +1,4 @@
-import { createSession, createWeaponCatalog } from './createSession.js';
+import { createLocalSession, createWeaponCatalog } from '../game/createSession.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
@@ -9,27 +9,27 @@ import { ChapterCatalog } from '../level/ChapterCatalog.js';
 import { ChapterOpenings } from '../level/ChapterOpenings.js';
 import { ChapterTicket } from '../level/ChapterTicket.js';
 import { ChapterLauncher } from '../level/ChapterLauncher.js';
-import { ModeSwitch } from './modes/ModeSwitch.js';
-import { PageUnloadLifecycle } from './modes/PageUnloadLifecycle.js';
-import { LocalMode } from '../play/LocalMode.js';
-import { LocalEnemyViews } from '../play/LocalEnemyViews.js';
+import { ModeSwitch } from '../game/modes/ModeSwitch.js';
+import { PageUnloadLifecycle } from './PageUnloadLifecycle.js';
+import { LocalMode } from './LocalMode.js';
+import { LocalEnemyViews } from './LocalEnemyViews.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
-import { EVENTS } from './events.js';
+import { EVENTS } from '../game/events.js';
 import { CombatPlayer } from '../player/CombatPlayer.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
 import { MovementLock } from '../player/MovementLock.js';
 import { Sniper } from '../weapons/Sniper.js';
 import { Adrenaline } from '../weapons/Adrenaline.js';
 import { Bandage } from '../weapons/Bandage.js';
-import { AmmoCrateViews } from '../pickups/AmmoCrateViews.js';
+import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { RecoilKick } from '../player/RecoilKick.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
-import { WeaponPickupViews } from '../pickups/WeaponPickupViews.js';
+import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
-import { FirstPersonWeapon } from '../weapons/FirstPersonWeapon.js';
+import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
 import { installAudio } from '../audio/installAudio.js';
 
 /**
@@ -44,7 +44,7 @@ export async function installGameplay(app) {
   app.modes = modes;
   let host = null;
   if (app.options.server) {
-    const { OnlineHost } = await import('../play/OnlineHost.js');
+    const { OnlineHost } = await import('./OnlineHost.js');
     host = new OnlineHost(app, modes);
   }
   // What the player brought from the previous level (installLevelFlow saved it); the first run only.
@@ -124,8 +124,8 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.player._releaseKeys();
   app.player.enabled = false;
   app.player.spawnAt(app.level.spawns.players[Math.min(app.options.spawn, app.level.spawns.players.length - 1)]);
-  app.game = createSession(app.level, {
-    players: [{ id: 'player-local', controller: app.player }],
+  app.game = createLocalSession(app.level, {
+    controller: app.player,
     collision: app.built.collision,
     events: app.events,
   });

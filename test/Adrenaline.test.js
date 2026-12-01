@@ -12,7 +12,7 @@ import { WeaponCatalog } from '../web/js/pickups/WeaponCatalog.js';
 import { registerHealingItems } from '../web/js/pickups/healingItems.js';
 import { ItemDeck } from '../web/js/pickups/ItemDeck.js';
 import { PickupField } from '../web/js/pickups/PickupField.js';
-import { HeldWeaponDriver } from '../web/js/weapons/views/HeldWeaponDriver.js';
+import { HeldWeaponDriver } from '../web/js/views/weapons/views/HeldWeaponDriver.js';
 
 function setup() {
   const events = new EventBus();

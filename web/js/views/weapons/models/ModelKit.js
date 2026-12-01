@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Palette } from '../../Palette.js';
+import { Palette } from '../../../Palette.js';
 import { WeaponModel } from '../WeaponModel.js';
 
 const AXIS_TURN = Object.freeze({ x: [0, 0, -Math.PI / 2], y: [0, 0, 0], z: [Math.PI / 2, 0, 0] });

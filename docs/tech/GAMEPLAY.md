@@ -96,7 +96,7 @@ classDiagram
 | 位置 | 契約與責任 |
 |---|---|
 | `game/createSession.js` | 單機和 server 共用的玩法組合入口。從已解析的關卡資料及注入的玩家控制器建立一局 `GameSession` |
-| `game/installGameplay.js` | `createGameplayRun(app)` 呼叫 `createSession()`，接上瀏覽器輸入、Three.js 視圖、音效和 HUD，再回傳 `{session, dispose}` 供初次安裝與重開共用 |
+| `play/installGameplay.js` | `createGameplayRun(app)` 呼叫 `createSession()`，接上瀏覽器輸入、Three.js 視圖、音效和 HUD，再回傳 `{session, dispose}` 供初次安裝與重開共用 |
 | `game/GameplayLifecycle.js` | 不依賴 DOM 的每局資源管理者：訂閱 RESTART_REQUESTED，先 dispose 舊局，再呼叫注入的 createRun；離頁時連自己的訂閱也清掉 |
 | `game/GameContext.js` | `scene`、`collision`、`pathFinder`、`events`、`pools`、`players`、`enemies`、`rng`、`time`、`aim`、`session`；容器不是全域變數 |
 | `game/GameSession.js` | 唯一模擬權威：輸入命令、傷害套用、擊殺計數、物品互動、波次與 GameOver；App 擁有它並推進時鐘 |
@@ -283,7 +283,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 2. 繼承 Weapon，constructor 呼叫 super，提供唯一 `id`、`magazine`、`reserve`、`reloadSeconds`、`cooldownSeconds`、`fireMode`。子彈數是非負整數、彈匣與時間必須為正值。
 3. 覆寫 `createShot(ctx)`，回傳 `{damage,range}`。固定規格可在模組層 Object.freeze 一次；不要每幀建物件。沿用 HitscanFire，或自行寫 `fire(shot,ctx,ownerId)` Strategy。
 4. 命中時只發 DAMAGE_REQUESTED，不直接讀 Walker 類別或扣血。視覺／音效用 onFired 或訂閱 WEAPON_FIRED，別把 Three.js 引進純邏輯基底。
-5. 在共用組合入口 `game/installGameplay.js` 匯入新類別，呼叫 `player.weapons.add(new 你的類別())`。WeaponHolder 已支援數字鍵切換，不需改 Enemy。
+5. 在共用組合入口 `play/installGameplay.js` 匯入新類別，呼叫 `player.weapons.add(new 你的類別())`。WeaponHolder 已支援數字鍵切換，不需改 Enemy。
 6. 自己補假時鐘測試（射速、空彈、換彈、切槍），用 Conventional Commit 提交，一把武器一組 commit。
 
 ### G17 狙擊槍
@@ -308,7 +308,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ### 第一人稱武器模型（G25，接 G9 的 `WeaponRig`）
 
-- 只有 `?play=1` 才建立：`installGameplay` 建 `weapons/FirstPersonWeapon.js`，設成 `app.overlay`。`App` 每幀呼叫 `overlay.update`，`PostFX.render` 在場景畫完、後製之前畫它。沒有 `play=1` 時 `overlay` 不存在，畫面不變。
+- 只有 `?play=1` 才建立：`installGameplay` 建 `views/weapons/FirstPersonWeapon.js`，設成 `app.overlay`。`App` 每幀呼叫 `overlay.update`，`PostFX.render` 在場景畫完、後製之前畫它。沒有 `play=1` 時 `overlay` 不存在，畫面不變。
 - 誰畫什麼：`views/standardViewModels.js` 把武器 id 對到 `WeaponView` 子類（握的位置、動畫片段），`models/standardModels.js` 對到模型工廠。手槍是 G9 的 `pistol.glb`，其他十把用 `models/ModelKit.js` 拿 Three.js 幾何體拼，顏色取 `art/style/chapters/weapons.json` 的 `_assets.colors`。
 - `views/HeldWeaponDriver.js` listens for WEAPON_CHANGED, WEAPON_FIRED and WEAPON_RELOADED. It still polls reloading and progress(time), including reloadSecondsLeft(time), so equipping during a reload works.
 - 槍口火光只在模型有 `muzzle` 標記時出現（只有槍有）。武士刀每刀左右交替，和 `SlashWidget` 的刀光同步；刀光畫在 HUD 的 canvas 上，在模型前面，不會被擋住。

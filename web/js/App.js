@@ -174,7 +174,7 @@ export class App {
     this.player.spawnAt(level.spawns.players[Math.min(options.spawn, level.spawns.players.length - 1)]);
 
     if (options.play && !options.shot) {
-      const { installGameplay } = await import('./game/installGameplay.js');
+      const { installGameplay } = await import('./play/installGameplay.js');
       await installGameplay(this);
     }
     if (!options.shot) {

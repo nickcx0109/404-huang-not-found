@@ -62,6 +62,16 @@ export function createWeaponCatalog() {
 }
 
 /**
+ * Configures a single-player run using a controller positioned by its host.
+ * @returns {GameSession}
+ */
+export function createLocalSession(level, { controller, collision, events }) {
+  return createSession(level, {
+    players: [{ id: 'player-local', controller }], collision, events,
+  });
+}
+
+/**
  * Assembles one run from parsed level JSON or a LevelData already loaded by the host.
  * @param {object|LevelData} levelRaw
  * @param {object} options

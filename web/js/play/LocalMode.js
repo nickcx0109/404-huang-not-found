@@ -1,6 +1,6 @@
 import { GameMode } from '../game/modes/GameMode.js';
 import { GameplayLifecycle } from '../game/GameplayLifecycle.js';
-import { createGameplayRun } from '../game/installGameplay.js';
+import { createGameplayRun } from './installGameplay.js';
 import { CarryOverState } from '../game/CarryOverState.js';
 
 /**

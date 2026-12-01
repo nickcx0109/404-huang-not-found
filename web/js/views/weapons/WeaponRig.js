@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { loadWeaponStyle } from './models/loadWeaponStyle.js';
-import { Palette } from '../Palette.js';
+import { Palette } from '../../Palette.js';
 
 // WeaponRig: draws the weapon in the player's hands.
 //
