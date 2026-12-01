@@ -1,5 +1,5 @@
 export class DamageInfo {
-  constructor({ amount, sourceId = null, targetId, hitPart = 'body', kind = 'bullet', friendlyFire = false }) {
+  constructor({ amount, sourceId = null, targetId, hitPart = 'body', kind = 'bullet', friendlyFire = false, weaponId = null }) {
     if (!Number.isFinite(amount) || amount < 0) throw new RangeError('Damage must be finite and nonnegative');
     if (targetId === undefined || targetId === null) throw new TypeError('Damage needs a targetId');
     this.amount = amount;
@@ -7,6 +7,8 @@ export class DamageInfo {
     this.targetId = targetId;
     this.hitPart = hitPart;
     this.kind = kind;
+    /** Id of the weapon that dealt it (e.g. 'katana'), or null for things that are not a weapon's hit. */
+    this.weaponId = weaponId;
     /** True for area damage from a player (grenade, fire) that also hurts that player and teammates. */
     this.friendlyFire = Boolean(friendlyFire);
     Object.freeze(this);

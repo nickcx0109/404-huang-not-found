@@ -54,7 +54,6 @@
 - [ ] **B19 純邏輯資料夾裡有畫面程式**：AGENTS.md 說 `game/`、`weapons/`、`pickups/` 不依賴 DOM，但 `game/installGameplay.js` 用了 `window`、`document`（鍵盤、滑鼠鎖定、`__gameDebug`），`weapons/WeaponRig.js`、`WeaponModel.js`、`weapons/models/`、`pickups/AmmoCrateViews.js`、`WeaponPickupViews.js`、`standardPickupModels.js` 用了 Three.js。把它們搬到 `play/` 或新的 `views/` 資料夾（`installGameplay` 拆成純設定和接瀏覽器的兩半），讓資料夾規則名符其實；只搬檔案和 import，不改行為，`npm test` 和截圖比對要過。
 - [ ] **B24** `tools/hud-overlap.mjs` 每個尺寸都回報 `ammo box not visible`：`debug.start()` 之後滑鼠沒鎖住，暫停畫面（M2 的 `PauseHud`）蓋在上面，HUD 元件變成 `visibility: hidden`，工具就判定彈藥看不見。位置的數字是對的（各尺寸彈藥和道具欄都沒重疊），壞的只有「看不看得見」這個檢查。修法：量之前先把 `.hud-pause` 藏起來，或檢查改成只看位置。
 - [ ] **B25** 線上遊戲中（或選角中）按重新整理就回不了隊伍：頁面關閉時 `installGameplay` 的 `pagehide` 會呼叫 `OnlineMode.dispose()`，它送出 `leave`，server 就把座位拿掉；重新載入後用 token 加入會被拒絕（`started`），票也被清掉。G8i 的重連因此只對「連線中斷」有效，對「重新整理」無效（`OnlineHost` 開頭的註解說重新載入可以回來，和實際行為不一樣）。要不要改成頁面關閉時只斷線、不送 `leave`（座位保留 60 秒），要大家決定：這樣關掉分頁的人也會在隊伍裡多留 60 秒。
-- [ ] **B26 滿堆疊的道具蓋住彈藥箱提示**：地上有一個已經拿滿的道具，又和彈藥箱重疊時，`PickupInteraction.offerFor()` 回傳「已滿」，提示看不到彈藥箱；但按下互動，`take()` 撿道具失敗後會落到彈藥箱補彈。提示和行為要一致：道具滿了就提示彈藥箱。測試在 `test/PickupInteraction.test.js` 已有這個情境（B21 發現）。
 
 ## 其他
 
@@ -69,6 +68,7 @@
 
 ## 已完成
 
+- B26 道具拿滿時提示改指向可用的彈藥箱（PR #101）
 - G30 換彈一開始就有聲音（PR #95）
 - B20 發光材質改用註冊表 `GlowMaterialRegistry`（PR #98）
 - B21 四個純邏輯類別補直接測試（PR #97）

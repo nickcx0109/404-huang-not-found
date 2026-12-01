@@ -189,7 +189,7 @@ test('Omitting or passing null for one side keeps the other side functional', ()
   assert.equal(empty.take(player, ctx), false);
 });
 
-test('Full-stack pickup overlapping a usable ammo crate shows FULL on offerFor while take falls through to refill', () => {
+test('Full-stack pickup overlapping a usable ammo crate offers the ammo crate to match take', () => {
   const events = new EventBus();
   const ctx = { events, time: 0 };
   const player = createPlayer(events, 0, 0);
@@ -205,13 +205,60 @@ test('Full-stack pickup overlapping a usable ammo crate shows FULL on offerFor w
   ]);
   const interaction = new PickupInteraction({ weaponPickups, ammoCrates });
 
-  const offer = interaction.offerFor(player, {}, 0);
-  assert.equal(offer.name, 'BANDAGE');
-  assert.equal(offer.full, true);
-  assert.equal(offer.note, 'FULL');
+  const out = {};
+  const offer = interaction.offerFor(player, out, 0);
+  assert.equal(offer, out);
+  assert.equal(offer.name, 'AMMO');
+  assert.equal(offer.verb, 'REFILL');
+  assert.equal(offer.swap, false);
+  assert.equal(offer.full, false);
+  assert.equal(offer.note, null);
 
   // PickupField.take returns false when full, so InteractionList continues to ammoCrates.
   assert.equal(interaction.take(player, ctx), true);
   assert.equal(pistol.ammo, pistol.magazine);
   assert.equal(player.weapons.inSlot('healing').count, 2);
+});
+
+test('Full-stack pickup overlapping an unusable ammo crate shows FULL on offerFor and take returns false', () => {
+  const events = new EventBus();
+  const ctx = { events, time: 0 };
+  const player = createPlayer(events, 0, 0);
+  player.weapons.equip(new Bandage({ count: 2 }));
+
+  const weaponPickups = new PickupField(createCatalog(), [
+    new WeaponPickup('med_spot', { x: 0.3, z: 0 }, new Bandage(), 1.2),
+  ]);
+  const ammoCrates = new AmmoCrateField([
+    new AmmoCrate('ammo_spot', { x: 0.3, z: 0 }, { radius: 1.2, cooldownSeconds: 60 }),
+  ]);
+  const interaction = new PickupInteraction({ weaponPickups, ammoCrates });
+
+  // Both bandage stack and gun ammo are full.
+  const out = {};
+  const fullOffer = interaction.offerFor(player, out, 0);
+  assert.equal(fullOffer, out);
+  assert.equal(fullOffer.name, 'BANDAGE');
+  assert.equal(fullOffer.full, true);
+  assert.equal(fullOffer.note, 'FULL');
+  assert.equal(interaction.take(player, ctx), false);
+
+  // When ammo is spent and crate is used once, cooling-down crate + full bandage also stays FULL.
+  const pistol = player.weapons.inSlot('sidearm');
+  pistol.ammo = 2;
+  assert.equal(interaction.take(player, ctx), true);
+  pistol.ammo = 1;
+  ctx.time = 10;
+  const coolingOffer = interaction.offerFor(player, {}, 10);
+  assert.equal(coolingOffer.name, 'BANDAGE');
+  assert.equal(coolingOffer.full, true);
+  assert.equal(coolingOffer.note, 'FULL');
+  assert.equal(interaction.take(player, ctx), false);
+
+  // Once the crate cools down, offerFor switches back to REFILL AMMO.
+  const readyOffer = interaction.offerFor(player, undefined, 60);
+  assert.equal(readyOffer.name, 'AMMO');
+  assert.equal(readyOffer.verb, 'REFILL');
+  assert.equal(readyOffer.full, false);
+  assert.equal(readyOffer.note, null);
 });

@@ -39,7 +39,7 @@ export class NetEventTranslator {
       this._health(entity, detail.health);
       if (detail.downed) entity.downed = true;
       const info = { targetId: detail.targetId, sourceId: detail.sourceId, amount: detail.amount,
-        hitPart: detail.hitPart, kind: detail.kind };
+        hitPart: detail.hitPart, kind: detail.kind, weaponId: detail.weaponId ?? null };
       return [EVENTS.ENTITY_DAMAGED, { entity, info, amount: detail.amount, health: detail.health }];
     });
     this.register(EVENTS.ENTITY_DIED, detail => {

@@ -23,7 +23,10 @@ import { Adrenaline } from '../weapons/Adrenaline.js';
 import { Bandage } from '../weapons/Bandage.js';
 import { AmmoCrateViews } from '../pickups/AmmoCrateViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
+import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { RecoilKick } from '../player/RecoilKick.js';
+import { HitShake } from '../player/HitShake.js';
+import { ViewKicks } from '../player/ViewKicks.js';
 import { WeaponPickupViews } from '../pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { FirstPersonWeapon } from '../weapons/FirstPersonWeapon.js';
@@ -135,13 +138,14 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   }
   const { weaponPickups, ammoCrates } = app.game.pickups;
   const pickupViews = new WeaponPickupViews(app.scene, weaponPickups, ctx.events);
-  const recoil = RecoilKick.standard(ctx.events, player.id, { rng: ctx.rng });
+  const recoil = new ViewKicks(RecoilKick.standard(ctx.events, player.id, { rng: ctx.rng }), new HitShake(ctx.events, player.id, { rng: ctx.rng }));
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
-  app.gameViews = [enemies, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
+  const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
+  app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id), app.audio];
   // Built only when this run opens with the menu: taking the intro is a one-time thing.
   const menuOptions = () => ({
     settings: app.settings, qualityOverride: app.options.quality, i18n: app.i18n, profile: app.profile,

@@ -3,14 +3,24 @@ import { Entity } from '../entities/Entity.js';
 import { Damageable } from '../entities/Damageable.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { EVENTS } from '../game/events.js';
+import { Stagger } from './Stagger.js';
 
 export class Enemy extends Entity {
-  constructor({ events, pathFinder, view = null }, { health, speed, brain, attackDamage = 10 }) {
+  /**
+   * @param {{health: number, speed: number, brain: Brain, attackDamage?: number, pushScale?: number, stunScale?: number}} stats
+   *   pushScale / stunScale: how much a heavy zombie shrugs off of a hit's knockback / stop (1 = fully, 0 = not at all)
+   */
+  constructor({ events, pathFinder, view = null }, { health, speed, brain, attackDamage = 10, pushScale = 1, stunScale = 1 }) {
     super(null);
     if (new.target === Enemy) throw new TypeError('Enemy is abstract');
     this.damageable = new Damageable(this, health, events);
     this.speed = speed;
     this.attackDamage = attackDamage;
+    this.pushScale = pushScale;
+    this.stunScale = stunScale;
+    /** Reeling from a hit: while it lasts the brain waits and the zombie slides back (HitReactionSystem). */
+    this.stagger = new Stagger();
+    this._slide = { x: 0, z: 0 };
     this.brain = brain;
     this.view = view;
     this.radius = pathFinder.radius;
@@ -32,6 +42,7 @@ export class Enemy extends Entity {
     this.damageable.reset();
     this.active = true;
     this.deathRecorded = false;
+    this.stagger.reset();
     this.route.length = 0;
     this.routeIndex = 0;
     this.nextPathAt = ctx.time;
@@ -42,8 +53,20 @@ export class Enemy extends Entity {
 
   update(dt, ctx) {
     if (!this.active || !this.damageable.alive) return;
-    this.brain.update(this, dt, ctx);
+    if (this.stagger.active) this.reel(dt, ctx);
+    else this.brain.update(this, dt, ctx);
     this.syncView();
+  }
+
+  /** One tick of reeling: no thinking, no attacking, only the slide a hit gave (walls still stop it). */
+  reel(dt, ctx) {
+    const slide = this.stagger.advance(dt, this._slide);
+    if (slide.x === 0 && slide.z === 0) return;
+    const position = this.position;
+    ctx.collision.move(position.x, position.z, slide.x, slide.z,
+      this.radius, position.y, position.y + this.height, this._movement);
+    position.x = this._movement.x;
+    position.z = this._movement.z;
   }
 
   canAttack(target, ctx) {
