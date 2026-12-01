@@ -38,6 +38,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.health = me ? me.health : 0;
     this.maxHealth = me?.maxHealth > 0 ? me.maxHealth : 100;
     this.down = Boolean(me?.downed);
+    this.readStamina(this.controller);
     const ammo = me ? view.ammo : null;
     this.armed = Boolean(spec) && ammo !== null && spec.usesAmmo;
     this.ammo = this.armed ? this.weapons.predictedAmmo(ammo) : 0;
