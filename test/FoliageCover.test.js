@@ -42,3 +42,15 @@ test('fromLevel takes the named props with a size, radius half the narrower widt
   assert.equal(new FoliageCover().blocks(0, 0, 10, 10), false);
   assert.throws(() => new FoliageCover([{ x: 0, z: 0, radius: 0 }]), RangeError);
 });
+
+test('shadowEdges: where each trunk starts and stops hiding a body, across the line of sight', () => {
+  // Eye at the origin looking down -Z at a body 20 m away; a trunk of radius 0.25 halfway, 0.5 m to the right.
+  const cover = new FoliageCover([{ x: 0.5, z: -10, radius: 0.25 }]);
+  const edges = cover.shadowEdges(0, 0, 0, -20, 2).sort((a, b) => a - b);
+  // Offsets are positive to the viewer's right; at twice its distance the trunk shades about 0.5 to 1.5.
+  assert.equal(edges.length, 2);
+  assert.ok(Math.abs(edges[0] - 0.5) < 0.01 && Math.abs(edges[1] - 1.5) < 0.01, JSON.stringify(edges));
+  assert.deepEqual(cover.shadowEdges(0, 0, 0, -20, 0.4), [], 'both edges fall outside a narrow body');
+  assert.deepEqual(cover.shadowEdges(0, 0, 0, -5, 1.5), [], 'a trunk past the body casts nothing on it');
+  assert.deepEqual(new FoliageCover().shadowEdges(0, 0, 0, -20, 1), []);
+});

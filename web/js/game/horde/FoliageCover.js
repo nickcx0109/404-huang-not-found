@@ -54,6 +54,49 @@ export class FoliageCover {
 
   get size() { return this.trunks.length; }
 
+  /**
+   * Where the edges of the trunks' shadows fall across a body `halfWidth` either side of (x, z), seen from
+   * (ex, ez): offsets along the line through (x, z) square to the line of sight (positive to the right of a
+   * viewer at (ex, ez) facing it), written into `into` (reused). Any gap between two trunks, however narrow,
+   * starts at one of these edges, so a sample just beside each edge finds it where evenly spaced ones might not.
+   */
+  shadowEdges(ex, ez, x, z, halfWidth, into = []) {
+    into.length = 0;
+    const dx = x - ex;
+    const dz = z - ez;
+    const flat = Math.hypot(dx, dz);
+    if (this.trunks.length === 0 || flat < 1e-6) return into;
+    const ux = dx / flat;
+    const uz = dz / flat;
+    const ax = -uz;
+    const az = ux;
+    const i0 = Math.floor((Math.min(ex, x) - halfWidth) / CELL);
+    const i1 = Math.floor((Math.max(ex, x) + halfWidth) / CELL);
+    const j0 = Math.floor((Math.min(ez, z) - halfWidth) / CELL);
+    const j1 = Math.floor((Math.max(ez, z) + halfWidth) / CELL);
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const trunks = this._cells.get(cellKey(i, j));
+        if (!trunks) continue;
+        for (const trunk of trunks) {
+          const qx = trunk.x - ex;
+          const qz = trunk.z - ez;
+          const along = qx * ux + qz * uz;
+          const distance = Math.hypot(qx, qz);
+          if (along - trunk.radius >= flat || distance <= trunk.radius) continue; // past the body, or round the eye
+          const centre = Math.atan2(qx * ax + qz * az, along);
+          const half = Math.asin(trunk.radius / distance);
+          for (const edge of [centre - half, centre + half]) {
+            if (Math.abs(edge) >= Math.PI / 2) continue;
+            const offset = flat * Math.tan(edge);
+            if (Math.abs(offset) <= halfWidth) into.push(offset);
+          }
+        }
+      }
+    }
+    return into;
+  }
+
   /** True when a trunk stands across the ground line from (ax, az) to (bx, bz). */
   blocks(ax, az, bx, bz) {
     if (this.trunks.length === 0) return false;
