@@ -15,6 +15,8 @@
 export const EVENTS = Object.freeze({
   START_REQUESTED: 'game.start-requested',
   RESTART_REQUESTED: 'game.restart-requested',
+  /** The result screen's 「回到主畫面」: leave this run for the main menu (online: leave the team). */
+  MENU_REQUESTED: 'game.menu-requested',
   FIRE_REQUESTED: 'player.fire-requested',
   RELOAD_REQUESTED: 'player.reload-requested',
   SWITCH_REQUESTED: 'player.switch-requested',
