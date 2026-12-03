@@ -194,3 +194,70 @@ test('an unavailable loop keeps its latest mix without leaving connected nodes',
   source.onended();
   assert.equal(nodes.every(node => node.connections.length === 0), true);
 });
+
+function fakeAudioContextClass(created, { compressor = true } = {}) {
+  const node = extra => ({ connections: [], connect(target) { this.connections.push(target); }, disconnect() {}, ...extra });
+  const param = value => ({ value });
+  return class {
+    constructor() {
+      this.state = 'running';
+      this.destination = { name: 'destination' };
+      created.push(this);
+      if (compressor) {
+        this.createDynamicsCompressor = () => (this.limiter = node({ threshold: param(-24), knee: param(30),
+          ratio: param(12), attack: param(0.003), release: param(0.25), reduction: 0 }));
+      }
+    }
+    createGain() { return node({ gain: param(1) }); }
+    get sampleRate() { return 8; }
+    createBuffer(channels, length) { const data = new Float32Array(length); return { getChannelData: () => data }; }
+    suspend() {}
+    resume() {}
+    close() {}
+  };
+}
+
+function fakeSettings(values) {
+  return { get: key => values[key], onChange: () => () => {} };
+}
+
+test('master runs through a limiter to the speakers', t => {
+  const created = [];
+  t.after(() => { delete globalThis.AudioContext; });
+  globalThis.AudioContext = fakeAudioContextClass(created);
+  const output = new WebAudioOutput({ manifestUrl: null });
+  output.unlock();
+  const [context] = created;
+  assert.equal(output.limiter, context.limiter);
+  assert.deepEqual(output.master.connections, [output.limiter]);
+  assert.deepEqual(output.limiter.connections, [context.destination]);
+  assert.ok(output.limiter.threshold.value < 0 && output.limiter.ratio.value >= 20);
+  output.dispose();
+});
+
+test('without a compressor the master still reaches the speakers', t => {
+  const created = [];
+  t.after(() => { delete globalThis.AudioContext; });
+  globalThis.AudioContext = fakeAudioContextClass(created, { compressor: false });
+  const output = new WebAudioOutput({ manifestUrl: null });
+  output.unlock();
+  assert.equal(output.limiter, null);
+  assert.deepEqual(output.master.connections, [created[0].destination]);
+  output.dispose();
+});
+
+test('sliders set the gains through the volume curve, full master is gain 1', t => {
+  const created = [];
+  t.after(() => { delete globalThis.AudioContext; });
+  globalThis.AudioContext = fakeAudioContextClass(created);
+  const full = new WebAudioOutput({ manifestUrl: null, settings: fakeSettings({ masterVolume: 1, effectsVolume: 1, musicVolume: 1 }) });
+  full.unlock();
+  assert.equal(full.master.gain.value, 1);
+  full.dispose();
+  const half = new WebAudioOutput({ manifestUrl: null, settings: fakeSettings({ masterVolume: 0.5, effectsVolume: 0.5, musicVolume: 0.8 }) });
+  half.unlock();
+  assert.equal(half.master.gain.value, 0.25);
+  assert.equal(half.synth.output.gain.value, 0.25);
+  assert.ok(Math.abs(half.music.gain.value - 0.64) < 1e-9);
+  half.dispose();
+});

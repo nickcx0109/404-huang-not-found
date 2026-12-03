@@ -204,6 +204,20 @@ test('WeaponSounds idles the chainsaw in hand, cuts while firing and goes quiet 
   assert.deepEqual(output.cues, [], 'the chainsaw is only loops');
 });
 
+for (const event of ['GAME_OVER', 'VICTORY']) {
+  test(`WeaponSounds stops the chainsaw loop on ${event}, even while it is cutting`, () => {
+    const { events, output, board } = setup();
+    board.install(new WeaponSounds(events, 'p1', { workingSeconds: 0.2 })
+      .register('chainsaw', { held: 'chainsaw_idle', working: 'chainsaw_cut' }));
+    events.emit(EVENTS.WEAPON_CHANGED, { ownerId: 'p1', weaponId: 'chainsaw' });
+    events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'chainsaw', hit: null });
+    events.emit(EVENTS[event], {});
+    assert.equal(output.loops.has('weapon'), false);
+    board.update(1);
+    assert.equal(output.loops.has('weapon'), false, 'the cut does not fall back to idling');
+  });
+}
+
 test('HitSounds ticks on my bullet hits, pings on headshots and drops on kills only', () => {
   const { events, output, board } = setup();
   board.install(new HitSounds(events, 'p1'));

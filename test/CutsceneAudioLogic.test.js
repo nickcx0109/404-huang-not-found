@@ -98,7 +98,7 @@ test('very short voices still give a typing speed above zero', () => {
 
 test('music block gets defaults and rejects bad values', () => {
   assert.equal(parseMusic(undefined), null);
-  assert.deepEqual(parseMusic({ src: 'm.ogg' }), { src: 'm.ogg', volume: 0.5, fadeIn: 1, fadeOut: 1.5, duck: 0.35, duckFade: 0.3, loop: true });
+  assert.deepEqual(parseMusic({ src: 'm.ogg' }), { src: 'm.ogg', volume: 0.8, fadeIn: 1, fadeOut: 1.5, duck: 0.35, duckFade: 0.3, loop: true });
   for (const bad of [{}, { src: '' }, { src: 'm', volume: 1.5 }, { src: 'm', fadeIn: -1 }, { src: 'm', duck: 2 }, { src: 'm', loop: 'yes' }]) {
     assert.throws(() => parseMusic(bad), RangeError, JSON.stringify(bad));
   }
@@ -113,7 +113,7 @@ test('music fades in at the start and out at the end', () => {
   assert.equal(musicFade(20, 20, music), 0);
   assert.equal(musicFade(25, 20, music), 0);
   assert.equal(musicFade(0, 20, parseMusic({ src: 'm', fadeIn: 0, fadeOut: 0 })), 1);
-  near(musicVolume(10, 20, music, 0.5), 0.25);
+  near(musicVolume(10, 20, music, 0.5), 0.4);
 });
 
 test('ducking glides down while someone speaks and back up afterwards', () => {

@@ -145,7 +145,9 @@ export class OnlineMode extends GameMode {
       teammatePosition: ownerId => this.view.connection === 'open'
         && this.view.room?.players.some(p => p.id === ownerId && !p.away)
         ? this.view.sampled?.players.find(p => p.id === ownerId) ?? null : null,
-      teammates: () => this.view.connection === 'open' ? this.view.sampled?.players ?? [] : [] });
+      teammates: () => this.view.connection === 'open' ? this.view.sampled?.players ?? [] : [],
+      music: { level: app.level.name, state: () => this.view.state,
+        down: () => { const me = this.view.local; return Boolean(me && (me.downed || !me.alive)); } } });
     app.gameViews = [];
     this.staminaCues = new StaminaCues(player, events, id);
 

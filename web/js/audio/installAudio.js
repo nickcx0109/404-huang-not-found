@@ -7,12 +7,17 @@ import { PlayerSounds } from './PlayerSounds.js';
 import { PickupSounds } from './PickupSounds.js';
 import { ZombieSounds } from './ZombieSounds.js';
 import { WorldSounds } from './WorldSounds.js';
+import { PausePolicy } from './PausePolicy.js';
+import { GameMusic } from './music/GameMusic.js';
 import { Enemy } from '../enemies/Enemy.js';
 import { Runner } from '../enemies/Runner.js';
 import { Tank } from '../enemies/Tank.js';
 import { Exploder } from '../enemies/Exploder.js';
 
 const MANIFEST_URL = new URL('../../assets/sfx/manifest.json', import.meta.url).href;
+const TRACKS_URL = new URL('../../assets/music/tracks.json', import.meta.url).href;
+/** How often the music and the pause rule look at the game (they must run on menus too, where `update` does not). */
+const TICK_MS = 100;
 
 const MAGAZINE_RELOAD = { reloadStart: 'magazine_eject', reload: 'weapon_cock' };
 
@@ -37,13 +42,20 @@ const withWeaponCues = rule => {
 /**
  * Sound for `play=1`. Returns a view-like object ({ update, dispose }) for App's gameViews list.
  * Which weapon and zombie makes which sound is all set here; the rules only listen to events.
- * The game stops while the mouse is not locked, so the sound pauses with it (TODO B14).
+ * The game stops while the mouse is not locked, so the sound pauses with it (TODO B14), but only
+ * while the game runs: with `state` given, the menu and result screens keep sounding (PausePolicy).
+ *
+ * `music` ({ level, state, down?, menuInLobby? }) adds GameMusic: `state()` is the game state,
+ * `down()` whether the local player is down or dead. A timer, not `update`, drives it and the pause
+ * rule, since single player stops calling `update` while the mouse is free.
  *
  * Online, `teammatePosition(ownerId)` (where a teammate stands, or null) adds TeammateWeaponSounds so
  * teammates' shots are heard from where they are; single player leaves it out.
  */
-export function installAudio({ events, player, enemies, playerId, teammatePosition = null, teammates = () => [], settings = null }) {
+export function installAudio({ events, player, enemies, playerId, teammatePosition = null, teammates = () => [], settings = null, music = null }) {
   const output = new WebAudioOutput({ manifestUrl: MANIFEST_URL, settings });
+  const pause = new PausePolicy(music?.state ?? null);
+  const gameMusic = music ? new GameMusic(output, { tracksUrl: TRACKS_URL, level: music.level, menuInLobby: music.menuInLobby }) : null;
   const board = new SoundBoard(output, () => player)
     .cooldown('hurt', 0.25)
     .cooldown('hit', 0.04)
@@ -72,19 +84,33 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
   board.install(new WorldSounds(events));
 
   const unlock = () => output.unlock();
-  const followLock = () => (player.locked ? output.resume() : output.pause());
+  const followLock = () => (pause.paused(player.locked) ? output.pause() : output.resume());
   window.addEventListener('pointerdown', unlock);
   window.addEventListener('keydown', unlock);
   document.addEventListener('pointerlockchange', followLock);
   followLock();
+  // A page the player already clicked (a restart) may make sound at once; a fresh page waits for a click.
+  if (gameMusic && globalThis.navigator?.userActivation?.hasBeenActive) unlock();
+  let last = performance.now();
+  const tick = gameMusic ? setInterval(() => {
+    const now = performance.now();
+    const dt = Math.min(0.25, (now - last) / 1000);
+    last = now;
+    followLock();
+    gameMusic.update(dt, { state: music.state(), locked: player.locked, down: music.down?.() ?? false });
+  }, TICK_MS) : null;
   return {
     board,
+    output,
+    music: gameMusic,
     resetTeammateLoops: () => teammateSounds?.resetLoops(),
     update: dt => board.update(dt),
     dispose: () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
       document.removeEventListener('pointerlockchange', followLock);
+      clearInterval(tick);
+      gameMusic?.dispose();
       board.dispose();
       output.dispose();
     },

@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-const logicFolders = ['core', 'entities', 'game', 'weapons', 'enemies', 'pickups'];
+const logicFolders = ['core', 'entities', 'game', 'weapons', 'enemies', 'pickups', 'audio/music/logic'];
 
 // Read comments, quoted strings and identifiers as whole tokens. Comments are ignored, and
 // strings are only meaningful here when they are module specifiers.
