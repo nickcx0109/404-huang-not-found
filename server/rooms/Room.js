@@ -2,15 +2,24 @@ import { RoomGame } from './RoomGame.js';
 import { ErrorCode } from '../protocol/ErrorCodes.js';
 import { RejoinTokens } from './RejoinTokens.js';
 import { StartGate, GateResult } from './StartGate.js';
+import { ReadyCheck } from './ReadyCheck.js';
 
-/** `picking`: the host pressed start and the room's StartGate holds the game until everyone has a hero. */
-export const RoomState = Object.freeze({ LOBBY: 'lobby', PICKING: 'picking', PLAYING: 'playing' });
+/**
+ * `picking`: the host pressed start and the room's StartGate holds the game until everyone has a hero.
+ * `regroup`: the team lost and someone pressed 「重新開始」; the level starts over once every member is ready.
+ */
+export const RoomState = Object.freeze({ LOBBY: 'lobby', PICKING: 'picking', PLAYING: 'playing', REGROUP: 'regroup' });
 
 /** Why a room refuses a new member; the values are the protocol's error codes. */
 export const AdmitRefusal = Object.freeze({ FULL: 'full', STARTED: 'started' });
 
 /** Outcome of Room.start(). */
-export const StartResult = Object.freeze({ STARTED: 'started', HELD: 'held', ALREADY_PLAYING: 'already-playing', FAILED: 'failed' });
+export const StartResult = Object.freeze({
+  STARTED: 'started', HELD: 'held', ALREADY_PLAYING: 'already-playing', FAILED: 'failed', REGROUPING: 'regrouping',
+});
+
+/** Outcome of Room.regroup() and Room.ready(). */
+export const RegroupResult = Object.freeze({ OK: 'ok', NOT_OVER: 'not-over', NOT_REGROUPING: 'not-regrouping' });
 
 /**
  * One team: up to three members and a lobby that becomes a game on `start()`.
@@ -20,6 +29,10 @@ export const StartResult = Object.freeze({ STARTED: 'started', HELD: 'held', ALR
  * during a game the seat is held (`drop`): the player stays in the game, standing still, until
  * the deadline; `reclaim(token, member)` gives the seat back, and `expire(now)` frees seats
  * whose deadline passed as if the player had left.
+ *
+ * When a game is lost, a member's `regroup` ends it and brings the team back together in the room
+ * (`regroup`), with the same code, members and heroes. Each member says `ready`; when all of them
+ * have, the same level starts over. Who leaves or loses their connection is no longer ready.
  */
 export class Room {
   static CAPACITY = 3;
@@ -34,6 +47,8 @@ export class Room {
     this.game = game;
     this.state = RoomState.LOBBY;
     this.members = new Map();
+    /** Who is ready to play again while the room regroups; empty in every other state. */
+    this.readiness = new ReadyCheck();
   }
 
   get size() { return this.members.size; }
@@ -49,6 +64,7 @@ export class Room {
       if (awayUntil !== null) entry.away = true;
       const hero = this.gate.heroOf(id);
       if (hero) entry.hero = hero;
+      if (this.readiness.isReady(id)) entry.ready = true;
       return entry;
     });
   }
@@ -93,9 +109,10 @@ export class Room {
   remove(playerId) {
     if (!this.members.delete(playerId)) return false;
     this.gate.memberLeft(this, playerId);
+    this.readiness.remove(playerId);
     this.game.memberLeft(this, playerId);
     if (this.isEmpty) this.game.end(this);
-    else if (!this.beginWhenReady()) this.announce();
+    else if (!this.beginWhenReady() && !this.restartWhenReady()) this.announce();
     return true;
   }
 
@@ -114,6 +131,8 @@ export class Room {
     }
     entry.member = null;
     entry.awayUntil = until;
+    // Nobody can see the team's room from a dropped connection; they say ready again once back.
+    this.readiness.remove(playerId);
     this.game.memberAway(this, playerId);
     this.announce();
     return true;
@@ -166,6 +185,8 @@ export class Room {
    */
   start(now = Date.now()) {
     if (this.isPlaying) return StartResult.ALREADY_PLAYING;
+    // After a lost game everyone says ready; the host cannot start for them.
+    if (this.state === RoomState.REGROUP) return StartResult.REGROUPING;
     if (this.state === RoomState.LOBBY && !this.gate.open(this, now)) {
       this.state = RoomState.PICKING;
       this.announce();
@@ -206,7 +227,48 @@ export class Room {
     return true;
   }
 
-  /** Starts the game and moves the room to playing; on failure back to the lobby with `start-failed`. */
+  /**
+   * A member pressed 「重新開始」 after the game was lost. The first press ends the game and brings
+   * the team back to the room, nobody ready yet; a later press (a teammate) is told the room as it is.
+   * @returns {string} a RegroupResult: 'ok', or 'not-over' while the game is still being played
+   */
+  regroup(playerId) {
+    if (!this.members.has(playerId)) return RegroupResult.NOT_OVER;
+    if (this.state === RoomState.REGROUP) {
+      this.sendTo(playerId, this.describeFor(playerId));
+      return RegroupResult.OK;
+    }
+    if (!this.isPlaying || !this.game.finished) return RegroupResult.NOT_OVER;
+    this.game.end(this);
+    this.state = RoomState.REGROUP;
+    this.readiness.clear();
+    this.announce();
+    return RegroupResult.OK;
+  }
+
+  /**
+   * A member says they are ready to play again (or takes it back) while the team regroups. When
+   * every member is ready the level starts over.
+   * @returns {string} a RegroupResult: 'ok', or 'not-regrouping' in any other state
+   */
+  ready(playerId, ready) {
+    if (this.state !== RoomState.REGROUP || !this.members.has(playerId)) return RegroupResult.NOT_REGROUPING;
+    this.readiness.set(playerId, ready);
+    if (!this.restartWhenReady()) this.announce();
+    return RegroupResult.OK;
+  }
+
+  /** Starts the level over when the team regroups and every member is ready. Returns true when it tried. */
+  restartWhenReady() {
+    if (this.state !== RoomState.REGROUP || this.isEmpty || !this.readiness.complete(this.members.keys())) return false;
+    this.begin();
+    return true;
+  }
+
+  /**
+   * Starts the game and moves the room to playing. On failure members get `start-failed`: a team
+   * that was starting from the lobby goes back to it, a team that regrouped stays and is asked again.
+   */
   begin() {
     let started;
     try {
@@ -216,13 +278,17 @@ export class Room {
       started = false;
     }
     if (!started) {
-      const wasHeld = this.state === RoomState.PICKING;
-      this.state = RoomState.LOBBY;
-      this.gate.reset(this);
+      const wasHeld = this.state !== RoomState.LOBBY;
+      this.readiness.clear();
+      if (this.state !== RoomState.REGROUP) {
+        this.state = RoomState.LOBBY;
+        this.gate.reset(this);
+      }
       this.broadcast({ t: 'error', code: ErrorCode.START_FAILED });
       if (wasHeld) this.announce();
       return StartResult.FAILED;
     }
+    this.readiness.clear();
     this.state = RoomState.PLAYING;
     this.announce();
     return StartResult.STARTED;
