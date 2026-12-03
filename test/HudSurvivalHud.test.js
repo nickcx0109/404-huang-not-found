@@ -284,32 +284,46 @@ test('CrosshairWidget kicks on a shot, marks hits and keeps a kill mark over a l
   hud.dispose();
 });
 
-test('DamageOverlay shows the side a hit came from, fades, and marks low health', () => {
+test('DamageOverlay lights the half of the screen a hit came from, fades, and marks low health', () => {
   const { events, player, session, hud, damage } = setup();
+  const opacity = name => Number(damage.side(name).el.style.opacity ?? 0);
   hud.updateGame(0, session);
-  assert.equal(damage.hit.style.opacity, undefined, 'nothing is drawn before the first hit');
+  for (const side of damage.sides) assert.equal(side.el.style.opacity, undefined, 'nothing is drawn before the first hit');
 
   // z1 stands at x = 4 while the player looks toward -Z: the hit comes from the right.
-  player.damageable.health = 80;
-  events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: { sourceId: 'z1' }, amount: 20, health: 80 });
+  player.damageable.health = 94;
+  events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: { sourceId: 'z1' }, amount: 6, health: 94 });
   hud.updateGame(0, session);
-  assert.equal(damage.hit.style.values['--hit-x'], '108.0%');
-  assert.equal(damage.hit.style.values['--hit-y'], '50.0%');
-  const first = Number(damage.hit.style.opacity);
-  assert.ok(first > 0.5 && first <= 1);
+  const first = opacity('right');
+  assert.ok(first >= 0.85 && first <= 1, 'a small hit is bright: ' + first);
+  assert.deepEqual(['front', 'back', 'left'].map(opacity), [0, 0, 0]);
 
   hud.updateGame(0.05, session);
   hud.updateGame(0.05, session);
-  assert.ok(Number(damage.hit.style.opacity) < first, 'it fades');
-  for (let step = 0; step < 60; step++) hud.updateGame(0.05, session);
-  assert.equal(Number(damage.hit.style.opacity), 0);
+  assert.ok(opacity('right') < first, 'it fades');
+  for (let step = 0; step < 12; step++) hud.updateGame(0.05, session);
+  assert.equal(opacity('right'), 0, 'gone within about half a second');
+
+  // Zombies on both sides at once light both halves.
+  session.context.enemies.push({ id: 'z2', position: { x: -4, y: 0, z: 0 } });
+  events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: { sourceId: 'z1' }, amount: 6, health: 88 });
+  events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: { sourceId: 'z2' }, amount: 6, health: 82 });
+  hud.updateGame(0, session);
+  assert.ok(opacity('right') > 0.85 && opacity('left') > 0.85);
+  assert.equal(opacity('front'), 0);
+  for (let step = 0; step < 14; step++) hud.updateGame(0.05, session);
+
+  // Another player's hit draws nothing.
+  events.emit(EVENTS.ENTITY_DAMAGED, { entity: { id: 'mate' }, info: { sourceId: 'z1' }, amount: 6, health: 50 });
+  hud.updateGame(0, session);
+  assert.equal(opacity('right'), 0);
 
   // An attacker the HUD cannot find comes from below.
   player.damageable.health = 20;
   events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: { sourceId: 'gone' }, amount: 60, health: 20 });
   hud.updateGame(0, session);
-  assert.equal(damage.hit.style.values['--hit-x'], '50.0%');
-  assert.equal(damage.hit.style.values['--hit-y'], '108.0%');
+  assert.equal(opacity('back'), 1);
+  assert.deepEqual(['front', 'right', 'left'].map(opacity), [0, 0, 0]);
   assert.equal(damage.el.classList.contains('is-low'), true);
   assert.equal(damage.el.classList.contains('is-dead'), false);
 

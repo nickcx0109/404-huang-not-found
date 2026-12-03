@@ -53,7 +53,7 @@ test('createSession defaults schedule 40 enemies and a walker deals real damage'
   const player = session.playerById('player');
   assert.equal(player.damageable.health, 100);
   session.update(step);
-  assert.equal(player.damageable.health, 90);
+  assert.equal(player.damageable.health, 94);
 });
 
 test('two players with opposite controller yaw alternate hits on their own targets', t => {

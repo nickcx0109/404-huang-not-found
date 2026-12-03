@@ -57,7 +57,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
   const pause = new PausePolicy(music?.state ?? null);
   const gameMusic = music ? new GameMusic(output, { tracksUrl: TRACKS_URL, level: music.level, menuInLobby: music.menuInLobby }) : null;
   const board = new SoundBoard(output, () => player)
-    .cooldown('hurt', 0.25)
+    .cooldown('hurt', 0.35)
     .cooldown('hit', 0.04)
     .cooldown('kill', 0.05)
     .cooldown('zombie_death', 0.08)

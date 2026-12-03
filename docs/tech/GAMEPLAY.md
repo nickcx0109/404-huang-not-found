@@ -126,7 +126,7 @@ classDiagram
 | `ui/hud/SurvivalHud.js` | 遊戲內介面，繼承既有 Hud（`showError`、`#error`、debug/perf 顯示保留），裡面裝一組 `HudWidget`。只有 `play=1` 才建立；字型、`css/hud.css`、`css/menu.css`（選單和組隊房間）也是這時才加進頁面 |
 | `ui/hud/HudWidget.js` 和各元件 | 每個元件一個類別、一個檔案：血量、彈藥、準星、受傷效果、提示文字、事件字卡、隊友、頂端狀態列。`bind()` 訂閱事件處理「某一刻發生的事」，`sync(status)` 收目前的數字、有變才寫 DOM；元件不持有遊戲物件。位置：任務倒數在上方中央、自己和隊友的生命在左下、武器和彈量在右下、道具欄在右側、準星和提示在中央（見 [MENU_FLOW.md](MENU_FLOW.md)「設定分頁和戰鬥 HUD 排版」） |
 | `ui/hud/PlayerStatus.js` | HUD 唯一會讀 Session 的類別，每幀把血量、彈藥、波次、位置、隊友抄成普通數字。事件沒帶的數字（子彈數、是否換彈中）從這裡來；之後連線時 Client 可以用 Host 的快照填同樣的欄位 |
-| `ui/hud/logic/` | 不碰 DOM 的純邏輯，各有測試：`Attention`（多久淡回去）、`HealthMeter`（低於 30% 算低血量）、`AmmoMeter`、`HitMark`、`DamagePulse`、`HitDirection`、`CardQueue`、`BrushStroke` |
+| `ui/hud/logic/` | 不碰 DOM 的純邏輯，各有測試：`Attention`（多久淡回去）、`HealthMeter`（低於 30% 算低血量）、`AmmoMeter`、`HitMark`、`DamagePulse`、`HitDirection`、`CardQueue`、`BrushStroke`。受傷效果 `DamageOverlay`：畫面上下左右四塊紅色光暈，各有一個 `DamagePulse`；`HitDirection.angle` 算出打你的殭屍在哪個方向，`HitDirection.share` 分給對應的一邊（斜 45° 兩邊各一半），再小的傷害也有約 0.8 的亮度，約 0.5 秒淡掉；兩邊同時被打兩邊都亮，找不到攻擊者算從後面（下方）。單機和線上都從 `ENTITY_DAMAGED` 加 `PlayerStatus.threats` 算 |
 
 ### 傷害與行為的邊界
 
@@ -242,7 +242,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `MeleeWeapon` 是近戰基底：`usesAmmo` 為 false，`fire` 不扣子彈、`reload` 不做事，冷卻照舊。`Bat`：傷害 45、距離 2.2 m（算到敵人身體邊緣）、前方 90 度、冷卻 0.6 秒。命中用 `MeleeSwing` Strategy：最近、在前方扇形內、沒被牆擋的活敵人，送 `kind: 'melee'` 的 `DAMAGE_REQUESTED`，打的是身體，不算爆頭。
 - 地上的槍是關卡 `type: "weapon"` marker。位置固定；`item` 寫了就放那一把，**不寫就每局用 `ctx.rng` 從 `WeaponCatalog` 發一把**（`installGameplay` 註冊 `rifle`、`shotgun`、`smg`、`revolver`）。發法是 `ItemDeck`：每個 pool 像洗好的一副牌，每種都先出現一次才會重複，所以點數夠的話每種武器地上都有一把，只是每局位置不同。**規則：所有撿得到的武器（槍和撿來的近戰）都要在這份名單裡**，新武器在 `WeaponCatalog` 註冊就會自動加入。開局就有、不會丟的手槍和球棒不在名單裡。**投擲物和治療物不放進這份名單**：之後各有自己的清單和 marker 種類（`throwable`、`healing`），三種分開抽。**每個場景（每個關卡檔）至少 8 個 `weapon`、4 個 `healing`、4 個 `throwable`、2 個 `melee` marker 和 3 個 `ammo` 彈藥箱**，`test/LevelPickupSpots.test.js` 會檢查；`healing`、`throwable` 的點從各自的 pool 抽（見下一節）。`PickupField.fromLevel` 每個 marker 建一個 `WeaponPickup`，裡面放的是真的 Weapon 物件。
 - E 送 `PICKUP_REQUESTED`；Session 在玩家能移動時（Playing、WaveBreak）呼叫 `PickupField.take`：撿最近、搆得到的那把，用 `LoadoutHolder.equip` 放進主武器格並拿在手上，原本那把留在同一個位置，子彈數不變。撿到同款的槍也是交換，**不會補子彈**。成功發 `WEAPON_PICKED_UP`。
-- 畫面：`WeaponPickupViews` 讓本機與線上的槍、近戰武器、治療物和投擲物共用第一人稱的 3D 模型。每種道具的靜態模型快取一份，依關卡擺放點旋轉，地面用一圈共用材質的脈動光環標示，不加燈。交換後會顯示留在原地的道具。HUD 的提示從 `PlayerStatus.pickup` 來（`E  PICK UP RIFLE` 或 `E  SWAP FOR RIFLE`）；撿到時不跳字卡。拿球棒時 `PlayerStatus.armed` 為 false，彈藥欄不顯示。
+- 畫面：`WeaponPickupViews` 讓本機與線上的槍、近戰武器、治療物和投擲物共用第一人稱的 3D 模型。每種道具的靜態模型快取一份，依關卡擺放點旋轉，地面用一圈共用材質的脈動光環標示，上方再浮一顆柔和的光點（`PickupBeacons`：每個 view 一個 `THREE.Points`，一次 draw call，加色混合、不受霧影響、會被牆擋；`BeaconPulse` 管上下浮動和明暗呼吸，每個點的相位依位置固定），槍和近戰橘色、治療物紅色、投擲物黃色，黑暗場景 10～15 m 外看得到。空掉的點不發光。不加燈。交換後會顯示留在原地的道具。HUD 的提示從 `PlayerStatus.pickup` 來（`E  PICK UP RIFLE` 或 `E  SWAP FOR RIFLE`）；撿到時不跳字卡。拿球棒時 `PlayerStatus.armed` 為 false，彈藥欄不顯示。
 
 ## 治療物、投擲物、跳躍、後座力（G16、G20）
 
@@ -258,7 +258,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `Katana`（`MeleeWeapon` 子類，第 4 格 `special`）：用 `MeleeSweep` Strategy（`MeleeSwing` 子類），範圍內、前方 150 度、沒被牆擋的殭屍**全部**砍到，各 70，間隔 0.5 秒，距離 2.6 m。
 - `Chainsaw`（第 4 格）：`automatic`，按住每 0.1 秒對前方 60 度、3 m 內最近的殭屍打 20（每秒 200）。每次砍扣電，電量 100 約 30 秒用完，沒電 `fire` 回傳 false。換電就是撿另一把鏈鋸（交換）。`Weapon.charge` 讓道具欄顯示剩餘百分比。
 - 兩者註冊在 `pool: ['weapon', 'melee']`：一般武器點也可能抽到，`melee` 點只抽這兩把。球棒（第 3 格）不會丟。
-- 彈藥箱：關卡 `type: "ammo"` marker → `AmmoCrateField` 裡的 `AmmoCrate`。按 E 把身上所有槍的彈匣和備彈補滿，之後這個箱子休息 60 秒（大家共用）。槍都滿的時候不會用掉。提示：`E  REFILL AMMO`、`AMMO  READY IN 42s`、`AMMO  FULL`。發 `AMMO_REFILLED`。畫面是 `AmmoCrateViews`：橄欖色箱子加綠色脈動邊框，休息時變暗。
+- 彈藥箱：關卡 `type: "ammo"` marker → `AmmoCrateField` 裡的 `AmmoCrate`。按 E 把身上所有槍的彈匣和備彈補滿，之後這個箱子休息 60 秒（大家共用）。槍都滿的時候不會用掉。提示：`E  REFILL AMMO`、`AMMO  READY IN 42s`、`AMMO  FULL`。發 `AMMO_REFILLED`。畫面是 `AmmoCrateViews`：橄欖色箱子加綠色脈動邊框，上方浮一顆綠色光點（`PickupBeacons`）；休息時邊框變暗、光點熄掉。
 - E 現在交給 `InteractionList`（Composite）：`[PickupField, AmmoCrateField]`，誰在這裡有東西誰回應。兩者都實作 `take(player, ctx)` 和 `offerFor(player, out, time)`；offer 帶 `verb`（PICK UP／SWAP FOR／REFILL）和 `note`（FULL、READY IN …），`PromptWidget` 只照著拼字。
 
 - 跳躍：空白鍵，`PlayerController` 裡組合一個 `Footing`（內含 `JumpMotion`：起跳 4.6 m/s、重力 13，頂點約 0.81 m、約 0.7 秒）。高度是腳的絕對高度：箱頂 ≤ 0.45 m 直接走上去，≤ 0.85 m 要跳上去，更高的擋住；可以站在箱子上、走出邊緣掉下去。`CollisionWorld.move` 多了 `lift` 參數（可踏上的高度），`supportAt`／`ceilingAt` 查腳下的面和頭上的天花板。
@@ -272,6 +272,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 分兩層：`SoundBoard`（純邏輯，有測試）決定播什麼、多大聲、左右聲道；`WebAudioOutput`（瀏覽器）決定聽起來怎樣。`SoundBoard` 用 `SpatialMix` 把世界座標換成左右 pan 和距離音量（30 m 外聽不到），`cooldown` 防止同一個音效疊太多次，`hold`／`loop` 管電鋸這種持續的聲音。
 - 規則都是 `SoundRule` 子類，只聽事件：`WeaponSounds`（自己的 `WEAPON_FIRED`、`WEAPON_CHANGED`、`WEAPON_RELOADED`，用 `register(武器 id, { fire, hit, held, working, casing, round, reload })` 查表；`round` 是一發一發裝時每發的聲音，`reload` 是換彈完成的聲音，被開火打斷的換彈不播）、`HitSounds`（自己子彈的命中、爆頭、擊殺）、`PlayerSounds`（受傷、治療、丟東西）、`PickupSounds`（`register(武器 id, 音效)`：槍是金屬卡榫聲、刀和電鋸是拿起重物的聲音，沒登記的補給品是塞進包包的沙沙聲；彈藥箱是壓子彈的喀喀聲。不用叮咚提示音）、`ZombieSounds`（`register(敵人類別, { spawn, groan, death })`，沒登記的用 `Enemy` 的；隨機一隻每 1.5～3.5 秒叫一聲）、`WorldSounds`（爆炸、波次開始、清完、結束）、`TeammateWeaponSounds`（只有線上才裝：隊友的 `WEAPON_FIRED` 在隊友的位置播，用和 `WeaponSounds` 同一張武器音效表的 `fire`／`hit`，不播電鋸循環；自己的槍不歸它管；槍聲傳得比較遠，用 `SoundBoard.play` 的 `range` 改成 60 m）。武器音效表在 `installAudio.js` 的 `WEAPON_CUES`，新武器加一行，兩個規則都會有。
 - 音檔在 `web/assets/sfx/`：刀、爆炸、殭屍從舊專案複製（CC0）；五把槍的槍聲（`gun/`）來自 gunsoundeffect.com；電鋸剪自 BigSoundBank 的 Stihl MS260 錄音（CC0，G28b，`tools/audio/cut_chainsaw.py`）；其他（換彈、一發一發裝、彈殼、子彈打中、受傷、撿東西、丟東西、波次）在 `real/`，來自 BigSoundBank 和 OpenGameArt（CC0，G28，`tools/audio/cut_sfx.py` 剪）。來源都在 `CREDITS.md`。`manifest.json` 是「音效名稱 → 檔名（陣列就隨機挑）」。`SynthSounds.js` 的合成配方只在音檔載入前或載入失敗時出現。
+- 受傷聲：`PlayerSounds` 用 `volume` 1.35 和 `duck: true` 播 `hurt`；`WebAudioOutput` 讓它走自己的 bus（仍受音效音量滑桿控制），同時用 `DuckEnvelope` 把其他音效和音樂壓低約 6 dB 約 0.3 秒再回來，所以槍聲和殭屍叫聲裡也聽得到。`hurt` 的 `cooldown` 是 0.35 秒：被三隻圍住每秒約響兩到三次，不會疊成噪音。
 - 手槍、衝鋒槍、步槍、狙擊槍開槍後 0.45 秒有彈殼落地聲（`WEAPON_CUES` 的 `casing`，`WeaponSounds` 用 `SoundBoard.later` 照遊戲時鐘延遲，暫停時一起停）。
 - 新增武器的聲音：`installAudio` 裡 `WeaponSounds` 加一行 `register`；有音檔就放進 `sfx/`、寫進 `manifest.json`，沒有就在 `SynthSounds.js` 加一個配方。
 - Reload-start sounds are not subscribed yet; teammate sounds await G8.
@@ -282,7 +283,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - `waves(data)`：回傳放大後的波次資料副本。每種數量和 overflow 都乘 `count`，同時活著的上限也乘（但不超過 `maxAliveCap`，預設 40），生怪間隔除以 `count`（最短 0.05 秒），休息時間不變。
 - `tune(enemy)`：速度乘 `speed`，近戰和自爆傷害乘 `damage`。由 `EnemyFactory` 的 `prepare` 在每隻殭屍第一次建出來時呼叫一次；物件池重複使用同一隻，所以不會越用越快。
-- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 4.8 m/s、Runner 5.4、Exploder 4.8，都只比玩家走路 4.5 m/s 快一點（最多快 1 m/s）、比衝刺 7.0 慢，所以走路會被慢慢追上、衝刺甩得掉，體力就是逃命的本錢；Tank 2.5，走路就甩得掉。手槍每秒 2.5 發打 Walker 時它仍以約 0.4 m/s 淨前進（每發停約 0.29 s、退約 0.33 m）；Runner 的 `stunScale` 0.8，停得比較短，同樣火力下淨前進約 1–1.3 m/s。`test/EnemyTypes.test.js` 鎖住這個速度區間。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
+- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 4.8 m/s、Runner 5.4、Exploder 4.8，都只比玩家走路 4.5 m/s 快一點（最多快 1 m/s）、比衝刺 7.0 慢，所以走路會被慢慢追上、衝刺甩得掉，體力就是逃命的本錢；Tank 2.5，走路就甩得掉。手槍每秒 2.5 發打 Walker 時它仍以約 0.4 m/s 淨前進（每發停約 0.29 s、退約 0.33 m）；Runner 的 `stunScale` 0.8，停得比較短，同樣火力下淨前進約 1–1.3 m/s。`test/EnemyTypes.test.js` 鎖住這個速度區間。近戰傷害：`Enemy` 預設每秒一下 6（Walker、Runner、Exploder 的爪子），Tank 18；玩家 100 血，站著被 1 隻 Walker 打約 16 秒倒地，被 3 隻圍住約 5 秒，`test/ZombieDamagePacing.test.js` 鎖住這兩個時間。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
 
 ## G32 持續生怪（第一章）
 
