@@ -51,9 +51,9 @@ export class DormantHorde {
 
   /**
    * Walks every resting zombie `scale` times its own speed towards the nearest of `players` for `dt` seconds,
-   * sliding along the walls of `collision` (a body of `radius` and `height`).
+   * sliding along the walls of `collision` (a body of `radius` and `height`), and stops `stop` metres short of them.
    */
-  drift(dt, players, collision, radius, height, scale, result = { x: 0, z: 0 }) {
+  drift(dt, players, collision, radius, height, scale, result = { x: 0, z: 0 }, stop = 0.5) {
     if (scale <= 0 || dt <= 0) return;
     for (const record of this._records) {
       const near = DormantHorde.nearest(record.x, record.z, players);
@@ -61,8 +61,8 @@ export class DormantHorde {
       const dx = near.x - record.x;
       const dz = near.z - record.z;
       const distance = Math.hypot(dx, dz);
-      if (distance < 1) continue;
-      const step = Math.min(record.speed * scale * dt, distance - 0.5);
+      if (distance < stop + 0.5) continue;
+      const step = Math.min(record.speed * scale * dt, distance - stop);
       if (!(step > 0)) continue;
       collision.move(record.x, record.z, dx / distance * step, dz / distance * step, radius, 0, height, result);
       record.x = result.x;
