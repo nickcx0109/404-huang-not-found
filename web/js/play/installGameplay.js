@@ -143,7 +143,10 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
-  app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings });
+  const session = app.game;
+  app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings,
+    music: { level: app.level.name, menuInLobby: !carryOver, state: () => session.state,
+      down: () => player.downed || !player.damageable.alive } });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
@@ -183,7 +186,6 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
     app.hud.updateGame(0, app.game, true);
   };
   const subscriptions = [ctx.events.on(EVENTS.GAME_OVER, finish), ctx.events.on(EVENTS.VICTORY, finish)];
-  const session = app.game;
   const dispose = () => {
     if (disposed) return;
     disposed = true;
