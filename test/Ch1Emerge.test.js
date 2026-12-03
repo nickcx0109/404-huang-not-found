@@ -92,10 +92,31 @@ function along(route, metres) {
 }
 
 /**
- * Plays chapter 1 with `count` players walking the route a few metres apart, stopping, running back and looking
- * round (to the sides, down, and over their shoulder), and checks every zombie that appears against every camera.
+ * How far along the route the players are at `t` seconds, and whether they are going back: run ahead, run back
+ * 80 m past the ones left resting, hold, then up and down the middle of the route (never as far as the car).
  */
-function play({ count, seed, seconds = 120 }) {
+function walk(t) {
+  if (t < 20) return { metres: t * 7, back: false };
+  if (t < 30) return { metres: 140 - (t - 20) * 8, back: true };
+  if (t < 36) return { metres: 60, back: false };
+  const lap = ((t - 36) * 6) % 380;
+  return lap < 190 ? { metres: 60 + lap, back: false } : { metres: 250 - (lap - 190), back: true };
+}
+
+/**
+ * Sprint up the road for 36 s without stopping to shoot, leaving the slower ones behind to rest, then walk all
+ * the way back through them, shooting again.
+ */
+function sprintAndReturn(t) {
+  return t < 36 ? { metres: t * 7, back: false, holdFire: true } : { metres: Math.max(0, 252 - (t - 36) * 4.5), back: true };
+}
+
+/**
+ * Plays chapter 1 with `count` players walking the route a few metres apart, stopping, running back and looking
+ * round (to the sides, down, and over their shoulder), shooting every zombie that comes within 9 m (so the
+ * director keeps placing new ones), and checks every zombie that appears against every camera.
+ */
+function play({ count, seed, seconds = 120, path = walk }) {
   const controllers = Array.from({ length: count }, () => ({ x: 0, y: 0, z: 8, yaw: 0, pitch: 0 }));
   const session = createSession(ch1, {
     players: controllers.map((controller, index) => ({ id: 'p' + (index + 1), controller })), rng: seeded(seed),
@@ -116,20 +137,28 @@ function play({ count, seed, seconds = 120 }) {
     wake(...args);
     for (let index = before; index < ctx.enemies.length; index++) woken.add(ctx.enemies[index].id);
   };
-  const report = { spawned: 0, woken: 0, seen: [], behind: [] };
+  const report = { spawned: 0, woken: 0, shot: 0, seen: [], behind: [], behindSome: 0 };
   for (let tick = 0; tick < seconds * 30; tick++) {
     const t = tick / 30;
-    // Run 7 m/s for 20 s, run back 80 m past the ones left resting, hold, then on again.
-    const metres = t < 20 ? t * 7 : t < 30 ? 140 - (t - 20) * 8 : t < 36 ? 60 : 60 + (t - 36) * 5;
+    const { metres, back, holdFire = false } = path(t);
     controllers.forEach((controller, index) => {
       const point = along(route, Math.max(0, metres - index * 4));
       controller.x = point.x + (index - 1) * 1.5;
       controller.z = point.z;
       const glance = glances[(Math.floor(t / 1.7) + index * 3) % glances.length] * DEGREES;
-      controller.yaw = point.yaw + glance + (t >= 20 && t < 30 ? Math.PI : 0);
+      controller.yaw = point.yaw + glance + (back ? Math.PI : 0);
       controller.pitch = Math.sin(t * 0.7 + index) * 0.35;
     });
     session.update(1 / 30);
+    if (tick % 15 === 0 && !holdFire) { // the players shoot what they see coming within 9 m; the ones chasing behind them live on
+      for (const enemy of [...ctx.enemies]) {
+        if (enemy.active && controllers.some(c => Math.hypot(c.x - enemy.position.x, c.z - enemy.position.z) < 9 &&
+            cameraShows(ctx.level, boxes, c, enemy.position.x, enemy.position.z))) {
+          session.despawn(enemy);
+          report.shot++;
+        }
+      }
+    }
     for (const enemy of ctx.enemies) {
       if (!enemy.active || known.has(enemy.id)) continue;
       known.add(enemy.id);
@@ -141,12 +170,15 @@ function play({ count, seed, seconds = 120 }) {
           report.seen.push(`${t.toFixed(2)}s ${enemy.type} at ${x.toFixed(1)},${z.toFixed(1)} seen by ${controller.x.toFixed(1)},${controller.z.toFixed(1)}`);
         }
       }
-      // Never from behind: every spawn is ahead of, or beside, the player it was placed round.
+      // Never from behind: every spawn is ahead of, or beside, the player it was placed round, so never behind
+      // all of them. (With players spread along the road, one ahead of the last player can be behind the first.)
       if (woken.has(enemy.id)) continue;
-      const nearest = controllers.reduce((best, c) => Math.hypot(c.x - x, c.z - z) < Math.hypot(best.x - x, best.z - z) ? c : best);
-      const ahead = guide.forward(nearest.x, nearest.z, nearest.yaw, { x: 0, z: 0 });
-      const cos = ((x - nearest.x) * ahead.x + (z - nearest.z) * ahead.z) / Math.hypot(x - nearest.x, z - nearest.z);
-      if (count === 1 && cos < -1e-6) report.behind.push(`${t.toFixed(2)}s at ${x.toFixed(1)},${z.toFixed(1)}`);
+      const behind = controllers.filter(c => {
+        const ahead = guide.forward(c.x, c.z, c.yaw, { x: 0, z: 0 });
+        return ((x - c.x) * ahead.x + (z - c.z) * ahead.z) / Math.hypot(x - c.x, z - c.z) < -1e-6;
+      }).length;
+      if (behind === controllers.length) report.behind.push(`${t.toFixed(2)}s at ${x.toFixed(1)},${z.toFixed(1)}`);
+      else if (behind > 0) report.behindSome++;
     }
   }
   report.rested = session.lod.stats.rested;
@@ -179,10 +211,14 @@ test('the independent camera check is not blind: it sees what is in front and no
   session.dispose();
 });
 
-for (const [count, seed] of [[1, 7], [1, 19], [3, 11]]) {
-  test(`chapter 1 with ${count} player(s): two minutes, no zombie appears in anybody's view, none from behind (seed ${seed})`, () => {
-    const report = play({ count, seed });
-    assert.ok(report.spawned > 40, 'the horde keeps coming: ' + JSON.stringify({ ...report, seen: report.seen.length }));
+for (const [count, seed, path] of [[1, 7, walk], [1, 19, walk], [3, 11, walk], [1, 23, sprintAndReturn], [3, 41, sprintAndReturn]]) {
+  test(`chapter 1 with ${count} player(s), ${path.name}: two minutes, no zombie appears in anybody's view, none from behind (seed ${seed})`, () => {
+    const report = play({ count, seed, path });
+    const summary = JSON.stringify({ ...report, seen: report.seen.length, behind: report.behind.length });
+    assert.ok(report.spawned > 60, 'the horde keeps coming: ' + summary);
+    // Sprinting ahead without shooting leaves zombies behind to rest; coming back wakes them, so this
+    // run must actually check some wakes rather than pass for want of any.
+    if (path === sprintAndReturn) assert.ok(report.woken > 0, 'resting zombies woke on the way back: ' + summary);
     assert.deepEqual(report.seen, [], 'seen appearing');
     assert.deepEqual(report.behind, [], 'spawned behind');
   });
