@@ -44,15 +44,16 @@ export class FrontDensity {
   /**
    * Looks at every standing player's front and remembers the one that lacks the most.
    * @param {ForwardGuide} guide
+   * @param {number} [target]  how many it should hold right now (a thinner horde early on); `target` by default
    * @returns {boolean} true when some front is below the target
    */
-  survey(ctx, standing, guide) {
+  survey(ctx, standing, guide, target = this.target) {
     this.anchor = null;
     this.missing = 0;
     for (const player of standing) {
       const controller = player.controller;
       const ahead = guide.forward(controller.x, controller.z, Number.isFinite(controller.yaw) ? controller.yaw : 0, this._ahead);
-      const missing = this.target - this.count(ctx, controller, ahead);
+      const missing = target - this.count(ctx, controller, ahead);
       if (missing > this.missing) {
         this.missing = missing;
         this.anchor = controller;

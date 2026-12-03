@@ -48,7 +48,7 @@ test('createSession defaults schedule 40 enemies and a walker deals real damage'
   session.start();
   session.update(step);
   assert.deepEqual(waves, [{ wave: 1, count: 40 }]);
-  assert.equal(session.context.enemies[0].speed, 3.8);
+  assert.equal(session.context.enemies[0].speed, 4.8);
 
   const player = session.playerById('player');
   assert.equal(player.damageable.health, 100);

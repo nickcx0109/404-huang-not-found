@@ -116,7 +116,7 @@ classDiagram
 | `player/PlayerBody.js` | `PLAYER_BODY` 是玩家半徑 0.35 m、身高 1.8 m、視線高度 1.7 m 的單一來源，PlayerController、LevelData、PathFinder 共用 |
 | `player/Footing.js` | 玩家的腳：站在地上或箱子上、走進矮箱子自動踏上去（`FOOTING.stepHeight` 0.45 m）、跳上箱子（箱頂不超過起跳面 + `FOOTING.maxClimb` 0.85 m）、走出邊緣掉下去。比這高的箱子照舊擋住；`visible:false` 的隱形邊界牆（`Aabb.climbable` 為 false）永遠擋住。不 import three.js，server 的 `FeetCheck` 用同一份數字 |
 | `player/EyeSmoother.js` | 踏上或踏下時鏡頭高度的緩衝（每秒 11 的指數趨近），身體高度本身馬上到位 |
-| `player/Stamina.js` | `STAMINA` 是體力數字的單一來源（衝刺 4.5 秒耗盡、停手 1 秒後開始回、3.5 秒補滿、一跳扣 8%、耗盡後要回到 30% 才能再衝）；`Stamina` 類別是純邏輯，PlayerController 和 server 的 `RemoteController` 各跑一份 |
+| `player/Stamina.js` | `STAMINA` 是體力數字的單一來源（衝刺 4.5 秒耗盡、一放開衝刺就開始回（`regenDelay` 0）、3.5 秒補滿、一跳扣 8%、耗盡後要回到 30% 才能再衝）；`Stamina` 類別是純邏輯，PlayerController 和 server 的 `RemoteController` 各跑一份 |
 | `player/StaminaCues.js` | 開啟單機／連線模式的體力限制，耗盡時發 `PLAYER_EXHAUSTED`（音效 `gasp`） |
 | `ui/hud/StaminaWidget.js`、`ui/hud/logic/StaminaMeter.js` | 血量下方的細條：衝刺或沒滿時才顯示，快沒了變紅，耗盡閃一下並維持暗紅直到可以再衝，滿了淡出 |
 | `player/PlayerSpeed.js` | `PLAYER_SPEED` 是走路 4.5 m/s、衝刺 7.0 m/s 的單一來源，PlayerController 和 server 的 `RemoteController` 速度檢查共用；不 import three.js |
@@ -282,7 +282,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - `waves(data)`：回傳放大後的波次資料副本。每種數量和 overflow 都乘 `count`，同時活著的上限也乘（但不超過 `maxAliveCap`，預設 40），生怪間隔除以 `count`（最短 0.05 秒），休息時間不變。
 - `tune(enemy)`：速度乘 `speed`，近戰和自爆傷害乘 `damage`。由 `EnemyFactory` 的 `prepare` 在每隻殭屍第一次建出來時呼叫一次；物件池重複使用同一隻，所以不會越用越快。
-- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 3.8 m/s（比玩家走路 4.5 m/s 慢）、Runner 6.8（比衝刺 7.0 慢一點）、Exploder 4.2、Tank 2.0。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
+- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 4.8 m/s、Runner 5.4、Exploder 4.8，都只比玩家走路 4.5 m/s 快一點（最多快 1 m/s）、比衝刺 7.0 慢，所以走路會被慢慢追上、衝刺甩得掉，體力就是逃命的本錢；Tank 2.5，走路就甩得掉。手槍每秒 2.5 發打 Walker 時它仍以約 0.4 m/s 淨前進（每發停約 0.29 s、退約 0.33 m）；Runner 的 `stunScale` 0.8，停得比較短，同樣火力下淨前進約 1–1.3 m/s。`test/EnemyTypes.test.js` 鎖住這個速度區間。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
 
 ## G32 持續生怪（第一章）
 
@@ -298,6 +298,8 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 前方補怪（`front` 區塊，`FrontDensity`）：一直往前衝時，前方 `minDistance`～`maxDistance`（15～35 m）、左右各 `halfAngle`（45°）內的活殭屍少於 `target`（12）就用 `front.interval`（1.5 s）的節奏補，補的點從霧外開始（看不到出現），**不受 `maxAlive` 限制**，只受 `maxAwake`（40，三人最多 48）限制。接觸一隻殭屍就被打 10 血，所以 `interval` 是強度旋鈕：越小，衝刺不開槍越快死。
 - 休眠（`rest` 區塊，`HordeLod`、`DormantHorde`）：離所有玩家超過 `sleepDistance`（30 m，要 ≥ 霧距離，沒人看到它消失）、又不在玩家前方 `aheadAngle`（75°）內的殭屍，變成只剩 `{type, x, z, health, speed}` 五個數字的紀錄（`GameSession.despawn()`：沒有模型、沒有 AI、不找路、不進 snapshot），不算在 `maxAlive` / `maxAwake`，前方的名額照樣補。休眠的紀錄每 `rest.interval`（0.25 s）以自己速度 × `drift`（1）朝最近的玩家直線走一點（沿牆滑，不穿牆）；玩家回頭到 `wakeDistance`（24 m，小於 `sleepDistance`，不會在邊界閃爍）內，最近的先醒，每次最多 `wakePerCheck`（3）隻，醒來帶著原本的種類和血量，不發 `ENEMY_SPAWNED`（不會有生怪音效）。休眠總數最多 `maxDormant`（120，上限 400），滿了就忘掉離玩家最遠的那筆。每筆紀錄是固定的小物件重複使用，滿 120 筆也只有幾 KB，休眠期間不配置新物件。判定在 server 上做，client 只看到醒著的殭屍，snapshot 不變。沒有 `rest` 的關卡不受影響。
 - 找路預算（`pathSearchesPerStep`，`PathBudget`）：BFS 找路是伺服器一步裡最貴的事（40 隻時佔 94%），而且很多隻同一步一起找會卡一下。現在殭屍和玩家之間直線走得通（`PathFinder.lineFree`）就不找路，直走；要找路的每步最多 `pathSearchesPerStep`（3）個，沒輪到的下一步再找；`PathFinder.warm()` 在開局先把格子快取算好，第一次找路不會卡。沒設這個數字（其他關卡）就不限。
+- 難度漸進（`ramp` 區塊，`HordeRamp`／`RouteHordeRamp`，Strategy＋Null Object）：`ramp.points` 是沿 `route` 的幾個點，`at` 是路線的比例（0～1，要遞增），`strength` 是那裡的屍潮強度（0 以上、最多 1），`types` 是各種殭屍權重的倍率（沒寫就是 1）。點和點之間線性內插，第一個點之前、最後一個點之後維持端點的值。進度看**最前面的玩家**在路線上的位置（`RouteGuide.progress / length`），只會前進不會後退：回頭走不會讓屍潮變少；和時間無關，站著不動屍潮不會變強。director 每次要生怪前問一次 ramp（`survey`），所以進度變化最晚在下一隻該生的時候生效。強度 `s` 套在：`maxAlive`（含多人加成）和前方補怪用的 `maxAwake` 都變成 `max(1, round(原值 × s))`，`front.target` 同樣縮；`spawnInterval` 和 `front.interval` 都除以 `s`；種類權重乘 `types` 倍率。休眠醒來（`HordeLod`）不經過 ramp：它們是已經生過的殭屍。沒有 `ramp` 的關卡用 `HordeRamp`（永遠滿強度，數字原封不動），行為完全不變（`test/HordeRamp.test.js` 用同一個種子比對過整串生怪）。`ramp` 必須搭配 `route`，否則 `HordeSettings` 直接報錯。單機和 server 都經過 `createSession()`，所以兩邊一樣。
+  - 第一章（路線約 292 m）：前 20%（約 58 m，直路前段）強度 0.35、Runner 權重 ×0.3 → 單人同時最多 9 隻、前方補到 4 隻、清醒上限 14、一般生怪每 2.3 秒、前方補怪每 4.3 秒，Runner 約佔 13%（原本 33%）；20%～60%（約 175 m，第二段橫街尾）線性升到滿強度（26 隻、前方 12、每 0.8／1.5 秒、Runner 33%），之後維持。要調整只改 `web/levels/ch1.json` 的 `horde.ramp`。
 - 量測：`node tools/perf/horde.mjs --zombies 40 --players 3`（server 一步的耗時，不開瀏覽器）、`node tools/perf/bench.mjs --level ch1 --zombies 60`（畫面）。
 - 新增另一種生怪方式：繼承 `WaveDirector`，在 `createSession()` 之外的地方註冊或換上去，不要在 `GameSession` 加判斷。
 
@@ -341,7 +343,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ## 新增敵人類型
 
-已註冊 `walker`、`runner`、`tank`、`exploder`。Runner：40 HP、速度 3.4、近戰 10；Tank：240 HP、速度 0.8、近戰 30；兩者沿用每秒一次近戰。Exploder：50 HP、速度 1.8，接觸玩家且視線無遮擋時立即自爆；半徑 3 公尺（含玩家身體半徑）內、無牆壁遮擋的存活玩家各受 40 爆炸傷害，再向自己送出致死傷害，全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline。自爆不計入玩家擊殺數，每次池重生只可自爆一次；被射殺不引爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
+已註冊 `walker`、`runner`、`tank`、`exploder`。Runner：40 HP、速度 5.4、近戰 10；Tank：240 HP、速度 2.5、近戰 30；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家且視線無遮擋時立即自爆；半徑 3 公尺（含玩家身體半徑）內、無牆壁遮擋的存活玩家各受 40 爆炸傷害，再向自己送出致死傷害，全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline。自爆不計入玩家擊殺數，每次池重生只可自爆一次；被射殺不引爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
 
 1. 從 `enemies/Enemy.js`、`enemies/Walker.js`、`enemies/Brain.js`、`test/Enemy.test.js` 開始，新增自己的 Enemy 子類。
 2. constructor 接收 Factory 傳入的 dependencies，呼叫 `super(dependencies,{health,speed,brain})`。所有新生命狀態在 activate 重設；有自訂狀態時覆寫 activate 並先呼叫 super。

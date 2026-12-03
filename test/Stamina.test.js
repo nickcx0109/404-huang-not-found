@@ -9,6 +9,9 @@ function runDry(stamina) {
   stamina.update(STAMINA.drainSeconds + 1, true);
 }
 
+/** The same bar with a refill delay, so the delay mechanism stays tested although the shipped bar has none. */
+const DELAYED = Object.freeze({ ...STAMINA, regenDelay: 1 });
+
 function run(stamina, seconds, sprinting, step = 1 / 60) {
   for (let t = 0; t < seconds - 1e-9; t += step) stamina.update(step, sprinting);
 }
@@ -26,7 +29,9 @@ test('sprinting drains a full bar in drainSeconds, then locks sprinting', () => 
   run(s, STAMINA.drainSeconds - 0.1, true);
   assert.equal(s.canSprint, true);
   assert.ok(s.ratio > 0 && s.ratio < 0.05);
-  run(s, 0.2, true);
+  let dry = false;
+  for (let frame = 0; frame < 12 && !dry; frame++) dry = s.update(1 / 60, true);
+  assert.equal(dry, true, 'ran dry within 0.2 s');
   assert.equal(s.ratio, 0);
   assert.equal(s.exhausted, true);
   assert.equal(s.canSprint, false);
@@ -35,7 +40,7 @@ test('sprinting drains a full bar in drainSeconds, then locks sprinting', () => 
 test('the shipped numbers: drain 4-5 s, refill 3-4 s', () => {
   assert.ok(STAMINA.drainSeconds >= 4 && STAMINA.drainSeconds <= 5);
   assert.ok(STAMINA.regenSeconds >= 3 && STAMINA.regenSeconds <= 4);
-  assert.equal(STAMINA.regenDelay, 1);
+  assert.equal(STAMINA.regenDelay, 0, 'the refill starts the moment sprint is let go');
   assert.equal(STAMINA.resumeAt, 0.3);
 });
 
@@ -46,24 +51,43 @@ test('update reports the step in which the bar ran dry, once', () => {
   assert.equal(dry, 1);
 });
 
-test('the refill waits regenDelay, then fills from empty in regenSeconds', () => {
+test('the shipped bar refills from the first frame after sprint is let go, and from empty in regenSeconds', () => {
   const s = new Stamina();
+  run(s, 2, true);
+  const before = s.ratio;
+  s.update(1 / 60, false);
+  near(s.ratio, before + 1 / 60 / STAMINA.regenSeconds, 1e-9);
+  const dry = new Stamina();
+  runDry(dry);
+  dry.update(1 / 60, false);
+  assert.ok(dry.ratio > 0, 'a dry bar starts refilling at once');
+  run(dry, STAMINA.regenSeconds, false);
+  assert.equal(dry.ratio, 1);
+  assert.equal(dry.full, true);
+});
+
+test('with a regenDelay the refill waits, then fills from empty in regenSeconds', () => {
+  const s = new Stamina(DELAYED);
   runDry(s);
   assert.equal(s.ratio, 0);
-  run(s, STAMINA.regenDelay - 0.05, false);
+  run(s, DELAYED.regenDelay - 0.05, false);
   assert.equal(s.ratio, 0, 'still waiting');
   run(s, 0.1, false);
   assert.ok(s.ratio > 0, 'started');
-  run(s, STAMINA.regenSeconds + 0.1, false);
+  run(s, DELAYED.regenSeconds + 0.1, false);
   assert.equal(s.ratio, 1);
   assert.equal(s.full, true);
 });
 
 test('a long frame only refills the time past the delay', () => {
-  const s = new Stamina();
+  const s = new Stamina(DELAYED);
   runDry(s);
   s.update(1.5, false);
-  near(s.ratio, 0.5 / STAMINA.regenSeconds, 1e-9);
+  near(s.ratio, 0.5 / DELAYED.regenSeconds, 1e-9);
+  const shipped = new Stamina();
+  runDry(shipped);
+  shipped.update(1.5, false);
+  near(shipped.ratio, 1.5 / STAMINA.regenSeconds, 1e-9);
 });
 
 test('a run-dry player may sprint again only from resumeAt upward', () => {
@@ -96,14 +120,14 @@ test('a bar that is low but not run dry may still sprint', () => {
 });
 
 test('a jump costs a share and restarts the refill delay', () => {
-  const s = new Stamina();
+  const s = new Stamina(DELAYED);
   assert.equal(s.spendJump(), false);
-  near(s.ratio, 1 - STAMINA.jumpCost);
-  run(s, STAMINA.regenDelay - 0.05, false);
-  near(s.ratio, 1 - STAMINA.jumpCost);
+  near(s.ratio, 1 - DELAYED.jumpCost);
+  run(s, DELAYED.regenDelay - 0.05, false);
+  near(s.ratio, 1 - DELAYED.jumpCost);
   s.spendJump();
-  run(s, STAMINA.regenDelay - 0.05, false);
-  near(s.ratio, 1 - 2 * STAMINA.jumpCost, 1e-6);
+  run(s, DELAYED.regenDelay - 0.05, false);
+  near(s.ratio, 1 - 2 * DELAYED.jumpCost, 1e-6);
 });
 
 test('jumping the last of the bar away locks sprinting', () => {

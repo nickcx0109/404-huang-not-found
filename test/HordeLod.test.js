@@ -219,7 +219,7 @@ test('when the player comes back a resting zombie wakes with its type, health an
   assert.ok(back.active && back.damageable.alive);
   assert.equal(back.type, 'walker');
   assert.equal(back.damageable.health, 37, 'wounds are remembered');
-  assert.ok(Math.hypot(back.position.x, back.position.z - (-40 + 45)) < 8, 'it is about where it rested (plus the drift of two seconds)');
+  assert.ok(Math.hypot(back.position.x, back.position.z - (-40 + 45)) < 2 * back.speed + 1, 'it is about where it rested (plus the drift of two seconds)');
   assert.deepEqual(events, [], 'waking is not a spawn: no spawn sound');
   session.dispose();
 });
@@ -300,8 +300,12 @@ test('a thin front is topped up past maxAlive, but never past the awake cap', ()
   const director = session.director;
   delete director.nextSpawn; // back to the class's own method
   const settings = director.settings;
-  for (let index = 0; index < settings.maxAliveFor(1); index++) put(session, 'walker', 40 + index * 0.3, -40 + 3);
-  assert.equal(ctx.enemies.length, settings.maxAliveFor(1));
+  // Chapter 1 starts thin (horde.ramp): its caps here are the ramp's share of the full ones.
+  const maxAlive = director.ramp.count(settings.maxAliveFor(1));
+  const maxAwake = director.ramp.count(settings.maxAwakeFor(1));
+  assert.ok(maxAwake > maxAlive);
+  for (let index = 0; index < maxAlive; index++) put(session, 'walker', 40 + index * 0.3, -40 + 3);
+  assert.equal(ctx.enemies.length, maxAlive);
   director.start(1, ctx);
   const result = {};
   let spawned = false;
@@ -313,7 +317,7 @@ test('a thin front is topped up past maxAlive, but never past the awake cap', ()
   assert.equal(director._topUp, true);
   const zone = Math.hypot(result.x - ctx.players[0].controller.x, result.z - ctx.players[0].controller.z);
   assert.ok(zone >= settings.front.minDistance && zone <= settings.front.maxDistance, 'inside the zone: ' + zone);
-  while (ctx.enemies.length < settings.maxAwakeFor(1)) put(session, 'walker', 40 + ctx.enemies.length * 0.3, -40 + 3);
+  while (ctx.enemies.length < maxAwake) put(session, 'walker', 40 + ctx.enemies.length * 0.3, -40 + 3);
   director.update(5, ctx);
   assert.equal(director.nextSpawn(ctx, {}), false, 'at the awake cap nothing more comes');
   session.dispose();
