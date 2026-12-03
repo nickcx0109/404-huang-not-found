@@ -252,7 +252,7 @@ test('a team that regroups after the game is over plays the same level again fro
   assert.equal(room.state, 'playing');
   assert.notEqual(game.session, first);
   assert.equal(room.level, 'ch2');
-  host.seq = 0;
+  const seqBefore = host.seq;
   host.placeAt(ch2.spawns.players[0]);
   run(30);
   const again = host.snapshots.at(-1);
@@ -260,6 +260,8 @@ test('a team that regroups after the game is over plays the same level again fro
   assert.deepEqual(again.players.map(player => [player.id, player.x, player.z]),
     [['p1', ch2.spawns.players[0].x, ch2.spawns.players[0].z], ['p2', ch2.spawns.players[1].x, ch2.spawns.players[1].z]]);
   run(10, () => host.input({ z: host.z - 0.1 }));
-  assert.ok(host.snapshots.at(-1).ack >= 1, 'the new run takes the page\'s inputs numbered from scratch');
+  assert.ok(host.snapshots.at(-1).ack > seqBefore, 'the page keeps numbering its inputs on, and the new run takes them');
+  assert.ok(host.seq > seqBefore && seqBefore > 0);
+  assert.ok(host.snapshots.at(-1).players[0].z < ch2.spawns.players[0].z, 'the player moves again');
   assertEveryMessageParses(host.connection, guest.connection);
 });
