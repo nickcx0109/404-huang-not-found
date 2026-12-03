@@ -126,7 +126,7 @@ classDiagram
 | `ui/hud/SurvivalHud.js` | 遊戲內介面，繼承既有 Hud（`showError`、`#error`、debug/perf 顯示保留），裡面裝一組 `HudWidget`。只有 `play=1` 才建立；字型、`css/hud.css`、`css/menu.css`（選單和組隊房間）也是這時才加進頁面 |
 | `ui/hud/HudWidget.js` 和各元件 | 每個元件一個類別、一個檔案：血量、彈藥、準星、受傷效果、提示文字、事件字卡、隊友、頂端狀態列。`bind()` 訂閱事件處理「某一刻發生的事」，`sync(status)` 收目前的數字、有變才寫 DOM；元件不持有遊戲物件。位置：任務倒數在上方中央、自己和隊友的生命在左下、武器和彈量在右下、道具欄在右側、準星和提示在中央（見 [MENU_FLOW.md](MENU_FLOW.md)「設定分頁和戰鬥 HUD 排版」） |
 | `ui/hud/PlayerStatus.js` | HUD 唯一會讀 Session 的類別，每幀把血量、彈藥、波次、位置、隊友抄成普通數字。事件沒帶的數字（子彈數、是否換彈中）從這裡來；之後連線時 Client 可以用 Host 的快照填同樣的欄位 |
-| `ui/hud/logic/` | 不碰 DOM 的純邏輯，各有測試：`Attention`（多久淡回去）、`HealthMeter`（低於 30% 算低血量）、`AmmoMeter`、`HitMark`、`DamagePulse`、`HitDirection`、`CardQueue`、`BrushStroke` |
+| `ui/hud/logic/` | 不碰 DOM 的純邏輯，各有測試：`Attention`（多久淡回去）、`HealthMeter`（低於 30% 算低血量）、`AmmoMeter`、`HitMark`、`DamagePulse`、`HitDirection`、`CardQueue`、`BrushStroke`。受傷效果 `DamageOverlay`：畫面上下左右四塊紅色光暈，各有一個 `DamagePulse`；`HitDirection.angle` 算出打你的殭屍在哪個方向，`HitDirection.share` 分給對應的一邊（斜 45° 兩邊各一半），再小的傷害也有約 0.8 的亮度，約 0.5 秒淡掉；兩邊同時被打兩邊都亮，找不到攻擊者算從後面（下方）。單機和線上都從 `ENTITY_DAMAGED` 加 `PlayerStatus.threats` 算 |
 
 ### 傷害與行為的邊界
 
