@@ -41,6 +41,8 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `leave` | | 離開房間 |
 | `start` | | 只有房主（`room.host`）可以按開始，其他人會收到 `not-host`。有選角的 server（`HeroSelectGate`）第一次 `start` 讓房間進入 `picking`；房主在 `picking` 時再送一次 `start` 是「不等了」：還沒選的人拿到剩下的角色，遊戲開始 |
 | `pick` | `hero`（`A`、`B`、`C`） | 選角：只有房間在 `picking` 時有效。成功時所有人收到新的 `room`；角色已被別人選走時，只有送的人收到 `hero-taken`；不在選角階段收到 `not-picking` |
+| `regroup` | | 結算畫面按「重新開始」：遊戲已經結束（全滅或過關）時，整隊回到房間（`regroup`），每個人收到新的 `room`；房間已經在 `regroup` 時只回送的人一則 `room`。遊戲還在進行收到 `not-over`（見「全滅後重來」） |
+| `ready` | `ready`（布林） | 在 `regroup` 時說自己準備好了（`true`）或取消（`false`）；所有人收到新的 `room`，全員準備好遊戲就重新開始。不在 `regroup` 收到 `not-regrouping` |
 | `ping` | `c`（client 時間 ms） | 對時用，server 回 `pong` |
 | `input` | `seq`, `x`, `z`, `y`, `yaw`, `pitch`, `sprint?`（有按住衝刺且體力允許；沒帶就當走路） | 每秒 30 次，自己算好的位置和視角 |
 | `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
@@ -49,8 +51,8 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 | `t` | 欄位 | 說明 |
 |---|---|---|
-| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?}]`, `level`, `state`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）或 `playing`；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`picking` 時另有 `pickSeconds`（選角最多等幾秒） |
-| `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`not-host`、`hero-taken`、`not-picking`、`start-failed`、`server-error` | 被拒絕的原因；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
+| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,ready?}]`, `level`, `state`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`picking` 時另有 `pickSeconds`（選角最多等幾秒） |
+| `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`not-host`、`hero-taken`、`not-picking`、`not-over`、`not-regrouping`、`regrouping`、`start-failed`、`server-error` | 被拒絕的原因；`regrouping` 是房主在 `regroup` 時按了開始（要大家按準備，不能替大家開始）；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
 | `pong` | `c`, `s`（server 時間 ms） | 對時 |
 | `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`，以及 HUD 用的 `goal`, `objective`, `breakSeconds` | 每秒 20 次 |
 | `event` | `name`（`game/events.js` 的事件名）, `detail` | 需要立刻反應的事件：開槍、命中、死亡、倒地、波次開始、撿到東西。只送畫面和音效需要的欄位 |
@@ -85,13 +87,26 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **相容。** 沒有 `HeroSelectGate` 的 server 不會送 `picking`，瀏覽器端就照舊：按開始直接進遊戲，隊友模型照座位順序分配。
 - **滑鼠。** 按開始不再鎖滑鼠（要留著點角色卡）。遊戲開始時滑鼠還沒鎖的人會看到「遊戲開始／進入遊戲」，點一下就進去。
 
+## 全滅後重來
+
+組長決定：多人的「重新開始」回到組隊畫面，等大家都按準備才開始。
+
+- **房間狀態。** `playing` →（遊戲結束後有人送 `regroup`）→ `regroup` →（全員 `ready`）→ `playing`。進 `regroup` 時 server 呼叫 `RoomGame.end` 結束那一局（不再送快照），隊伍編號、成員、角色（`StartGate` 的選角）都保留；全員準備好後 `Room.begin()` 再呼叫同一個 `RoomGame` 的 `start`，從 `room.level`（隊伍死掉的那一關）重新開始，不播過場、不再選角。重新開始失敗時所有人收到 `start-failed`，房間留在 `regroup`、準備清空，可以再按一次準備。
+- **誰決定能不能重來。** `RoomGame.finished`（預設 false）；`SessionRoomGame` 是 `session.canRestart`，也就是全滅或過關的結算畫面。還在打的時候送 `regroup` 收到 `not-over`。
+- **誰準備好了。** server 的 `ReadyCheck`（`server/rooms/ReadyCheck.js`，純邏輯）。全員是指房間裡所有成員，斷線保留中的位置也算：他回來前不會開始。
+- **離開和斷線。** `leave`、保留期過了、斷線（`Room.drop`）都會把那個人從準備名單拿掉。離開後如果剩下的人都準備好了，遊戲直接開始。斷線的人重連回來看到的是同一個房間，要再按一次準備。
+- **房主。** `regroup` 時 `start` 回 `regrouping`，不能跳過準備。第一次開始還是房主按開始（→ 選角），沒有改。
+- **新成員。** `regroup` 也不收新成員（`started`）。
+- **一局的狀態。** `SessionRoomGame.end` 會換一個新的 `SnapshotWriter`、清掉 `levelFlow`；`start` 清掉還沒處理的換關（`pendingLevel`）和 `reloading`。`tickCount` 不歸零，瀏覽器的 input `seq` 也繼續往上數（同一條連線），新的 `RemoteController` 照收。這一關已經清掉的路障（`cleared`）保留。
+- **瀏覽器。** 結算畫面的「重新開始」送 `regroup`，收到 `state: 'regroup'` 的 `room` 後，`OnlineHost` 用同一條連線建新的 `OnlineMode`（和換編號時一樣）。`NetworkedSession.state` 多一個 `team-regroup`（沒有快照、房間是 `regroup`），這時顯示 `ReadyRoomScreen`：每個人都有「準備／取消準備」，座位標「準備好了」。全員準備好後和第一次開始一樣：`starting` → 第一張快照 → 點一下進入遊戲。還停在結算畫面的隊友收到 `regroup` 的 `room` 不會被拉走，要自己按重新開始。「回到主畫面」送 `leave`。
+
 ## 斷線重連（G8i）
 
 - **token。** 每個位置在加入時拿到一個 rejoin token（`RejoinTokens`：128 bit 亂數、base64url，22 個字元），只放在那個人自己的 `room` 訊息裡。換連線回來 token 不變。
 - **保留位置。** 遊戲開始後連線斷了（socket close），`RoomServer.disconnect` 不再讓人離開，而是 `Room.drop` 把位置保留 60 秒（`REJOIN_GRACE_MS`）：同一個玩家 id 留在 `GameSession` 裡，血量、武器、位置都不動；沒有 input 進來所以站在原地（殭屍照樣打得到他，隊友照樣能救），手上的救援放開（`RoomGame.memberAway`）。名單裡那個人多 `away: true`，其他人照常玩。大廳裡斷線照舊等於離開。
 - **拿回位置。** 新連線送 `join` 帶同一個 `code` 和 `token`，`Room.reclaim` 把位置還給他（`RoomGame.memberBack`：`RemoteController.resume` 把 `ack` 歸零到 −1，新連線的 `seq` 可以從 1 重新數），接著每個人收到新的 `room`，他馬上收到快照。舊連線 server 還沒發現斷掉時（TCP 半開）也一樣能拿回，舊連線被靜靜踢出房間。
 - **過期。** `RoomServer.tick` 每步呼叫 `Room.expire(now)`：超過期限的位置當作離開（`memberLeft`，從 session 拿掉）；token 跟著失效，之後再帶它加入就是 `started`。全部位置都過期，房間刪掉。主動按離開（`leave`）是馬上離開，不保留。
-- **瀏覽器。** `NetClient` 記下最後一則 `room` 的 `token`，斷線重連後自動送的 `join` 會帶上；`OnlineMode` 收到重連後的 `room` 時把 `PoseReconciler`、`InputSender` 重設，下一張快照把玩家放回 server 上的位置，編號沒變所以 HUD、音效、開火都不用重建。`OnlineHost` 用 `RejoinTickets` 把 `{code, token}` 存在 sessionStorage `net:rejoin`（限同一分頁，儲存被擋時無法記票）。按離隊或在結算畫面按 Enter 會送出 `leave`、釋放座位並清票；加入失敗也會清票。
+- **瀏覽器。** `NetClient` 記下最後一則 `room` 的 `token`，斷線重連後自動送的 `join` 會帶上；`OnlineMode` 收到重連後的 `room` 時把 `PoseReconciler`、`InputSender` 重設，下一張快照把玩家放回 server 上的位置，編號沒變所以 HUD、音效、開火都不用重建。`OnlineHost` 用 `RejoinTickets` 把 `{code, token}` 存在 sessionStorage `net:rejoin`（限同一分頁，儲存被擋時無法記票）。按離隊或在結算畫面按「回到主畫面」會送出 `leave`、釋放座位並清票；加入失敗也會清票。
 
 ## input 頻率限制（G8n）
 
@@ -134,7 +149,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
   - 地上的槍位置來自關卡 marker，上面放什麼只看 snapshot 的 `pickups`（`PickupMirror`）。
   - 彈藥箱位置來自關卡的 `ammo` marker，能不能用只看 snapshot 的 `crates`（`AmmoCrateMirror`，形狀和 `AmmoCrateField` 一樣，交給同一個 `AmmoCrateViews`）；第一張有 `crates` 的快照之前都當作可以用（舊 server 不送）。冷卻中的箱子外框變暗、不閃。
   - 手榴彈、汽油彈和燃燒的地面：`SnapshotBuffer` 也插值 `effects`（照 id 配對，沒有就是空的），`EffectMirror` 每格把插值後的清單變成 `EffectViews` 讀的 `ctx.effects`（同一個 id 同一個物件，有在動的才有 `velocity`，所以飛行中會轉、停下來不轉）。效果和別人一樣晚 100 ms 畫，爆炸閃光是 `effect.exploded` 事件，會比畫面上的手榴彈早一點點。
-- **重開。** 線上沒有「同一隊再來一局」：GameOver／Victory 的按鈕或 Enter 會離開隊伍、回到開始畫面，要再玩就重新建立或加入隊伍。
+- **重開。** GameOver／Victory 的「重新開始」（或 Enter）讓同一隊回到房間，大家按準備後重玩這一關（見「全滅後重來」）；「回到主畫面」離開隊伍。
 - **燈光預算。** 能連線的網頁（`play=1` 且有 server）建場景前用 `LightBudget` 把 `alarm.light.count` 降到 1（第二章原本 3 盞），線上每格還要多畫遠端玩家和插值。
 - **Online exits and obstacles** (`installLevelFlow`): server-owned interactions, transitions and snapshots; see G8k below.
 - 除錯：`&debug=1` 時 `window.__netDebug` 有 `state()`、`start()`、`aimAt(x, z, y)`、`fire()`、`leave()`。
