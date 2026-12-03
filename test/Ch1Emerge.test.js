@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createSession } from '../web/js/game/createSession.js';
 import { HordeSettings } from '../web/js/game/horde/HordeSettings.js';
 import { createGuide } from '../web/js/game/horde/ForwardGuide.js';
+import { zombieAppearance } from '../web/js/play/zombieMotion.js';
 
 // Chapter 1's horde as the players meet it: zombies come out of the woods in front and to the sides,
 // never from behind, and nobody ever sees one appear (a new one, a front top-up or a resting one waking).
@@ -18,6 +19,11 @@ const WIDEST = 21 / 9; // the widest screen the horde allows for
 const FAR = Math.sqrt(Math.log(100)) / palette.fog.density;
 const HALF_UP = VERTICAL_FOV / 2 * DEGREES;
 const HALF_ACROSS = Math.atan(Math.tan(HALF_UP) * WIDEST);
+const SIDES = Array.from({ length: 21 }, (_, index) => -0.5 + index * 0.05);
+const HEIGHTS = [0.05, 0.5, 0.9, 1.35, 1.85];
+/** ZombieMeshes on a 1.8 m zombie of width and stature 1: the outer side of a hand, and the top of the head. */
+const HAND_REACH = 0.304 + 0.113 / 2;
+const HEAD_TOP = 1.713 + 0.09 / 2;
 
 function seeded(seed) {
   let state = seed >>> 0;
@@ -33,7 +39,8 @@ function seeded(seed) {
 /**
  * An independent answer to "does this camera show a zombie standing at (x, z)": the real field of view on a
  * 21:9 screen, the far plane where the fog has swallowed everything, and only what a player can see in the way
- * (visible boxes and tree trunks). Feet, waist and head, at the middle and both shoulders.
+ * (visible boxes and tree trunks). The whole body of the widest zombie, a tank with its arms out to about
+ * 0.5 m either side and its head up to 1.85 m, sampled every 5 cm across and five times up.
  */
 function cameraShows(level, boxes, controller, x, z) {
   const eye = { x: controller.x, y: (controller.y ?? 0) + 1.7, z: controller.z };
@@ -43,8 +50,8 @@ function cameraShows(level, boxes, controller, x, z) {
   const right = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
   const up = { x: Math.sin(yaw) * Math.sin(pitch), y: Math.cos(pitch), z: Math.cos(yaw) * Math.sin(pitch) };
   const flat = Math.hypot(x - eye.x, z - eye.z) || 1;
-  for (const side of [-0.3, 0, 0.3]) {
-    for (const height of [0.1, 0.9, 1.8]) {
+  for (const side of SIDES) {
+    for (const height of HEIGHTS) {
       const point = { x: x - (z - eye.z) / flat * side, y: (controller.y ?? 0) + height, z: z + (x - eye.x) / flat * side };
       const v = { x: point.x - eye.x, y: point.y - eye.y, z: point.z - eye.z };
       const depth = v.x * forward.x + v.y * forward.y + v.z * forward.z;
@@ -196,6 +203,12 @@ test('chapter 1 asks for at least as much as the camera really shows', () => {
   assert.ok(settings.rest.sleepDistance >= FAR, 'nobody sees a zombie go to rest');
   assert.equal(settings.directions.back, 0, 'nothing comes from behind');
   assert.ok(settings.woods.outer < 8.75, 'spawns stay inside the invisible walls at the side of the road');
+  for (const type of ['walker', 'runner', 'tank', 'exploder']) {
+    const look = zombieAppearance(type);
+    assert.ok(settings.sight.halfWidth >= HAND_REACH * look.width, `${type}: hand to hand within the sight's width`);
+    assert.ok(Math.max(...settings.sight.heights) >= HEAD_TOP * look.stature, `${type}: the top of the head is sampled`);
+    assert.ok(SIDES.at(-1) >= HAND_REACH * look.width && HEIGHTS.at(-1) >= HEAD_TOP * look.stature, `${type}: the check below covers it too`);
+  }
 });
 
 test('the independent camera check is not blind: it sees what is in front and nothing behind or past the fog', () => {
