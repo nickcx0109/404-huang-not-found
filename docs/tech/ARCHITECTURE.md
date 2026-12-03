@@ -115,7 +115,7 @@ PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then run
 - `card`：`layout` 選版面（版面是 `CardLayouts` 登記的類別，新增版面不用改 `CardShot`）。`mission`：`{ title, items: [...], kicker? }`，編號 ①②③ 一項一項出現；`character`：`{ image, name, weapon?, line?, tag?, move? }`，定格的漫畫框加名字、武器和一句話。共同選填：`startDelay`、`stagger`（每項間隔）、`fadeSeconds`、`holdSeconds`（最後一項出現後停多久，預設 1.6）。`CardShot` 沒有繼承 `TitleShot`：標題卡是只放字幕的空黑頁，沒有東西可重用，而卡片需要預載圖片和自己的動畫與時長。
 - 每種鏡頭都可加聲音：`voice`（語音檔）、`voiceVolume`（0～1，預設 1）、`voiceDelay`（鏡頭開始後幾秒才出聲，預設 0.3）、`voiceTail`（語音結束後多停幾秒，預設 0.5）、`sfx: [{ src, at, volume? }]`（鏡頭開始後第 `at` 秒播放，每個只播一次）。**有 `voice` 又沒填 `duration` 時，鏡頭長度由語音決定**（語音長度加前後留白，若鏡頭本身的素材更長則取較長者）；填了 `duration` 就以 `duration` 為準。載入失敗的音檔不會卡住時間軸，鏡頭上會顯示「音檔無法播放」的小提示，長度改回用字幕時長。
 - 字幕隨語音拉長：有 `voice` 時，字幕每行依字數分配語音時間，打字速度自動配合語音長度。要自己控制就填 `captions.charSeconds`，或 `captions.stretch: false` 關掉。
-- 背景音樂：腳本最上層 `music: { src, volume?, fadeIn?, fadeOut?, duck?, duckFade?, loop? }`。`volume` 預設 0.5；`fadeIn` 1 秒、`fadeOut` 1.5 秒；有語音時音樂降到 `duck` 倍（預設 0.35），降／升各花 `duckFade` 秒（預設 0.3）；音樂比過場短時 `loop`（預設 `true`）重播。
+- 背景音樂：腳本最上層 `music: { src, volume?, fadeIn?, fadeOut?, duck?, duckFade?, loop? }`。`volume` 預設 0.8；`fadeIn` 1 秒、`fadeOut` 1.5 秒；有語音時音樂降到 `duck` 倍（預設 0.35），降／升各花 `duckFade` 秒（預設 0.3）；音樂比過場短時 `loop`（預設 `true`）重播。
 - 自動播放限制：瀏覽器拒絕時，聲音先安靜，到玩家第一次點擊或按鍵才從目前時間點接著播；獨立頁面的「點一下播放」本身就是一次點擊。按 Esc／跳過鈕，所有語音、音效、音樂立刻停止。
 - 程式分工：`logic/` 的 `Ticker`、`NewsSpec`、`TerminalScript`、`CardSpec`、`ShotAudioSpec`、`SfxSchedule`、`VoiceTiming`、`MusicMix` 是純邏輯（有 `test/`）；`AudioClip` 包 `<audio>`，`ShotAudio` 管一個鏡頭的語音與音效（每個 `Shot` 都有一個，組合而非繼承），`MusicTrack` 管背景音樂與壓低。
 
