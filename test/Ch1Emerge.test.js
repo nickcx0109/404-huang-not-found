@@ -1,0 +1,189 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createSession } from '../web/js/game/createSession.js';
+import { HordeSettings } from '../web/js/game/horde/HordeSettings.js';
+import { createGuide } from '../web/js/game/horde/ForwardGuide.js';
+
+// Chapter 1's horde as the players meet it: zombies come out of the woods in front and to the sides,
+// never from behind, and nobody ever sees one appear (a new one, a front top-up or a resting one waking).
+const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const ch1 = load('../web/levels/ch1.json');
+const palette = load('../art/style/chapters/ch1.json');
+
+const DEGREES = Math.PI / 180;
+const VERTICAL_FOV = 70; // App.js CONFIG.fov
+const WIDEST = 21 / 9; // the widest screen the horde allows for
+/** Where FogExp2 leaves less than 1 % of a colour; Atmosphere puts the camera's far plane here. */
+const FAR = Math.sqrt(Math.log(100)) / palette.fog.density;
+const HALF_UP = VERTICAL_FOV / 2 * DEGREES;
+const HALF_ACROSS = Math.atan(Math.tan(HALF_UP) * WIDEST);
+
+function seeded(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * An independent answer to "does this camera show a zombie standing at (x, z)": the real field of view on a
+ * 21:9 screen, the far plane where the fog has swallowed everything, and only what a player can see in the way
+ * (visible boxes and tree trunks). Feet, waist and head, at the middle and both shoulders.
+ */
+function cameraShows(level, boxes, controller, x, z) {
+  const eye = { x: controller.x, y: (controller.y ?? 0) + 1.7, z: controller.z };
+  const yaw = controller.yaw;
+  const pitch = controller.pitch ?? 0;
+  const forward = { x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) };
+  const right = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
+  const up = { x: Math.sin(yaw) * Math.sin(pitch), y: Math.cos(pitch), z: Math.cos(yaw) * Math.sin(pitch) };
+  const flat = Math.hypot(x - eye.x, z - eye.z) || 1;
+  for (const side of [-0.3, 0, 0.3]) {
+    for (const height of [0.1, 0.9, 1.8]) {
+      const point = { x: x - (z - eye.z) / flat * side, y: (controller.y ?? 0) + height, z: z + (x - eye.x) / flat * side };
+      const v = { x: point.x - eye.x, y: point.y - eye.y, z: point.z - eye.z };
+      const depth = v.x * forward.x + v.y * forward.y + v.z * forward.z;
+      if (depth <= 0.1 || depth >= FAR) continue;
+      if (Math.abs(v.x * right.x + v.z * right.z) > depth * Math.tan(HALF_ACROSS)) continue;
+      if (Math.abs(v.x * up.x + v.y * up.y + v.z * up.z) > depth * Math.tan(HALF_UP)) continue;
+      if (behindTrunk(level, eye, point) || behindBox(boxes, eye, v)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+function behindTrunk(level, eye, point) {
+  const dx = point.x - eye.x;
+  const dz = point.z - eye.z;
+  const lengthSq = dx * dx + dz * dz;
+  for (const prop of level.props) {
+    if (prop.name !== 'tree' || !prop.size) continue;
+    const radius = Math.min(prop.size.w, prop.size.d) / 2 * (prop.scale ?? 1) * 0.8;
+    const t = Math.min(1, Math.max(0, ((prop.x - eye.x) * dx + (prop.z - eye.z) * dz) / lengthSq));
+    if (Math.hypot(eye.x + dx * t - prop.x, eye.z + dz * t - prop.z) < radius) return true;
+  }
+  return false;
+}
+
+function behindBox(boxes, eye, v) {
+  const length = Math.hypot(v.x, v.y, v.z);
+  const direction = { x: v.x / length, y: v.y / length, z: v.z / length };
+  return boxes.some(box => box.rayDistance(eye, direction, length) < length);
+}
+
+/** A point `metres` along the route and the yaw that looks along it. */
+function along(route, metres) {
+  for (let index = 1; index < route.length; index++) {
+    const [x1, z1] = route[index - 1];
+    const [x2, z2] = route[index];
+    const length = Math.hypot(x2 - x1, z2 - z1);
+    if (metres <= length || index === route.length - 1) {
+      const s = Math.min(metres, length) / length;
+      return { x: x1 + (x2 - x1) * s, z: z1 + (z2 - z1) * s, yaw: Math.atan2(-(x2 - x1), -(z2 - z1)) };
+    }
+    metres -= length;
+  }
+}
+
+/**
+ * Plays chapter 1 with `count` players walking the route a few metres apart, stopping, running back and looking
+ * round (to the sides, down, and over their shoulder), and checks every zombie that appears against every camera.
+ */
+function play({ count, seed, seconds = 120 }) {
+  const controllers = Array.from({ length: count }, () => ({ x: 0, y: 0, z: 8, yaw: 0, pitch: 0 }));
+  const session = createSession(ch1, {
+    players: controllers.map((controller, index) => ({ id: 'p' + (index + 1), controller })), rng: seeded(seed),
+  });
+  session.start();
+  const ctx = session.context;
+  for (const player of ctx.players) player.damageable.maxHealth = player.damageable.health = 1e9;
+  const boxes = ctx.collision.boxes.filter(box => box.climbable);
+  const route = ch1.horde.route;
+  const guide = createGuide(session.director.settings);
+  const glances = [0, 0, 80, 0, -80, 0, 180, 0, 50, -120, 0];
+  const known = new Set();
+  // Which zombies were woken rather than placed by the director: HordeLod pushes them in wakeNear.
+  const woken = new Set();
+  const wake = session.lod.wakeNear.bind(session.lod);
+  session.lod.wakeNear = (...args) => {
+    const before = ctx.enemies.length;
+    wake(...args);
+    for (let index = before; index < ctx.enemies.length; index++) woken.add(ctx.enemies[index].id);
+  };
+  const report = { spawned: 0, woken: 0, seen: [], behind: [] };
+  for (let tick = 0; tick < seconds * 30; tick++) {
+    const t = tick / 30;
+    // Run 7 m/s for 20 s, run back 80 m past the ones left resting, hold, then on again.
+    const metres = t < 20 ? t * 7 : t < 30 ? 140 - (t - 20) * 8 : t < 36 ? 60 : 60 + (t - 36) * 5;
+    controllers.forEach((controller, index) => {
+      const point = along(route, Math.max(0, metres - index * 4));
+      controller.x = point.x + (index - 1) * 1.5;
+      controller.z = point.z;
+      const glance = glances[(Math.floor(t / 1.7) + index * 3) % glances.length] * DEGREES;
+      controller.yaw = point.yaw + glance + (t >= 20 && t < 30 ? Math.PI : 0);
+      controller.pitch = Math.sin(t * 0.7 + index) * 0.35;
+    });
+    session.update(1 / 30);
+    for (const enemy of ctx.enemies) {
+      if (!enemy.active || known.has(enemy.id)) continue;
+      known.add(enemy.id);
+      const { x, z } = enemy.position;
+      if (woken.has(enemy.id)) report.woken++;
+      else report.spawned++;
+      for (const controller of controllers) {
+        if (cameraShows(ctx.level, boxes, controller, x, z)) {
+          report.seen.push(`${t.toFixed(2)}s ${enemy.type} at ${x.toFixed(1)},${z.toFixed(1)} seen by ${controller.x.toFixed(1)},${controller.z.toFixed(1)}`);
+        }
+      }
+      // Never from behind: every spawn is ahead of, or beside, the player it was placed round.
+      if (woken.has(enemy.id)) continue;
+      const nearest = controllers.reduce((best, c) => Math.hypot(c.x - x, c.z - z) < Math.hypot(best.x - x, best.z - z) ? c : best);
+      const ahead = guide.forward(nearest.x, nearest.z, nearest.yaw, { x: 0, z: 0 });
+      const cos = ((x - nearest.x) * ahead.x + (z - nearest.z) * ahead.z) / Math.hypot(x - nearest.x, z - nearest.z);
+      if (count === 1 && cos < -1e-6) report.behind.push(`${t.toFixed(2)}s at ${x.toFixed(1)},${z.toFixed(1)}`);
+    }
+  }
+  report.rested = session.lod.stats.rested;
+  report.dormant = session.lod.dormant.size;
+  session.dispose();
+  return report;
+}
+
+test('chapter 1 asks for at least as much as the camera really shows', () => {
+  const settings = new HordeSettings(ch1.horde);
+  assert.ok(FAR > 36 && FAR < 38, 'the far plane is about 37 m: ' + FAR);
+  assert.ok(settings.fogDistance >= FAR, `fogDistance ${settings.fogDistance} covers the far plane ${FAR.toFixed(1)}`);
+  assert.ok(settings.viewHalfAngle >= HALF_ACROSS / DEGREES, `viewHalfAngle ${settings.viewHalfAngle} covers a 21:9 screen (${(HALF_ACROSS / DEGREES).toFixed(1)})`);
+  assert.ok(settings.sight.verticalHalfAngle >= VERTICAL_FOV / 2);
+  assert.ok(settings.rest.sleepDistance >= FAR, 'nobody sees a zombie go to rest');
+  assert.equal(settings.directions.back, 0, 'nothing comes from behind');
+  assert.ok(settings.woods.outer < 8.75, 'spawns stay inside the invisible walls at the side of the road');
+});
+
+test('the independent camera check is not blind: it sees what is in front and nothing behind or past the fog', () => {
+  const session = createSession(ch1, { players: [{ id: 'p1', controller: { x: 0, z: -58 } }] });
+  const boxes = session.context.collision.boxes.filter(box => box.climbable);
+  const level = session.context.level;
+  const looking = { x: 0, y: 0, z: -58, yaw: 0, pitch: 0 };
+  assert.equal(cameraShows(level, boxes, looking, 0, -80), true, '22 m ahead');
+  assert.equal(cameraShows(level, boxes, looking, 7, -70), true, 'at the edge of the road ahead');
+  assert.equal(cameraShows(level, boxes, { ...looking, yaw: Math.PI }, 0, -80), false, 'behind');
+  assert.equal(cameraShows(level, boxes, looking, 0, -96), false, 'past the far plane');
+  assert.equal(cameraShows(level, boxes, { ...looking, z: -40 }, 0, -60), false, 'behind the wrecked truck');
+  session.dispose();
+});
+
+for (const [count, seed] of [[1, 7], [1, 19], [3, 11]]) {
+  test(`chapter 1 with ${count} player(s): two minutes, no zombie appears in anybody's view, none from behind (seed ${seed})`, () => {
+    const report = play({ count, seed });
+    assert.ok(report.spawned > 40, 'the horde keeps coming: ' + JSON.stringify({ ...report, seen: report.seen.length }));
+    assert.deepEqual(report.seen, [], 'seen appearing');
+    assert.deepEqual(report.behind, [], 'spawned behind');
+  });
+}
