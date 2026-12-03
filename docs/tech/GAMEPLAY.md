@@ -116,7 +116,7 @@ classDiagram
 | `player/PlayerBody.js` | `PLAYER_BODY` 是玩家半徑 0.35 m、身高 1.8 m、視線高度 1.7 m 的單一來源，PlayerController、LevelData、PathFinder 共用 |
 | `player/Footing.js` | 玩家的腳：站在地上或箱子上、走進矮箱子自動踏上去（`FOOTING.stepHeight` 0.45 m）、跳上箱子（箱頂不超過起跳面 + `FOOTING.maxClimb` 0.85 m）、走出邊緣掉下去。比這高的箱子照舊擋住；`visible:false` 的隱形邊界牆（`Aabb.climbable` 為 false）永遠擋住。不 import three.js，server 的 `FeetCheck` 用同一份數字 |
 | `player/EyeSmoother.js` | 踏上或踏下時鏡頭高度的緩衝（每秒 11 的指數趨近），身體高度本身馬上到位 |
-| `player/Stamina.js` | `STAMINA` 是體力數字的單一來源（衝刺 4.5 秒耗盡、停手 1 秒後開始回、3.5 秒補滿、一跳扣 8%、耗盡後要回到 30% 才能再衝）；`Stamina` 類別是純邏輯，PlayerController 和 server 的 `RemoteController` 各跑一份 |
+| `player/Stamina.js` | `STAMINA` 是體力數字的單一來源（衝刺 4.5 秒耗盡、一放開衝刺就開始回（`regenDelay` 0）、3.5 秒補滿、一跳扣 8%、耗盡後要回到 30% 才能再衝）；`Stamina` 類別是純邏輯，PlayerController 和 server 的 `RemoteController` 各跑一份 |
 | `player/StaminaCues.js` | 開啟單機／連線模式的體力限制，耗盡時發 `PLAYER_EXHAUSTED`（音效 `gasp`） |
 | `ui/hud/StaminaWidget.js`、`ui/hud/logic/StaminaMeter.js` | 血量下方的細條：衝刺或沒滿時才顯示，快沒了變紅，耗盡閃一下並維持暗紅直到可以再衝，滿了淡出 |
 | `player/PlayerSpeed.js` | `PLAYER_SPEED` 是走路 4.5 m/s、衝刺 7.0 m/s 的單一來源，PlayerController 和 server 的 `RemoteController` 速度檢查共用；不 import three.js |

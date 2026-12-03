@@ -5,8 +5,8 @@
 export const STAMINA = Object.freeze({
   /** Seconds of sprinting from a full bar to empty. */
   drainSeconds: 4.5,
-  /** Seconds without sprinting or jumping before the bar starts to refill. */
-  regenDelay: 1,
+  /** Seconds without sprinting or jumping before the bar starts to refill (0: the moment sprint is let go). */
+  regenDelay: 0,
   /** Seconds to refill from empty to full once it has started. */
   regenSeconds: 3.5,
   /** Share of the bar one jump costs. */
