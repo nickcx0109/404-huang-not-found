@@ -3,8 +3,10 @@ import { DirectionMix } from './DirectionMix.js';
 import { FoliageCover } from './FoliageCover.js';
 
 const DEGREES = Math.PI / 180;
-/** The widest gap between the columns a zombie's body is sampled in: a sliver seen between two trunks counts. */
+/** The widest gap between the evenly spaced columns a zombie's body is sampled in. */
 const COLUMN_SPACING = 0.12;
+/** How far beside the edge of a trunk's or a box's shadow the extra column goes: 2 mm, well under a pixel. */
+const EDGE_STEP = 0.002;
 
 /**
  * Whether the players could see a zombie at a point on the ground: the horde only lets a zombie appear
@@ -79,8 +81,9 @@ export class LegacySight extends HordeSight {
 
 /**
  * What the camera really shows. A zombie is a grid of sample points: its feet, chest and head (`sight.heights`),
- * in columns across its body from shoulder to shoulder (`sight.halfWidth`) no more than 12 cm apart, so a
- * sliver of it seen through a gap in the trees counts; it is seen when any one of them is
+ * in columns across its body from one hand to the other (`sight.halfWidth`). The columns are no more than 12 cm
+ * apart, plus one just either side of every edge of a trunk's or a box's shadow on the body, so a sliver of it
+ * seen through a gap of any width counts. It is seen when any one of the points is
  *   - inside the view: within `viewHalfAngle` across and `sight.verticalHalfAngle` up and down of where
  *     the player looks (yaw and pitch), both wider than the real field of view so a wide screen is covered;
  *   - nearer than `fogDistance` in view depth, the distance along the line of sight: the renderer fogs (and
@@ -110,6 +113,8 @@ export class CameraSight extends HordeSight {
     this._boxCount = -1;
     this._origin = { x: 0, y: 0, z: 0 };
     this._direction = { x: 0, y: 0, z: 0 };
+    this._edges = [];
+    this._offsets = [];
   }
 
   bind(ctx) {
@@ -149,7 +154,7 @@ export class CameraSight extends HordeSight {
     const uy = cosPitch;
     const uz = Math.cos(yaw) * sinPitch;
     const boxes = this._visibleBoxes();
-    for (const column of this.columns) {
+    for (const column of this._columnsFor(eyeX, eyeZ, x, z, acrossX, acrossZ, boxes)) {
       const px = x + acrossX * column;
       const pz = z + acrossZ * column;
       for (const height of this.heights) {
@@ -169,6 +174,57 @@ export class CameraSight extends HordeSight {
       }
     }
     return true;
+  }
+
+  /**
+   * The offsets across the body to sample for a viewer at (eyeX, eyeZ): the even columns, then a pair either side
+   * of each place a trunk's or a box's shadow starts or ends on the body.
+   */
+  _columnsFor(eyeX, eyeZ, x, z, acrossX, acrossZ, boxes) {
+    const offsets = this._offsets;
+    offsets.length = 0;
+    for (const column of this.columns) offsets.push(column);
+    const edges = this.cover.shadowEdges(eyeX, eyeZ, x, z, this.halfWidth, this._edges);
+    this._boxEdges(eyeX, eyeZ, x, z, acrossX, acrossZ, boxes, edges);
+    for (const edge of edges) {
+      for (const offset of [edge - EDGE_STEP, edge + EDGE_STEP]) {
+        if (Math.abs(offset) <= this.halfWidth) offsets.push(offset);
+      }
+    }
+    return offsets;
+  }
+
+  /**
+   * Adds where each box between the eye and the body starts and ends hiding it, seen from above: a box's
+   * upright sides cast the same edges at any height (its top is the heights' business).
+   */
+  _boxEdges(eyeX, eyeZ, x, z, acrossX, acrossZ, boxes, into) {
+    const flat = Math.hypot(x - eyeX, z - eyeZ);
+    if (flat < 1e-6) return;
+    const alongX = acrossZ;
+    const alongZ = -acrossX;
+    const reach = this.halfWidth;
+    const minX = Math.min(eyeX, x) - reach;
+    const maxX = Math.max(eyeX, x) + reach;
+    const minZ = Math.min(eyeZ, z) - reach;
+    const maxZ = Math.max(eyeZ, z) + reach;
+    for (const box of boxes) {
+      if (box.maxX < minX || box.minX > maxX || box.maxZ < minZ || box.minZ > maxZ) continue;
+      let low = Infinity;
+      let high = -Infinity;
+      for (const cornerX of [box.minX, box.maxX]) {
+        for (const cornerZ of [box.minZ, box.maxZ]) {
+          const qx = cornerX - eyeX;
+          const qz = cornerZ - eyeZ;
+          const along = qx * alongX + qz * alongZ;
+          if (along <= 1e-6) { low = -Infinity; high = Infinity; continue; } // a corner beside or behind the eye
+          const offset = (qx * acrossX + qz * acrossZ) * flat / along;
+          low = Math.min(low, offset);
+          high = Math.max(high, offset);
+        }
+      }
+      for (const edge of [low, high]) if (Math.abs(edge) <= reach) into.push(edge);
+    }
   }
 
   /** True when a visible box or a tree trunk stands between the eye and eye + (vx, vy, vz). */

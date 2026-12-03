@@ -89,12 +89,28 @@ test('CameraSight: a sliver of a zombie through a narrow gap between trunks is s
   // both shoulders are behind the trunks, but a strip between them shows through.
   const gap = [tree(-0.225, -10, 0.55), tree(0.37, -10, 0.46)];
   const point = at(20, 0);
-  const coarse = camera([], gap);
-  coarse.columns = [-0.35, 0, 0.35]; // only the middle and the shoulders, as first written
-  assert.equal(coarse.unseenBy(eye(), point.x, point.z), true, 'the middle and both shoulders are hidden');
   const sight = camera([], gap);
-  assert.equal(sight.columns.length, 7, 'columns about 12 cm apart across 70 cm');
+  assert.equal(sight.columns.length, 7, 'even columns about 12 cm apart across 70 cm');
   assert.equal(sight.unseenBy(eye(), point.x, point.z), false, 'the strip in the gap is seen');
+  // A gap of 1.5 cm on the trunks (3 cm on the body) falls between the even columns; the columns beside
+  // each trunk's shadow edge still find it.
+  const narrow = [tree(-0.1, -10, 0.2), tree(0.1 + 0.015, -10, 0.2)];
+  const even = camera([], narrow);
+  even.cover.shadowEdges = (ex, ez, x, z, halfWidth, into) => { into.length = 0; return into; };
+  assert.equal(even.unseenBy(eye(), point.x, point.z), true, 'the even columns alone miss it');
+  assert.equal(camera([], narrow).unseenBy(eye(), point.x, point.z), false, 'seen through the 3 cm strip');
+  const shut = [tree(-0.1, -10, 0.2), tree(0.1, -10, 0.2)];
+  assert.equal(camera([], shut).unseenBy(eye(), point.x, point.z), true, 'trunks that touch hide it');
+});
+
+test('CameraSight: a narrow gap between two cars is seen, from the edges of their shadows', () => {
+  const point = at(20, 0);
+  // Two tall wrecks halfway with a 2 cm gap at x 0.03 to 0.05, between the even columns' shadows.
+  const left = new Aabb(-3, 0, -10.5, 0.03, 3, -9.5, 'left');
+  const right = new Aabb(0.05, 0, -10.5, 3, 3, -9.5, 'right');
+  assert.equal(camera([left, right]).unseenBy(eye(), point.x, point.z), false);
+  const closed = new Aabb(0.03, 0, -10.5, 3, 3, -9.5, 'closed');
+  assert.equal(camera([left, closed]).unseenBy(eye(), point.x, point.z), true);
 });
 
 test('who watches: standing players for the legacy test, every alive player (down too) for the camera', () => {
