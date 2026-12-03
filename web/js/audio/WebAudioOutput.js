@@ -1,6 +1,13 @@
 import { Synth } from './Synth.js';
 import { SampleSound } from './Sound.js';
 import { SynthSounds } from './SynthSounds.js';
+import { VolumeCurve } from './VolumeCurve.js';
+
+/**
+ * The limiter between the master volume and the speakers: when many shots and zombies sound at once it
+ * turns the sum down instead of letting it clip. Below the threshold it does nothing.
+ */
+const LIMITER = Object.freeze({ threshold: -4, knee: 2, ratio: 20, attack: 0.002, release: 0.2 });
 
 /**
  * The SoundBoard's output in the browser. Browsers only allow sound after the player clicks or presses a
@@ -8,13 +15,19 @@ import { SynthSounds } from './SynthSounds.js';
  * builds the synthesized cues, then loads the files listed in the manifest and swaps them in as they
  * arrive. A file that fails to load leaves the synthesized cue in place.
  *
+ * Gains: master = `volume` × curve(master slider); effects and music buses = curve(their slider), with
+ * `VolumeCurve` making the sliders sound even. Master then goes through a limiter (DynamicsCompressorNode)
+ * so a loud moment is squeezed rather than clipped.
+ *
  * `pause()` suspends the AudioContext, so loops (the chainsaw) and sounds already playing stop where they
  * are; `resume()` lets them go on. While paused, a click or key press does not wake the sound up.
  */
 export class WebAudioOutput {
-  constructor({ manifestUrl, volume = 0.45, settings = null } = {}) {
+  constructor({ manifestUrl, volume = 1, settings = null, curve = new VolumeCurve() } = {}) {
     this.manifestUrl = manifestUrl;
     this.volume = volume;
+    this.curve = curve;
+    this.limiter = null;
     this.settings = settings;
     this.volumeSubscriptions = ['masterVolume', 'effectsVolume', 'musicVolume']
       .map(key => settings?.onChange(key, () => this._applyVolumes()));
@@ -46,7 +59,14 @@ export class WebAudioOutput {
     this.music = context.createGain();
     effects.connect(master);
     this.music.connect(master);
-    master.connect(context.destination);
+    this.limiter = context.createDynamicsCompressor?.() ?? null;
+    if (this.limiter) {
+      for (const [key, value] of Object.entries(LIMITER)) this.limiter[key].value = value;
+      master.connect(this.limiter);
+      this.limiter.connect(context.destination);
+    } else {
+      master.connect(context.destination);
+    }
     this.synth = new Synth(context, effects);
     this._applyVolumes();
     if (this.paused) context.suspend();
@@ -58,9 +78,10 @@ export class WebAudioOutput {
 
   _applyVolumes() {
     if (!this.synth) return;
-    this.master.gain.value = this.volume * (this.settings?.get('masterVolume') ?? 1);
-    this.synth.output.gain.value = this.settings?.get('effectsVolume') ?? 1;
-    this.music.gain.value = this.settings?.get('musicVolume') ?? 1;
+    const slider = key => this.curve.gain(this.settings?.get(key) ?? 1);
+    this.master.gain.value = this.volume * slider('masterVolume');
+    this.synth.output.gain.value = slider('effectsVolume');
+    this.music.gain.value = slider('musicVolume');
   }
 
   pause() {
