@@ -174,8 +174,9 @@ export const en = Object.freeze({
   'result.gameOver': 'GAME OVER',
   'result.victory': 'VICTORY',
   'result.summary': 'WAVE REACHED  {wave}  /  KILLS  {kills}',
-  'result.hint': 'PRESS ENTER OR CLICK TO RETURN TO THE LOBBY',
+  'result.hint': 'UP / DOWN TO CHOOSE, ENTER TO CONFIRM',
   'result.restart': 'RESTART',
+  'result.menu': 'MAIN MENU',
 
   // Status Line
   'status.restart': 'CLICK RESTART OR PRESS ENTER',

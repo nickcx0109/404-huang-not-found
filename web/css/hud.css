@@ -62,6 +62,9 @@
   font: 1.25em var(--num);
   letter-spacing: 0.1em;
 }
+/* The result screens' two ways on, side by side; 「回到主畫面」 is the quieter one. */
+.hud-result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1em; }
+.hud-result-menu { border-color: rgba(216, 210, 196, 0.45); background: transparent; }
 .hud-screen-action:hover, .hud-screen-action:focus-visible {
   color: var(--amber);
   border-color: var(--amber);

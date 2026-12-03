@@ -82,7 +82,10 @@ export async function installGameplay(app) {
   host?.onReturn(playAlone);
   playAlone();
   host?.autoJoin();
+  // Enter on the result screen restarts, unless the focus is on one of its buttons: that button
+  // answers Enter itself (「回到主畫面」 must not restart as well).
   const onRestartKey = event => {
+    if (event.target?.closest?.('button')) return;
     if (!event.repeat && event.code === 'Enter' && app.mode?.canRestart) {
       event.preventDefault();
       app.events.emit(EVENTS.RESTART_REQUESTED);

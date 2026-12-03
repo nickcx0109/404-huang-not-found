@@ -174,8 +174,9 @@ export const zhTW = Object.freeze({
   'result.gameOver': '遊戲結束',
   'result.victory': '勝利',
   'result.summary': '撐到第 {wave} 波／擊殺 {kills}',
-  'result.hint': '按 Enter 或點擊按鈕返回大廳',
+  'result.hint': '↑↓ 選擇，Enter 確認',
   'result.restart': '重新開始',
+  'result.menu': '回到主畫面',
 
   // Status Line
   'status.restart': '點擊重新開始或按 Enter',

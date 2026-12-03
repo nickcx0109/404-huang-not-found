@@ -194,6 +194,7 @@ export class OnlineMode extends GameMode {
       client.on('error', message => this._error(message.code)),
       client.on('state', state => this._connection(state)),
       events.on(EVENTS.RESTART_REQUESTED, () => this.leave()),
+      events.on(EVENTS.MENU_REQUESTED, () => this.leave()),
     ];
     if (app.options.debug) this._installDebug();
   }
