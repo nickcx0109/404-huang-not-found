@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { CollisionWorld } from '../web/js/CollisionWorld.js';
 import { PathFinder } from '../web/js/PathFinder.js';
 import { EventBus } from '../web/js/core/EventBus.js';
@@ -8,6 +9,10 @@ import { AmbientHordeDirector } from '../web/js/game/AmbientHordeDirector.js';
 import { HordeSettings } from '../web/js/game/horde/HordeSettings.js';
 import { RouteGuide } from '../web/js/game/horde/ForwardGuide.js';
 import { HordeRamp, RouteHordeRamp, createRamp } from '../web/js/game/horde/HordeRamp.js';
+import { createSession } from '../web/js/game/createSession.js';
+import { SessionRoomGame } from '../server/game/SessionRoomGame.js';
+
+const ch1 = JSON.parse(readFileSync(new URL('../web/levels/ch1.json', import.meta.url), 'utf8'));
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, a + ' vs ' + b);
 
@@ -218,4 +223,41 @@ test('a ramp at full strength all the way spawns exactly as no ramp at all', () 
   const plain = spawns(HORDE);
   assert.ok(plain.length > 20);
   assert.deepEqual(spawns({ ...HORDE, ramp: { points: [{ at: 0, strength: 1 }] } }), plain);
+});
+
+test('chapter 1 starts at about a third of its horde with few runners and is at full strength by 60% of the road', () => {
+  const settings = new HordeSettings(ch1.horde);
+  const r = new RouteHordeRamp(settings.ramp, new RouteGuide(settings.route));
+  const [startX, startZ] = settings.route[0];
+  r.survey([player('p1', startX, startZ)]);
+  assert.ok(r.strength >= 0.3 && r.strength <= 0.4, 'strength ' + r.strength);
+  assert.ok(r.count(settings.maxAlive) <= 10 && r.count(settings.front.target) <= 5);
+  const runners = settings.types.runner * r.weight('runner', 1);
+  assert.ok(runners / (settings.types.walker + runners + settings.types.tank + settings.types.exploder) < 0.15, 'few runners');
+  r.survey([player('p1', 90, -194)]);
+  assert.equal(r.strength, 1);
+  assert.equal(r.count(settings.maxAlive), settings.maxAlive);
+});
+
+test('the ramp runs the same in single player and on the server: both build it through createSession', t => {
+  const players = [{ id: 'p1', controller: { x: 0, y: 0, z: 8, yaw: 0 } }];
+  const single = createSession(ch1, { players, rng: seeded(5) });
+  t.after(() => single.dispose());
+  assert.ok(single.director.ramp instanceof RouteHordeRamp);
+  single.start();
+  for (let step = 0; step < 10; step++) single.update(1 / 30);
+  assert.ok(single.director.ramp.strength < 0.4);
+  players[0].controller.x = 90;
+  players[0].controller.z = -150;
+  for (let step = 0; step < 6 * 30; step++) single.update(1 / 30); // the ramp is asked again at the next spawn (waits are up to 4.3 s early on)
+  assert.equal(single.director.ramp.strength, 1);
+
+  const game = new SessionRoomGame({ loadLevel: () => ch1, now: () => 0, sessionOptions: { rng: seeded(5) } });
+  t.after(() => game.end());
+  assert.equal(game.start({ level: 'ch1', players: [{ id: 'p1', name: 'A' }], broadcast() {}, sendTo() {} }), true);
+  assert.ok(game.session.director.ramp instanceof RouteHordeRamp, 'the server session has the ramp too');
+  const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
+  const waves = createSession(ch2, { players: [{ id: 'p1', controller: { x: 0, z: 8 } }] });
+  t.after(() => waves.dispose());
+  assert.equal(waves.director.ramp, undefined, 'the wave levels have no ramp at all');
 });

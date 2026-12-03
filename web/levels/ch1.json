@@ -1284,7 +1284,14 @@
     "directions": { "front": 0.45, "sides": 0.35, "back": 0.20 },
     "arcs": { "front": 90, "back": 90 },
     "types": { "walker": 55, "runner": 33, "tank": 4, "exploder": 8 },
-    "route": [[0, 8], [0, -100], [90, -100], [90, -194]]
+    "route": [[0, 8], [0, -100], [90, -100], [90, -194]],
+    "ramp": {
+      "points": [
+        { "at": 0, "strength": 0.35, "types": { "runner": 0.3 } },
+        { "at": 0.2, "strength": 0.35, "types": { "runner": 0.3 } },
+        { "at": 0.6, "strength": 1 }
+      ]
+    }
   },
 
   "markers": [
