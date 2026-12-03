@@ -249,3 +249,16 @@ test('FeetCheck follows the surface: base rises on a box and falls back, and a j
   feet.settle(world, 5, 5, 0, STEP);
   assert.equal(feet.base, 0);
 });
+
+test('arrival jitter during a steady sprint is not turned into a refill', () => {
+  const server = serverFor(worldWith());
+  const sender = new Sender(server);
+  const seconds = STAMINA.drainSeconds - 0.5;
+  for (let i = 0; i < seconds / STEP; i++) sender.send({ x: server.x + PLAYER_SPEED.sprint * STEP, y: 0, z: 0, sprint: true });
+  const honest = new Stamina(STAMINA, { grace: 0.5 });
+  for (let i = 0; i < seconds / STEP; i++) honest.update(STEP, true);
+  assert.ok(Math.abs(server.stamina.ratio - honest.ratio) < 0.04, `server ${server.stamina.ratio}, steady ${honest.ratio}`);
+  for (let i = 0; i < 0.5 / STEP; i++) sender.send({ x: server.x, y: 0, z: 0 });
+  honest.update(0.5, false);
+  assert.ok(Math.abs(server.stamina.ratio - honest.ratio) < 0.04, 'the rest is paid out once the sprint ends');
+});

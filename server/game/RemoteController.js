@@ -66,6 +66,8 @@ export class RemoteController {
     this.walkSpeed = walkSpeed;
     /** The same stamina the browser runs, with a little extra for network delay. */
     this.stamina = new Stamina(STAMINA, { grace: SPRINT_GRACE_SECONDS });
+    /** Rest time still to pay out; below 0 while inputs have run ahead of the clock (see _spendStamina). */
+    this._restOwed = 0;
     this.feet = new FeetCheck({ body });
     this.feet.reset(this.y);
     /** Last input seq processed (the snapshot's `ack`); -1 before the first. */
@@ -159,12 +161,19 @@ export class RemoteController {
 
   /**
    * Sprinting costs stamina by the distance covered at sprint speed (so message timing cannot dodge it);
-   * the rest of the time is rest, and a jump takes its share.
+   * the rest of the time is rest, and a jump takes its share. Rest is kept as a running balance: inputs
+   * arrive with jitter, so a steady sprint looks like a sliver of rest in one input and a sprint longer than
+   * the time that passed in the next. With a bar that refills the moment sprint stops, refilling every sliver
+   * while ignoring the overruns would add up to free sprint time, so an overrun is paid back from later rest.
    */
   _spendStamina(pace, walked, seconds, jumped) {
     const sprintSeconds = pace === PACES.sprint ? walked / this.rateAt(pace) : 0;
     this.stamina.update(sprintSeconds, true);
-    this.stamina.update(Math.max(seconds - sprintSeconds, 0), false);
+    this._restOwed = Math.max(this._restOwed + seconds - sprintSeconds, -MAX_INPUT_GAP_SECONDS);
+    if (this._restOwed > 0) {
+      this.stamina.update(this._restOwed, false);
+      this._restOwed = 0;
+    }
     if (jumped) this.stamina.spendJump();
   }
 
@@ -175,6 +184,7 @@ export class RemoteController {
   resume(now) {
     this.ack = -1;
     this.lastInputAt = now;
+    this._restOwed = 0;
     this.feet.reset(this.y);
   }
 
