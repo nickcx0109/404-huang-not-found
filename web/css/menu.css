@@ -556,6 +556,7 @@
 }
 .hud-seat__tag[hidden] { display: none; }
 .hud-seat__tag.is-you { color: rgb(var(--ink)); background: var(--bone); border-color: var(--bone); }
+.hud-seat__tag.is-ready { color: #9fdc8c; border-color: rgba(159, 220, 140, 0.8); }
 .hud-seat.is-you { border-color: var(--bone); }
 .hud-seat.is-empty { border-style: dashed; background: rgba(var(--ink), 0.4); }
 .hud-seat.is-empty .hud-seat__no { color: rgba(216, 210, 196, 0.6); background: none; outline: 1px dashed rgba(216, 210, 196, 0.45); }
