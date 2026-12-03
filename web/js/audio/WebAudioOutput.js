@@ -2,6 +2,7 @@ import { Synth } from './Synth.js';
 import { SampleSound } from './Sound.js';
 import { SynthSounds } from './SynthSounds.js';
 import { VolumeCurve } from './VolumeCurve.js';
+import { DuckEnvelope } from './DuckEnvelope.js';
 
 /**
  * The limiter between the master volume and the speakers: when many shots and zombies sound at once it
@@ -19,12 +20,16 @@ const LIMITER = Object.freeze({ threshold: -4, knee: 2, ratio: 20, attack: 0.002
  * `VolumeCurve` making the sliders sound even. Master then goes through a limiter (DynamicsCompressorNode)
  * so a loud moment is squeezed rather than clipped.
  *
+ * A cue played with `mix.duck` (getting hurt) goes through its own bus, still under the effects slider,
+ * and briefly turns the other effects and the music down (`DuckEnvelope`), so it is heard over a fight.
+ *
  * `pause()` suspends the AudioContext, so loops (the chainsaw) and sounds already playing stop where they
  * are; `resume()` lets them go on. While paused, a click or key press does not wake the sound up.
  */
 export class WebAudioOutput {
-  constructor({ manifestUrl, volume = 1, settings = null, curve = new VolumeCurve() } = {}) {
+  constructor({ manifestUrl, volume = 1, settings = null, curve = new VolumeCurve(), duck = new DuckEnvelope() } = {}) {
     this.manifestUrl = manifestUrl;
+    this.duck = duck;
     this.volume = volume;
     this.curve = curve;
     this.limiter = null;
@@ -57,8 +62,13 @@ export class WebAudioOutput {
     this.master = master;
     const effects = context.createGain();
     this.music = context.createGain();
-    effects.connect(master);
-    this.music.connect(master);
+    // The duck gains sit after the slider gains, so ducking and the sliders never fight over one AudioParam.
+    this.ducked = [context.createGain(), context.createGain()];
+    effects.connect(this.ducked[0]);
+    this.music.connect(this.ducked[1]);
+    for (const node of this.ducked) node.connect(master);
+    this.priority = context.createGain();
+    this.priority.connect(master);
     this.limiter = context.createDynamicsCompressor?.() ?? null;
     if (this.limiter) {
       for (const [key, value] of Object.entries(LIMITER)) this.limiter[key].value = value;
@@ -68,6 +78,8 @@ export class WebAudioOutput {
       master.connect(context.destination);
     }
     this.synth = new Synth(context, effects);
+    this.priorityVoice = Object.create(this.synth);
+    this.priorityVoice.output = this.priority;
     this._applyVolumes();
     if (this.paused) context.suspend();
     SynthSounds.registerInto(this.library);
@@ -81,6 +93,7 @@ export class WebAudioOutput {
     const slider = key => this.curve.gain(this.settings?.get(key) ?? 1);
     this.master.gain.value = this.volume * slider('masterVolume');
     this.synth.output.gain.value = slider('effectsVolume');
+    this.priority.gain.value = slider('effectsVolume');
     this.music.gain.value = slider('musicVolume');
   }
 
@@ -98,7 +111,15 @@ export class WebAudioOutput {
 
   play(cue, mix) {
     if (!this.synth) return;
-    this.library.get(cue)?.play(this.synth, mix);
+    const sound = this.library.get(cue);
+    if (!sound) return;
+    if (!mix.duck) {
+      sound.play(this.synth, mix);
+      return;
+    }
+    sound.play(this.priorityVoice, mix);
+    const now = this.synth.context.currentTime;
+    for (const node of this.ducked) this.duck.apply(node.gain, now);
   }
 
   setLoop(key, cue, mix = { pan: 0, gain: 1 }) {
