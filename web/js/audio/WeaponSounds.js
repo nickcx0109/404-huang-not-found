@@ -11,6 +11,8 @@ import { WeaponSoundRule } from './WeaponSoundRule.js';
  * - `reloadStart`: played when a magazine reload begins;
  * - `round`: played for every round pushed in on a gun loaded one at a time (ROUND_LOADED);
  * - `reload`: played when a reload finishes normally.
+ * When the run ends (game over, victory) the loop stops: the result screens keep sounding (PausePolicy),
+ * and a chainsaw idling on them would only be noise.
  * Weapons that are not registered make no sound, so a new gun only adds one `register` line.
  */
 export class WeaponSounds extends WeaponSoundRule {
@@ -44,6 +46,9 @@ export class WeaponSounds extends WeaponSoundRule {
     this.subscribeReloads((cue, ownerId) => {
       if (ownerId === this.ownerId) this.board.play(cue);
     });
+    const putAway = () => this.changeTo(null);
+    this.listen(EVENTS.GAME_OVER, putAway);
+    this.listen(EVENTS.VICTORY, putAway);
   }
 
   changeTo(weaponId) {
