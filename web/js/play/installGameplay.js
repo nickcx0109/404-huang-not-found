@@ -58,6 +58,8 @@ export async function installGameplay(app) {
   openings.probe(catalog.list());
   app.chapters = {
     catalog, openings, currentLevel: app.level.name,
+    // 「單人模式」 starts at chapter one; `?chapters=1` (or C five times on the main menu) offers the chapter select.
+    selectable: new URLSearchParams(window.location.search).get('chapters') === '1',
     launcher: new ChapterLauncher({
       currentLevel: app.level.name, tickets, openings,
       navigate: url => { window.location.href = url; },

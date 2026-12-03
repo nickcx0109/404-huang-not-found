@@ -8,6 +8,7 @@ import { SettingsScreen } from './SettingsScreen.js';
 import { KeyHints } from './menu/KeyHints.js';
 import { FocusRing } from './menu/FocusRing.js';
 import { MenuRouter } from './logic/MenuRouter.js';
+import { SecretKeySequence } from './logic/SecretKeySequence.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /** Hosts the registered pre-game menu states in one HUD overlay. */
@@ -17,6 +18,8 @@ export class MenuHud extends HudWidget {
   #start = null;
   /** True while the multiplayer entry should open as soon as the main menu is reached. */
   #thenMultiplayer = false;
+  /** The story's start while it waits for the cutscene check, so a double press launches once. */
+  #launching = null;
 
   /**
    * @param {Document} doc
@@ -24,8 +27,10 @@ export class MenuHud extends HudWidget {
    * @param {{openMultiplayer?: boolean, settings?: Settings, qualityOverride?: string|null, i18n?: I18n,
    *   profile?: PlayerProfile|null, intro?: boolean, chapters?: object|null}} [options]
    *   intro: open with the title sequence;
-   *   chapters: { catalog, openings, currentLevel, launcher } makes 「單人模式」 lead to the chapter select
-   *   (without it the button starts the loaded level at once)
+   *   chapters: { catalog, openings, currentLevel, launcher, selectable? } makes 「單人模式」 start the
+   *   story at its first chapter (its opening cutscene, then the chapter); the chapter select is hidden
+   *   behind C pressed five times on the main menu (SecretKeySequence), or opened by 「單人模式」 itself
+   *   with `selectable` (`?chapters=1`). Without it the button starts the loaded level at once.
    */
   constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null, intro = false, chapters = null } = {}) {
     super(doc, 'menu');
@@ -36,8 +41,12 @@ export class MenuHud extends HudWidget {
     this.profile = profile;
 
     const back = () => this.back();
+    const start = () => this.#start?.();
+    const solo = !chapters ? start
+      : chapters.selectable ? () => this.go('chapters')
+        : () => this.#startStory(chapters, start);
     const actions = [
-      { id: 'solo', labelKey: 'menu.solo', label: '單人模式', activate: () => (chapters ? this.go('chapters') : this.#start?.()) },
+      { id: 'solo', labelKey: 'menu.solo', label: '單人模式', activate: solo },
       { id: 'multiplayer', labelKey: 'menu.multiplayer', label: '多人模式', activate: () => this.go('multiplayer') },
       { id: 'settings', labelKey: 'menu.settings', label: '設定', activate: () => this.go('settings') },
     ];
@@ -47,10 +56,11 @@ export class MenuHud extends HudWidget {
         this.#enterMultiplayerIfAsked();
       }, { i18n }));
     }
-    this.register('main', new MainMenuScreen(doc, actions, { i18n, profile }));
+    // The chapter select is for demos and development: no entry or key hint leads there.
+    const shortcuts = chapters ? [{ sequence: new SecretKeySequence(), activate: () => this.go('chapters') }] : [];
+    this.register('main', new MainMenuScreen(doc, actions, { i18n, profile, shortcuts }));
     this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
     if (chapters) {
-      const start = () => this.#start?.();
       this.register('chapters', new ChapterSelectScreen(doc, {
         catalog: chapters.catalog, openings: chapters.openings, currentLevel: chapters.currentLevel, i18n,
         onChoose: chapter => chapters.launcher.launch(chapter, start),
@@ -137,6 +147,25 @@ export class MenuHud extends HudWidget {
     const moved = this.#router.back();
     this.#showHints();
     return moved;
+  }
+
+  /**
+   * 「單人模式」: the story from its first chapter, as ChapterLauncher starts any chapter. The
+   * answer about cutscenes may still be on its way (ChapterOpenings.probe), so it is awaited first;
+   * a second press meanwhile does nothing.
+   */
+  #startStory(chapters, start) {
+    if (this.#launching) return this.#launching;
+    const [first] = chapters.catalog.list();
+    if (!first) {
+      start();
+      return Promise.resolve('started');
+    }
+    this.#launching = Promise.resolve(chapters.openings?.ready)
+      .catch(() => {})
+      .then(() => chapters.launcher.launch(first, start))
+      .finally(() => { this.#launching = null; });
+    return this.#launching;
   }
 
   #enterMultiplayerIfAsked() {

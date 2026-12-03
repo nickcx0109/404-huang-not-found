@@ -92,7 +92,7 @@ test('MenuEntry shows the name of an action and its note, and follows the langua
   assert.deepEqual(MenuEntry.describe(action, i18n), { label: '多人模式', note: '最多 3 人，開隊或輸入編號加入' });
   assert.deepEqual(MenuEntry.describe({ labelKey: 'menu.back' }, i18n), { label: '返回', note: '' }, 'no note in the table: none shown');
   assert.deepEqual(MenuEntry.describe({ label: 'Plain' }, i18n), { label: 'Plain', note: '' });
-  assert.equal(MenuEntry.describe({ labelKey: 'menu.back', noteKey: 'menu.solo.note' }, i18n).note, '選一章，一個人闖');
+  assert.equal(MenuEntry.describe({ labelKey: 'menu.back', noteKey: 'menu.solo.note' }, i18n).note, '從第一章開始，一個人闖');
 
   const entry = new MenuEntry(fakeDoc(), action, i18n);
   assert.equal(entry.el.type, 'button');

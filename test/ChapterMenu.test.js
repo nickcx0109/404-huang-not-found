@@ -30,15 +30,89 @@ function fakeDoc() {
     activeElement: null,
     addEventListener(type, listener) { (listeners[type] ??= []).push(listener); },
     removeEventListener() {},
-    key(key, target = null) {
-      const event = { key, target, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {} };
+    key(key, target = null, extra = {}) {
+      const event = { key, target, ...extra, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {} };
       for (const listener of listeners.keydown ?? []) listener(event);
       return event;
     },
   };
 }
 
-test('with chapters, single player leads to the chapter select and a choice goes to the launcher', () => {
+function settingsStore() {
+  const store = new Map();
+  return new Settings({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
+}
+
+const visibleOf = menu => () => menu.el.children.find(node => node.attributes.role === 'dialog' && !node.hidden);
+const soloOf = screen => screen.children.find(node => node.className === 'hud-menu-actions').children[0];
+const pressC = (doc, times) => { for (let press = 0; press < times; press++) doc.key('c', null, { code: 'KeyC' }); };
+
+test('single player starts the story at chapter one, after the cutscene check, once per press', async () => {
+  const doc = fakeDoc();
+  const launched = [];
+  let answer;
+  const openings = { ready: new Promise(resolve => { answer = resolve; }), has: () => false };
+  const chapters = {
+    catalog: ChapterCatalog.standard(), openings, currentLevel: 'ch2',
+    launcher: { launch: (chapter, start) => { launched.push(chapter.id); return 'opening'; } },
+  };
+  const menu = new MenuHud(doc, null, { settings: settingsStore(), i18n: new I18n(), chapters });
+  menu.sync({ state: 'lobby' });
+  const visible = visibleOf(menu);
+  const solo = soloOf(visible());
+  solo.onclick();
+  solo.onclick();
+  assert.deepEqual(launched, [], 'it waits for the answer about cutscenes');
+  assert.equal(visible().attributes['aria-label'], '404 HUANG NOT FOUND', 'no chapter select in between');
+  answer();
+  await openings.ready;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(launched, ['ch1'], 'chapter one, launched once for two quick presses');
+  solo.onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(launched, ['ch1', 'ch1'], 'a later press launches again');
+  menu.dispose();
+});
+
+test('the chapter select hides behind C five times on the main menu; ?chapters=1 opens it from single player', () => {
+  const doc = fakeDoc();
+  const chapters = {
+    catalog: ChapterCatalog.standard(), openings: null, currentLevel: 'ch2', launcher: { launch: () => 'level' },
+  };
+  const menu = new MenuHud(doc, null, { settings: settingsStore(), i18n: new I18n(), chapters });
+  menu.sync({ state: 'lobby' });
+  const visible = visibleOf(menu);
+  const main = visible();
+  const hints = JSON.stringify(menu.hints.el.children.map(node => node.textContent));
+  assert.doesNotMatch(hints, /C/, 'no key hint gives the secret away');
+  pressC(doc, 4);
+  assert.equal(visible(), main, 'four presses are not enough');
+  doc.key('ArrowDown');
+  pressC(doc, 4);
+  assert.equal(visible(), main, 'another key in between starts over');
+  pressC(doc, 1);
+  assert.equal(visible().attributes['aria-label'], '選擇章節');
+  pressC(doc, 5);
+  assert.equal(visible().attributes['aria-label'], '選擇章節', 'the secret belongs to the main menu only');
+  doc.key('Escape');
+  assert.equal(visible(), main);
+  menu.dispose();
+
+  const plain = new MenuHud(fakeDoc(), null, { settings: settingsStore(), i18n: new I18n() });
+  const plainDoc = plain.doc;
+  plain.sync({ state: 'lobby' });
+  pressC(plainDoc, 5);
+  assert.equal(visibleOf(plain)().attributes['aria-label'], '404 HUANG NOT FOUND', 'no chapters, no secret');
+  plain.dispose();
+
+  const demo = new MenuHud(fakeDoc(), null, { settings: settingsStore(), i18n: new I18n(), chapters: { ...chapters, selectable: true } });
+  demo.sync({ state: 'lobby' });
+  soloOf(visibleOf(demo)()).onclick();
+  assert.equal(visibleOf(demo)().attributes['aria-label'], '選擇章節');
+  demo.dispose();
+});
+
+test('the chapter select sends a choice to the launcher', () => {
   const doc = fakeDoc();
   const store = new Map();
   const settings = new Settings({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
@@ -51,11 +125,9 @@ test('with chapters, single player leads to the chapter select and a choice goes
   const menu = new MenuHud(doc, null, { settings, i18n: new I18n(), chapters });
   menu.onStartClick(() => { started++; });
   menu.sync({ state: 'lobby' });
-  const visible = () => menu.el.children.find(node => node.attributes.role === 'dialog' && !node.hidden);
-  const main = visible();
-  const solo = main.children.find(node => node.className === 'hud-menu-actions').children[0];
-  solo.onclick();
-  assert.equal(started, 0, 'single player no longer starts at once');
+  const visible = visibleOf(menu);
+  pressC(doc, 5);
+  assert.equal(started, 0);
   assert.equal(visible().attributes['aria-label'], '選擇章節');
   const cards = visible().children.find(node => node.className === 'hud-chapters').children;
   cards[0].onclick();

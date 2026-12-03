@@ -10,7 +10,7 @@ export const en = Object.freeze({
   'menu.settings': 'Settings',
   'menu.noServer': 'No multiplayer server configured',
   'menu.back': 'Back',
-  'menu.solo.note': 'Choose a chapter and go in alone',
+  'menu.solo.note': 'Start from chapter one and go in alone',
   'menu.multiplayer.note': 'Up to 3 players. Start a team or join with a code',
   'menu.settings.note': 'Language, mouse, volume, graphics',
   'menu.hint.move': 'Select',
