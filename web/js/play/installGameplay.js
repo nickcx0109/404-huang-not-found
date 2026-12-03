@@ -12,6 +12,9 @@ import { ChapterLauncher } from '../level/ChapterLauncher.js';
 import { ModeSwitch } from '../game/modes/ModeSwitch.js';
 import { PageUnloadLifecycle } from './PageUnloadLifecycle.js';
 import { LocalMode } from './LocalMode.js';
+import { RunStart, RetryStart, RunStarts } from './RunStarts.js';
+import { RunEntrance } from '../game/GameplayLifecycle.js';
+import { LobbyScreen } from '../ui/hud/LobbyScreen.js';
 import { LocalEnemyViews } from './LocalEnemyViews.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { EVENTS } from '../game/events.js';
@@ -73,8 +76,7 @@ export async function installGameplay(app) {
     quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.joinCode()),
   });
   const playAlone = () => modes.use(() => {
-    const options = host ? host.localRunOptions() : {};
-    const mode = new LocalMode(app, chosen ? startingChapter(chosen, options, app.i18n) : options, arrival);
+    const mode = new LocalMode(app, runStarts(app, host, chosen), arrival);
     arrival = null;
     chosen = null;
     return mode;
@@ -103,19 +105,22 @@ export async function installGameplay(app) {
 }
 
 /**
- * Run options whose first start screen is the chosen chapter's; a restart gets the usual one again.
- * @param {{id: string, number: number}} chapter  @param {object} options  what the run would use otherwise
+ * How the single-player runs of this visit begin:
+ *   first  the chosen chapter's start screen when the player came here by choosing one, else the menu;
+ *   menu   the main menu (with the team buttons when a server is configured);
+ *   retry  「重新開始」: this level's start screen (its chapter's name and goal), the mouse asked for at once.
+ * @param {App} app  @param {OnlineHost|null} host  @param {{id: string, number: number}|null} chosen
  */
-function startingChapter(chapter, options, i18n) {
-  let first = true;
-  return {
-    ...options,
-    lobbyScreen: doc => {
-      if (!first) return options.lobbyScreen?.(doc) ?? null;
-      first = false;
-      return new ChapterStartScreen(doc, chapter, { i18n });
-    },
-  };
+function runStarts(app, host, chosen) {
+  const i18n = app.i18n;
+  const menu = new RunStart(host ? host.localRunOptions().lobbyScreen : null);
+  const chapterHere = app.chapters?.catalog.ofLevel(app.level.name) ?? null;
+  const first = chosen ? new RunStart(doc => new ChapterStartScreen(doc, chosen, { i18n })) : menu;
+  return new RunStarts()
+    .register(RunEntrance.FIRST, first)
+    .register(RunEntrance.MENU, menu)
+    .register(RunEntrance.RETRY, new RetryStart(doc => (chapterHere
+      ? new ChapterStartScreen(doc, chapterHere, { i18n }) : new LobbyScreen(doc, { i18n }))));
 }
 
 /**
