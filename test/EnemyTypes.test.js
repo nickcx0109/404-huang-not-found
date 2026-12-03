@@ -133,7 +133,7 @@ for (const type of ['runner', 'tank', 'exploder']) {
   });
 }
 
-for (const [type, damage] of [['runner', 10], ['tank', 30]]) {
+for (const [type, damage] of [['runner', 6], ['tank', 18]]) {
   test(`${type} attacks via Session damage, respects cooldown, and attacks immediately after respawn`, () => {
     const { ctx, player, enemy, session } = fixture(type);
     place(enemy, -0.8, 0);

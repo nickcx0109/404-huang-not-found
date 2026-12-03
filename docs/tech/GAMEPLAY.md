@@ -282,7 +282,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - `waves(data)`：回傳放大後的波次資料副本。每種數量和 overflow 都乘 `count`，同時活著的上限也乘（但不超過 `maxAliveCap`，預設 40），生怪間隔除以 `count`（最短 0.05 秒），休息時間不變。
 - `tune(enemy)`：速度乘 `speed`，近戰和自爆傷害乘 `damage`。由 `EnemyFactory` 的 `prepare` 在每隻殭屍第一次建出來時呼叫一次；物件池重複使用同一隻，所以不會越用越快。
-- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 4.8 m/s、Runner 5.4、Exploder 4.8，都只比玩家走路 4.5 m/s 快一點（最多快 1 m/s）、比衝刺 7.0 慢，所以走路會被慢慢追上、衝刺甩得掉，體力就是逃命的本錢；Tank 2.5，走路就甩得掉。手槍每秒 2.5 發打 Walker 時它仍以約 0.4 m/s 淨前進（每發停約 0.29 s、退約 0.33 m）；Runner 的 `stunScale` 0.8，停得比較短，同樣火力下淨前進約 1–1.3 m/s。`test/EnemyTypes.test.js` 鎖住這個速度區間。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
+- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 4.8 m/s、Runner 5.4、Exploder 4.8，都只比玩家走路 4.5 m/s 快一點（最多快 1 m/s）、比衝刺 7.0 慢，所以走路會被慢慢追上、衝刺甩得掉，體力就是逃命的本錢；Tank 2.5，走路就甩得掉。手槍每秒 2.5 發打 Walker 時它仍以約 0.4 m/s 淨前進（每發停約 0.29 s、退約 0.33 m）；Runner 的 `stunScale` 0.8，停得比較短，同樣火力下淨前進約 1–1.3 m/s。`test/EnemyTypes.test.js` 鎖住這個速度區間。近戰傷害：`Enemy` 預設每秒一下 6（Walker、Runner、Exploder 的爪子），Tank 18；玩家 100 血，站著被 1 隻 Walker 打約 16 秒倒地，被 3 隻圍住約 5 秒，`test/ZombieDamagePacing.test.js` 鎖住這兩個時間。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
 
 ## G32 持續生怪（第一章）
 

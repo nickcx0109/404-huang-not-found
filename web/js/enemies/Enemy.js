@@ -10,7 +10,7 @@ export class Enemy extends Entity {
    * @param {{health: number, speed: number, brain: Brain, attackDamage?: number, pushScale?: number, stunScale?: number}} stats
    *   pushScale / stunScale: how much a heavy zombie shrugs off of a hit's knockback / stop (1 = fully, 0 = not at all)
    */
-  constructor({ events, pathFinder, view = null }, { health, speed, brain, attackDamage = 10, pushScale = 1, stunScale = 1 }) {
+  constructor({ events, pathFinder, view = null }, { health, speed, brain, attackDamage = 6, pushScale = 1, stunScale = 1 }) {
     super(null);
     if (new.target === Enemy) throw new TypeError('Enemy is abstract');
     this.damageable = new Damageable(this, health, events);
