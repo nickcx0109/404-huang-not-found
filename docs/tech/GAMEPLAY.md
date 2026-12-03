@@ -282,7 +282,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - `waves(data)`：回傳放大後的波次資料副本。每種數量和 overflow 都乘 `count`，同時活著的上限也乘（但不超過 `maxAliveCap`，預設 40），生怪間隔除以 `count`（最短 0.05 秒），休息時間不變。
 - `tune(enemy)`：速度乘 `speed`，近戰和自爆傷害乘 `damage`。由 `EnemyFactory` 的 `prepare` 在每隻殭屍第一次建出來時呼叫一次；物件池重複使用同一隻，所以不會越用越快。
-- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 3.8 m/s（比玩家走路 4.5 m/s 慢）、Runner 6.8（比衝刺 7.0 慢一點）、Exploder 4.2、Tank 2.0。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
+- `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 4.8 m/s、Runner 5.4、Exploder 4.8，都只比玩家走路 4.5 m/s 快一點（最多快 1 m/s）、比衝刺 7.0 慢，所以走路會被慢慢追上、衝刺甩得掉，體力就是逃命的本錢；Tank 2.5，走路就甩得掉。手槍每秒 2.5 發打 Walker 時它仍以約 0.4 m/s 淨前進（每發停約 0.29 s、退約 0.33 m）；Runner 的 `stunScale` 0.8，停得比較短，同樣火力下淨前進約 1–1.3 m/s。`test/EnemyTypes.test.js` 鎖住這個速度區間。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
 
 ## G32 持續生怪（第一章）
 
@@ -341,7 +341,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ## 新增敵人類型
 
-已註冊 `walker`、`runner`、`tank`、`exploder`。Runner：40 HP、速度 3.4、近戰 10；Tank：240 HP、速度 0.8、近戰 30；兩者沿用每秒一次近戰。Exploder：50 HP、速度 1.8，接觸玩家且視線無遮擋時立即自爆；半徑 3 公尺（含玩家身體半徑）內、無牆壁遮擋的存活玩家各受 40 爆炸傷害，再向自己送出致死傷害，全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline。自爆不計入玩家擊殺數，每次池重生只可自爆一次；被射殺不引爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
+已註冊 `walker`、`runner`、`tank`、`exploder`。Runner：40 HP、速度 5.4、近戰 10；Tank：240 HP、速度 2.5、近戰 30；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家且視線無遮擋時立即自爆；半徑 3 公尺（含玩家身體半徑）內、無牆壁遮擋的存活玩家各受 40 爆炸傷害，再向自己送出致死傷害，全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline。自爆不計入玩家擊殺數，每次池重生只可自爆一次；被射殺不引爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
 
 1. 從 `enemies/Enemy.js`、`enemies/Walker.js`、`enemies/Brain.js`、`test/Enemy.test.js` 開始，新增自己的 Enemy 子類。
 2. constructor 接收 Factory 傳入的 dependencies，呼叫 `super(dependencies,{health,speed,brain})`。所有新生命狀態在 activate 重設；有自訂狀態時覆寫 activate 並先呼叫 super。

@@ -219,7 +219,7 @@ test('when the player comes back a resting zombie wakes with its type, health an
   assert.ok(back.active && back.damageable.alive);
   assert.equal(back.type, 'walker');
   assert.equal(back.damageable.health, 37, 'wounds are remembered');
-  assert.ok(Math.hypot(back.position.x, back.position.z - (-40 + 45)) < 8, 'it is about where it rested (plus the drift of two seconds)');
+  assert.ok(Math.hypot(back.position.x, back.position.z - (-40 + 45)) < 2 * back.speed + 1, 'it is about where it rested (plus the drift of two seconds)');
   assert.deepEqual(events, [], 'waking is not a spawn: no spawn sound');
   session.dispose();
 });

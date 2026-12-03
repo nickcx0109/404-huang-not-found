@@ -14,6 +14,7 @@ import { Runner } from '../web/js/enemies/Runner.js';
 import { Tank } from '../web/js/enemies/Tank.js';
 import { Exploder } from '../web/js/enemies/Exploder.js';
 import { CombatPlayer } from '../web/js/player/CombatPlayer.js';
+import { PLAYER_SPEED } from '../web/js/player/PlayerSpeed.js';
 
 function addPlayer(ctx, id, x, z, y = 0) {
   const player = new CombatPlayer(id, { x, y, z }, ctx.events);
@@ -53,6 +54,19 @@ test('Runner and Tank have distinct speed, health and attack profiles relative t
   assert.ok(tank.speed < walker.speed);
   assert.ok(tank.damageable.maxHealth > walker.damageable.maxHealth);
   assert.ok(tank.attackDamage > walker.attackDamage);
+  session.dispose();
+});
+
+test('a walking player is slowly caught, a sprinting one gets away, and a tank never keeps up', () => {
+  const { factory, session } = fixture('walker');
+  const speed = type => factory.create(type, { x: 3, z: 3 }).speed;
+  for (const type of ['walker', 'runner', 'exploder']) {
+    assert.ok(speed(type) > PLAYER_SPEED.walk, type + ' catches a walking player');
+    assert.ok(speed(type) <= PLAYER_SPEED.walk + 1, type + ' only a little faster than walking');
+    assert.ok(speed(type) < PLAYER_SPEED.sprint - 1, type + ' is left behind by sprinting');
+  }
+  assert.ok(speed('runner') > speed('walker'));
+  assert.ok(speed('tank') < PLAYER_SPEED.walk * 0.6);
   session.dispose();
 });
 
