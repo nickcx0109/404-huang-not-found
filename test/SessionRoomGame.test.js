@@ -229,3 +229,37 @@ test('a late ticker catches up a few steps at once, stamped one step apart for s
   game.tick(room, 10);
   assert.equal(game.tickCount, 8, 'at most five steps per tick; the rest is dropped');
 });
+
+test('a team that regroups after the game is over plays the same level again from the spawns', t => {
+  const { host, guest, room, run, send, games } = startTwoPlayerGame(t);
+  run(30, () => host.input({ z: host.z - 0.3 }));
+  const [game] = games;
+  const first = game.session;
+  assert.equal(game.finished, false);
+  send(guest.connection, { t: 'regroup' });
+  assert.equal(guest.connection.last.code, 'not-over', 'no regrouping mid-game');
+  assert.equal(first.win(), true);
+  assert.equal(game.finished, true);
+  run(3);
+  send(guest.connection, { t: 'regroup' });
+  assert.equal(room.state, 'regroup');
+  assert.equal(game.session, null, 'the finished run is gone');
+  const count = host.snapshots.length;
+  run(10);
+  assert.equal(host.snapshots.length, count, 'no snapshots while the team regroups');
+  send(host.connection, { t: 'ready', ready: true });
+  send(guest.connection, { t: 'ready', ready: true });
+  assert.equal(room.state, 'playing');
+  assert.notEqual(game.session, first);
+  assert.equal(room.level, 'ch2');
+  host.seq = 0;
+  host.placeAt(ch2.spawns.players[0]);
+  run(30);
+  const again = host.snapshots.at(-1);
+  assert.equal(again.state, 'playing');
+  assert.deepEqual(again.players.map(player => [player.id, player.x, player.z]),
+    [['p1', ch2.spawns.players[0].x, ch2.spawns.players[0].z], ['p2', ch2.spawns.players[1].x, ch2.spawns.players[1].z]]);
+  run(10, () => host.input({ z: host.z - 0.1 }));
+  assert.ok(host.snapshots.at(-1).ack >= 1, 'the new run takes the page\'s inputs numbered from scratch');
+  assertEveryMessageParses(host.connection, guest.connection);
+});

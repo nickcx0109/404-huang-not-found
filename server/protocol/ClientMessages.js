@@ -32,6 +32,8 @@ export function clientSchemas() {
     new MessageSchema('leave'),
     new MessageSchema('start'),
     new MessageSchema('pick', { hero: new ChoiceField(HERO_IDS) }),
+    new MessageSchema('regroup'),
+    new MessageSchema('ready', { ready: new BooleanField() }),
     new MessageSchema('ping', { c: new NumberField() }),
     new MessageSchema('input', {
       seq: seq(), x: new NumberField(), y: new NumberField(), z: new NumberField(),
