@@ -113,8 +113,11 @@ test('claiming sprint all the time cannot beat what a player with a stamina bar 
   assert.ok(dryAt > 4.5 && dryAt < 6, 'ran dry after about 5 s, at ' + dryAt);
   const honest = honestMetres(seconds);
   const unlimited = PLAYER_SPEED.sprint * seconds;
-  assert.ok(server.x < honest * 1.12, `cheat ${server.x} m, honest ${honest} m`);
-  assert.ok(server.x < unlimited * 0.93, `cheat ${server.x} m, unlimited ${unlimited} m`);
+  // The cheat's edge is the slack of winded walking (about 0.7 m/s); with a bar that refills at once the honest
+  // player already sprints most of the time, so the edge is measured against the honest player.
+  assert.ok(server.x < honest * 1.13, `cheat ${server.x} m, honest ${honest} m`);
+  assert.ok(server.x - honest < 0.8 * seconds, `cheat gains ${server.x - honest} m in ${seconds} s`);
+  assert.ok(server.x < unlimited * 0.98, `cheat ${server.x} m, unlimited ${unlimited} m`);
 });
 
 test('once the bar is dry a sprint claim earns no more than winded walking, and the lock ends when it refills', () => {
@@ -248,4 +251,17 @@ test('FeetCheck follows the surface: base rises on a box and falls back, and a j
   assert.equal(feet.settle(world, 5, 5, 1.0, STEP).jumped, false, 'the same jump is not charged twice');
   feet.settle(world, 5, 5, 0, STEP);
   assert.equal(feet.base, 0);
+});
+
+test('arrival jitter during a steady sprint is not turned into a refill', () => {
+  const server = serverFor(worldWith());
+  const sender = new Sender(server);
+  const seconds = STAMINA.drainSeconds - 0.5;
+  for (let i = 0; i < seconds / STEP; i++) sender.send({ x: server.x + PLAYER_SPEED.sprint * STEP, y: 0, z: 0, sprint: true });
+  const honest = new Stamina(STAMINA, { grace: 0.5 });
+  for (let i = 0; i < seconds / STEP; i++) honest.update(STEP, true);
+  assert.ok(Math.abs(server.stamina.ratio - honest.ratio) < 0.04, `server ${server.stamina.ratio}, steady ${honest.ratio}`);
+  for (let i = 0; i < 0.5 / STEP; i++) sender.send({ x: server.x, y: 0, z: 0 });
+  honest.update(0.5, false);
+  assert.ok(Math.abs(server.stamina.ratio - honest.ratio) < 0.04, 'the rest is paid out once the sprint ends');
 });

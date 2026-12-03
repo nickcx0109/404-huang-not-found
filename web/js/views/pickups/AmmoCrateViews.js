@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PickupBeacons } from './PickupBeacons.js';
 
 const OUTLINE_METRES = 0.03;
 const PULSE_PER_SECOND = 2.4;
@@ -6,7 +7,8 @@ const SIZE = Object.freeze({ width: 0.7, height: 0.42, depth: 0.45 });
 
 /**
  * Greybox look of the ammunition boxes: an olive box on the ground with a pulsing green outline,
- * like the guns on the ground but another colour. While a box rests its outline goes dim and still.
+ * like the guns on the ground but another colour, and a green glow floating over it (PickupBeacons) so it
+ * is found in the dark. While a box rests its outline goes dim and still and its glow goes out.
  * No lights are added. `update` is called once per frame.
  */
 export class AmmoCrateViews {
@@ -21,6 +23,7 @@ export class AmmoCrateViews {
       transparent: true, opacity: 1 });
     this.restingMaterial = new THREE.MeshBasicMaterial({ color: '#3b5a35', side: THREE.BackSide, fog: false,
       transparent: true, opacity: 0.5 });
+    this.beacons = new PickupBeacons(scene, field.crates.length, { clock: () => this.time });
     this.views = field.crates.map(crate => this._create(crate));
   }
 
@@ -37,7 +40,8 @@ export class AmmoCrateViews {
     outline.position.y = SIZE.height / 2;
     root.add(body, outline);
     this.scene.add(root);
-    return { crate, outline };
+    const beacon = this.beacons.add(crate.position, { color: '#7dff6a', height: SIZE.height + 0.45 });
+    return { crate, outline, beacon };
   }
 
   update(dt) {
@@ -45,13 +49,16 @@ export class AmmoCrateViews {
     this.readyMaterial.opacity = 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(this.time * PULSE_PER_SECOND));
     const now = this.clock();
     for (const view of this.views) {
-      view.outline.material = view.crate.ready(now) ? this.readyMaterial : this.restingMaterial;
+      const ready = view.crate.ready(now);
+      view.outline.material = ready ? this.readyMaterial : this.restingMaterial;
+      this.beacons.setLit(view.beacon, ready);
     }
   }
 
   dispose() {
     for (const view of this.views) this.scene.remove(view.outline.parent);
     this.views.length = 0;
+    this.beacons.dispose();
     this.box.dispose();
     this.bodyMaterial.dispose();
     this.readyMaterial.dispose();

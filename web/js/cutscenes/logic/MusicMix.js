@@ -12,7 +12,7 @@ function number(value, fallback, label, max = Infinity) {
  * The `music` block of a cutscene script:
  *
  *   src       music file, relative to the script
- *   volume    0 to 1 (default 0.5)
+ *   volume    0 to 1 (default 0.8)
  *   fadeIn    seconds to fade in from the start of the cutscene (default 1)
  *   fadeOut   seconds to fade out before the end (default 1.5)
  *   duck      volume multiplier while someone speaks, 0 to 1 (default 0.35)
@@ -27,7 +27,7 @@ export function parseMusic(spec) {
   if (spec.loop !== undefined && typeof spec.loop !== 'boolean') fail('music loop must be true or false');
   return {
     src: spec.src,
-    volume: number(spec.volume, 0.5, 'volume', 1),
+    volume: number(spec.volume, 0.8, 'volume', 1),
     fadeIn: number(spec.fadeIn, 1, 'fadeIn'),
     fadeOut: number(spec.fadeOut, 1.5, 'fadeOut'),
     duck: number(spec.duck, 0.35, 'duck', 1),

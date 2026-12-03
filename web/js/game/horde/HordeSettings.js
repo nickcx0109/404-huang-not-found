@@ -109,6 +109,8 @@ export class HordeSettings {
         return Object.freeze([point[0], point[1]]);
       }));
     }
+    /** How the horde grows along the route (RouteHordeRamp), or null for full strength from the start. */
+    this.ramp = data.ramp === undefined ? null : HordeSettings.readRamp(section(data, 'ramp'), this);
     Object.freeze(this);
   }
 
@@ -142,6 +144,40 @@ export class HordeSettings {
     if (result.wakeDistance >= result.sleepDistance) throw new RangeError('horde.rest.wakeDistance must be below sleepDistance');
     if (result.drift > 2) throw new RangeError('horde.rest.drift must be at most 2');
     return Object.freeze(result);
+  }
+
+  /**
+   * `ramp: { points: [{ at, strength, types? }, ...] }`: `at` is a share of the route (0 to 1, rising),
+   * `strength` the share of the full horde there (above 0, at most 1), `types` multiplies the kinds' weights
+   * (a kind left out is 1). Progress is measured along `route`, so a ramp needs one.
+   */
+  static readRamp(ramp, settings) {
+    if (!settings.route) throw new TypeError('horde.ramp needs horde.route to measure progress along');
+    if (!Array.isArray(ramp.points) || ramp.points.length === 0) throw new TypeError('horde.ramp.points must list at least one point');
+    let before = -Infinity;
+    const points = ramp.points.map((point, index) => {
+      const path = `horde.ramp.points[${index}]`;
+      if (!point || typeof point !== 'object' || Array.isArray(point)) throw new TypeError(path + ' must be an object');
+      const at = point.at;
+      if (!Number.isFinite(at) || at < 0 || at > 1) throw new RangeError(path + '.at must be a share of the route from 0 to 1');
+      if (at <= before) throw new RangeError(path + '.at must be past the point before it');
+      before = at;
+      const strength = positive(point, 'strength', path, { max: 1 });
+      const given = point.types === undefined ? {} : point.types;
+      if (!given || typeof given !== 'object' || Array.isArray(given)) throw new TypeError(path + '.types must be an object');
+      for (const type of Object.keys(given)) {
+        if (!ENEMY_TYPES.includes(type)) throw new TypeError(`${path}.types.${type}: unknown enemy type`);
+      }
+      const types = {};
+      let total = 0;
+      for (const type of ENEMY_TYPES) {
+        types[type] = given[type] === undefined ? 1 : nonNegative(given, type, path + '.types');
+        total += types[type] * settings.types[type];
+      }
+      if (total <= 0) throw new RangeError(path + '.types leaves no kind to spawn');
+      return Object.freeze({ at, strength, types: Object.freeze(types) });
+    });
+    return Object.freeze(points);
   }
 
   /** How many zombies may be awake at once with this many players (the hard cap). */

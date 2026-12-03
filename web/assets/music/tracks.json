@@ -1,0 +1,15 @@
+{
+  "menu": "tragic-ambient-main-menu.ogg",
+  "levels": {
+    "ch1": "zombies-are-coming.ogg",
+    "ch2": "empty-city.ogg",
+    "ch3": "bio-hazard-stage.ogg",
+    "ch3_2f": "bio-hazard-stage.ogg",
+    "ch3_roof": "bio-hazard-stage.ogg"
+  },
+  "fallback": "empty-city.ogg",
+  "volume": {
+    "tragic-ambient-main-menu.ogg": 0.7
+  },
+  "fadeSeconds": 2
+}

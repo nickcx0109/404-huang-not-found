@@ -204,6 +204,20 @@ test('WeaponSounds idles the chainsaw in hand, cuts while firing and goes quiet 
   assert.deepEqual(output.cues, [], 'the chainsaw is only loops');
 });
 
+for (const event of ['GAME_OVER', 'VICTORY']) {
+  test(`WeaponSounds stops the chainsaw loop on ${event}, even while it is cutting`, () => {
+    const { events, output, board } = setup();
+    board.install(new WeaponSounds(events, 'p1', { workingSeconds: 0.2 })
+      .register('chainsaw', { held: 'chainsaw_idle', working: 'chainsaw_cut' }));
+    events.emit(EVENTS.WEAPON_CHANGED, { ownerId: 'p1', weaponId: 'chainsaw' });
+    events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'chainsaw', hit: null });
+    events.emit(EVENTS[event], {});
+    assert.equal(output.loops.has('weapon'), false);
+    board.update(1);
+    assert.equal(output.loops.has('weapon'), false, 'the cut does not fall back to idling');
+  });
+}
+
 test('HitSounds ticks on my bullet hits, pings on headshots and drops on kills only', () => {
   const { events, output, board } = setup();
   board.install(new HitSounds(events, 'p1'));
@@ -227,6 +241,30 @@ test('PlayerSounds follows only the local player', () => {
   events.emit(EVENTS.ITEM_THROWN, { ownerId: 'p1' });
   events.emit(EVENTS.ITEM_THROWN, { ownerId: 'p2' });
   assert.deepEqual(output.cues, ['hurt', 'heal', 'throw']);
+});
+
+test('PlayerSounds plays getting hurt over a gunshot and asks the rest of the mix to duck', () => {
+  const { events, output, board } = setup();
+  board.install(new PlayerSounds(events, 'p1'));
+  events.emit(EVENTS.ENTITY_DAMAGED, { entity: { id: 'p1' }, amount: 6 });
+  events.emit(EVENTS.ENTITY_HEALED, { entity: { id: 'p1' }, amount: 20 });
+  const [hurt, heal] = output.played;
+  assert.equal(hurt.cue, 'hurt');
+  assert.equal(hurt.duck, true);
+  assert.ok(hurt.gain > 1, 'louder than a cue at full volume');
+  assert.equal(heal.duck, undefined, 'other cues do not duck');
+});
+
+test('SoundBoard throttles hurt so a crowd of zombies does not stack it into noise', () => {
+  const { events, output, board } = setup();
+  board.cooldown('hurt', 0.35);
+  board.install(new PlayerSounds(events, 'p1'));
+  // Three zombies each clawing once a second, slightly out of step, for two seconds.
+  for (let step = 0; step < 40; step++) {
+    if (step % 20 === 0 || step % 20 === 1 || step % 20 === 3) events.emit(EVENTS.ENTITY_DAMAGED, { entity: { id: 'p1' }, amount: 6 });
+    board.update(0.05);
+  }
+  assert.deepEqual(output.cues, ['hurt', 'hurt'], 'one per burst of hits');
 });
 
 test('PickupSounds plays what was picked up, with a fallback for supplies', () => {
