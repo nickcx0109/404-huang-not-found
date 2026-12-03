@@ -96,6 +96,9 @@ test('the chapter select hides behind C five times on the main menu; ?chapters=1
   assert.equal(visible().attributes['aria-label'], '選擇章節', 'the secret belongs to the main menu only');
   doc.key('Escape');
   assert.equal(visible(), main);
+  const field = { matches: selector => selector.includes('input') };
+  for (let press = 0; press < 5; press++) doc.key('c', field, { code: 'KeyC' });
+  assert.equal(visible(), main, 'c typed into a text field is not the secret');
   menu.dispose();
 
   const plain = new MenuHud(fakeDoc(), null, { settings: settingsStore(), i18n: new I18n() });

@@ -66,6 +66,8 @@ export class MainMenuScreen extends MenuScreen {
 
   /** Every key goes past the hidden shortcuts; the one that completes a sequence is taken, the rest walk the menu as usual. */
   onKey(event) {
+    // Letters typed into a text field are words, not a shortcut.
+    if (event.target?.matches?.('input, textarea, select, [contenteditable]')) return false;
     let taken = false;
     for (const shortcut of this.shortcuts) {
       if (shortcut.sequence.press(event) && !taken) {
