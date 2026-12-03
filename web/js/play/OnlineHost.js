@@ -156,6 +156,8 @@ export class OnlineHost {
       onLeave: notice => this._leave(notice),
       onRoom: next => this.tickets.save(next),
       onRenamed: next => this._play(client, next),
+      // The team lost and regrouped: the same client, a fresh mode in the team room.
+      onRegroup: next => this._play(client, next),
       onLevel: next => {
         this.tickets.save(next);
         this._reloadOn(next);
