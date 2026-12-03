@@ -4,6 +4,7 @@ import { CollisionWorld } from '../web/js/CollisionWorld.js';
 import { PathFinder } from '../web/js/PathFinder.js';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { GameContext } from '../web/js/game/GameContext.js';
+import { AmbientHordeDirector } from '../web/js/game/AmbientHordeDirector.js';
 import { HordeSettings } from '../web/js/game/horde/HordeSettings.js';
 import { RouteGuide } from '../web/js/game/horde/ForwardGuide.js';
 import { HordeRamp, RouteHordeRamp, createRamp } from '../web/js/game/horde/HordeRamp.js';
@@ -123,4 +124,98 @@ test('HordeSettings reads a ramp and rejects nonsense with the field path', () =
   assert.throws(bad([{ at: 0, strength: 1, types: { ghost: 1 } }]), /types\.ghost/);
   assert.throws(bad([{ at: 0, strength: 1, types: { runner: -1 } }]), /types/);
   assert.throws(bad([{ at: 0, strength: 1, types: { walker: 0, runner: 0, tank: 0, exploder: 0 } }]), /no kind/);
+});
+
+test('at the start of the road the director keeps fewer alive and spawns more slowly', () => {
+  const ctx = field([player('p1', 0, 0)]);
+  const director = new AmbientHordeDirector({ ...HORDE, ramp: RAMP });
+  director.start(1, ctx);
+  const result = {};
+  ctx.enemies = Array.from({ length: 8 }, () => enemyAt(0, 20));
+  director.update(60, ctx);
+  assert.equal(director.nextSpawn(ctx, result), false, '8 of 26 alive is full at 30%');
+  ctx.enemies.pop();
+  assert.equal(director.nextSpawn(ctx, result), true);
+  ctx.enemies.length = 0;
+  director.update(0.8 / 0.3 - 0.05, ctx);
+  assert.equal(director.nextSpawn(ctx, result), false, 'the wait is stretched');
+  director.update(0.1, ctx);
+  assert.equal(director.nextSpawn(ctx, result), true);
+
+  ctx.players[0].controller.z = -70; // past 60% of the road
+  ctx.enemies = Array.from({ length: 25 }, () => enemyAt(0, -50));
+  director.update(60, ctx);
+  assert.equal(director.nextSpawn(ctx, result), true, 'full strength: 26 may be alive');
+  director.update(0.81, ctx);
+  ctx.enemies.push(enemyAt(0, -50));
+  assert.equal(director.nextSpawn(ctx, result), false);
+});
+
+test('few runners early on, the level mix once the road is two thirds done', () => {
+  const count = (z, total = 2000) => {
+    const ctx = field([player('p1', 0, z)], seeded(5));
+    const director = new AmbientHordeDirector({ ...HORDE, ramp: RAMP });
+    director.start(1, ctx);
+    const counts = { walker: 0, runner: 0, tank: 0, exploder: 0 };
+    const result = {};
+    for (let spawned = 0, guard = 0; spawned < total && guard < total * 50; guard++) {
+      director.update(10, ctx);
+      if (director.nextSpawn(ctx, result)) {
+        spawned++;
+        counts[result.type]++;
+      }
+    }
+    return counts.runner / total;
+  };
+  const early = count(0);
+  const late = count(-80);
+  assert.ok(Math.abs(early - 6.6 / 73.6) < 0.03, 'about 9% runners at the start: ' + early);
+  assert.ok(Math.abs(late - 0.33) < 0.04, 'the level mix later: ' + late);
+});
+
+test('the road ahead is topped up to a thinner front early on', () => {
+  const FRONT = { target: 12, minDistance: 15, maxDistance: 35, halfAngle: 45, interval: 1.5 };
+  const setup = (z, inFront, behind) => {
+    const ctx = field([player('p1', 0, z)]);
+    const director = new AmbientHordeDirector({ ...HORDE, front: FRONT, ramp: RAMP });
+    director.start(1, ctx);
+    ctx.enemies = [
+      ...Array.from({ length: inFront }, () => enemyAt(0, z - 25)),
+      ...Array.from({ length: behind }, () => enemyAt(0, z + 20)),
+    ];
+    return { ctx, director };
+  };
+  // 30% of 12 is 4 in front; 30% of maxAlive 26 is 8, of maxAwake 40 is 12.
+  let { ctx, director } = setup(0, 3, 6);
+  assert.equal(director.nextSpawn(ctx, {}), true, 'three in front is thin: topped up above maxAlive');
+  director.update(1.5, ctx);
+  assert.equal(director.nextSpawn(ctx, {}), false, 'and the top-up waits are stretched too');
+  ({ ctx, director } = setup(0, 4, 6));
+  assert.equal(director.nextSpawn(ctx, {}), false, 'four in front is enough early on');
+  ({ ctx, director } = setup(0, 3, 9));
+  assert.equal(director.nextSpawn(ctx, {}), false, 'the awake cap is thinner too');
+  ({ ctx, director } = setup(-70, 4, 6));
+  assert.equal(director.nextSpawn(ctx, {}), true, 'at full strength four in front is not enough');
+});
+
+test('a ramp at full strength all the way spawns exactly as no ramp at all', () => {
+  const spawns = data => {
+    const ctx = field([player('p1', 0, 0)], seeded(9));
+    const director = new AmbientHordeDirector(data);
+    director.start(1, ctx);
+    const out = [];
+    const result = {};
+    for (let tick = 0; tick < 200; tick++) {
+      director.update(0.3, ctx);
+      if (director.nextSpawn(ctx, result)) {
+        out.push(`${result.type} ${result.x.toFixed(6)} ${result.z.toFixed(6)}`);
+        ctx.enemies.push(enemyAt(result.x, result.z));
+      }
+      if (tick === 100) ctx.players[0].controller.z = -60;
+    }
+    return out;
+  };
+  const plain = spawns(HORDE);
+  assert.ok(plain.length > 20);
+  assert.deepEqual(spawns({ ...HORDE, ramp: { points: [{ at: 0, strength: 1 }] } }), plain);
 });

@@ -4,6 +4,7 @@ import { HordeSettings } from './horde/HordeSettings.js';
 import { DirectionMix } from './horde/DirectionMix.js';
 import { createGuide } from './horde/ForwardGuide.js';
 import { FrontDensity } from './horde/FrontDensity.js';
+import { createRamp } from './horde/HordeRamp.js';
 import { LineOfSight } from '../pickups/LineOfSight.js';
 
 /** Seconds to wait before looking for a spawn point again after none was found. */
@@ -22,7 +23,9 @@ const DEGREES = Math.PI / 180;
  * spot they can walk to. A zombie left far behind is quietly handed back (`nextReclaim`), which frees
  * its place for a new one in front, so the faster the players run the thicker it gets ahead. With a `front`
  * block it also keeps the road ahead thick (FrontDensity) however fast they run; with a `rest` block the ones
- * left behind are put to rest by HordeLod before they are ever handed back.
+ * left behind are put to rest by HordeLod before they are ever handed back. With a `ramp` block it starts thin
+ * and grows as the players get along the road (HordeRamp): the head counts, the waits and the mix of kinds
+ * are all asked of the ramp, which passes them through untouched when there is no ramp.
  *
  * All numbers come from the level's `horde` block (HordeSettings); the director has none of its own.
  */
@@ -35,7 +38,8 @@ export class AmbientHordeDirector extends WaveDirector {
     this.guide = createGuide(this.settings);
     /** Keeps the road ahead thick, or null when the level did not ask for it. */
     this.front = this.settings.front ? new FrontDensity(this.settings.front) : null;
-    this._typeTotal = ENEMY_TYPES.reduce((sum, type) => sum + this.settings.types[type], 0);
+    /** How strong the horde is at the players' progress (full strength when the level has no ramp). */
+    this.ramp = createRamp(this.settings, this.guide);
     this._wait = 0;
     this._ahead = { x: 0, z: 0 };
     this._standing = [];
@@ -70,12 +74,14 @@ export class AmbientHordeDirector extends WaveDirector {
     standing.length = 0;
     for (const player of ctx.players) if (player.damageable.alive && !player.downed) standing.push(player);
     if (standing.length === 0) return false;
+    const ramp = this.ramp;
+    ramp.survey(standing);
     let alive = 0;
     for (const enemy of ctx.enemies) if (enemy.damageable.alive) alive++;
     // A thin road ahead is filled up to the awake cap, whatever `maxAlive` says; otherwise the ordinary limit holds.
-    this._topUp = this.front !== null && this.front.survey(ctx, standing, this.guide) &&
-      alive < this.settings.maxAwakeFor(ctx.players.length);
-    if (!this._topUp && alive >= this.settings.maxAliveFor(ctx.players.length)) return false;
+    this._topUp = this.front !== null && this.front.survey(ctx, standing, this.guide, ramp.count(this.front.target)) &&
+      alive < ramp.count(this.settings.maxAwakeFor(ctx.players.length));
+    if (!this._topUp && alive >= ramp.count(this.settings.maxAliveFor(ctx.players.length))) return false;
 
     let pathChecks = PATH_CHECKS;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -88,7 +94,7 @@ export class AmbientHordeDirector extends WaveDirector {
       result.x = this._to.position.x;
       result.y = 0;
       result.z = this._to.position.z;
-      this._wait = this._topUp ? this.front.interval : this.settings.spawnInterval;
+      this._wait = ramp.interval(this._topUp ? this.front.interval : this.settings.spawnInterval);
       return true;
     }
     // Nothing fit this time (walls, eyes on every point): try again shortly, keep the interval.
@@ -186,12 +192,14 @@ export class AmbientHordeDirector extends WaveDirector {
   }
 
   _pickType(rng) {
-    let roll = rng() * this._typeTotal;
+    let total = 0;
+    for (const type of ENEMY_TYPES) total += this.ramp.weight(type, this.settings.types[type]);
+    let roll = rng() * total;
     for (const type of ENEMY_TYPES) {
-      const weight = this.settings.types[type];
+      const weight = this.ramp.weight(type, this.settings.types[type]);
       if (weight > 0 && roll < weight) return type;
       roll -= weight;
     }
-    return ENEMY_TYPES.find(type => this.settings.types[type] > 0);
+    return ENEMY_TYPES.find(type => this.ramp.weight(type, this.settings.types[type]) > 0);
   }
 }
