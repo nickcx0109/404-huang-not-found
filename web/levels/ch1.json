@@ -1285,7 +1285,7 @@
     "arcs": { "front": 90, "back": 180 },
     "types": { "walker": 55, "runner": 33, "tank": 4, "exploder": 8 },
     "route": [[0, 8], [0, -100], [90, -100], [90, -194]],
-    "sight": { "verticalHalfAngle": 45, "eyeHeight": 1.7, "heights": [0.1, 0.9, 1.4, 1.85], "halfWidth": 0.55, "cover": ["tree"], "trunkScale": 0.8 },
+    "sight": { "verticalHalfAngle": 45, "eyeHeight": 1.7, "heights": [0.1, 0.9, 1.4, 1.85], "halfWidth": 0.55, "cover": [], "trunkScale": 0.8, "boxCover": false },
     "woods": { "inner": 6.6, "outer": 8.1 },
     "ramp": {
       "points": [

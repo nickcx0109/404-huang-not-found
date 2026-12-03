@@ -203,6 +203,11 @@ test('chapter 1 asks for at least as much as the camera really shows', () => {
   assert.ok(settings.rest.sleepDistance >= FAR, 'nobody sees a zombie go to rest');
   assert.equal(settings.directions.back, 0, 'nothing comes from behind');
   assert.ok(settings.woods.outer < 8.75, 'spawns stay inside the invisible walls at the side of the road');
+  // Nothing in chapter 1 hides a zombie but the edge of the screen and the fog. Its trees are grown by
+  // ForestProps (they bend, lean up to 14 degrees and leave some props out) and its colliders are boxes round
+  // see-through wrecks, so in the browser a zombie "behind" a trunk or a wreck a few metres away still showed.
+  assert.deepEqual(settings.sight.cover, [], 'trunks hide nothing');
+  assert.equal(settings.sight.boxCover, false, 'boxes hide nothing');
   for (const type of ['walker', 'runner', 'tank', 'exploder']) {
     const look = zombieAppearance(type);
     assert.ok(settings.sight.halfWidth >= HAND_REACH * look.width, `${type}: hand to hand within the sight's width`);
