@@ -113,6 +113,14 @@ test('CameraSight: a narrow gap between two cars is seen, from the edges of thei
   assert.equal(camera([left, closed]).unseenBy(eye(), point.x, point.z), true);
 });
 
+test('CameraSight: a level can say boxes hide nothing', () => {
+  const truck = new Aabb(-3, 0, -11, 3, 3.2, -10, 'truck');
+  const point = at(20, 0);
+  const sight = new CameraSight({ ...CAMERA, sight: { ...SIGHT, boxCover: false } }).bind({ collision: world([truck]), level: { props: [] } });
+  assert.equal(sight.unseenBy(eye(), point.x, point.z), false, 'seen through the truck');
+  assert.equal(sight.unseenBy(eye(Math.PI), point.x, point.z), true, 'still not behind the camera');
+});
+
 test('who watches: standing players for the legacy test, every alive player (down too) for the camera', () => {
   const up = { id: 'a', damageable: { alive: true }, downed: false, controller: eye() };
   const down = { id: 'b', damageable: { alive: true }, downed: true, controller: eye() };

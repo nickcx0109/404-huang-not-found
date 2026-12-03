@@ -87,6 +87,9 @@ test('HordeSettings reads the sight and woods blocks and names the field that is
   assert.throws(() => new HordeSettings({ ...HORDE, sight: { ...SIGHT, heights: [] } }), /horde\.sight\.heights/);
   assert.throws(() => new HordeSettings({ ...HORDE, sight: { ...SIGHT, verticalHalfAngle: 90 } }), /horde\.sight\.verticalHalfAngle/);
   assert.throws(() => new HordeSettings({ ...HORDE, sight: { ...SIGHT, cover: [''] } }), /horde\.sight\.cover/);
+  assert.equal(settings.sight.boxCover, true, 'boxes hide unless a level says not');
+  assert.equal(new HordeSettings({ ...HORDE, sight: { ...SIGHT, boxCover: false } }).sight.boxCover, false);
+  assert.throws(() => new HordeSettings({ ...HORDE, sight: { ...SIGHT, boxCover: 'no' } }), /horde\.sight\.boxCover/);
   assert.throws(() => new HordeSettings({ ...HORDE, woods: { inner: 8, outer: 7 } }), /horde\.woods\.outer/);
   assert.throws(() => new HordeSettings({ ...HORDE, route: undefined, woods: { inner: 6, outer: 7 } }), /horde\.woods needs horde\.route/);
 });

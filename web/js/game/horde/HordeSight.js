@@ -91,6 +91,8 @@ export class LegacySight extends HordeSight {
  *     than its distance says;
  *   - and on an open line from the player's eye (`sight.eyeHeight` above their feet): only boxes the player
  *     can see block it (the invisible walls at the edge of the road do not), and so do tree trunks (FoliageCover).
+ *     A level can turn both off (`sight.cover: []`, `sight.boxCover: false`) when what it draws does not match
+ *     its colliders closely enough to hide a zombie behind them.
  * A player who is down still has eyes, so everybody alive watches.
  */
 export class CameraSight extends HordeSight {
@@ -108,6 +110,8 @@ export class CameraSight extends HordeSight {
     this.columns = Array.from({ length: gaps + 1 }, (_, index) => -sight.halfWidth + 2 * sight.halfWidth * index / gaps);
     this.coverNames = sight.cover;
     this.trunkScale = sight.trunkScale;
+    /** Whether visible boxes hide a zombie (`sight.boxCover`, true unless a level says false). */
+    this.boxCover = sight.boxCover !== false;
     this.cover = new FoliageCover();
     this._boxes = [];
     this._boxCount = -1;
@@ -246,7 +250,7 @@ export class CameraSight extends HordeSight {
   _visibleBoxes() {
     const all = this.ctx?.collision?.boxes ?? [];
     if (all.length !== this._boxCount) {
-      this._boxes = all.filter(box => box.climbable);
+      this._boxes = this.boxCover ? all.filter(box => box.climbable) : [];
       this._boxCount = all.length;
     }
     return this._boxes;

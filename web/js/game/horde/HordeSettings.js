@@ -188,9 +188,10 @@ export class HordeSettings {
   }
 
   /**
-   * `sight: { verticalHalfAngle, eyeHeight, heights, halfWidth, cover?, trunkScale? }`: degrees up and down the
-   * camera sees (half, with a margin), the eye above the feet, the heights on a zombie that count as seen (m),
-   * half its width, the prop names whose trunks hide (e.g. ["tree"]) and how much of a prop's width is trunk.
+   * `sight: { verticalHalfAngle, eyeHeight, heights, halfWidth, cover?, trunkScale?, boxCover? }`: degrees up and
+   * down the camera sees (half, with a margin), the eye above the feet, the heights on a zombie that count as seen
+   * (m), half its width, the prop names whose trunks hide (e.g. ["tree"]), how much of a prop's width is trunk,
+   * and whether visible boxes hide (true unless false).
    */
   static readSight(sight) {
     const heights = sight.heights;
@@ -201,6 +202,9 @@ export class HordeSettings {
     if (!Array.isArray(cover) || !cover.every(name => typeof name === 'string' && name !== '')) {
       throw new TypeError('horde.sight.cover must list prop names');
     }
+    if (sight.boxCover !== undefined && typeof sight.boxCover !== 'boolean') {
+      throw new TypeError('horde.sight.boxCover must be true or false');
+    }
     return Object.freeze({
       verticalHalfAngle: positive(sight, 'verticalHalfAngle', 'horde.sight', { max: 89 }),
       eyeHeight: positive(sight, 'eyeHeight', 'horde.sight'),
@@ -208,6 +212,7 @@ export class HordeSettings {
       halfWidth: nonNegative(sight, 'halfWidth', 'horde.sight'),
       cover: Object.freeze([...cover]),
       trunkScale: sight.trunkScale === undefined ? 1 : positive(sight, 'trunkScale', 'horde.sight', { max: 2 }),
+      boxCover: sight.boxCover ?? true,
     });
   }
 
