@@ -3,6 +3,8 @@ import { DirectionMix } from './DirectionMix.js';
 import { FoliageCover } from './FoliageCover.js';
 
 const DEGREES = Math.PI / 180;
+/** The widest gap between the columns a zombie's body is sampled in: a sliver seen between two trunks counts. */
+const COLUMN_SPACING = 0.12;
 
 /**
  * Whether the players could see a zombie at a point on the ground: the horde only lets a zombie appear
@@ -76,8 +78,9 @@ export class LegacySight extends HordeSight {
 }
 
 /**
- * What the camera really shows. A zombie is a few sample points (its feet, chest and head, at its middle and
- * both shoulders); it is seen when any one of them is
+ * What the camera really shows. A zombie is a grid of sample points: its feet, chest and head (`sight.heights`),
+ * in columns across its body from shoulder to shoulder (`sight.halfWidth`) no more than 12 cm apart, so a
+ * sliver of it seen through a gap in the trees counts; it is seen when any one of them is
  *   - inside the view: within `viewHalfAngle` across and `sight.verticalHalfAngle` up and down of where
  *     the player looks (yaw and pitch), both wider than the real field of view so a wide screen is covered;
  *   - nearer than `fogDistance` in view depth, the distance along the line of sight: the renderer fogs (and
@@ -97,6 +100,9 @@ export class CameraSight extends HordeSight {
     this.eyeHeight = sight.eyeHeight;
     this.heights = sight.heights;
     this.halfWidth = sight.halfWidth;
+    const gaps = Math.max(2, Math.ceil(2 * sight.halfWidth / COLUMN_SPACING));
+    /** Offsets across the body, from one shoulder to the other. */
+    this.columns = Array.from({ length: gaps + 1 }, (_, index) => -sight.halfWidth + 2 * sight.halfWidth * index / gaps);
     this.coverNames = sight.cover;
     this.trunkScale = sight.trunkScale;
     this.cover = new FoliageCover();
@@ -125,9 +131,9 @@ export class CameraSight extends HordeSight {
     const dx = x - eyeX;
     const dz = z - eyeZ;
     const flat = Math.hypot(dx, dz);
-    // Across the line of sight, to the zombie's shoulders.
-    const sideX = flat > 1e-6 ? -dz / flat * this.halfWidth : this.halfWidth;
-    const sideZ = flat > 1e-6 ? dx / flat * this.halfWidth : 0;
+    // Across the line of sight, a metre long: columns are offsets along it.
+    const acrossX = flat > 1e-6 ? -dz / flat : 1;
+    const acrossZ = flat > 1e-6 ? dx / flat : 0;
     const looks = Number.isFinite(controller.yaw);
     const yaw = looks ? controller.yaw : 0;
     const pitch = Number.isFinite(controller.pitch) ? controller.pitch : 0;
@@ -143,9 +149,9 @@ export class CameraSight extends HordeSight {
     const uy = cosPitch;
     const uz = Math.cos(yaw) * sinPitch;
     const boxes = this._visibleBoxes();
-    for (let side = -1; side <= 1; side++) {
-      const px = x + sideX * side;
-      const pz = z + sideZ * side;
+    for (const column of this.columns) {
+      const px = x + acrossX * column;
+      const pz = z + acrossZ * column;
       for (const height of this.heights) {
         const vx = px - eyeX;
         const vy = (controller.y ?? 0) + height - eyeY;

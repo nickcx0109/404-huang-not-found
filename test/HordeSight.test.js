@@ -83,6 +83,20 @@ test('CameraSight: tree trunks hide a zombie only when they cover all of it', ()
   assert.equal(camera([], [tree(-0.2, -15, 0.5), tree(0.25, -15.5, 0.5)]).unseenBy(eye(), point.x, point.z), true, 'two trunks side by side');
 });
 
+test('CameraSight: a sliver of a zombie through a narrow gap between trunks is seen', () => {
+  const tree = (x, z, w) => ({ name: 'tree', x, z, size: { w, h: 9, d: w } });
+  // Halfway to a zombie 20 m ahead, a 9 cm gap (x 0.05 to 0.14) between two trunks. The zombie's middle and
+  // both shoulders are behind the trunks, but a strip between them shows through.
+  const gap = [tree(-0.225, -10, 0.55), tree(0.37, -10, 0.46)];
+  const point = at(20, 0);
+  const coarse = camera([], gap);
+  coarse.columns = [-0.35, 0, 0.35]; // only the middle and the shoulders, as first written
+  assert.equal(coarse.unseenBy(eye(), point.x, point.z), true, 'the middle and both shoulders are hidden');
+  const sight = camera([], gap);
+  assert.equal(sight.columns.length, 7, 'columns about 12 cm apart across 70 cm');
+  assert.equal(sight.unseenBy(eye(), point.x, point.z), false, 'the strip in the gap is seen');
+});
+
 test('who watches: standing players for the legacy test, every alive player (down too) for the camera', () => {
   const up = { id: 'a', damageable: { alive: true }, downed: false, controller: eye() };
   const down = { id: 'b', damageable: { alive: true }, downed: true, controller: eye() };
