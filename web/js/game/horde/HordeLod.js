@@ -1,6 +1,7 @@
 import { DormantHorde } from './DormantHorde.js';
 import { DirectionMix } from './DirectionMix.js';
 import { createGuide } from './ForwardGuide.js';
+import { createRestSight } from './HordeSight.js';
 
 const DEGREES = Math.PI / 180;
 
@@ -15,6 +16,9 @@ const DEGREES = Math.PI / 180;
  * - Waking: a resting zombie within `wakeDistance` of any player (closer than `sleepDistance`, so it does not
  *   flicker at the edge) returns with its type, position and health, nearest first, at most `wakePerCheck`
  *   per check and never above the awake cap.
+ * - With a `sight` block (CameraSight) a zombie only rests where nobody sees it vanish and only wakes where nobody
+ *   sees it appear; a resting one that would be seen waits, and stops drifting just inside `wakeDistance` meanwhile, so
+ *   the ones held back do not pile up beside the players. Without it nobody is asked (BlindSight), as before.
  *
  * It runs every `interval` seconds, not every step. It is a collaborator of GameSession like CrowdSeparation,
  * so single player and the online server (one createSession) behave the same.
@@ -27,6 +31,15 @@ export class HordeLod {
     this.rest = settings.rest;
     this.dormant = dormant;
     this.guide = createGuide(settings);
+    /** Who must not see a zombie rest or wake (BlindSight, nobody, unless the level has a `sight` block). */
+    this.sight = createRestSight(settings);
+    /**
+     * How close resting zombies drift: right up to the players, or, when sight is checked, to a metre inside
+     * `wakeDistance`, where one waits to wake as soon as nobody is looking.
+     */
+    this.stop = settings.sight ? Math.max(0.5, this.rest.wakeDistance - 1) : 0.5;
+    this._bound = null;
+    this._watchers = [];
     this._clock = 0;
     this._pending = 0;
     this._ahead = { x: 0, z: 0 };
@@ -53,8 +66,13 @@ export class HordeLod {
     standing.length = 0;
     for (const player of ctx.players) if (player.damageable.alive) standing.push(player);
     if (standing.length === 0) return;
+    if (this._bound !== ctx) {
+      this.sight.bind(ctx);
+      this._bound = ctx;
+    }
+    this.sight.watchers(ctx.players, standing, this._watchers);
     this.restFar(session, standing);
-    this.dormant.drift(elapsed, standing, ctx.collision, ctx.pathFinder.radius, ctx.pathFinder.height, this.rest.drift, this._step);
+    this.dormant.drift(elapsed, standing, ctx.collision, ctx.pathFinder.radius, ctx.pathFinder.height, this.rest.drift, this._step, this.stop);
     this.wakeNear(session, standing);
   }
 
@@ -87,6 +105,7 @@ export class HordeLod {
     for (let index = enemies.length - 1; index >= 0; index--) {
       const enemy = enemies[index];
       if (!enemy.active || !enemy.damageable.alive || !this.mayRest(enemy, standing)) continue;
+      if (!this.sight.unseen(this._watchers, enemy.position.x, enemy.position.z)) continue;
       this.dormant.add(enemy.type, enemy.position.x, enemy.position.z, enemy.damageable.health, enemy.speed, standing);
       session.despawn(enemy);
       this.stats.rested++;
@@ -108,7 +127,8 @@ export class HordeLod {
         const record = dormant.at(index);
         const near = DormantHorde.nearest(record.x, record.z, standing);
         const distance = (near.x - record.x) * (near.x - record.x) + (near.z - record.z) * (near.z - record.z);
-        if (distance < bestDistance && !ctx.collision.hit(record.x, record.z, ctx.pathFinder.radius, 0, ctx.pathFinder.height)) {
+        if (distance < bestDistance && !ctx.collision.hit(record.x, record.z, ctx.pathFinder.radius, 0, ctx.pathFinder.height) &&
+            this.sight.unseen(this._watchers, record.x, record.z)) {
           bestDistance = distance;
           best = index;
         }
