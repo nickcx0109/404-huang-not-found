@@ -16,6 +16,14 @@ export class RoomGame {
     return true;
   }
 
+  /**
+   * Is the game over (lost or won), so the team may regroup and play the level again? The room
+   * then calls `end` and, once everyone is ready, `start` again on this same object.
+   */
+  get finished() {
+    return false;
+  }
+
   /** One fixed simulation step while the room is playing. */
   tick(room, dt) {}
 

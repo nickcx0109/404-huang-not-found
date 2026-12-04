@@ -1,5 +1,5 @@
 /**
- * One seat of the team room: its number, who sits there and what they are (host, you),
+ * One seat of the team room: its number, who sits there and what they are (host, you, ready),
  * or a dashed empty place that says the team waits for someone.
  * It draws a seat record from TeamSeats and knows nothing about the network.
  */
@@ -20,6 +20,8 @@ export class SeatCard {
     const tags = node('span', 'hud-seat__tags', this.el);
     this.host = node('span', 'hud-seat__tag is-host', tags);
     this.you = node('span', 'hud-seat__tag is-you', tags);
+    this.ready = node('span', 'hud-seat__tag is-ready', tags);
+    this.ready.hidden = true;
   }
 
   /** The words on a seat, as plain text. */
@@ -29,10 +31,11 @@ export class SeatCard {
       name: taken ? seat.name : i18n.t('team.seat.empty'),
       host: taken && seat.host ? i18n.t('team.seat.host') : '',
       you: seat.state === 'you' ? i18n.t('team.seat.you') : '',
+      ready: taken && seat.ready ? i18n.t('team.seat.ready') : '',
     };
   }
 
-  /** @param {{slot: number, state: string, name: string, host: boolean}} seat  @param {string} label  read by screen readers */
+  /** @param {{slot: number, state: string, name: string, host: boolean, ready?: boolean}} seat  @param {string} label  read by screen readers */
   show(seat, i18n, label) {
     const text = SeatCard.describe(seat, i18n);
     this.name.textContent = text.name;
@@ -40,6 +43,8 @@ export class SeatCard {
     this.host.hidden = !text.host;
     this.you.textContent = text.you;
     this.you.hidden = !text.you;
+    this.ready.textContent = text.ready;
+    this.ready.hidden = !text.ready;
     this.el.classList.toggle('is-empty', seat.state === 'empty');
     this.el.classList.toggle('is-you', seat.state === 'you');
     this.el.setAttribute('aria-label', label);

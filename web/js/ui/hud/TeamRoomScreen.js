@@ -11,8 +11,9 @@ import { TeamSeats, TEAM_SIZE } from './logic/TeamSeats.js';
  * Shown until the server's game is running (states 'team-lobby' and 'starting' of NetworkedSession).
  */
 export class TeamRoomScreen extends ScreenWidget {
-  constructor(doc, { i18n = I18n.default } = {}) {
-    super(doc, 'team-screen', null, { i18n });
+  /** @param {{i18n?: I18n, name?: string}} [options]  `name`: the CSS name, for a screen built on this one */
+  constructor(doc, { i18n = I18n.default, name = 'team-screen' } = {}) {
+    super(doc, name, null, { i18n });
     this.title.classList.add('hud-net-code-text');
     this.codeLabel = this.part('p', 'hud-room-label', this.panel);
     this.codeLabel.textContent = this.i18n.t('team.codeTitle');
@@ -94,7 +95,7 @@ export class TeamRoomScreen extends ScreenWidget {
       const seats = TeamSeats.arrange(status.roster, this.seats.length);
       for (let index = 0; index < seats.length; index++) {
         const player = status.roster?.[index];
-        const label = player ? TeamRoomScreen.label(player, this.i18n) : this.i18n.t('team.seat.empty');
+        const label = player ? this.constructor.label(player, this.i18n) : this.i18n.t('team.seat.empty');
         this.seats[index].show(seats[index], this.i18n, label);
       }
     }

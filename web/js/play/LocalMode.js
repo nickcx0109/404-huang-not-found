@@ -2,26 +2,30 @@ import { GameMode } from '../game/modes/GameMode.js';
 import { GameplayLifecycle } from '../game/GameplayLifecycle.js';
 import { createGameplayRun } from './installGameplay.js';
 import { CarryOverState } from '../game/CarryOverState.js';
+import { RunStarts } from './RunStarts.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
  * The run (session, HUD, views, audio, first-person weapon) is built by createGameplayRun and
- * rebuilt in place on RESTART by GameplayLifecycle; `app.game` stays the running session.
+ * rebuilt in place by GameplayLifecycle when the result screen asks; `app.game` stays the running
+ * session. How each new run begins (its start screen) comes from RunStarts, by RunEntrance.
  */
 export class LocalMode extends GameMode {
   /**
    * @param {App} app
-   * @param {object} [runOptions]  passed to createGameplayRun (e.g. the lobby screen to use)
+   * @param {RunStarts} [starts]  how the first run, a retry and a run behind the menu begin
    * @param {CarryOverState|null} [arrival]  what the player brought from the previous level; only the
    *   first run gets it, a restart starts fresh
    */
-  constructor(app, runOptions = {}, arrival = null) {
+  constructor(app, starts = new RunStarts(), arrival = null) {
     super();
     this.app = app;
     let carryOver = arrival;
-    this.lifecycle = new GameplayLifecycle(app.events, () => {
-      const run = createGameplayRun(app, { ...runOptions, carryOver });
+    this.lifecycle = new GameplayLifecycle(app.events, entrance => {
+      const start = starts.for(entrance);
+      const run = createGameplayRun(app, { lobbyScreen: doc => start.lobbyScreen(doc), carryOver });
       carryOver = null;
+      start.opened(app);
       return run;
     });
   }

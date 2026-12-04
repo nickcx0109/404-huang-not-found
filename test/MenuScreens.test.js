@@ -50,9 +50,9 @@ test('TeamSeats gives every place of the room a seat: you, a teammate, or empty'
     { id: 'p2', name: 'Bo', host: false, you: true },
   ]);
   assert.deepEqual(seats, [
-    { slot: 1, state: 'mate', name: 'Ann', host: true },
-    { slot: 2, state: 'you', name: 'Bo', host: false },
-    { slot: 3, state: 'empty', name: '', host: false },
+    { slot: 1, state: 'mate', name: 'Ann', host: true, ready: false },
+    { slot: 2, state: 'you', name: 'Bo', host: false, ready: false },
+    { slot: 3, state: 'empty', name: '', host: false, ready: false },
   ]);
   assert.equal(TeamSeats.free(seats), 1);
   assert.equal(TeamSeats.free(TeamSeats.arrange(null)), 3, 'no roster yet: every seat is free');
@@ -64,11 +64,13 @@ test('TeamSeats gives every place of the room a seat: you, a teammate, or empty'
 test('SeatCard prints the name and the host and you tags, or that the seat waits for someone', () => {
   const i18n = new I18n();
   const [host, you, empty] = TeamSeats.arrange([{ name: 'Ann', host: true }, { name: 'Bo', you: true }]);
-  assert.deepEqual(SeatCard.describe(host, i18n), { name: 'Ann', host: '房主', you: '' });
-  assert.deepEqual(SeatCard.describe(you, i18n), { name: 'Bo', host: '', you: '你' });
-  assert.deepEqual(SeatCard.describe(empty, i18n), { name: '等待加入…', host: '', you: '' });
+  assert.deepEqual(SeatCard.describe(host, i18n), { name: 'Ann', host: '房主', you: '', ready: '' });
+  assert.deepEqual(SeatCard.describe(you, i18n), { name: 'Bo', host: '', you: '你', ready: '' });
+  assert.deepEqual(SeatCard.describe(empty, i18n), { name: '等待加入…', host: '', you: '', ready: '' });
   i18n.setLocale('en');
-  assert.deepEqual(SeatCard.describe({ slot: 1, state: 'you', name: 'Bo', host: true }, i18n), { name: 'Bo', host: 'HOST', you: 'YOU' });
+  assert.deepEqual(SeatCard.describe({ slot: 1, state: 'you', name: 'Bo', host: true }, i18n), { name: 'Bo', host: 'HOST', you: 'YOU', ready: '' });
+  assert.deepEqual(SeatCard.describe({ slot: 2, state: 'mate', name: 'Ann', host: false, ready: true }, i18n),
+    { name: 'Ann', host: '', you: '', ready: 'READY' }, 'a teammate who is ready to play again says so');
 
   const card = new SeatCard(fakeDoc(), 2);
   assert.equal(card.number.textContent, '2');
@@ -92,7 +94,7 @@ test('MenuEntry shows the name of an action and its note, and follows the langua
   assert.deepEqual(MenuEntry.describe(action, i18n), { label: '多人模式', note: '最多 3 人，開隊或輸入編號加入' });
   assert.deepEqual(MenuEntry.describe({ labelKey: 'menu.back' }, i18n), { label: '返回', note: '' }, 'no note in the table: none shown');
   assert.deepEqual(MenuEntry.describe({ label: 'Plain' }, i18n), { label: 'Plain', note: '' });
-  assert.equal(MenuEntry.describe({ labelKey: 'menu.back', noteKey: 'menu.solo.note' }, i18n).note, '選一章，一個人闖');
+  assert.equal(MenuEntry.describe({ labelKey: 'menu.back', noteKey: 'menu.solo.note' }, i18n).note, '從第一章開始，一個人闖');
 
   const entry = new MenuEntry(fakeDoc(), action, i18n);
   assert.equal(entry.el.type, 'button');

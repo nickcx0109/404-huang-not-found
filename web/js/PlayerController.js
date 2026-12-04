@@ -92,7 +92,10 @@ export class PlayerController {
   }
 
   requestLock() {
-    if (!this.locked && this.dom.requestPointerLock) this.dom.requestPointerLock();
+    if (this.locked || !this.dom.requestPointerLock) return;
+    // A browser may refuse (too soon after the lock was left, no user gesture); the start screen
+    // then stays up and the next click asks again, so a refusal is not an error.
+    Promise.resolve(this.dom.requestPointerLock()).catch(() => {});
   }
 
   /** Puts the player on a spawn point ({x, z, yaw in degrees}). */

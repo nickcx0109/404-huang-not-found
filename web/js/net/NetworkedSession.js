@@ -2,8 +2,10 @@ import { EVENTS } from '../game/events.js';
 
 /** Snapshot states in which players walk and shoot (GameSession.canMove). */
 const MOVING_STATES = new Set(['playing', 'wave-break']);
-/** States whose result screen offers RESTART (online: back to the start screen). */
+/** States whose result screen offers RESTART (online: the team regroups) and the main menu. */
 const RESULT_STATES = new Set(['game-over', 'victory']);
+/** The page's state, before any snapshot of the game, for each room state the server names. */
+const ROOM_STATES = new Map([['picking', 'hero-select'], ['playing', 'starting'], ['regroup', 'team-regroup']]);
 
 /**
  * What an online client knows about the game, in the shape the HUD and the views read instead
@@ -11,7 +13,8 @@ const RESULT_STATES = new Set(['game-over', 'victory']);
  * player's own numbers) and the delayed, interpolated one (for drawing everyone else).
  *
  * `state` is the server's game state once snapshots arrive; before that it is 'team-lobby'
- * (waiting in the team room), 'hero-select' (start pressed, everyone picks a hero) or 'starting'
+ * (waiting in the team room), 'hero-select' (start pressed, everyone picks a hero), 'team-regroup'
+ * (the team lost, came back to its room and says ready to play the level again) or 'starting'
  * (the game is about to begin, no snapshot yet).
  * A view-model only: it changes nothing on the server and holds no DOM.
  */
@@ -36,6 +39,8 @@ export class NetworkedSession {
     this.displayIds = new Map();
     /** Player id -> the hero they picked ('A', 'B', 'C'). */
     this.heroes = new Map();
+    /** Players who said ready while the team regroups. */
+    this.ready = new Set();
     if (room) this.applyRoom(room);
   }
 
@@ -50,7 +55,9 @@ export class NetworkedSession {
     this.names.clear();
     this.displayIds.clear();
     this.heroes.clear();
+    this.ready.clear();
     for (const player of room.players ?? []) {
+      if (player.ready === true) this.ready.add(player.id);
       this.names.set(player.id, player.name);
       if (player.displayId) this.displayIds.set(player.id, player.displayId);
       if (player.hero) this.heroes.set(player.id, player.hero);
@@ -102,9 +109,9 @@ export class NetworkedSession {
 
   get state() {
     if (!this.latest) {
-      // The room's own word comes first: choosing heroes, or playing with no snapshot here yet.
-      if (this.room?.state === 'picking') return 'hero-select';
-      if (this.room?.state === 'playing') return 'starting';
+      // The room's own word comes first: choosing heroes, regrouping, or playing with no snapshot here yet.
+      const roomState = ROOM_STATES.get(this.room?.state);
+      if (roomState) return roomState;
       return this.starting ? 'starting' : 'team-lobby';
     }
     return this.latest.state === 'lobby' ? 'starting' : this.latest.state;
@@ -169,6 +176,11 @@ export class NetworkedSession {
   /** The hero a player picked, or null (no hero select on this server, or not chosen yet). */
   heroOf(id) {
     return this.heroes.get(id) ?? null;
+  }
+
+  /** Has this player said ready to play again (only while the team regroups)? */
+  isReady(id) {
+    return this.ready.has(id);
   }
 
   /** Room slot (0..2) of a player id, from the server's p1..p3 naming; used for colours. */

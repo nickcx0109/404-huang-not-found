@@ -9,5 +9,11 @@ export const ErrorCode = Object.freeze({
   START_FAILED: 'start-failed',
   HERO_TAKEN: 'hero-taken',
   NOT_PICKING: 'not-picking',
+  /** `regroup` while the team's game is still being played. */
+  NOT_OVER: 'not-over',
+  /** `ready` while the team is not regrouping. */
+  NOT_REGROUPING: 'not-regrouping',
+  /** `start` while the team regroups: everyone says ready instead. */
+  REGROUPING: 'regrouping',
   SERVER_ERROR: 'server-error',
 });

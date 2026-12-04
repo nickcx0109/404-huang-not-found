@@ -8,10 +8,11 @@ export const TEAM_SIZE = 3;
  *   state  'you' for the player this page belongs to, 'mate' for someone else, 'empty' when free
  *   name   what to print: the game ID when the player has one, else the name; '' when free
  *   host   true for the player who may start the game
+ *   ready  true for a player who said ready while the team regroups after a lost game
  */
 export class TeamSeats {
   /**
-   * @param {Array<{name?: string, displayId?: string, host?: boolean, you?: boolean}>|null|undefined} roster
+   * @param {Array<{name?: string, displayId?: string, host?: boolean, you?: boolean, ready?: boolean}>|null|undefined} roster
    * @param {number} [size]  seats to return; players beyond it are left out
    */
   static arrange(roster, size = TEAM_SIZE) {
@@ -23,6 +24,7 @@ export class TeamSeats {
         state: !player ? 'empty' : player.you ? 'you' : 'mate',
         name: player ? String(player.displayId || player.name || '') : '',
         host: Boolean(player?.host),
+        ready: Boolean(player?.ready),
       });
     }
     return seats;
