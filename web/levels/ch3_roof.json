@@ -106,7 +106,6 @@
 
   "objective": { "type": "boss", "spawn": "boss", "trigger": "launch_pad" },
   "markers": [
-    {"id": "to_ch3_2f", "type": "exit", "x": -10, "z": -41, "r": 0.6, "yaw": 90},
     {"id": "lift_top", "type": "objective", "x": 8.4, "z": -44.2, "r": 1.6, "yaw": -90},
     {"id": "launch_pad", "type": "objective", "x": 2, "z": -11.6, "r": 2.5, "yaw": 0},
     {"id": "hostage", "type": "hostage", "x": 10.6, "z": -25.6, "r": 1.2, "yaw": 180},

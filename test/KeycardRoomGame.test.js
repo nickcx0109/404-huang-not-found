@@ -124,3 +124,30 @@ test('online: a room that never loaded the fuel cannot ride', t => {
   step(3);
   assert.equal(room.level, 'upper');
 });
+
+test('online, shipped files: the card on 2F and then the elevator move the room to the roof', t => {
+  const sent = new Map([['p1', []], ['p2', []]]);
+  const room = {
+    level: 'ch3_2f', players: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }],
+    broadcast() {}, announce() {}, sendTo: (id, message) => sent.get(id).push(message),
+  };
+  let seed = 11;
+  const game = new SessionRoomGame({ now: () => 0, sessionOptions: { rng: () => (seed = (seed * 16807) % 2147483647) / 2147483647 } });
+  game.start(room);
+  t.after(() => game.end(room));
+  for (const player of game.session.context.players) player.damageable.takeDamage = () => 0;
+  const step = (count = 1) => { for (let i = 0; i < count; i++) game.step(room, 0); };
+  const go = (id, x, z) => { Object.assign(game.controllers.get(id), { x, z }); step(); };
+  const pressE = id => game.session.context.events.emit(EVENTS.PICKUP_REQUESTED, { ownerId: id });
+  step(2);
+  game.session.objective.restoreCarry({ type: 'fuel', version: 1, destroyed: [], carried: {}, required: 10, total: 20,
+    delivered: Array.from({ length: 10 }, (_, i) => 'fuel_' + String(i + 1).padStart(2, '0')) }, game.session);
+  go('p1', 11.6, -1.85);
+  pressE('p1');
+  step(1);
+  go('p1', -12.7, -47.3);
+  pressE('p1');
+  step(1);
+  assert.equal(room.level, 'ch3_roof');
+  assert.equal(game.session.objective.constructor.name, 'BossObjective');
+});
