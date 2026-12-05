@@ -21,7 +21,6 @@
 
 - [~] **G52 第三章燃料桶改成被子彈打到才爆炸**：現在背著燃料桶的人被打到（殭屍抓到也算）桶子就爆（`FuelField.carrierHit`），改成子彈打中燃料桶才爆（地上或背著的都算）；殭屍打到背桶的人不爆。（進行中：@big0527，分支 feat/ch3-barrel-shots）
 - [~] **G53 第三章殭屍減量**：三層樓的殭屍太多，減少同時在場和總數（照第一、二章的作法放在關卡資料，不改其他章）。（進行中：@big0527，分支 feat/ch3-fewer-zombies）
-- [~] **G54 第一章殭屍改成固定生成 80%＋隨機生成 20%**：現在沿路一直隨機生，很難停下來撿武器。大部分殭屍改成固定擺在路上的位置（玩家走近才醒），少部分照現在隨機補。和 G47「一區一區清」方向相同，做的時候一起看。（進行中：@big0527，分支 feat/ch1-fixed-spawns）
 - [~] **G37b 第一章過關判定、距離指引與接續第二章**（P0）：`ReachObjective` 補上到達 `ch1.json` 終點 `car` marker 的過關判定（單人到達觸發過關或切進 `ch2`；多人全員靠近或按 E 啟動逃生車），HUD 上方狀態列補上剩餘距離或方向提示。起點：`web/js/game/objectives/ReachObjective.js`、`web/levels/ch1.json`、`web/js/ui/hud/StatusLine.js`。完成：單機與線上走到裝甲車皆可正常通關、單元測試覆蓋。（進行中：@big0527，分支 feat/chapter-chain，PR #123 已做過關判定和接續第二章：站在車旁按鍵上車過關、單機和線上都會換到第二章；剩下「距離或方向提示」還沒做）
 - [~] **G38 第三章過關目標與頂樓 Boss 戰（精簡版）**（P1）：讓第三章可完整通關並對應故事承諾。在 `ch3_roof.json` 實作 `Boss` 子類（繼承 `Enemy`，配獨立 `BossBrain` 與頂部血條）及 `BossObjective`（打倒 Boss 即救出老黃勝利）；`ch3`／`ch3_2f` 補上簡化目標提示（一路打通至頂樓或收集少量燃料開鎖）。起點：`web/js/enemies/`、`web/js/game/objectives/`、`web/levels/ch3*.json`。完成：第三章單機與線上皆有明確可贏的結算流程，新增類別具單元測試。第二章贏了已經會自動換到第三章（PR #123 的 `ChapterAdvance`、`SessionRoomGame.nextChapter`），不用另外接；最後一章打完目前停在一般的勝利畫面，全破畫面也一起做。（進行中：@kyle614，分支 feat/ch3-boss）
 - [ ] **G39 Exploder 自爆引信預警與爆炸聲光**（P1）：`Exploder` 貼近時不再瞬間靜音扣 40 血，改為 0.6～0.8 秒閃紅＋嘶嘶聲引信後引爆，發送 `EVENTS.EXPLODED` 觸發既有爆炸火光與音效，且爆炸範圍可同時傷害周圍殭屍。起點：`web/js/enemies/Exploder.js`、`web/js/effects/EffectViews.js`。完成：引信可被擊殺打斷或觸發、有視覺與音效預警、附單元測試。
@@ -41,6 +40,7 @@
   - **走進下一區才再來一大群**，強度照現有 `HordeRamp` 越後面越強（第一區最少，讓玩家適應）。
   - 保留之前定的規則：不從背後生、不在視野裡直接生出來、從樹林走出來（`DirectionMix`、`HordeSight`、`FoliageCover`）。
   - HUD 可選：清空一區時上方提示一下（例如「這一區安全了，往前走」）。
+  - **G54 已經做了的部分**（G47 接著做時不用重做，也不要擋到它）：第一章 `front`（把前方補到 14 隻）已經拿掉，`ch1.json` 的 `horde` 縮成細流（`maxAlive 6`、每 4 秒一隻），大部分殭屍改成 `ambush` 區塊裡九群固定的（走近 46 m 才放出來、站著不動、靠近 18 m 或被打到整群醒、死光不再補，`AmbushDirector`、`GuardPost`，見 GAMEPLAY.md〈G54〉）。所以「每區開頭一大群」「清完後只剩零星」大半已經是這樣；G47 還要補的是：區的邊界和「清空」判定（`EncounterZones`）、清空後把那一區的隨機細流再壓得更低、HUD 提示、每區強度照 `HordeRamp` 調。可以把 `ambush.groups` 依區分組，或讓 `EncounterZones` 讀 `AmbushGroup` 的 `done` 狀態當「這區的群放完了」。
   - **做法**：新類別處理「區」的狀態（例如 `EncounterZones`：目前在哪區、這區的群生了沒、清空了沒），由它決定 `FrontDensity` 的目標和生怪間隔，不在 `AmbientHordeDirector` 裡加 `if`；數值都放 `ch1.json` 的 `horde`，第二、三章不受影響。線上由 server 的 Session 決定，單機和線上規則一樣。
   - **起點**：`web/js/game/AmbientHordeDirector.js`、`web/js/game/horde/FrontDensity.js`、`web/js/game/horde/HordeRamp.js`、`web/js/game/horde/HordeSettings.js`、`web/levels/ch1.json`、`docs/tech/GAMEPLAY.md`。
   - **完成**：單機和線上各實際走一遍第一章：每區進去先遇到一大群，清完後只剩零星幾隻、可以停下來；進下一區再來一群；`npm test` 通過，區的狀態切換有單元測試；規則寫進 GAMEPLAY.md。
@@ -87,6 +87,7 @@
 
 ## 已完成
 
+- G54 第一章殭屍改成固定生成約 80%＋隨機約 20%：`ch1.json` 新增 `ambush` 區塊（九群沿路固定放，走近 46 m 才放出來、站著不動、靠近 18 m 或被打到整群醒、死光不再補），`AmbushDirector`＋`LayeredDirector` 疊在 `AmbientHordeDirector` 上（隨機的縮成細流、拿掉 `front`），`GuardPost`／`Enemy.guard`，`AmbushSettings`／`AmbushGroup`，單機和 server 同一套（PR #?）
 - G50 像真人的模擬試玩員與快轉模擬：`web/js/bots/`（視野／霧／牆擋的感知、反應時間、瞄準誤差、轉身上限，跟真人送一樣的輸入）、`tools/sim/run.mjs` 一次跑多局輸出過關率與各路段受傷統計，說明在 `docs/tech/SIM_PLAYTEST.md`（PR #129）
 - G43 第一章上車改按 E（PR #127）
 - G46 子彈打完自動換彈：`AutoReload` 聽 `WEAPON_FIRED`，彈匣空了且有備彈就送 `RELOAD_REQUESTED`，由 `GameSession` 持有，單機和 server 都生效（PR #127）
