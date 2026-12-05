@@ -4,7 +4,7 @@ import { ServerTaggedPage } from './ServerTaggedPage.js';
 import { REPO_ROOT, StaticFiles } from './StaticFiles.js';
 
 /** Where `GET /` sends players. */
-export const GAME_START_PAGE = '/web/index.html?play=1';
+export const GAME_START_PAGE = '/web/index.html?level=ch1&play=1';
 
 /**
  * The game server's HTTP side: /health, `/` → the game, the tagged game page and the read-only
