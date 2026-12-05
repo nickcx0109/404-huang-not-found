@@ -52,7 +52,6 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [ ] **B29 第三章與頂樓基礎照明補強（改善全黑視野）**（P1）：替 `ch3`、`ch3_2f`、`ch3_roof` 補上基本環境微光、緊急出口燈與頂樓探照燈／月光，避免手電筒光圈外 85% 純黑；同步檢視第一章濃霧與路標可視距離。起點：`art/style/chapters/`、`web/levels/ch3*.json`、`web/levels/ch1.json`。完成：實機試玩可辨識室內走廊、障礙物與頂樓輪廓。
 - [ ] **B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼**（P2）：`Enemy.canAttack` 加入垂直高度差檢查（避免跳上箱子仍被隔空打或變成無敵安全點）；`RoomServer` 加 `maxRooms` 上限防止記憶體無限增長；修補 `tools/playtest/README.md` 第 16 行亂碼，並視時間拆解 1,877 行的 `Ch3Props.js`。起點：`web/js/enemies/Enemy.js`、`server/RoomServer.js`、`tools/playtest/README.md`。完成：單元測試覆蓋高低差與房間上限。
 
 
