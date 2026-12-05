@@ -196,6 +196,7 @@ export const zhTW = Object.freeze({
   'status.fuel.collect': '把燃料桶背到貨梯',
   'status.fuel.done': '燃料已送滿：去拿權限卡，搭電梯上頂樓',
   'tally.fuel': '燃料',
+  'carry.fuel': '背著燃料桶',
   'prompt.fuel.lift': '背起燃料桶',
   'prompt.fuel.load': '放進貨梯',
   'prompt.fuel.oneAtATime': '燃料桶　一次只能背一桶',
