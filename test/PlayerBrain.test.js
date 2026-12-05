@@ -36,16 +36,16 @@ class FakeView {
   }
 
   items() {
-    return [];
+    return this.ground ?? [];
   }
 }
 
 const navigator = { waypoint: (from, goal) => goal, sidestepping: () => false, pause() {}, stuckCount: 0, sidestep: 1 };
 const goal = { destination: () => ({ x: 0, z: -80 }), canFinish: () => false, progress: () => 0 };
 
-function brainAndView() {
+function brainAndView(levelGoal = goal) {
   const view = new FakeView();
-  const brain = new PlayerBrain({ skill, perception: new Perception(null, { fogDistance: 38 }), navigator, goal,
+  const brain = new PlayerBrain({ skill, perception: new Perception(null, { fogDistance: 38 }), navigator, goal: levelGoal,
     random: () => 0.5 });
   return { brain, view };
 }
@@ -116,4 +116,49 @@ test('PlayerBrain turns toward a zombie it only hears behind it', () => {
   run(brain, view, 1);
   assert.notEqual(brain.behaviour.name, 'advance');
   assert.ok(Math.abs(Math.abs(brain.aim.yaw) - Math.PI) < 1.2, `turned round: yaw ${brain.aim.yaw}`);
+});
+
+test('PlayerBrain stands still and presses E where the objective can be finished', () => {
+  const { brain, view } = brainAndView({ ...goal, canFinish: () => true });
+  let pressed = 0;
+  for (let i = 0; i < 18; i++) {
+    const command = run(brain, view, 1 / 30);
+    if (command.interact) pressed++;
+    assert.equal(command.moving, false);
+  }
+  assert.equal(brain.behaviour.name, 'board');
+  assert.equal(pressed, 2, 'E about every 0.3 s, not every step');
+});
+
+test('PlayerBrain reloads an empty magazine', () => {
+  const { brain, view } = brainAndView();
+  view.holder.weapons[0].ammo = 0;
+  const command = run(brain, view, 1 / 30);
+  assert.equal(command.reload, true);
+});
+
+test('PlayerBrain takes out the pistol when the rifle is out of rounds', () => {
+  const { brain, view } = brainAndView();
+  Object.assign(view.holder.weapons[0], { ammo: 0, reserve: 0 });
+  view.holder.weapons[1] = gun();
+  const command = run(brain, view, 1 / 30);
+  assert.equal(command.switchTo, SLOT.sidearm);
+});
+
+test('PlayerBrain walks over to a seen item it can use, presses E, and skips one it cannot', () => {
+  const { brain, view } = brainAndView();
+  const katana = { slot: 'special' };
+  const rifle = { slot: 'primary' };
+  view.ground = [
+    { id: 'rifle', kind: 'weapon', position: { x: -2, y: 0, z: -4 }, radius: 1, weapon: rifle, empty: false },
+    { id: 'katana', kind: 'weapon', position: { x: 2, y: 0, z: -6 }, radius: 1, weapon: katana, empty: false },
+  ];
+  const first = run(brain, view, 0.2);
+  assert.equal(brain.behaviour.name, 'loot');
+  assert.equal(brain.behaviour.item.id, 'katana', 'the rifle slot already holds a working gun');
+  assert.equal(first.forward, true);
+  view.pose = { ...view.pose, x: 2, z: -5.5 };
+  let pressed = false;
+  for (let i = 0; i < 6; i++) pressed = run(brain, view, 1 / 30).interact || pressed;
+  assert.ok(pressed, 'E at the item');
 });
