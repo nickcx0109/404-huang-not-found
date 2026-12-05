@@ -146,13 +146,22 @@ export class GameSession {
   spawnDue(dt) {
     const ctx = this.context;
     this.director.update(dt, ctx);
-    while (this.director.nextSpawn(ctx, this._spawn)) {
-      const enemy = this.factory.create(this._spawn.type, this._spawn);
-      ctx.enemies.push(enemy);
-      ctx.events.emit(EVENTS.ENEMY_SPAWNED, { enemy, wave: this.wave });
-    }
+    while (this.director.nextSpawn(ctx, this._spawn)) this.spawnEnemy(this._spawn.type, this._spawn);
     // Plain duck-typed directors (tests) may not have the hook.
     for (let stray = this.director.nextReclaim?.(ctx); stray; stray = this.director.nextReclaim(ctx)) this.despawn(stray);
+  }
+
+  /**
+   * Puts one enemy of a registered `type` into the field at `spot` ({x, y?, z}) and announces it
+   * (ENEMY_SPAWNED). The director's spawns come through here, and so may an objective's own.
+   * @returns {import('../enemies/Enemy.js').Enemy}
+   */
+  spawnEnemy(type, spot) {
+    const ctx = this.context;
+    const enemy = this.factory.create(type, spot);
+    ctx.enemies.push(enemy);
+    ctx.events.emit(EVENTS.ENEMY_SPAWNED, { enemy, wave: this.wave });
+    return enemy;
   }
 
   /** Takes a living zombie out of the field without a death: no kill, no event. It goes back to its pool. */
