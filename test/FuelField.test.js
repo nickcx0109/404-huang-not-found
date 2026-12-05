@@ -6,6 +6,9 @@ import { CombatPlayer } from '../web/js/player/CombatPlayer.js';
 import { FuelField } from '../web/js/game/fuel/FuelField.js';
 import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
 import { BARREL_STATE } from '../web/js/game/fuel/FuelBarrel.js';
+import { FUEL_RULES } from '../web/js/game/fuel/FuelRules.js';
+import { LevelData } from '../web/js/LevelData.js';
+import { readFile } from 'node:fs/promises';
 
 const LEVEL = { markers: [
   { id: 'fuel_01', type: 'fuel', x: 0, z: 0, r: 0.8 },
@@ -44,6 +47,33 @@ test('FuelField reads barrels and the lift from the level', () => {
   assert.deepEqual([field.delivered, field.required, field.usable, field.complete, field.failed], [0, 2, 3, false, false]);
   assert.equal(FuelField.fromLevel(LEVEL, { required: 2, total: 3 }).depot, null, 'a floor without a lift');
   assert.equal(FuelField.fromLevel({}).barrels.length, 0);
+});
+
+test('barrels from a level are lifted from FUEL_RULES.barrelReach, not the marker r; the lift keeps its r', () => {
+  const { ctx, add, moveTo, field } = fixture();
+  assert.equal(FUEL_RULES.barrelReach, 1.3);
+  assert.deepEqual(field.barrels.map(barrel => barrel.radius), [1.3, 1.3, 1.3], 'the markers say r 0.8');
+  assert.equal(field.depot.radius, 1.6);
+  const player = add('p1', 1.64, 0);
+  assert.equal(field.offerFor(player, {}).verb, 'prompt.fuel.lift', '1.29 m from the body edge (centre 1.64 m)');
+  moveTo(player, 1.2, 0);
+  assert.equal(field.offerFor(player, {}).verb, 'prompt.fuel.lift', 'the old reach missed this');
+  moveTo(player, 1.7, 0);
+  assert.equal(field.offerFor(player, {}), null, '1.35 m from the body edge is too far');
+  moveTo(player, 1.6, 0);
+  assert.equal(field.take(player, ctx), true);
+  assert.equal(FuelField.fromLevel(LEVEL, { barrelReach: 2 }).barrels[0].radius, 2, 'a rules override still works');
+});
+
+test('the chapter 3 floors, loaded as the game loads them, use the reach from FuelRules', async () => {
+  for (const name of ['ch3', 'ch3_2f']) {
+    const raw = JSON.parse(await readFile(new URL('../web/levels/' + name + '.json', import.meta.url), 'utf8'));
+    const level = new LevelData(raw, name);
+    const field = FuelField.fromLevel(level, { depot: raw.objective.depot ?? null });
+    assert.ok(field.barrels.length > 0, name + ' has barrels');
+    for (const barrel of field.barrels) assert.equal(barrel.radius, FUEL_RULES.barrelReach, name + ' ' + barrel.id);
+    if (field.depot) assert.equal(field.depot.radius, 1.6, name + ' lift reach is unchanged');
+  }
 });
 
 test('E lifts the nearest barrel, one at a time', () => {

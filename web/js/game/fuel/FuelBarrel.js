@@ -1,4 +1,5 @@
 import { Entity } from '../../entities/Entity.js';
+import { FUEL_RULES } from './FuelRules.js';
 
 /** Where a barrel is in its life. A barrel that is delivered or destroyed never comes back. */
 export const BARREL_STATE = Object.freeze({
@@ -13,9 +14,9 @@ export const BARREL_STATE = Object.freeze({
 export class FuelBarrel extends Entity {
   /**
    * @param {string} id  @param {{x: number, z: number}} position  where it stands
-   * @param {{radius?: number, visiting?: boolean}} [options]  visiting: it was carried in from another floor
+   * @param {{radius?: number, visiting?: boolean}} [options]  radius: reach, FUEL_RULES.barrelReach by default; visiting: it was carried in from another floor
    */
-  constructor(id, position, { radius = 0.8, visiting = false } = {}) {
+  constructor(id, position, { radius = FUEL_RULES.barrelReach, visiting = false } = {}) {
     super(id, position);
     if (!(radius >= 0)) throw new RangeError('Invalid fuel barrel reach');
     this.radius = radius;
