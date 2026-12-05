@@ -182,6 +182,10 @@ export const zhTW = Object.freeze({
   'hero.weapon.rifle': '突擊步槍',
   'hero.weapon.pistol': '手槍',
 
+  // Start countdown (online, G8r)
+  'grace.label': '殭屍出現倒數',
+  'grace.aria': '殭屍 {seconds} 秒後出現',
+
   // Connection Screen
   'connection.reconnectingTitle': '連線中斷',
   'connection.reconnectingHint': '重新連上後會自動回到隊伍',

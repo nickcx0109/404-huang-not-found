@@ -182,6 +182,10 @@ export const en = Object.freeze({
   'hero.weapon.rifle': 'Assault rifle',
   'hero.weapon.pistol': 'Pistol',
 
+  // Start countdown (online, G8r)
+  'grace.label': 'ZOMBIES IN',
+  'grace.aria': 'Zombies in {seconds} seconds',
+
   // Connection Screen
   'connection.reconnectingTitle': 'CONNECTION LOST',
   'connection.reconnectingHint': 'Will automatically rejoin the team once reconnected',
