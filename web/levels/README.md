@@ -186,6 +186,8 @@ node tools/serve.mjs
             "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } }
 ```
 
+第三章三層（`ch3`、`ch3_2f`、`ch3_roof`）也用 `stream`，比第二章輕：`maxAlive` 8、`perExtraPlayer` 2、`spawnInterval` 2.2（走位背桶比較慢，要有喘息的空間）。想再調輕或調重，只改這三個關卡檔的這一行。
+
 ### `bounds`（選填）
 
 可活動範圍的矩形（中心 `x`、`z`，大小 `w`、`d`），玩家走不出去。不寫的話，用所有 collider 和出生點的範圍往外加 2 m。地板會比這個範圍多鋪 60 m，邊緣藏在霧後面。
