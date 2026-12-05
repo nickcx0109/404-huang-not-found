@@ -31,6 +31,7 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
+- [ ] **G48 第三章權限卡和電梯**（G49 收集燃料已完成，可以開工）：燃料送滿後（`FuelProgress.complete`）到辦公室拿權限卡，用權限卡搭電梯上頂樓；沒送滿或沒有卡時電梯不能用。現在上頂樓走的是樓梯出口（`ch3_2f.json` 的 `to_ch3_roof`），故事設定樓梯被堵死，要改成電梯。規則見 `docs/story/chapter-3.md`。
 - [ ] **G47 第一章改成「一區一區清」的推進節奏**（P0，Nick 12/5 試玩要求）：現在第一章沿路一直生怪，`FrontDensity` 會把玩家前方 15～50 m 隨時補到 14 隻（`ch1.json` 的 `horde.front`），生怪速度從頭到尾差不多，清掉也馬上補，玩家只能一直往前衝。改成：
   - **每一區開頭有一大群**：沿 `horde.route` 把第一章切成幾區（建議用現有地標分：營地、卡車、小木屋、彎道、最後一段，邊界寫在關卡檔），玩家走近一區時，那一區的殭屍已經在前方（從樹林走出來或原本就在路上），數量明顯比現在多。
   - **清完這區，後面變零星**：這一區的那一群死到剩幾隻（門檻放設定檔，例如剩 ≤ 2 隻）就算「已清空」，之後在這一區只零星生怪（例如同時最多 2～3 隻、間隔 5～8 秒），讓玩家可以停下來撿東西、換彈、慢慢往前推。
@@ -205,6 +206,7 @@
 - M6 單人選章節：三張章節卡片、選完直接開打或換關卡，有過場就先播；`ChapterCatalog`、`ChapterLauncher`、`ChapterOpenings`、`ChapterTicket`、`ChapterSelectScreen`、`ChapterStartScreen`（PR #90）。PR #65 合併後要把 `web/js/level/chapters.js` 第一章的 `opening` 改成 `'opening'`
 - M8 多人選角：房主按開始後三人各選一位主角，server 裁定不重複（`StartGate`、`HeroSelectGate`、`HeroPicks`、`pick` 訊息），`HeroSelectScreen`、`HeroCard`、`HeroPortrait`；隊友模型和 HUD 頭像跟著選的角色（PR #91）。正式頭像等 kyle 畫好後換掉 `HeroPortrait`
 - M9b 設定分頁（一般、操作、音訊、畫面）、靈敏度顯示成倍率、戰鬥 HUD 排版（任務倒數在上、自己和隊友的生命在左下、武器和彈量在右下、倒地有標記加文字）；`TabStrip`、`SensitivityScale`（PR #92）
+- G49 第三章收集燃料（開工時叫 G38、後來叫 G47，都和 main 後來的項目撞號，改成 G49）：靠近燃料桶按 E 背起（一次一桶、變慢），被打到爆炸作廢，背到一樓貨梯按 E 放進去，HUD「燃料 n / 10」，進度跨樓層保留，送滿後任務文字換成下一步，湊不滿就 Game Over；單機和線上。`FuelRules`、`FuelBarrel`、`FuelDepot`、`FuelField`、`FuelProgress`、`FuelObjective`、`TallyWidget`、`ObjectiveCarryStore`、`FuelMirror`、`FuelBarrelViews`、`ObjectiveViews`。後面的流程用 `FuelProgress.fromJSON(objective.carryState()).complete` 讀「送滿了沒」（PR #124）。之後補上：背著桶子時 HUD 顯示「背著燃料桶」（`CarryWidget`、`CarryNotice`、`Objective.carriedBy`），撿取距離加長到 1.3 m 並只在 `FuelRules.js` 調整。
 
 - [x] B27: Vendor Three.js 0.128.0 locally with examples/jsm and MIT license; verified by PR #122.
 - [x] B28: Start / at ch1 with play=1 while preserving invite query parameters; gate play shortcuts and limit KeyB to debug mode (PR #122).

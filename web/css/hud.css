@@ -484,6 +484,7 @@
 
 .hud:has(> .hud-objective:not([hidden])) > .hud-status { top: 6.3em; }
 .hud:has(> .hud-objective-bar:not([hidden])) > .hud-status { top: 6.3em; }
+.hud:has(> .hud-tally:not([hidden])) > .hud-status { top: 6.3em; }
 
 .hud-status {
   top: 1.8em;
@@ -532,6 +533,71 @@
   0%, 59% { opacity: 1; }
   60%, 100% { opacity: 0.62; }
 }
+
+/* ---- tally, top centre: a small label over a count toward a target (fuel 3 / 10) ---- */
+
+.hud-tally {
+  top: 1.5em;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  text-align: center;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-tally[hidden] { display: none; }
+.hud-tally__label {
+  font: 0.95em var(--type);
+  letter-spacing: 0.2em;
+}
+.hud-tally__count {
+  font-size: 2.6em;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  transition: transform 0.25s ease-out;
+}
+.hud-tally.is-up .hud-tally__count { transform: scale(1.25); }
+.hud-tally.is-done .hud-tally__count { color: var(--amber); }
+
+/* ---- carry line, top centre: under the tally and the status line while something is on the back ---- */
+
+.hud-carry {
+  top: 3.6em;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45em;
+  font: 0.95em var(--type);
+  letter-spacing: 0.16em;
+  color: var(--bone);
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud:has(> .hud-tally:not([hidden])) > .hud-carry { top: 8.6em; }
+.hud-carry[hidden] { display: none; }
+/* A barrel seen from the side: lid, two hoops, base. */
+.hud-carry__icon {
+  width: 0.8em;
+  height: 1.05em;
+  background: var(--bone);
+  filter: var(--mark-shadow);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 21'%3E%3Cpath d='M2 0H14V2H2ZM1 3H15V7H1ZM2 8H14V13H2ZM1 14H15V18H1ZM2 19H14V21H2Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 21'%3E%3Cpath d='M2 0H14V2H2ZM1 3H15V7H1ZM2 8H14V13H2ZM1 14H15V18H1ZM2 19H14V21H2Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.hud-carry__icon,
+.hud-carry__text {
+  display: inline-block;
+  transition: transform 0.3s ease-out;
+}
+/* Just lifted: the line pops in once, so the pickup reads as done. */
+.hud-carry.is-in .hud-carry__icon,
+.hud-carry.is-in .hud-carry__text { transform: scale(1.2); }
 
 /* ---- objective progress bar, top centre: a small label over a bar and its percentage ---- */
 
@@ -852,44 +918,6 @@
   filter: var(--hud-rough, none);
 }
 
-/* ---- the chapter's name when a chapter change drops the player straight in -------------
-   No panel and no click target: it fades away on its own and presses go through to the page. */
-
-.hud-chapter-card {
-  left: 0;
-  right: 0;
-  top: 22%;
-  text-align: center;
-  opacity: 1;
-  transition: none;
-}
-/* The name and goal fade away by themselves; the hint below stays until the run starts. */
-.hud-chapter-card__body { animation: hud-chapter-card 5s ease-in-out forwards; }
-.hud-chapter-card__hint {
-  margin-top: 1.4em;
-  font: 0.95em var(--type);
-  letter-spacing: 0.2em;
-  color: var(--bone);
-  text-shadow: var(--edge);
-  animation: hud-chapter-card-hint 1.6s ease-in-out infinite alternate;
-}
-@keyframes hud-chapter-card-hint { from { opacity: 0.45; } to { opacity: 0.95; } }
-/* Here a key starts the run, so the status line's 「點一下開始」 would be wrong. */
-.hud:has(> .hud-chapter-card:not([hidden])) > .hud-status { visibility: hidden; }
-
-.hud-chapter-card[hidden] { display: none; }
-
-.hud-chapter-card__number { font: 1.4em var(--num); letter-spacing: 0.3em; text-shadow: var(--edge); }
-.hud-chapter-card__title { font: 700 clamp(2em, 5vw, 4em)/1.2 var(--num); letter-spacing: 0.08em; text-shadow: var(--edge); margin: 0.2em 0 0.5em; }
-.hud-chapter-card__goal { font: 1.1em/1.6 var(--type); color: var(--bone); text-shadow: var(--edge); }
-
-@keyframes hud-chapter-card {
-  0% { opacity: 0; }
-  10%, 70% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-
 /* ---- teammates, bottom left above the player's health ---------------------- */
 
 .hud-team {
@@ -1104,7 +1132,10 @@
   }
 
   .hud-health.is-hit .hud-health__num,
-  .hud-ammo.is-firing .hud-ammo__mag {
+  .hud-ammo.is-firing .hud-ammo__mag,
+  .hud-tally.is-up .hud-tally__count,
+  .hud-carry.is-in .hud-carry__icon,
+  .hud-carry.is-in .hud-carry__text {
     transform: none;
   }
 

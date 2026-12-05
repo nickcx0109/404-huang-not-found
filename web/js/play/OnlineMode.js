@@ -14,6 +14,7 @@ import { OnlineSwingHits } from '../net/OnlineSwingHits.js';
 import { ActionForwarder } from '../net/ActionForwarder.js';
 import { PickupMirror } from '../net/PickupMirror.js';
 import { AmmoCrateMirror } from '../net/AmmoCrateMirror.js';
+import { ObjectiveViews } from './ObjectiveViews.js';
 import { EffectMirror } from '../net/EffectMirror.js';
 import { createWeaponCatalog } from '../game/createSession.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
@@ -148,10 +149,15 @@ export class OnlineMode extends GameMode {
     this.effectViews = EffectViews.standard(app.scene, this.effects, events);
     // Blood is drawn from the relayed entity.damaged, each browser on its own; shooters are found among the snapshot's players.
     this.bloodViews = new BloodSprayViews(app.scene, events, { locate: shooter => this.standIns.player(shooter).position });
+    // What the level's objective shows in the world (chapter 3: the fuel barrels); the snapshots say what happened to it.
+    this.objectiveView = ObjectiveViews.standard().create(app.level, {
+      root: app.built.root, objective: null, localId: id,
+      locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
+    });
     // The server's objective decides; this copy only knows where its beacon is and when to offer E.
     const standing = { position: { x: 0, z: 0 }, damageable: { alive: true }, downed: false };
     this.beacon = ObjectiveBeacon.create(app.scene, {
-      events, objective: Objectives.standard().create(app.level.objective), level: app.level, props: app.propFactory,
+      events, objective: Objectives.standard().create(app.level.objective, app.level), level: app.level, props: app.propFactory,
       locate: () => {
         if (!this.view.canAct) return null;
         standing.position.x = app.player.x;
@@ -293,6 +299,7 @@ export class OnlineMode extends GameMode {
     this.enemyViews.update(sample?.enemies, dt);
     this.playerViews.update(dt, sample?.players);
     this.crateViews.update(dt);
+    this.objectiveView?.update(dt);
     this.effects.apply(sample?.effects);
     this.effectViews.update(dt);
     this.bloodViews.update(dt);
@@ -349,6 +356,7 @@ export class OnlineMode extends GameMode {
     const changed = this.pickups.apply(snapshot.pickups);
     for (const pickupId of changed) this.pickupViews.refresh(pickupId);
     this.crates.apply(snapshot.crates);
+    this.objectiveView?.applySnapshot(snapshot);
     const me = this.view.local;
     if (!me) return;
     const player = this.app.player;
@@ -505,6 +513,7 @@ export class OnlineMode extends GameMode {
     app.player.speedMultiplier = 1;
     this.pickupViews.dispose();
     this.crateViews.dispose();
+    this.objectiveView?.dispose();
     this.effectViews.dispose();
     this.bloodViews.dispose();
     this.beacon?.dispose();

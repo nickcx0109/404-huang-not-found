@@ -120,6 +120,18 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   assert.equal(status.mates.length, 0);
 });
 
+test('SnapshotStatus copies what the own player carries for the objective, and only a language key', () => {
+  const view = new NetworkedSession({ you: 'p2', room });
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) });
+  view.applySnapshot(snapshot(100, { players: [player('p1', { carrying: 'carry.fuel' }), player('p2')] }));
+  assert.equal(status.read(view).carrying, null, 'a teammate\'s barrel is not ours; older servers send nothing');
+  view.applySnapshot(snapshot(150, { players: [player('p1'), player('p2', { carrying: 'carry.fuel' })] }));
+  assert.equal(status.read(view).carrying, 'carry.fuel');
+  view.applySnapshot(snapshot(200, { players: [player('p1'), player('p2', { carrying: 42 })] }));
+  assert.equal(status.read(view).carrying, null);
+});
+
 test('NetEventTranslator republishes server events with stand-ins the single-player listeners accept', () => {
   const events = new EventBus();
   const standIns = EntityStandIns.standard();

@@ -18,17 +18,25 @@ export class LocalMode extends GameMode {
    * @param {RunStarts} [starts]  how the first run, a retry and a run behind the menu begin
    * @param {CarryOverState|null} [arrival]  what the player brought from the previous level; only the
    *   first run gets it, a restart starts fresh
+   * @param {object|null} [objectiveCarry]  what the previous level's objective carried
+   *   (Objective.carryState); the same: only the first run continues it
    */
-  constructor(app, starts = new RunStarts(), arrival = null) {
+  constructor(app, starts = new RunStarts(), arrival = null, objectiveCarry = null) {
     super();
     this.app = app;
     let carryOver = arrival;
+    let arrivedWith = objectiveCarry;
+    /** What the running session's objective was handed; kept for a level whose objective carries nothing itself. */
+    this._objectiveCarry = null;
     this.lifecycle = new GameplayLifecycle(app.events, entrance => {
       const start = starts.for(entrance);
       const run = createGameplayRun(app, {
         lobbyScreen: doc => start.lobbyScreen(doc), carryOver, continueScreen: doc => start.continueScreen(doc),
+        objectiveCarry: arrivedWith,
       });
+      this._objectiveCarry = arrivedWith;
       carryOver = null;
+      arrivedWith = null;
       start.opened(app);
       return run;
     });
@@ -81,6 +89,11 @@ export class LocalMode extends GameMode {
 
   carryOver() {
     return CarryOverState.capture(this.app.game.context.players[0]);
+  }
+
+  /** The objective's own state; on a level whose objective has none (the roof), what it arrived with passes through. */
+  objectiveCarry() {
+    return this.app.game.objective?.carryState?.() ?? this._objectiveCarry;
   }
 
   dispose() {

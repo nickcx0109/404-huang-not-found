@@ -17,6 +17,24 @@ export class Objective {
   /** Language key of the line the HUD shows at the top instead of how many zombies are left, or null for that count. */
   get statusLine() { return null; }
 
+  /** A count toward a target for the HUD, { label, count, target } with `label` a language key, or null. */
+  get tally() { return null; }
+
+  /**
+   * Language key of what that player carries for this objective right now (the HUD keeps it on screen
+   * while they do, e.g. a fuel barrel on their back), or null when they carry nothing for it.
+   * @param {string} playerId
+   */
+  carriedBy(playerId) { return null; }
+
+  /**
+   * Things of this objective the players use with E (parts with `take` and `offerFor`, like a
+   * PickupField); the session asks them before the guns on the ground. None by default.
+   */
+  get interactions() { return []; }
+
+  /** Called once when the session that owns this objective is built: the place to subscribe to its events. */
+  begin(session) {}
   /**
    * Id of the level's `objective` marker the players are meant to walk to and act on (a light marks it
    * and the HUD offers E there), or null when the objective has none.
@@ -28,4 +46,15 @@ export class Objective {
 
   /** A player pressed E (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
   request(playerId, session) {}
+  /**
+   * What must survive a change of level within the chapter, as plain JSON, or null for nothing.
+   * The next level's objective gets it through restoreCarry and ignores what it does not know.
+   */
+  carryState() { return null; }
+
+  /** @param {object|null} state  what carryState returned on the previous level  @param {GameSession} session */
+  restoreCarry(state, session) {}
+
+  /** Called when the session is disposed: undo what begin() set up. */
+  dispose() {}
 }
