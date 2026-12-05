@@ -21,7 +21,6 @@
 
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
-- [~] **G37 第一章接第二章**：第一章吉普車外框藍色高光、站在旁邊按 Enter 上車才過關；贏了一章直接換到下一章（下一章有過場腳本就先播），血量、子彈、道具欄帶過去；線上全隊一起換。（進行中：@big0527，分支 feat/chapter-chain）
 - [ ] **G38 第三章做完整**：照 `docs/story/chapter-3.md` 做過關條件（燃料桶、權限卡、搭電梯到頂樓，現在三層樓都沒有 `objective`，會無限打下去）和打完最後一章的全破畫面（現在停在一般的勝利畫面）。第二章贏了已經會自動換到第三章（G37 的 `ChapterAdvance`、`SessionRoomGame.nextChapter`），不用另外接。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
 - [ ] **C6 換章過場：分鏡配打字機字幕**（等 G37 合併）：第一章上車後，播第二章的過場，用分鏡圖加字幕，字幕照第一章開場的打字機風格（`web/assets/cutscenes/opening.json` 的 `captions`）。
@@ -65,6 +64,7 @@
 
 ## 已完成
 
+- G37 第一章接第二章：吉普車藍色外框、站在車旁按 Enter 上車過關；贏了直接換下一章並帶走血量、子彈、道具欄，線上全隊一起換；`BoardObjective`、`ChapterProgression`、`ChapterAdvance`（PR #123）
 - C5 過場新鏡頭：新聞框 `NewsShot`、終端機 `TerminalShot`、任務卡和角色卡 `CardShot`，每鏡可加語音和音效、整段可加配樂，`demo-v2` 示範（PR #115）
 - G36 可踩上低矮障礙、跳上 0.8 m 以下的箱子，加上體力系統：衝刺耗體力、用完只能走（PR #114）
 - G35 屍潮 v2：殭屍加速、遠處落後的休眠只留紀錄、回頭再喚醒，前方持續補怪，server 找路省時（PR #113）
