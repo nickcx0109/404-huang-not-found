@@ -232,12 +232,13 @@ export class GameSession {
     const ctx = this.context;
     const sourcePlayer = this.playerById(info.sourceId);
     const targetPlayer = this.playerById(info.targetId);
-    const sourceEnemy = ctx.enemies.find(enemy => enemy.id === info.sourceId && enemy.damageable.alive);
+    const sourceEnemy = ctx.enemies.find(enemy => enemy.id === info.sourceId && enemy.active);
     const targetEnemy = ctx.enemies.find(enemy => enemy.id === info.targetId && enemy.active);
-    // A player's grenade or fire may hurt players too (friendlyFire), even after the thrower died; bullets never do.
+    // Area effects marked friendlyFire can hit either team, including a blast triggered by the source's death.
     const target = sourcePlayer?.damageable.alive && targetEnemy ? targetEnemy :
       sourcePlayer && info.friendlyFire && targetPlayer ? targetPlayer :
-      sourceEnemy && (targetPlayer || (targetEnemy === sourceEnemy && targetEnemy));
+      sourceEnemy && info.friendlyFire ? (targetPlayer || targetEnemy) :
+      sourceEnemy?.damageable.alive && (targetPlayer || (targetEnemy === sourceEnemy && targetEnemy));
     if (!target) return 0;
     return target.damageable.takeDamage(this.damagePipeline.apply(info));
   }
