@@ -29,6 +29,7 @@ export class ZombieMeshes {
     this.geometries = new Map();
     this.material = rigidSkinMaterial({ fogDepthScale: 0.85 });
     this.hitMaterial = rigidSkinMaterial({ emissive: 0xb64e40, emissiveIntensity: 0.3, fogDepthScale: 0.85 });
+    this.fuseMaterial = rigidSkinMaterial({ emissive: 0xff240b, emissiveIntensity: 1, fogDepthScale: 0.85 });
   }
 
   create(type, height) {
@@ -49,6 +50,7 @@ export class ZombieMeshes {
     this.geometries.clear();
     this.material.dispose();
     this.hitMaterial.dispose();
+    this.fuseMaterial.dispose();
   }
 }
 
@@ -63,7 +65,7 @@ class ZombieView {
   }
 
   /** @param {{seconds: number, lean: number, head: number}|null} [hit]  see zombiePose */
-  update(dt, distance, attackAge, hitAge, deathAge, hit = null) {
+  update(dt, distance, attackAge, hitAge, deathAge, hit = null, fuseFlash = false) {
     this.phase = advanceZombiePhase(this.phase, distance, this.look.stride);
     const speed = dt > 0 ? Math.min(1, distance / dt * 2) : 0;
     this.gait += (speed - this.gait) * Math.min(1, dt * 12);
@@ -78,7 +80,8 @@ class ZombieView {
     for (const limb of ['leftArm', 'rightArm', 'leftLeg', 'rightLeg']) {
       this.bones.get(limb).bone.rotation.x = pose[limb];
     }
-    this.mesh.material = hitAge < ZOMBIE_TIMING.hit ? this.assets.hitMaterial : this.assets.material;
+    if (fuseFlash) this.mesh.material = this.assets.fuseMaterial;
+    else this.mesh.material = hitAge < ZOMBIE_TIMING.hit ? this.assets.hitMaterial : this.assets.material;
   }
 
   dispose() {

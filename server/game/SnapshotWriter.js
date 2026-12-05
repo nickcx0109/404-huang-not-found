@@ -125,13 +125,15 @@ export class SnapshotWriter {
   }
 
   enemy(enemy) {
-    return {
+    const record = {
       id: enemy.id, type: enemy.type ?? 'enemy',
       x: coord(enemy.position.x), z: coord(enemy.position.z),
       yaw: angle(this.facing(enemy)),
       health: coord(enemy.damageable.health),
       state: !enemy.damageable.alive ? 'dead' : enemy.chaseTarget ? 'chase' : 'idle',
     };
+    if (enemy.fusing) record.fusing = true;
+    return record;
   }
 
   /** Enemies have no facing of their own: they look at the player they chase (yaw 0 is −Z). */

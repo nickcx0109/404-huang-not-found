@@ -35,6 +35,7 @@ export const EVENTS = Object.freeze({
   ITEM_THROWN: 'item.thrown',
   EXPLODED: 'effect.exploded',
   ENEMY_SPAWNED: 'enemy.spawned',
+  ENEMY_FUSE_LIT: 'enemy.fuse-lit',
   WEAPON_FIRED: 'weapon.fired',
   WEAPON_RELOAD_STARTED: 'weapon.reload-started',
   WEAPON_REFILLED: 'weapon.refilled',

@@ -49,6 +49,7 @@ export function standardRelayedEvents() {
     new RelayedEvent(EVENTS.ENEMY_SPAWNED, ({ enemy, wave }) => ({
       id: enemy.id, type: enemy.type ?? 'enemy', x: coord(enemy.position.x), z: coord(enemy.position.z), wave,
     })),
+    new RelayedEvent(EVENTS.ENEMY_FUSE_LIT, ({ x, z }) => ({ x: coord(x), z: coord(z) })),
     new RelayedEvent(EVENTS.WEAPON_PICKED_UP, ({ ownerId, pickupId, weaponId, droppedId }) => ({
       ownerId, pickupId, weaponId, droppedId: droppedId ?? null,
     })),

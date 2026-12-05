@@ -12,7 +12,6 @@ import { GameMusic } from './music/GameMusic.js';
 import { Enemy } from '../enemies/Enemy.js';
 import { Runner } from '../enemies/Runner.js';
 import { Tank } from '../enemies/Tank.js';
-import { Exploder } from '../enemies/Exploder.js';
 
 const MANIFEST_URL = new URL('../../assets/sfx/manifest.json', import.meta.url).href;
 const TRACKS_URL = new URL('../../assets/music/tracks.json', import.meta.url).href;
@@ -79,8 +78,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
   board.install(new ZombieSounds(events, enemies)
     .register(Enemy, { groan: 'zombie_groan', death: 'zombie_death' })
     .register(Runner, { spawn: 'zombie_scream', groan: 'zombie_groan', death: 'zombie_death' })
-    .register(Tank, { spawn: 'zombie_windup', groan: 'zombie_windup', death: 'zombie_death' })
-    .register(Exploder, { spawn: 'zombie_hiss', groan: 'zombie_hiss', death: 'zombie_death' }));
+    .register(Tank, { spawn: 'zombie_windup', groan: 'zombie_windup', death: 'zombie_death' }));
   board.install(new WorldSounds(events));
 
   const unlock = () => output.unlock();
