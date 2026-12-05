@@ -29,14 +29,8 @@
   - [ ] **G8r 多人開局準備安全期與暫停畫面提示修正**（P0）：選角結束進入遊戲後，server 給 3～5 秒開局倒數／暫緩出怪（或等全員就緒），避免玩家還沒點「進入遊戲」取得滑鼠鎖定就被貼臉打死；多人模式按 Esc 時 `PauseHud` 標題改為「選單（線上進行中）」提示不會暫停。起點：`server/game/SessionRoomGame.js`、`web/js/ui/hud/PauseHud.js`。完成：實測雙開選角後有緩衝時間不挨打、附單元測試。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
-- [~] **C6 換章過場：分鏡配打字機字幕**（等 G37 合併）：第一章上車後，播第二章的過場，用分鏡圖加字幕，字幕照第一章開場的打字機風格（`web/assets/cutscenes/opening.json` 的 `captions`）。（進行中：@big0527，分支 feat/chapter-transition）
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **G42 換章後不用再點一下才開始**（等 G37）：現在進第二章會停在「第 2 章　堅守陣地／點一下開始」，打斷沉浸感，要改成直接接著打。注意：瀏覽器規定鎖定滑鼠（`requestPointerLock`）一定要在使用者按鍵或點擊之後，換頁後沒辦法自動鎖。可行做法：到達時不顯示開始畫面，改在玩家第一次按鍵（例如按 W 往前走）時就鎖滑鼠開打；或讓過場的最後一下按鍵直接接上（要先做到換章不換頁）。起點：`play/installGameplay.js` 的 `runStarts`、`play/RunStarts.js` 的 `ChapterStart`。（進行中：@big0527，分支 feat/chapter-transition）
-- [~] **G43 第一章上車改按 E**（等 G37）：G37 做的是站在吉普車旁按 Enter，改成和撿東西一樣按 E。改 `player/PlayerCombat.js`（E 同時送 `OBJECTIVE_REQUESTED`，拿掉 Enter 那段）和 `prompt.board` 的字串（中英文），`BoardObjective` 不用改。（進行中：@big0527，分支 feat/board-with-e）
-- [~] **G44 第二章改成持續生怪，密度比第一章低**：現在第二章用波次表（`TimedWaveDirector`，數量 ×10），波次之間會停。改成像第一章一樣一直來，但同時在場的數量和生怪頻率都比第一章（`ch1.json` 的 `horde`：`maxAlive` 26、`spawnInterval` 0.8）低。第二章是守點，殭屍要從三個入口（`ch2.json` 的 `spawns.zombies`）來，不適合直接套第一章沿路生怪的 `AmbientHordeDirector`；建議新增一個從出生區持續生怪的 `WaveDirector` 子類（`openEnded` 回傳 true），關卡檔加一個區塊，在 `game/createSession.js` 用註冊表挑 director，不要再加 `if`。（進行中：@big0527，分支 feat/ch2-stream）
-- [~] **G45 第二章破解進度改成進度條**：現在畫面上方是「大門開啟倒數 2:35」（`HoldOutObjective` 的 `status.seconds`，`ui/hud/ObjectiveWidget.js` 顯示）。改成破解進度條（0–100%），不顯示倒數。建議寫 `HoldOutObjective` 的子類，`status` 給 `progress`，再加一個進度條的 HUD 元件；線上的快照也要帶 `progress`（`server/game/SnapshotWriter.js` 的 `objective()`）。（進行中：@big0527，分支 feat/ch2-hack-bar）
-- [~] **G46 子彈打完自動換彈**：彈匣打空時自動換彈，不用按 R。建議寫一個聽 `WEAPON_FIRED` 的小類別，`ammo` 變 0、備彈還有時送 `RELOAD_REQUESTED`，交給 Session 判斷，這樣單機和線上（server 也跑 Session）都會生效。近戰武器的 `ammo` 是 null，不受影響。（進行中：@big0527，分支 feat/auto-reload）
 - [ ] **G48 第三章權限卡和電梯**（G49 收集燃料已完成，可以開工）：燃料送滿後（`FuelProgress.complete`）到辦公室拿權限卡，用權限卡搭電梯上頂樓；沒送滿或沒有卡時電梯不能用。現在上頂樓走的是樓梯出口（`ch3_2f.json` 的 `to_ch3_roof`），故事設定樓梯被堵死，要改成電梯。規則見 `docs/story/chapter-3.md`。
 - [ ] **G47 第一章改成「一區一區清」的推進節奏**（P0，Nick 12/5 試玩要求）：現在第一章沿路一直生怪，`FrontDensity` 會把玩家前方 15～50 m 隨時補到 14 隻（`ch1.json` 的 `horde.front`），生怪速度從頭到尾差不多，清掉也馬上補，玩家只能一直往前衝。改成：
   - **每一區開頭有一大群**：沿 `horde.route` 把第一章切成幾區（建議用現有地標分：營地、卡車、小木屋、彎道、最後一段，邊界寫在關卡檔），玩家走近一區時，那一區的殭屍已經在前方（從樹林走出來或原本就在路上），數量明顯比現在多。
@@ -70,6 +64,8 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
+- [ ] **B31 第二章 `gate.png` 截圖比對不穩定**：同一份程式拍兩次也會 `DIFF`（`node tools/art/compare-branch.mjs --level ch2 --shots gate`，main 對 main 連跑三次都是 DIFF，約 100–300 px、最大差 14–24，在畫面中間 509,257–791,484 一帶），每次改第二章都要重拍確認。找出那一帶在動的東西（警示燈、招牌閃爍、霧或粒子的時間沒固定），讓截圖模式下固定住，改完 main 對 main 連拍幾次都要 `same`。
+
 - [ ] **B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼**（P2）：`Enemy.canAttack` 加入垂直高度差檢查（避免跳上箱子仍被隔空打或變成無敵安全點）；`RoomServer` 加 `maxRooms` 上限防止記憶體無限增長；修補 `tools/playtest/README.md` 第 16 行亂碼，並視時間拆解 1,877 行的 `Ch3Props.js`。起點：`web/js/enemies/Enemy.js`、`server/RoomServer.js`、`tools/playtest/README.md`。完成：單元測試覆蓋高低差與房間上限。
 
 
@@ -85,6 +81,12 @@
 
 ## 已完成
 
+- G43 第一章上車改按 E（PR #127）
+- G46 子彈打完自動換彈：`AutoReload` 聽 `WEAPON_FIRED`，彈匣空了且有備彈就送 `RELOAD_REQUESTED`，由 `GameSession` 持有，單機和 server 都生效（PR #127）
+- G44 第二章持續生怪：新增 `StreamDirector`／`StreamSettings`，關卡檔 `stream` 區塊（同時 14 隻、每 1.4 秒一隻，低於第一章），`game/directors.js` 用註冊表挑 director（PR #127）
+- G45 第二章破解進度改成進度條：`HackObjective`（`hack`，`status` 給 `progress`）、`ObjectiveBarWidget` 畫進度條和百分比，線上快照也帶 `progress`（PR #127）
+- C6 換章過場：第一章上車後在同一頁播第二章過場（`chapter2.json`，分鏡 c2_01–c2_09 配打字機字幕、結尾章名卡），播完或 Esc 跳過就進第二章；`ChapterIntermission`、`ChapterLauncher.enter`（PR #127）
+- G42 換章後不用再點一下才開始：換章到達改顯示會淡掉的章節名稱卡，第一次按鍵或點擊（不含 Esc）就鎖滑鼠開打；`ChainStart`、`FirstInputTrigger`、`ChapterTitleCard`（PR #127）
 - G37 第一章接第二章：吉普車藍色外框、站在車旁按 Enter 上車過關；贏了直接換下一章並帶走血量、子彈、道具欄，線上全隊一起換；`BoardObjective`、`ChapterProgression`、`ChapterAdvance`（PR #123）
 - G37a／玩家回饋加強：物品四色浮動發光、受傷方向整片紅光、受傷音效壓低其他聲音、殭屍近戰傷害下修（PR #119）
 - G36b 遊戲背景音樂與整體音量：四首 CC0 配樂、限幅器、平方音量曲線與 `PausePolicy`（PR #118）

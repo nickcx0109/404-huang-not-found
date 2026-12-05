@@ -44,6 +44,7 @@ export class LocalMode extends GameMode {
     const chapters = app.chapters;
     this.advance = chapters ? new ChapterAdvance({
       events: app.events, level: app.level.name, progression: chapters.progression, launcher: chapters.launcher,
+      intermission: chapters.intermission,
       store: new CarryOverStore(), capture: () => this.carryOver(),
     }) : null;
   }
@@ -57,7 +58,8 @@ export class LocalMode extends GameMode {
   }
 
   get canRestart() {
-    return this.app.game.canRestart;
+    // not while the cutscene to the next chapter plays: Enter there must not restart the run underneath it
+    return this.app.game.canRestart && !this.advance?.leaving;
   }
 
   start() {

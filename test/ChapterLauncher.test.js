@@ -83,3 +83,17 @@ test('ChapterLauncher starts at once, loads the level, or plays the opening firs
   assert.equal(ChapterLauncher.levelSearch('', 'ch1'), '?level=ch1&play=1');
   assert.equal(ChapterLauncher.levelSearch('?play=1&quality=low&join=AB2C', 'ch3'), '?play=1&quality=low&level=ch3');
 });
+
+test('ChapterLauncher.enter goes straight to the level of the chapter with a ticket, no cutscene page', () => {
+  const log = { issued: [], navigated: [] };
+  const launcher = new ChapterLauncher({
+    currentLevel: 'ch1',
+    tickets: { issue: level => { log.issued.push(level); return true; } },
+    openings: { urlFor: () => { throw new Error('the cutscene already played'); } },
+    navigate: url => log.navigated.push(url),
+    search: () => '?level=ch1&play=1&debug=1&from=x&intro=0&quality=low',
+  });
+  assert.equal(launcher.enter({ id: 'ch2', level: 'ch2', opening: 'chapter2' }), 'level');
+  assert.deepEqual(log.issued, ['ch2']);
+  assert.deepEqual(log.navigated, ['?level=ch2&play=1&debug=1&quality=low'], 'lasting options stay, per-visit ones go');
+});

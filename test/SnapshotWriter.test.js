@@ -101,8 +101,10 @@ test('the HUD fields carry the pickup offer, a reload, healing items and the obj
   session.objective = { goal: 'HOLD', status: { label: 'GATE', seconds: 42 } };
   assert.deepEqual(writer.frame(session, { tick: 3, time: 0 }).objective, { label: 'GATE', seconds: 42 });
   assert.equal(writer.frame(session, { tick: 3, time: 0 }).tally, null, 'an objective without a count');
+  session.objective = { goal: 'HACK', status: { label: 'objective.hackGate', progress: 0.25 } };
+  assert.deepEqual(writer.frame(session, { tick: 4, time: 0 }).objective, { label: 'objective.hackGate', progress: 0.25 });
   session.objective = { goal: 'FUEL', tally: { label: 'tally.fuel', count: 3, target: 10, extra: true } };
-  assert.deepEqual(writer.frame(session, { tick: 4, time: 0 }).tally, { label: 'tally.fuel', count: 3, target: 10 });
+  assert.deepEqual(writer.frame(session, { tick: 5, time: 0 }).tally, { label: 'tally.fuel', count: 3, target: 10 });
 });
 
 test('rooted follows GameSession.isRooted (bandaging too) and speed carries the speed multiplier', t => {

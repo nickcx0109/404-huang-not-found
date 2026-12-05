@@ -13,6 +13,7 @@ import { TeamWidget } from './TeamWidget.js';
 import { InventoryWidget } from './InventoryWidget.js';
 import { SlashWidget } from './SlashWidget.js';
 import { ObjectiveWidget } from './ObjectiveWidget.js';
+import { ObjectiveBarWidget } from './ObjectiveBarWidget.js';
 import { TallyWidget } from './TallyWidget.js';
 import { CarryWidget } from './CarryWidget.js';
 import { LobbyScreen } from './LobbyScreen.js';
@@ -85,6 +86,7 @@ export class SurvivalHud extends Hud {
       .add(new InventoryWidget(doc))
       .add(new SlashWidget(doc))
       .add(new ObjectiveWidget(doc, language))
+      .add(new ObjectiveBarWidget(doc, language))
       .add(new TallyWidget(doc, language))
       .add(new CarryWidget(doc, language))
       .add(lobby)

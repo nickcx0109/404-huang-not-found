@@ -37,14 +37,14 @@ export class Objective {
   begin(session) {}
   /**
    * Id of the level's `objective` marker the players are meant to walk to and act on (a light marks it
-   * and the HUD offers Enter there), or null when the objective has none.
+   * and the HUD offers E there), or null when the objective has none.
    */
   get beacon() { return null; }
 
   /** @param {number} dt  @param {import('../GameSession.js').GameSession} session */
   update(dt, session) {}
 
-  /** A player pressed Enter (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
+  /** A player pressed E (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
   request(playerId, session) {}
   /**
    * What must survive a change of level within the chapter, as plain JSON, or null for nothing.

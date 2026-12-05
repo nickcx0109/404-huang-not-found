@@ -11,6 +11,6 @@
  */
 export const CHAPTERS = Object.freeze([
   Object.freeze({ id: 'ch1', number: 1, level: 'ch1', levels: Object.freeze(['ch1']), opening: 'opening' }),
-  Object.freeze({ id: 'ch2', number: 2, level: 'ch2', levels: Object.freeze(['ch2']), opening: null }),
+  Object.freeze({ id: 'ch2', number: 2, level: 'ch2', levels: Object.freeze(['ch2']), opening: 'chapter2' }),
   Object.freeze({ id: 'ch3', number: 3, level: 'ch3', levels: Object.freeze(['ch3', 'ch3_2f', 'ch3_roof']), opening: null }),
 ]);

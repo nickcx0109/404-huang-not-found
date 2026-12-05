@@ -2,8 +2,8 @@ import { ReachObjective } from './ReachObjective.js';
 
 /**
  * Get to a vehicle and get in (chapter 1: the jeep at the end of the road). Walking up to it is not
- * enough: its edge glows blue like a weapon on the ground (`outline`), the HUD offers Enter beside it, and the level is won when a
- * standing player inside the marker presses Enter (EVENTS.OBJECTIVE_REQUESTED → request()).
+ * enough: its edge glows blue like a weapon on the ground (`outline`), the HUD offers E beside it, and the level is won when a
+ * standing player inside the marker presses E (EVENTS.OBJECTIVE_REQUESTED → request()).
  */
 export class BoardObjective extends ReachObjective {
   /**

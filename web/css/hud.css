@@ -483,6 +483,7 @@
 /* ---- status line, top centre: under the countdown when the level has one - */
 
 .hud:has(> .hud-objective:not([hidden])) > .hud-status { top: 6.3em; }
+.hud:has(> .hud-objective-bar:not([hidden])) > .hud-status { top: 6.3em; }
 .hud:has(> .hud-tally:not([hidden])) > .hud-status { top: 6.3em; }
 
 .hud-status {
@@ -597,6 +598,54 @@
 /* Just lifted: the line pops in once, so the pickup reads as done. */
 .hud-carry.is-in .hud-carry__icon,
 .hud-carry.is-in .hud-carry__text { transform: scale(1.2); }
+
+/* ---- objective progress bar, top centre: a small label over a bar and its percentage ---- */
+
+.hud-objective-bar {
+  top: 1.5em;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.3em;
+  text-align: center;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-objective-bar[hidden] { display: none; }
+.hud-objective-bar__label {
+  font: 0.95em var(--type);
+  letter-spacing: 0.2em;
+}
+.hud-objective-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+.hud-objective-bar__track {
+  position: relative;
+  width: min(22em, 56vw);
+  height: 0.9em;
+  background: rgba(8, 6, 5, 0.55);
+  border: 1px solid rgba(216, 210, 196, 0.35);
+  filter: var(--mark-shadow);
+}
+.hud-objective-bar__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--bone);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.25s linear;
+}
+.hud-objective-bar__percent {
+  min-width: 2.6em;
+  font-size: 1.7em;
+  line-height: 1;
+  text-align: left;
+}
+.hud-objective-bar.is-done .hud-objective-bar__fill { background: var(--amber); }
 
 /* ---- crosshair, centre --------------------------------------------------- */
 

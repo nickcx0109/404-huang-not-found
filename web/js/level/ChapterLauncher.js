@@ -65,4 +65,17 @@ export class ChapterLauncher {
     this.navigate(levelSearch);
     return 'level';
   }
+
+  /**
+   * Goes straight to the chapter's first level with no cutscene page in between, for a player who
+   * has just seen the chapter's cutscene on this page (ChapterAdvance). The ticket is issued first,
+   * so the page that loads knows the player arrives by a chapter change.
+   * @param {{level: string}} chapter
+   * @returns {'level'}
+   */
+  enter(chapter) {
+    this.tickets.issue(chapter.level);
+    this.navigate(ChapterLauncher.levelSearch(this.search(), chapter.level));
+    return 'level';
+  }
 }

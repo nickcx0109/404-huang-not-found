@@ -154,7 +154,7 @@ export class OnlineMode extends GameMode {
       root: app.built.root, objective: null, localId: id,
       locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
     });
-    // The server's objective decides; this copy only knows where its beacon is and when to offer Enter.
+    // The server's objective decides; this copy only knows where its beacon is and when to offer E.
     const standing = { position: { x: 0, z: 0 }, damageable: { alive: true }, downed: false };
     this.beacon = ObjectiveBeacon.create(app.scene, {
       events, objective: Objectives.standard().create(app.level.objective, app.level), level: app.level, props: app.propFactory,
