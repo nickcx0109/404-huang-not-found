@@ -120,6 +120,16 @@ export const zhTW = Object.freeze({
   'team.down': '倒地',
   'team.carriesHealing': '持有治療用品',
 
+  // Chapter choice and invite link (G8q)
+  'online.chapter.label': '章節',
+  'online.chapter.note': '房主選要玩哪一章，隊友加入後一起玩這一章。',
+  'online.chapter.option': '{number}　{title}',
+  'team.chapter': '章節：{chapter}',
+  'team.invite': '複製邀請連結',
+  'team.inviteCopied': '已複製邀請連結',
+  'team.inviteFailed': '按 {keys} 複製連結',
+  'team.inviteNote': '隊友打開這個連結就會直接進這一隊。',
+
   // Hero select (online, after the host pressed start)
   'heroes.title': '選擇角色',
   'heroes.summary': '每人選一位，不能重複。全員選好就開始。',
