@@ -483,6 +483,7 @@
 /* ---- status line, top centre: under the countdown when the level has one - */
 
 .hud:has(> .hud-objective:not([hidden])) > .hud-status { top: 6.3em; }
+.hud:has(> .hud-tally:not([hidden])) > .hud-status { top: 6.3em; }
 
 .hud-status {
   top: 1.8em;
@@ -531,6 +532,34 @@
   0%, 59% { opacity: 1; }
   60%, 100% { opacity: 0.62; }
 }
+
+/* ---- tally, top centre: a small label over a count toward a target (fuel 3 / 10) ---- */
+
+.hud-tally {
+  top: 1.5em;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  text-align: center;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-tally[hidden] { display: none; }
+.hud-tally__label {
+  font: 0.95em var(--type);
+  letter-spacing: 0.2em;
+}
+.hud-tally__count {
+  font-size: 2.6em;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  transition: transform 0.25s ease-out;
+}
+.hud-tally.is-up .hud-tally__count { transform: scale(1.25); }
+.hud-tally.is-done .hud-tally__count { color: var(--amber); }
 
 /* ---- crosshair, centre --------------------------------------------------- */
 
@@ -1017,7 +1046,8 @@
   }
 
   .hud-health.is-hit .hud-health__num,
-  .hud-ammo.is-firing .hud-ammo__mag {
+  .hud-ammo.is-firing .hud-ammo__mag,
+  .hud-tally.is-up .hud-tally__count {
     transform: none;
   }
 
