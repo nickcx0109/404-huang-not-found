@@ -79,6 +79,14 @@
 
 ## 其他
 
+- **C7 其餘章節過場**（照 C6 第一章→第二章的做法，可以三個人分開認領）。做法：
+  - 分鏡在 `docs/story/cutscenes/storyboard/<章>/`（PNG，1672×941），每鏡內容和秒數在 `docs/story/cutscenes/script.md`。用 Python PIL 轉成 1600×900 webp（品質 80，一張約 300 KB）放進 `web/assets/cutscenes/`，檔名用鏡頭代號（例如 `c3_01.webp`）。
+  - 腳本寫成 `web/assets/cutscenes/<名字>.json`，照 `chapter2.json`：每鏡 `{ "type": "image", "image": ..., "duration": 秒數, "move": { "from": { "scale": 1 }, "to": { "scale": 1.08 } } }`（緩推 1.08、固定 1.03），字幕用 `captions`（`delaySeconds`、`charSeconds`、`lines`）跑打字機效果，最後一鏡用 `title` 標題卡。字幕只能改寫劇本裡寫好的字幕或每鏡標題，不要自己編劇情；沒有分鏡圖的鏡頭先跳過。
+  - 換章時播放：在 `web/js/level/chapters.js` 下一章的 `opening` 寫腳本名字，`ChapterAdvance` 過關後會用 `ChapterIntermission`（`playCutscene`）在同一頁播完再換章；從選單選章節則走 `cutscene.html`。不在換章時播的過場（Boss 登場、結局）要在觸發的地方呼叫 `playCutscene(名字)`。
+  - 檢查：`npm test`；無頭瀏覽器播一次截 2–3 張圖；Esc 可以跳過。詳細見 `docs/tech/GAMEPLAY.md`「章節串接」。
+  - [ ] **C7a 過場 3：第二章 → 第三章**（9 鏡、約 28 秒，分鏡 `storyboard/ch3/` 有 c3_01–c3_08）：第二章破解完成後播，接第三章一樓。
+  - [ ] **C7b 過場 4：頂樓 Boss 登場**（10 鏡、約 32 秒，分鏡 `storyboard/ch4/` 有 c4_01–c4_07；等 G38 的 Boss）：玩家到頂樓、Boss 出現時播。
+  - [ ] **C7c 過場 5：結局**（8 鏡、約 32 秒，分鏡 `storyboard/ch5/` 有 c5_01–c5_09；等 G38 的打倒 Boss／全破）：打倒 Boss 後播，播完進全破畫面。
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
