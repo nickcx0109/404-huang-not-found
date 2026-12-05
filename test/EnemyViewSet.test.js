@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EnemyViewSet } from '../web/js/play/EnemyViewSet.js';
+import { localEnemyRecord } from '../web/js/play/localEnemyRecords.js';
 import { zombieAppearance } from '../web/js/play/zombieMotion.js';
 
 const SIZE = { radius: 0.35, height: 1.8 };
@@ -80,4 +81,18 @@ test('the records go to the attack warnings each frame, and the warnings are dis
   set.dispose();
   assert.equal(casts.disposed, true);
   assert.equal(set.assets.disposed, true);
+});
+
+test('single player carries the boss\'s telegraph across as the record\'s cast, like a snapshot', () => {
+  const telegraph = { kind: 'charge', x: 1, z: 2, radius: 1, progress: 0.4, toX: 1, toZ: -8 };
+  const enemy = { id: 'e7', type: 'boss', position: { x: 1, y: 0, z: 2 }, chaseTarget: { position: { x: 1, z: -3 } },
+    damageable: { alive: true }, telegraph };
+  const record = localEnemyRecord(enemy);
+  assert.equal(record.cast, telegraph);
+  assert.deepEqual([record.id, record.type, record.x, record.z, record.state], ['e7', 'boss', 1, 2, 'alive']);
+  assert.ok(Math.abs(record.yaw) < 1e-9, 'facing its target at -Z');
+  const walker = localEnemyRecord({ id: 'e1', type: 'walker', position: { x: 0, y: 0, z: 0 }, damageable: { alive: false } });
+  assert.equal(walker.cast, null, 'no telegraph, no cast');
+  assert.equal(walker.state, 'dead');
+  assert.equal(walker.yaw, undefined);
 });
