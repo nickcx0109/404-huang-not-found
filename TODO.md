@@ -24,6 +24,14 @@
 - [~] **G37 第一章接第二章**：第一章吉普車外框藍色高光、站在旁邊按 Enter 上車才過關；贏了一章直接換到下一章（下一章有過場腳本就先播），血量、子彈、道具欄帶過去；線上全隊一起換。（進行中：@big0527，分支 feat/chapter-chain）
 - [ ] **G38 第三章做完整**：照 `docs/story/chapter-3.md` 做過關條件（燃料桶、權限卡、搭電梯到頂樓，現在三層樓都沒有 `objective`，會無限打下去）和打完最後一章的全破畫面（現在停在一般的勝利畫面）。第二章贏了已經會自動換到第三章（G37 的 `ChapterAdvance`、`SessionRoomGame.nextChapter`），不用另外接。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
+- [ ] **C6 換章過場：分鏡配打字機字幕**（等 G37 合併）：第一章上車後，播第二章的過場，用分鏡圖加字幕，字幕照第一章開場的打字機風格（`web/assets/cutscenes/opening.json` 的 `captions`）。
+  - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
+  - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
+- [ ] **G39 換章後不用再點一下才開始**（等 G37）：現在進第二章會停在「第 2 章　堅守陣地／點一下開始」，打斷沉浸感，要改成直接接著打。注意：瀏覽器規定鎖定滑鼠（`requestPointerLock`）一定要在使用者按鍵或點擊之後，換頁後沒辦法自動鎖。可行做法：到達時不顯示開始畫面，改在玩家第一次按鍵（例如按 W 往前走）時就鎖滑鼠開打；或讓過場的最後一下按鍵直接接上（要先做到換章不換頁）。起點：`play/installGameplay.js` 的 `runStarts`、`play/RunStarts.js` 的 `ChapterStart`。
+- [ ] **G40 第一章上車改按 E**（等 G37）：G37 做的是站在吉普車旁按 Enter，改成和撿東西一樣按 E。改 `player/PlayerCombat.js`（E 同時送 `OBJECTIVE_REQUESTED`，拿掉 Enter 那段）和 `prompt.board` 的字串（中英文），`BoardObjective` 不用改。
+- [ ] **G41 第二章改成持續生怪，密度比第一章低**：現在第二章用波次表（`TimedWaveDirector`，數量 ×10），波次之間會停。改成像第一章一樣一直來，但同時在場的數量和生怪頻率都比第一章（`ch1.json` 的 `horde`：`maxAlive` 26、`spawnInterval` 0.8）低。第二章是守點，殭屍要從三個入口（`ch2.json` 的 `spawns.zombies`）來，不適合直接套第一章沿路生怪的 `AmbientHordeDirector`；建議新增一個從出生區持續生怪的 `WaveDirector` 子類（`openEnded` 回傳 true），關卡檔加一個區塊，在 `game/createSession.js` 用註冊表挑 director，不要再加 `if`。
+- [ ] **G42 第二章破解進度改成進度條**：現在畫面上方是「大門開啟倒數 2:35」（`HoldOutObjective` 的 `status.seconds`，`ui/hud/ObjectiveWidget.js` 顯示）。改成破解進度條（0–100%），不顯示倒數。建議寫 `HoldOutObjective` 的子類，`status` 給 `progress`，再加一個進度條的 HUD 元件；線上的快照也要帶 `progress`（`server/game/SnapshotWriter.js` 的 `objective()`）。
+- [ ] **G43 子彈打完自動換彈**：彈匣打空時自動換彈，不用按 R。建議寫一個聽 `WEAPON_FIRED` 的小類別，`ammo` 變 0、備彈還有時送 `RELOAD_REQUESTED`，交給 Session 判斷，這樣單機和線上（server 也跑 Session）都會生效。近戰武器的 `ammo` 是 null，不受影響。
 
 ## 介面與流程
 
