@@ -58,7 +58,6 @@
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 
-- [~] **S13 第三章調暗一點**（使用者 12/5 試玩：S11 調太亮了）：S11（PR #130）把第三章平均亮度從 7 拉到 19（第一章 18.2），現在又偏亮。改 `art/style/chapters/ch3.json`、`ch3_2f.json`、`ch3_roof.json` 的霧、半球光、曝光，往下調一些（例如平均亮度 12–15，暗處仍看得出桌椅輪廓）。用 `node tools/art/shots.mjs --level ch3 --format png --out <資料夾>` 拍前後，算平均亮度寫在 PR，並附前後截圖讓使用者選。（進行中：@big0527，分支 feat/ch3-darker）
 - [ ] **S14 第三章加回火光道具（不像桶子）**：G57 把 `ch3_fire_bin`（燃燒的鐵桶）刪掉了，因為它長得像燃料桶，玩家會誤認，而且辦公室房間裡不該有。之後第三章要補回一個火光或光源，但不能像桶子，例如地上的小營火、燃燒的雜物堆，位置放在辦公室房間外面（走廊、大廳、碎裂的窗邊之類）。可以沿用 `art/style/chapters/ch3.json` 現成的 `greybox.ch3Fire`（顏色、燈光、閃爍），新道具寫成 `Ch3Props.js` 裡的新靜態方法並註冊，再放進 `ch3.json` / `ch3_2f.json`；火光要在畫面中看得出來是火，但不會被當成可互動的東西。
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
@@ -96,6 +95,7 @@
 
 ## 已完成
 
+- S13 第三章調暗一點：`ch3.json`、`ch3_2f.json`、`ch3_roof.json` 的霧、半球光、曝光往下調，三層平均亮度從 19／17／19 降到 14／13／14，暗處仍看得出桌椅輪廓（PR #136）
 - G57 第三章刪掉燃燒鐵桶 `ch3_fire_bin`（玩家會把它誤認成燃料桶，也不該出現在辦公室房間）：移除 `ch3.json`、`ch3_2f.json` 的擺放和碰撞，並刪掉 `Ch3Props.fireBin` 和註冊項；之後另外用 S14 補回不像桶子的火光道具（PR #133）
 - G55 可互動的東西改成高光外框、拿掉浮動光球：共用類別 `OutlineShell`（複製模型、放大 5%、只畫背面、單色脈動；純邏輯 `OutlinePulse` 有測試），地上的武器／治療物／投擲物、彈藥箱、第一章吉普車、第三章燃料桶都用它，顏色沿用原本光球的顏色（燃料桶原本沒有光球，新加橘色外框）；`PickupBeacons`、`BeaconPulse` 已刪。外框的 `depthTest`／`renderOrder` 可設定，給 G56 穿牆用（PR #134）
 - B32 第二章場地很卡：不是效能，是看不見的牆。四個拒馬的模型和碰撞差 90° 已轉正；四台斜放的廢車碰撞盒改成切片（`collision: "oriented"`、`ObliqueSlices`）；量測工具在 `tools/level/`，原因和數字見 KNOWN_ISSUES 的 B32（PR #130）
