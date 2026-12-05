@@ -5,6 +5,7 @@ import { CarryOverState } from '../game/CarryOverState.js';
 import { RunStarts } from './RunStarts.js';
 import { ChapterAdvance } from '../level/ChapterAdvance.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
+import { travelTo } from '../level/travelTo.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
@@ -24,6 +25,8 @@ export class LocalMode extends GameMode {
   constructor(app, starts = new RunStarts(), arrival = null, objectiveCarry = null) {
     super();
     this.app = app;
+    /** Loads another level of the chapter, the way a level exit does. */
+    this.travel = target => travelTo(app, target, app.level.name);
     let carryOver = arrival;
     let arrivedWith = objectiveCarry;
     /** What the running session's objective was handed; kept for a level whose objective carries nothing itself. */
@@ -76,6 +79,8 @@ export class LocalMode extends GameMode {
     const app = this.app;
     app.combat.update(dt);
     app.game.update(dt);
+    const departure = app.game.objective?.takeDeparture?.() ?? null;
+    if (departure) this.travel(departure.target);
     app.hud.updateGame(dt, app.game);
     // Views that move every frame (thrown objects, fire, ammo boxes); set up by createGameplayRun.
     for (const view of app.gameViews ?? []) view.update(dt);
