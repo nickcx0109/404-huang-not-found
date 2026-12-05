@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advanceZombiePhase, hitEnvelope, zombieAppearance, zombiePose, ZOMBIE_TIMING } from '../web/js/play/zombieMotion.js';
+import { advanceZombiePhase, BOSS_SCALE, hitEnvelope, zombieAppearance, zombiePose, zombieScale, zombieStride,
+  ZOMBIE_TIMING } from '../web/js/play/zombieMotion.js';
 
 test('the four registered zombies have distinct silhouettes and clothing', () => {
   const types = ['walker', 'runner', 'tank', 'exploder'];
@@ -10,8 +11,26 @@ test('the four registered zombies have distinct silhouettes and clothing', () =>
   assert.ok(zombieAppearance('runner').hunch > zombieAppearance('walker').hunch);
   assert.ok(zombieAppearance('tank').width > zombieAppearance('walker').width);
   assert.ok(zombieAppearance('exploder').abdomen > 1);
-  assert.equal(zombieAppearance('boss'), undefined);
   assert.equal(zombieAppearance('constructor'), undefined);
+});
+
+test('the boss is a 2.2 times giant, unmistakable beside the four zombies', () => {
+  const boss = zombieAppearance('boss');
+  assert.ok(boss && Object.isFrozen(boss));
+  assert.equal(BOSS_SCALE, 2.2);
+  assert.equal(boss.scale, BOSS_SCALE);
+  assert.equal(zombieScale('boss'), 2.2);
+  const others = ['walker', 'runner', 'tank', 'exploder'].map(zombieAppearance);
+  for (const look of others) {
+    assert.equal(look.scale ?? 1, 1, 'a normal zombie is drawn at its normal size');
+    for (const colour of ['coat', 'trousers', 'skin']) assert.notEqual(boss[colour], look[colour], colour);
+  }
+  assert.equal(zombieScale('walker'), 1);
+  assert.equal(zombieScale('nobody'), 1);
+  assert.ok(boss.width > Math.max(...others.map(look => look.width)), 'the widest shoulders');
+  assert.ok(boss.reach > 1, 'long arms');
+  assert.ok(boss.hunch > zombieAppearance('walker').hunch, 'hunched');
+  assert.ok(boss.recoil < zombieAppearance('tank').recoil, 'barely rocked by a hit');
 });
 
 test('walk phase follows distance, wraps after two steps, and swings opposite legs', () => {
@@ -70,10 +89,22 @@ test('every zombie steps at a natural rate for its speed, so its feet do not sli
   const rates = {};
   for (const [type, EnemyType] of Object.entries(classes)) {
     const { speed } = new EnemyType(deps);
-    const { stride } = zombieAppearance(type);
-    assert.ok(stride <= 1, `${type}: the body advances ${stride} m per half step, more than the feet can swing`);
-    rates[type] = speed / (2 * stride); // full steps (one leg round) per second
+    const look = zombieAppearance(type);
+    assert.ok(look.stride <= 1, `${type}: the body advances ${look.stride} m per half step, more than the feet can swing`);
+    rates[type] = speed / (2 * zombieStride(look)); // full steps (one leg round) per second
     assert.ok(rates[type] >= 0.7 && rates[type] <= 3.8, `${type} steps ${rates[type].toFixed(2)} times a second`);
   }
   assert.ok(rates.runner > rates.walker && rates.walker > rates.tank, 'the faster the zombie, the quicker its legs');
+});
+
+test('the boss takes slow, giant strides at its walking speed, and its feet do not slide', () => {
+  const look = zombieAppearance('boss');
+  assert.ok(look.stride <= 1, 'within what its own (scaled) feet can swing');
+  assert.equal(zombieStride(look), look.stride * 2.2, 'a body 2.2 times as big covers 2.2 times the ground');
+  // The boss walks at about 2.2 to 3.0 m/s (its rules live with the Boss entity).
+  for (const speed of [2.2, 2.6, 3.0]) {
+    const rate = speed / (2 * zombieStride(look));
+    assert.ok(rate >= 0.7 && rate <= 3.8, `boss at ${speed} m/s steps ${rate.toFixed(2)} times a second`);
+    assert.ok(rate < 2.5 / (2 * zombieStride(zombieAppearance('tank'))), 'heavier steps than even a tank');
+  }
 });
