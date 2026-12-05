@@ -8,6 +8,7 @@ import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
 import { BossMove, MOVE_STAGE } from '../web/js/enemies/boss/BossMove.js';
 import { SwipeMove } from '../web/js/enemies/boss/SwipeMove.js';
 import { SlamMove } from '../web/js/enemies/boss/SlamMove.js';
+import { ChargeMove } from '../web/js/enemies/boss/ChargeMove.js';
 
 const DT = 1 / 30;
 
@@ -176,4 +177,82 @@ test('slam warns for 1 s with a ring on the boss, then hurts every standing play
   void outside; void covered; void downed;
   runOut(slam, actor, ctx);
   assert.equal(damage.length, 2, 'one hit per slam');
+});
+
+test('charge only starts at a player in its range with a clear line', () => {
+  const { ctx } = world();
+  const charge = new ChargeMove(BOSS_RULES);
+  const actor = boss();
+  assert.equal(charge.canStart(actor, player(ctx, 'close', BOSS_RULES.chargeMinRange - 0.5, 0), ctx), false);
+  assert.equal(charge.canStart(actor, player(ctx, 'mid', 10, 0), ctx), true);
+  assert.equal(charge.canStart(actor, player(ctx, 'far', BOSS_RULES.chargeMaxRange + 0.5, 0), ctx), false);
+  ctx.collision.add(new Aabb(-1, 0, 4, 1, 3, 4.5));
+  assert.equal(charge.canStart(actor, player(ctx, 'covered', 0, 10), ctx), false);
+});
+
+test('charge warns with a lane for its wind-up, then dashes at where the target stood and hurts once per player', () => {
+  const { ctx, damage } = world();
+  const charge = new ChargeMove(BOSS_RULES);
+  const actor = boss();
+  const target = player(ctx, 'target', 10, 0);
+  const bystander = player(ctx, 'bystander', 5, 0.5);
+  const aside = player(ctx, 'aside', 5, 4);
+  charge.start(actor, target, ctx);
+  target.position.z = 6;
+  const out = {};
+  let seconds = 0;
+  while (charge.windingUp) {
+    const warning = charge.telegraph(actor, out);
+    assert.equal(warning.kind, 'charge');
+    assert.deepEqual([warning.x, warning.z, warning.toX, warning.toZ, warning.radius],
+      [0, 0, 10 + BOSS_RULES.chargeOvershoot, 0, 0.77]);
+    assert.equal(actor.position.x, 0, 'does not move while winding up');
+    ctx.time += DT; seconds += DT;
+    charge.update(actor, DT, ctx);
+  }
+  assert.ok(Math.abs(seconds - BOSS_RULES.chargeWindup) < DT + 1e-9);
+  assert.equal(charge.telegraph(actor, out), null);
+  // the bystander keeps stepping into the boss's path: still only one hit
+  while (charge.stage === MOVE_STAGE.ACTIVE) {
+    bystander.position.x = actor.position.x;
+    ctx.time += DT;
+    charge.update(actor, DT, ctx);
+  }
+  assert.ok(Math.abs(actor.position.x - 12) < 1e-6, 'went straight at where the target stood, 2 m past');
+  assert.ok(Math.abs(actor.position.z) < 1e-6, 'ignored where the target ran to');
+  assert.deepEqual(damage.map(info => [info.targetId, info.amount]), [['bystander', 40]]);
+  void aside;
+  runOut(charge, actor, ctx);
+  assert.equal(damage.length, 1);
+
+  // a second charge may hit the same player again
+  ctx.time += 20;
+  actor.position.x = 0;
+  bystander.position.x = 5;
+  bystander.position.z = 0;
+  target.position.z = 0;
+  charge.start(actor, target, ctx);
+  runOut(charge, actor, ctx);
+  assert.deepEqual(damage.map(info => info.targetId), ['bystander', 'bystander', 'target']);
+});
+
+test('charge stops at a wall: a wall seen at the wind-up shortens the lane, one that appears later still stops it', () => {
+  const { ctx } = world();
+  const charge = new ChargeMove(BOSS_RULES);
+  const actor = boss();
+  const target = player(ctx, 'target', 10, 0);
+  ctx.collision.add(new Aabb(11, 0, -2, 11.5, 3, 2));
+  charge.start(actor, target, ctx);
+  assert.ok(charge.toX < 11 - 0.3 && charge.toX > 10, 'lane ends at the wall, not inside it');
+  runOut(charge, actor, ctx);
+  assert.ok(actor.position.x <= 11 - actor.radius + 1e-6);
+
+  ctx.time += 20;
+  actor.position.x = 0;
+  target.position.x = -10;
+  charge.start(actor, target, ctx);
+  ctx.collision.add(new Aabb(-6, 0, -2, -5.5, 3, 2));
+  runOut(charge, actor, ctx);
+  assert.ok(Math.abs(actor.position.x - (-5.5 + actor.radius)) < 0.01, 'stopped against the new wall');
+  assert.ok(charge.travelled < charge.distance, 'ended early');
 });
