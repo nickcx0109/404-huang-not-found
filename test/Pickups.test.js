@@ -48,6 +48,10 @@ test('WeaponCatalog builds registered weapons and refuses duplicates and mismatc
   assert.notEqual(weapons.create('rifle'), weapons.create('rifle'), 'a fresh weapon every time');
   assert.equal(weapons.nameOf('shotgun'), 'SHOTGUN');
   assert.equal(weapons.nameOf('pistol'), 'PISTOL');
+  assert.equal(weapons.nameKeyOf('shotgun'), 'item.shotgun', 'the language key defaults to item.<id>');
+  assert.equal(weapons.nameKeyOf('pistol'), 'item.pistol', 'unregistered ids get the same key');
+  weapons.register('flare', { create: () => new Rifle(), nameKey: 'item.signalFlare' });
+  assert.equal(weapons.nameKeyOf('flare'), 'item.signalFlare');
   assert.throws(() => weapons.register('rifle', { create: () => new Rifle() }), /duplicate/);
   assert.throws(() => weapons.register('bad', {}), /create/);
   assert.throws(() => weapons.create('laser'), /Unknown weapon/);
@@ -82,7 +86,7 @@ test('Taking a gun swaps it with the primary: the old one stays behind with its 
   const body = player(events, 0, 0);
   const [rifleSpot, shotgunSpot] = field.pickups;
   assert.equal(field.nearestFor(body), shotgunSpot, 'the closer one wins');
-  assert.deepEqual(field.offerFor(body), { name: 'SHOTGUN', swap: false, full: false, verb: 'PICK UP', note: null });
+  assert.deepEqual(field.offerFor(body), { name: 'SHOTGUN', nameKey: 'item.shotgun', swap: false, full: false, verb: 'PICK UP', note: null });
 
   assert.equal(field.take(body, ctx), true);
   const shotgun = body.weapons.current;
@@ -94,7 +98,7 @@ test('Taking a gun swaps it with the primary: the old one stays behind with its 
   shotgun.ammo = 2;
   shotgun.reserve = 5;
   body.position.x = 1.5;
-  assert.deepEqual(field.offerFor(body), { name: 'RIFLE', swap: true, full: false, verb: 'SWAP FOR', note: null });
+  assert.deepEqual(field.offerFor(body), { name: 'RIFLE', nameKey: 'item.rifle', swap: true, full: false, verb: 'SWAP FOR', note: null });
   assert.equal(field.take(body, ctx), true);
   assert.equal(body.weapons.current.id, 'rifle');
   assert.equal(rifleSpot.weapon, shotgun, 'the shotgun lies where the rifle was');
@@ -128,7 +132,7 @@ test('Taking the same kind of gun is still a swap, never a refill', () => {
   const onGround = field.pickups[0].weapon;
   onGround.ammo = 4;
   onGround.reserve = 10;
-  assert.deepEqual(field.offerFor(body), { name: 'RIFLE', swap: true, full: false, verb: 'SWAP FOR', note: null });
+  assert.deepEqual(field.offerFor(body), { name: 'RIFLE', nameKey: 'item.rifle', swap: true, full: false, verb: 'SWAP FOR', note: null });
   field.take(body, { events });
   assert.equal(body.weapons.current, onGround);
   assert.equal(body.weapons.current.ammo, 4);

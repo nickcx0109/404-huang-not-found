@@ -203,6 +203,21 @@ export const en = Object.freeze({
   'prompt.fuel.load': 'LOAD THE LIFT',
   'prompt.fuel.oneAtATime': 'FUEL BARREL  ONE AT A TIME',
 
+  // Ground weapon and item names
+  'item.rifle': 'RIFLE',
+  'item.shotgun': 'SHOTGUN',
+  'item.smg': 'SMG',
+  'item.revolver': 'REVOLVER',
+  'item.sniper': 'SNIPER',
+  'item.katana': 'KATANA',
+  'item.chainsaw': 'CHAINSAW',
+  'item.grenade': 'GRENADE',
+  'item.molotov': 'MOLOTOV',
+  'item.bandage': 'BANDAGE',
+  'item.adrenaline': 'ADRENALINE',
+  'item.pistol': 'PISTOL',
+  'item.bat': 'BAT',
+
   // Prompts
   'prompt.swap': 'E  SWAP FOR {name}',
   'prompt.pickup': 'E  PICK UP {name}',

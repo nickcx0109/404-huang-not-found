@@ -101,8 +101,8 @@ export class SnapshotWriter {
       slots: status.slots.map(slot => ({ id: slot.id, count: slot.count, charge: slot.charge })),
       slot: status.selected,
       healing: TeamPresentation.carriesHealing(player.weapons.weapons),
-      offer: status.pickup === null ? null : { name: status.pickup, swap: status.pickupSwap,
-        full: status.pickupFull, verb: status.pickupVerb, note: status.pickupNote },
+      offer: status.pickup === null ? null : { name: status.pickup, nameKey: status.pickupKey,
+        swap: status.pickupSwap, full: status.pickupFull, verb: status.pickupVerb, note: status.pickupNote },
       action: status.action === null ? null : {
         text: status.action, fraction: angle(status.actionProgress), key: status.actionKey, name: status.actionName,
       },

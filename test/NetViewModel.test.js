@@ -103,6 +103,7 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   assert.equal(status.magazine, 12);
   assert.equal(status.reserve, Infinity, 'null reserve with rounds is the endless pistol reserve');
   assert.deepEqual([status.pickup, status.pickupSwap, status.pickupVerb], ['RIFLE', true, 'SWAP FOR']);
+  assert.equal(status.pickupKey, null, 'older servers send no language key for the name');
   assert.deepEqual([status.action, status.actionProgress], ['正在治療 ANN', 0.25]);
   assert.equal(status.actionKey, null, 'older servers can still send plain text');
   assert.deepEqual(status.slots.map(slot => slot.id), [null, 'pistol', 'bat']);
@@ -118,6 +119,15 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   status.read(view);
   assert.equal(status.armed, false, 'a melee weapon has no counter');
   assert.equal(status.mates.length, 0);
+});
+
+test('SnapshotStatus copies the language key of the item on the ground', () => {
+  const view = new NetworkedSession({ you: 'p2', room });
+  view.applySnapshot(snapshot(100, { players: [player('p2', {
+    offer: { name: 'RIFLE', nameKey: 'item.rifle', swap: false, full: false, verb: 'PICK UP', note: null } })] }));
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) }).read(view);
+  assert.deepEqual([status.pickup, status.pickupKey], ['RIFLE', 'item.rifle']);
 });
 
 test('SnapshotStatus copies what the own player carries for the objective, and only a language key', () => {

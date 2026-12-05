@@ -203,6 +203,21 @@ export const zhTW = Object.freeze({
   'prompt.fuel.load': '放進貨梯',
   'prompt.fuel.oneAtATime': '燃料桶　一次只能背一桶',
 
+  // Ground weapon and item names
+  'item.rifle': '步槍',
+  'item.shotgun': '霰彈槍',
+  'item.smg': '衝鋒槍',
+  'item.revolver': '左輪',
+  'item.sniper': '狙擊槍',
+  'item.katana': '武士刀',
+  'item.chainsaw': '鏈鋸',
+  'item.grenade': '手榴彈',
+  'item.molotov': '燃燒瓶',
+  'item.bandage': '繃帶',
+  'item.adrenaline': '腎上腺素',
+  'item.pistol': '手槍',
+  'item.bat': '球棒',
+
   // Prompts
   'prompt.swap': 'E　換成 {name}',
   'prompt.pickup': 'E　拾取 {name}',

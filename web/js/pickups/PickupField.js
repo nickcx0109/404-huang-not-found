@@ -76,6 +76,7 @@ export class PickupField {
     const pickup = this.nearestFor(player) ?? this._nearestFull(player);
     if (!pickup) return null;
     out.name = this.catalog.nameOf(pickup.weapon.id);
+    out.nameKey = this.catalog.nameKeyOf(pickup.weapon.id);
     out.full = player.weapons.isFull?.(pickup.weapon) ?? false;
     out.swap = !out.full && (player.weapons.wouldSwap?.(pickup.weapon) ?? false);
     out.verb = out.swap ? 'SWAP FOR' : 'PICK UP';

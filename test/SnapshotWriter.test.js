@@ -90,7 +90,8 @@ test('the HUD fields carry the pickup offer, a reload, healing items and the obj
   a.x = 3; a.z = 3; // stands on the rifle spot
   session.update(1 / 30);
   let [record] = writer.frame(session, { tick: 1, time: 0 }).players;
-  assert.equal(record.offer?.name, 'RIFLE');
+  assert.equal(record.offer?.name, 'RIFLE', 'old clients still get the English name');
+  assert.equal(record.offer.nameKey, 'item.rifle', 'new clients translate the language key');
   assert.equal(typeof record.offer.swap, 'boolean');
   ann.weapons.current.ammo = 3;
   session.context.events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: 'p1' });
