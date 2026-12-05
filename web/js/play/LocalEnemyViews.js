@@ -13,7 +13,7 @@ export class LocalEnemyViews extends EnemyViews {
       const dx = target ? target.x - x : 0;
       const dz = target ? target.z - z : 0;
       const yaw = dx || dz ? Math.atan2(-dx, -dz) : undefined;
-      return { id: enemy.id, type: enemy.type, x, y, z, yaw,
+      return { id: enemy.id, type: enemy.type, x, y, z, yaw, fusing: enemy.fusing,
         state: enemy.damageable.alive ? 'alive' : 'dead' };
     }), dt);
   }
