@@ -83,7 +83,7 @@ export async function installGameplay(app) {
   // not on a page that continues a level, starts a chosen chapter or is about to join a team.
   app.intro = new IntroGate(IntroGate.tabStore(), {
     param: app.options.intro,
-    quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.joinCode()),
+    quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.startsOnline()),
   });
   const playAlone = () => modes.use(() => {
     const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival, objectiveCarry);
