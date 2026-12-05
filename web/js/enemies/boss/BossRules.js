@@ -1,0 +1,79 @@
+/**
+ * Every number of the chapter 3 final boss in one place (docs/story/final-boss.md): the giant mutated
+ * zombie on the roof. Times are seconds, distances metres, damage health points. Pure data, no DOM.
+ */
+export const BOSS_RULES = Object.freeze({
+  /** Health with one player. */
+  health: 2400,
+  /** Extra health per extra player, as a share of `health` (0.6: two players 3840, three 5280). */
+  healthPerExtraPlayer: 0.6,
+  /** Walking speed in phase 1 and in phase 2 (m/s). */
+  speed: 2.2,
+  phaseTwoSpeed: 3,
+  /** Phase 2 starts when health falls to this share of the maximum or below. */
+  phaseTwoAt: 0.5,
+  /** In phase 2 every cooldown between moves is multiplied by this. */
+  phaseTwoCooldownScale: 0.65,
+  /** Size relative to a normal zombie: its hit volume and head height (the walking column stays normal). */
+  scale: 2.2,
+  /** How much of a hit's knockback / stop it takes (a tank takes 0.1 / 0.35). */
+  pushScale: 0.05,
+  stunScale: 0.15,
+
+  /** Swipe: a melee blow on the player it chases, when they are within `swipeReach` of its body. */
+  swipeDamage: 30,
+  swipeReach: 1.2,
+  swipeWindup: 0.4,
+  swipeRecover: 0.5,
+  swipeCooldown: 1.5,
+
+  /** Slam: raises up for `slamWindup`, then hits the ground; every player within `slamRadius` with a clear line is hurt. */
+  slamDamage: 35,
+  slamRadius: 4,
+  /** It only starts a slam when the player it chases is this close (centre to centre). */
+  slamTrigger: 3.5,
+  slamWindup: 1,
+  slamRecover: 0.8,
+  slamCooldown: 7,
+
+  /** Charge: after `chargeWindup` dashes straight at where its target stood, `chargeOvershoot` past it. */
+  chargeDamage: 40,
+  chargeWindup: 0.7,
+  chargeSpeed: 14,
+  /** It only charges at a player this far away (centre to centre) with nothing in between. */
+  chargeMinRange: 6,
+  chargeMaxRange: 18,
+  chargeOvershoot: 2,
+  chargeRecover: 1,
+  chargeCooldown: 9,
+});
+
+/** BOSS_RULES with the given overrides; throws on numbers that make no game. */
+export function bossRules(overrides = {}) {
+  const rules = { ...BOSS_RULES };
+  for (const key of Object.keys(BOSS_RULES)) if (overrides[key] !== undefined) rules[key] = overrides[key];
+  for (const [key, value] of Object.entries(rules)) {
+    if (!Number.isFinite(value) || value < 0) throw new RangeError('Boss rule "' + key + '" must be a number of 0 or more');
+  }
+  for (const key of ['health', 'speed', 'phaseTwoSpeed', 'scale', 'slamRadius', 'slamWindup', 'chargeWindup', 'chargeSpeed']) {
+    if (rules[key] <= 0) throw new RangeError('Boss rule "' + key + '" must be more than 0');
+  }
+  if (rules.phaseTwoAt <= 0 || rules.phaseTwoAt >= 1) throw new RangeError('Phase 2 starts at a share of health (0..1)');
+  if (rules.phaseTwoCooldownScale <= 0 || rules.phaseTwoCooldownScale > 1) {
+    throw new RangeError('Phase 2 cooldowns are a share of the phase 1 cooldowns (0..1]');
+  }
+  if (rules.scale < 1) throw new RangeError('The boss is not smaller than a normal zombie');
+  if (rules.pushScale > 1 || rules.stunScale > 1) throw new RangeError('Push and stun scales are shares (0..1)');
+  if (rules.slamTrigger > rules.slamRadius) throw new RangeError('A slam must start with its target inside the radius');
+  if (rules.chargeMinRange >= rules.chargeMaxRange) throw new RangeError('Charge range is empty');
+  return Object.freeze(rules);
+}
+
+/**
+ * The boss's health for this many players: `health`, plus `healthPerExtraPlayer` of it for each player after the first.
+ * @param {number} playerCount  whole number, 1 or more
+ */
+export function bossHealth(playerCount, rules = BOSS_RULES) {
+  if (!Number.isInteger(playerCount) || playerCount < 1) throw new RangeError('Boss health needs a player count of 1 or more');
+  return Math.round(rules.health * (1 + rules.healthPerExtraPlayer * (playerCount - 1)));
+}
