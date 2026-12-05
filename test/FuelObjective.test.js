@@ -6,6 +6,7 @@ import { EVENTS } from '../web/js/game/events.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { Objective } from '../web/js/game/objectives/Objective.js';
 import { Objectives } from '../web/js/game/objectives/Objectives.js';
+import { HitscanFire } from '../web/js/weapons/HitscanFire.js';
 import { FuelObjective } from '../web/js/game/objectives/FuelObjective.js';
 import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
 import { FUEL_RULES } from '../web/js/game/fuel/FuelRules.js';
@@ -83,7 +84,8 @@ test('the objective and PlayerStatus say who has a barrel on their back until it
   go('p1', 9.5, 0);
   pressE('p1');
   assert.equal(status.read(session, 'p1').carrying, 'carry.fuel');
-  session.playerById('p1').damageable.takeDamage(new DamageInfo({ amount: 1, sourceId: 'enemy-1', targetId: 'p1', kind: 'melee' }));
+  session.context.aim = { origin: { x: 9.5, y: 1.0, z: -4 }, direction: { x: 0, y: 0, z: 1 } };
+  new HitscanFire().fire({ damage: 1, range: 20 }, session.context, 'p2');
   assert.equal(status.read(session, 'p1').carrying, null, 'gone once it blew up');
   assert.equal(new FuelObjective({ carry: 'carry.other' }).carriedBy('nobody'), null);
 });
@@ -110,18 +112,40 @@ test('a full lift changes the line and does not end the level', t => {
   assert.equal(FuelProgress.fromJSON(objective.carryState()).complete, true, 'later steps can read it');
 });
 
-test('a hit while carrying blows the barrel up and hurts the carrier', t => {
-  const { session, go, pressE, objective, field } = run();
+test('a zombie hit on the carrier does not set the barrel off', t => {
+  const { session, go, pressE, field } = run();
   t.after(() => session.dispose());
   go('p1', 4.5, 0);
   pressE('p1');
   const player = session.playerById('p1');
   player.damageable.takeDamage(new DamageInfo({ amount: 6, sourceId: 'enemy-1', targetId: 'p1', kind: 'melee' }));
-  assert.equal(field.barrelOf('p1'), null);
-  assert.equal(player.damageable.health, 100 - 6 - FUEL_RULES.blastDamage);
+  assert.equal(field.barrelOf('p1').id, 'fuel_01');
+  assert.equal(player.damageable.health, 100 - 6);
+  assert.equal(field.usable, 3);
+});
+
+test('a bullet blows up a barrel on the ground or on a back and hurts those near it', t => {
+  const { session, go, pressE, objective, field } = run();
+  t.after(() => session.dispose());
+  const ctx = session.context;
+  const gun = new HitscanFire();
+  go('p1', 4.5, 0);
+  pressE('p1');
+  const player = session.playerById('p1');
+  // From p1's own spot at the barrel on its own back: p1 stands at 4.5, the barrel on the ground is fuel_02 at x 10.
+  ctx.aim = { origin: { x: 10, y: 0.5, z: -4 }, direction: { x: 0, y: 0, z: 1 } };
+  const hit = gun.fire({ damage: 1, range: 20 }, ctx, 'p1');
+  assert.deepEqual([hit.targetId, hit.hitPart, Math.round(hit.distance * 100)], ['fuel_02', 'object', 365]);
+  assert.equal(field.barrels[1].state, 'destroyed');
   assert.equal(field.usable, 2);
-  session.update(STEP);
-  assert.equal(session.state, 'playing', 'two barrels are still enough for two');
+  // The carrier's own shot passes its own barrel; a teammate's shot sets it off.
+  ctx.aim = { origin: { x: 4.5, y: 1.0, z: -4 }, direction: { x: 0, y: 0, z: 1 } };
+  assert.equal(gun.fire({ damage: 1, range: 20 }, ctx, 'p1'), null);
+  assert.equal(field.barrelOf('p1').id, 'fuel_01');
+  assert.equal(gun.fire({ damage: 1, range: 20 }, ctx, 'p2').targetId, 'fuel_01');
+  assert.equal(field.barrelOf('p1'), null);
+  assert.equal(player.damageable.health, 100 - FUEL_RULES.blastDamage);
+  assert.equal(field.usable, 1);
   assert.equal(objective.tally.count, 0);
 });
 
@@ -132,7 +156,9 @@ test('too many barrels lost is game over, and nothing explodes after the session
   for (const x of [4.5, 9.5]) {
     go('p1', x, 0);
     pressE('p1');
-    player.damageable.takeDamage(new DamageInfo({ amount: 1, sourceId: 'enemy-1', targetId: 'p1' }));
+    const ctx = session.context;
+    ctx.aim = { origin: { x, y: 1.0, z: -4 }, direction: { x: 0, y: 0, z: 1 } };
+    new HitscanFire().fire({ damage: 1, range: 20 }, ctx, 'p2');
   }
   assert.equal(field.failed, true);
   session.update(STEP);
@@ -140,9 +166,7 @@ test('too many barrels lost is game over, and nothing explodes after the session
   assert.equal(session.lose(), false, 'already over');
   const events = session.context.events;
   session.dispose();
-  field.barrels[2].liftBy('p1');
-  events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: null, amount: 1, health: 1 });
-  assert.equal(field.barrels[2].carried, true, 'the objective let go of the event bus');
+  assert.equal(session.context.shotTargets.size, 0, 'the objective let go of what bullets can hit');
 });
 
 test('the run continues on another floor with the barrel still on the back', t => {

@@ -110,6 +110,7 @@ classDiagram
 | `entities/Damageable.js` | 組合而非多重繼承：`health`、`maxHealth`、`alive`、`takeDamage(info)`、`reset()`；傷害限於剩餘生命，每條生命只發一次死亡事件 |
 | `entities/DamagePipeline.js` | 按順序串接 `DamageRule.handle/modify`，每個 rule instance 只屬於一條鏈；範例 `HeadshotRule` 為 2 倍 |
 | `weapons/Weapon.js` | `fire(ctx)` 固定檢查／扣彈／策略／通知流程，子類實作 `createShot(ctx)`，可覆寫 `onFired(ctx, hit)`；冷卻與換彈都用 `ctx.time` deadline |
+| `weapons/ShotTargets.js` | 子彈除了殭屍還能打到的東西的登記處（`ctx.shotTargets`）：每個提供者有 `nearestShot(origin, direction, range, shooterId)`，回傳 null 或 `{distance, targetId, shoot(ownerId, ctx)}`；`HitscanFire` 只問這個登記處，不認識任何一種東西 |
 | `weapons/HitscanFire.js` | Fire-mode Strategy：`fire(shot, ctx, ownerId)`，輸出命中摘要或 null；只讀敵人 `hitVolume`／`headHeight` 契約，牆比敵人近就擋住子彈 |
 | `weapons/WeaponHolder.js` | `add`、`switchTo`、`current`、`update`。切走的槍仍會完成換彈，切槍不重設冷卻 |
 | `player/CombatPlayer.js`、`player/PlayerCombat.js` | 前者接合走動控制器、Damageable、WeaponHolder；後者是瀏覽器輸入與重用瞄準向量，不決定命中結果 |
@@ -448,9 +449,10 @@ stateDiagram-v2
 ### G49 第三章收集燃料
 
 - 規則在 `docs/story/chapter-3.md`；數值全部在 `game/fuel/FuelRules.js`（要送幾桶、場上幾桶、背著的速度倍數、撿得到的距離、爆炸傷害和半徑）。關卡檔只寫 `"objective": { "type": "fuel", "required": 10, "total": 20, "depot": "lift" }`：燃料桶是 `type: "fuel"` 的 marker，`depot` 是貨梯那個 marker 的 id（二樓沒有貨梯就不寫）。撿得到的距離只看 `FuelRules.barrelReach`（1.3 m，從玩家身體邊緣算，中心距離約 1.65 m）：`FuelField.fromLevel` 不讀燃料 marker 的 `r`（`LevelData` 會給每個 marker 補 `r`，那個數字只決定除錯圓圈大小）；貨梯仍用自己 marker 的 `r`（1.6）。
-- `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`carrierHit` 讓被打到的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
+- `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`shoot` 讓被子彈打中的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
 - `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）是 G48。
 - 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`interactions`（交給 `PickupInteraction` 的 `extras`，排在武器和彈藥箱前面）、`tally`、`carriedBy(playerId)`（這個玩家現在為過關條件背著東西時回語系鍵，`FuelObjective` 背著桶子時回 `carry.fuel`，否則 `null`）、`begin(session)`、`dispose()`、`carryState()`／`restoreCarry(state, session)`。
+- **燃料桶要被子彈打到才爆（G52）**：`game/fuel/FuelBarrelTargets` 把這一層的桶子登記進 `ctx.shotTargets`（`FuelObjective.begin` 登記、`dispose` 取消）。子彈（`HitscanFire`，所以步槍、散彈每顆彈丸、狙擊等都算）先找最近的牆和殭屍，比它們更近的燃料桶就被打中並爆炸（`FuelField.shoot` → `explode`：爆炸傷害、`FUEL_DESTROYED`、`EXPLODED`）；牆擋住就打不到。地上的桶和背著的桶都算，判定盒在 `FuelRules`（`shotRadius`、`shotHeight`、`backLow`、`backHigh`）。**殭屍打到背桶的人不會爆。**隊友的子彈可以打爆你背上的桶（桶是場景裡的東西，不算「打隊友」，爆炸會傷到附近所有人，這是這一章要小心的地方）；背桶的人自己的子彈不會打到自己背上的桶。散彈的彈丸一桶只爆一次（桶爆了就不再是目標）。線上由伺服器跑同一個 session，`FuelMirror` 照快照顯示作廢的桶。
 - **給後面的流程讀**：`session.objective.complete` 是「這一局送滿了沒」；換樓層或換頁之後讀 `FuelProgress.fromJSON(objective.carryState()).complete`（不是燃料的資料 `fromJSON` 回 `null`）。
 - 換樓層：單機是 `level/ObjectiveCarryStore`（sessionStorage，取一次就刪），`installLevelFlow` 存、`installGameplay` 取；線上是 `SessionRoomGame.changeLevel` 直接交給下一層的 session，全隊重來（`start()`）時清掉。背著桶子換樓層，桶子跟著過去（`visiting`）；背的人離開，桶子回原位。
 - 畫面：`views/FuelBarrelViews` 不新增模型，直接移動、隱藏關卡裡原本的 `fuel_barrel` 道具（自己背的不畫，隊友背的畫在背後）；`play/ObjectiveViews` 依過關條件的種類註冊外觀。HUD 是 `ui/hud/TallyWidget`（「燃料 3 / 10」）和 `ui/hud/CarryWidget`（背著桶子時在上方中間多一行「背著燃料桶」加桶子圖示，背起時跳一下，送進貨梯、爆炸或桶子回原位就消失；判斷在 `ui/hud/logic/CarryNotice`；資料只從 `PlayerStatus.carrying` 來，單機由 `Objective.carriedBy` 填，線上由快照每個玩家的 `carrying` 欄位經 `SnapshotStatus` 填）。沒有 `play=1` 時這些都不安裝。

@@ -14,6 +14,11 @@ export class HitscanFire {
         target = enemy;
       }
     }
+    const thing = ctx.shotTargets?.nearest(origin, direction, distance, ownerId) ?? null;
+    if (thing && thing.distance < distance) {
+      thing.shoot(ownerId, ctx);
+      return { targetId: thing.targetId, hitPart: 'object', distance: thing.distance };
+    }
     if (!target) return null;
     const hitPart = origin.y + direction.y * distance >= target.position.y + target.headHeight ? 'head' : 'body';
     ctx.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({
