@@ -120,6 +120,19 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   assert.equal(status.mates.length, 0);
 });
 
+test('SnapshotStatus copies the boss gauge from the newest snapshot, null when the server sends none', () => {
+  const view = new NetworkedSession({ you: 'p2', room });
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) });
+  view.applySnapshot(snapshot(100));
+  assert.equal(status.read(view).gauge, null, 'an older server without the field');
+  const gauge = { label: 'boss.name', value: 750.5, max: 1200, phase: 1 };
+  view.applySnapshot(snapshot(150, { gauge }));
+  assert.deepEqual(status.read(view).gauge, gauge);
+  view.applySnapshot(snapshot(200, { gauge: null }));
+  assert.equal(status.read(view).gauge, null);
+});
+
 test('NetEventTranslator republishes server events with stand-ins the single-player listeners accept', () => {
   const events = new EventBus();
   const standIns = EntityStandIns.standard();

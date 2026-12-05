@@ -15,7 +15,7 @@ test('PlayerStatus copies plain numbers out of the session', () => {
     reloading: false, pickup: null, pickupSwap: false, pickupFull: false, pickupVerb: null, pickupNote: null,
     action: null, actionKey: null, actionName: null, actionProgress: 0, slots: [], selected: -1,
     state: 'wave-break', wave: 2, enemies: 2, breakSeconds: 4, canMove: true,
-    canRestart: false, kills: 17, goal: 'SURVIVE THE WAVES', objective: null, statusLine: null, tally: null,
+    canRestart: false, kills: 17, goal: 'SURVIVE THE WAVES', objective: null, statusLine: null, tally: null, gauge: null,
     x: 3, z: -4, yaw: 0.5, threats: [{ id: 'z1', x: 1, z: 2 }, { id: 'z2', x: -5, z: 0 }], mates: [] });
 
   player.weapons.current = null;
@@ -48,4 +48,18 @@ test('PlayerStatus lists the other players as teammates', () => {
   session.context.players.shift();
   status.read(session, 'p2');
   assert.deepEqual(status.mates, [{ id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: false, healing: false, hero: null }]);
+});
+
+test('PlayerStatus copies the objective gauge, or null without one or without an objective', () => {
+  const player = { id: 'p1', position: { x: 0, y: 0, z: 0 }, damageable: { health: 100, maxHealth: 100 }, weapons: { current: null } };
+  const session = { state: 'playing', wave: 1, canMove: true, context: { time: 0, enemies: [], players: [player] } };
+  const status = new PlayerStatus();
+  assert.equal(status.gauge, null);
+  assert.equal(status.read(session, 'p1').gauge, null, 'no objective at all');
+  session.objective = { goal: 'SURVIVE', gauge: null };
+  assert.equal(status.read(session, 'p1').gauge, null, 'an objective without a boss');
+  session.objective = { goal: 'KILL', get gauge() { return { label: 'boss.name', value: 420, max: 1000, phase: 2 }; } };
+  assert.deepEqual(status.read(session, 'p1').gauge, { label: 'boss.name', value: 420, max: 1000, phase: 2 });
+  session.objective = { goal: 'OLD' };
+  assert.equal(status.read(session, 'p1').gauge, null, 'an objective class that predates the gauge hook');
 });
