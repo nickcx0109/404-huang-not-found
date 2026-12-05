@@ -4,11 +4,9 @@ import { EventBus } from '../core/EventBus.js';
 import { GameContext } from './GameContext.js';
 import { GameSession } from './GameSession.js';
 import { Objectives } from './objectives/Objectives.js';
-import { TimedWaveDirector } from './TimedWaveDirector.js';
-import { AmbientHordeDirector } from './AmbientHordeDirector.js';
+import { createDirector } from './directors.js';
 import { HordeLod } from './horde/HordeLod.js';
 import { CrowdSeparation } from './CrowdSeparation.js';
-import { SURVIVAL_WAVES } from './waves/survival.js';
 import { Difficulty } from './Difficulty.js';
 import { PathFinder } from '../PathFinder.js';
 import { EnemyFactory, ENEMY_ID_PREFIX } from '../enemies/EnemyFactory.js';
@@ -105,9 +103,8 @@ export function createSession(levelRaw, {
   const ctx = new GameContext({
     collision: world, pathFinder: new PathFinder(world, { clearance: 0.002 }), events, level, rng,
   });
-  // A level with a `horde` block keeps zombies coming round the players; any other uses the wave table.
-  const director = level.horde ? new AmbientHordeDirector(difficulty.horde(level.horde)) :
-    new TimedWaveDirector(difficulty.waves(SURVIVAL_WAVES));
+  // A level's `horde` or `stream` block keeps zombies coming; a level with neither uses the wave table.
+  const director = createDirector(level, difficulty);
   const objective = Objectives.standard().create(level.objective);
   // A crowded level spreads its path searches over several steps and knows its walkable ground up front, so no
   // single step has to learn the map while a crowd is waiting.

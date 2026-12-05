@@ -170,6 +170,22 @@ node tools/serve.mjs
 
 不寫就是無限波次，撐到全滅為止。
 
+### `stream`（選填）
+
+守點關卡（第二章）的持續生怪：殭屍一直從 `spawns.zombies` 的出生區出來，沒有波次、沒有波次之間的休息。由 `StreamDirector` 讀，數字檢查在 `StreamSettings`。沒有 `horde` 也沒有 `stream` 的關卡用波次表；兩個都有時 `horde` 優先。
+
+| 欄位 | 說明 |
+|---|---|
+| `maxAlive` | 同時活著的上限（1～40），到了就先不生 |
+| `perExtraPlayer` | 每多一位玩家加這麼多上限（選填，預設 0，總數最多 40） |
+| `spawnInterval` | 每隻之間隔幾秒 |
+| `types` | 各種殭屍的相對權重：`walker`、`runner`、`tank`、`exploder`，至少一個大於 0 |
+
+```json
+"stream": { "maxAlive": 14, "perExtraPlayer": 3, "spawnInterval": 1.4,
+            "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } }
+```
+
 ### `bounds`（選填）
 
 可活動範圍的矩形（中心 `x`、`z`，大小 `w`、`d`），玩家走不出去。不寫的話，用所有 collider 和出生點的範圍往外加 2 m。地板會比這個範圍多鋪 60 m，邊緣藏在霧後面。
