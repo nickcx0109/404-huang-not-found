@@ -26,7 +26,7 @@ function setup(t, level = 'ch3_roof') {
   return { room, game, step, go, last, bossRecord, sturdy };
 }
 
-test('online roof: the boss bar, the boss record and its warnings reach every browser, and the room wins', t => {
+test('online roof: the boss bar, the boss record and its warnings reach every browser, and Huang comes out', t => {
   const { room, game, step, go, last, bossRecord } = setup(t);
   step(3);
   assert.equal(last('p1').gauge, null, 'no bar before the boss is up');
@@ -59,17 +59,11 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
   const boss = game.session.context.enemies.find(enemy => enemy.type === 'boss');
   game.session.context.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({ amount: 99999, sourceId: 'p1', targetId: boss.id }));
   step(3);
-  assert.equal(game.session.state, 'victory');
-  assert.equal(last('p2').state, 'victory');
+  assert.equal(game.session.state, 'playing');
+  assert.equal(last('p2').state, 'playing');
   assert.equal(last('p2').gauge, null);
-  assert.equal(last('p2').finale, true, 'the browsers can show the game cleared');
-  // The roof ends the last chapter: there is nowhere to lead on to, so the room stays on its victory.
-  assert.equal(game.advanceTried, true);
-  assert.equal(game.nextChapter(room), false);
-  step(5);
-  assert.equal(game.session.state, 'victory');
-  assert.equal(last('p1').level, 'ch3_roof');
-  assert.equal(game.finished, true);
+  assert.equal(last('p2').line, 'status.rescue.escort');
+  assert.equal(last('p2').finale, true, 'the roof still ends the story');
 });
 
 test('online: the team climbs to the roof with the fuel run carried, and the boss fight ignores it', t => {
@@ -78,7 +72,7 @@ test('online: the team climbs to the roof with the fuel run carried, and the bos
   assert.equal(room.level, 'ch3_roof');
   assert.ok(FuelProgress.fromJSON(game.objectiveCarry), 'the fuel run of the floors below came along');
   sturdy();
-  assert.equal(game.session.objective.constructor.name, 'BossObjective');
+  assert.equal(game.session.objective.constructor.name, 'RescueObjective');
   assert.equal(game.session.objective.carryState(), null);
   go('p1', 2, -11.6);
   step(2);

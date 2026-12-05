@@ -149,5 +149,5 @@ test('online, shipped files: the card on 2F and then the elevator move the room 
   pressE('p1');
   step(1);
   assert.equal(room.level, 'ch3_roof');
-  assert.equal(game.session.objective.constructor.name, 'BossObjective');
+  assert.equal(game.session.objective.constructor.name, 'RescueObjective');
 });

@@ -5,6 +5,7 @@ import { createSession } from '../web/js/game/createSession.js';
 import { EVENTS } from '../web/js/game/events.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { BossObjective } from '../web/js/game/objectives/BossObjective.js';
+import { RescueObjective } from '../web/js/game/objectives/RescueObjective.js';
 import { Boss } from '../web/js/enemies/boss/Boss.js';
 import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
 import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
@@ -43,6 +44,7 @@ test('the shipped roof is a boss fight: nothing comes until a player reaches the
   const { session, spawned, steps, objective } = run();
   t.after(() => session.dispose());
   assert.ok(objective instanceof BossObjective);
+  assert.ok(objective instanceof RescueObjective);
   assert.equal(objective.ownsSpawning, true);
   assert.equal(objective.finale, true, 'beating the boss finishes the story');
   steps(8);
@@ -112,7 +114,7 @@ test('the boss finds its way to the players on the roof and uses its moves there
   assert.ok(Math.hypot(boss.position.x - 2, boss.position.z + 24) >= reach - 0.05, 'it does not stand inside the player');
 });
 
-test('in phase 2 small zombies join, and the boss dead wins the roof', t => {
+test('in phase 2 small zombies join, and the boss dead brings Huang out instead of winning', t => {
   const { session, spawned, steps, toPad, shoot, objective } = run();
   t.after(() => session.dispose());
   toPad();
@@ -126,8 +128,10 @@ test('in phase 2 small zombies join, and the boss dead wins the roof', t => {
   assert.equal(session.state, 'playing');
   shoot(boss, 5000);
   session.update(STEP);
-  assert.equal(session.state, 'victory');
+  assert.equal(session.state, 'playing');
   assert.equal(objective.gauge, null);
+  assert.equal(objective.huang.state, 'rising');
+  assert.equal(objective.statusLine, 'status.rescue.escort');
 });
 
 test('arriving on the roof with the fuel run carried from below changes nothing in the boss fight', t => {
