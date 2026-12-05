@@ -1,5 +1,6 @@
 import { createLocalSession, createWeaponCatalog } from '../game/createSession.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
+import { ObjectiveCarryStore } from '../level/ObjectiveCarryStore.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
@@ -53,6 +54,8 @@ export async function installGameplay(app) {
   }
   // What the player brought from the previous level (installLevelFlow saved it); the first run only.
   let arrival = new CarryOverStore().take(app.level.name);
+  // What the previous level's objective carried (the fuel run of chapter 3); also the first run only.
+  let objectiveCarry = new ObjectiveCarryStore().take(app.level.name);
   // Single player chooses a chapter in the menu. Another chapter is another page, so the choice
   // travels in a ticket: the page that holds it opens on 「點一下開始」 for that chapter.
   const catalog = ChapterCatalog.standard();
@@ -76,8 +79,9 @@ export async function installGameplay(app) {
     quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.joinCode()),
   });
   const playAlone = () => modes.use(() => {
-    const mode = new LocalMode(app, runStarts(app, host, chosen), arrival);
+    const mode = new LocalMode(app, runStarts(app, host, chosen), arrival, objectiveCarry);
     arrival = null;
+    objectiveCarry = null;
     chosen = null;
     return mode;
   });
@@ -126,11 +130,12 @@ function runStarts(app, host, chosen) {
 /**
  * Builds one single-player run.
  * @param {App} app
- * @param {{lobbyScreen?: (doc: Document) => LobbyScreen, carryOver?: CarryOverState|null}} [options]
+ * @param {{lobbyScreen?: (doc: Document) => LobbyScreen, carryOver?: CarryOverState|null, objectiveCarry?: object|null}} [options]
+ *   objectiveCarry: what the previous level's objective carried, handed to this level's objective
  *   lobbyScreen: start screen supplied by OnlineHost to wire the multiplayer entry; carryOver: what the player brought from the previous level, put on the new player, with a
  *   「點一下繼續」 screen instead of the start screen
  */
-export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } = {}) {
+export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, objectiveCarry = null } = {}) {
   if (document.pointerLockElement) document.exitPointerLock();
   app.player._releaseKeys();
   app.player.enabled = false;
@@ -142,6 +147,7 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   });
   const ctx = app.game.context;
   const [player] = ctx.players;
+  if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);
   if (carryOver) {
     const catalog = createWeaponCatalog();
     carryOver.applyTo(player, id => catalog.create(id));
