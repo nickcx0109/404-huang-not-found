@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FuelBarrel, BARREL_STATE } from '../web/js/game/fuel/FuelBarrel.js';
+import { FuelDepot } from '../web/js/game/fuel/FuelDepot.js';
 import { FUEL_RULES, fuelRules } from '../web/js/game/fuel/FuelRules.js';
 
 const playerAt = (x, z) => ({ id: 'p1', position: { x, y: 0, z }, body: { radius: 0.3 } });
@@ -44,6 +45,13 @@ test('a fuel barrel rejects a negative reach and remembers whether it is a visit
   assert.throws(() => new FuelBarrel('a', { x: 0, z: 0 }, { radius: -1 }), RangeError);
   assert.equal(new FuelBarrel('a', { x: 0, z: 0 }).visiting, false);
   assert.equal(new FuelBarrel('a', { x: 0, z: 0 }, { visiting: true }).visiting, true);
+});
+
+test('the fuel depot is reached from the edge of the body', () => {
+  const depot = new FuelDepot('lift', { x: 0, z: 0 }, { radius: 1.6 });
+  assert.equal(depot.reachableBy(playerAt(1.8, 0)), true);
+  assert.equal(depot.reachableBy(playerAt(2.0, 0)), false);
+  assert.throws(() => new FuelDepot('lift', { x: 0, z: 0 }, { radius: -1 }), RangeError);
 });
 
 test('fuel rules follow the story and take overrides', () => {
