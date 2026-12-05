@@ -2,19 +2,20 @@ import * as THREE from 'three';
 import { EVENTS } from '../../game/events.js';
 import { pickupPlacement } from './PickupModelLibrary.js';
 import { standardPickupModels } from './standardPickupModels.js';
-import { PickupBeacons } from './PickupBeacons.js';
+import { OutlinePulse } from '../outline/OutlinePulse.js';
+import { OutlineShell } from '../outline/OutlineShell.js';
 
 const DEFAULT_COLORS = Object.freeze({ body: '#4b504e', outline: '#ffb03a' });
 const FLOOR_CLEARANCE = 0.025;
 const RING_PADDING = 0.13;
 const MIN_RING_RADIUS = 0.28;
 const PULSE_PER_SECOND = 2.4;
-/** Beacon colour by the item's first pool (the marker type it is drawn for); others use `weapon`. */
-const BEACON_COLORS = Object.freeze({ weapon: '#ffb03a', healing: '#ff6f61', throwable: '#ffe04a' });
+/** Outline colour by the item's first pool (the marker type it is drawn for); others use `weapon`. */
+const OUTLINE_COLORS = Object.freeze({ weapon: '#ffb03a', healing: '#ff6f61', throwable: '#ffe04a' });
 
 /**
- * Ground models, a shared pulsing ring and a floating glow (PickupBeacons) for local and mirrored
- * online pickups. An empty spot hides its model and its glow.
+ * Ground models, a shared pulsing ring and a pulsing outline round the model (OutlineShell, one per
+ * colour) for local and mirrored online pickups. An empty spot hides its model and its outline.
  */
 export class WeaponPickupViews {
   constructor(scene, field, events, { colors = DEFAULT_COLORS, clock = () => performance.now() / 1000,
@@ -30,7 +31,8 @@ export class WeaponPickupViews {
     this.outlineMaterial = new THREE.MeshBasicMaterial({ color: colors.outline,
       fog: false, transparent: true, depthWrite: false });
     this._pulsedAt = -1;
-    this.beacons = new PickupBeacons(scene, field.pickups.length, { clock });
+    this.outlines = Object.fromEntries(Object.entries(OUTLINE_COLORS).map(([pool, color]) =>
+      [pool, new OutlineShell({ color, pulse: new OutlinePulse({ min: 0.72, max: 1, perSecond: PULSE_PER_SECOND }), clock })]));
     this.views = new Map();
     for (const pickup of field.pickups) this.views.set(pickup.id, this._create(pickup));
     this._unsubscribe = events.on(EVENTS.WEAPON_PICKED_UP, ({ pickupId }) => this.refresh(pickupId));
@@ -48,8 +50,7 @@ export class WeaponPickupViews {
     outline.onBeforeRender = () => this._pulse();
     root.add(fallback, outline);
     this.scene.add(root);
-    const beacon = this.beacons.add(pickup.position, { lit: false });
-    const view = { root, fallback, outline, beacon, model: null, itemId: undefined, request: null };
+    const view = { root, fallback, outline, model: null, itemId: undefined, request: null };
     this._fit(view, pickup);
     return view;
   }
@@ -75,11 +76,10 @@ export class WeaponPickupViews {
     view.root.visible = id !== null;
     if (view.model) view.root.remove(view.model);
     view.model = null;
-    this.beacons.setLit(view.beacon, id !== null);
     if (id === null) return;
 
     const { look: { height, width, length }, pools } = this.field.catalog.entry(id);
-    this.beacons.setColor(view.beacon, BEACON_COLORS[pools[0]] ?? BEACON_COLORS.weapon);
+    const outlineShell = this.outlines[pools[0]] ?? this.outlines.weapon;
     view.fallback.visible = true;
     view.fallback.scale.set(width, height, length);
     view.fallback.position.y = height / 2 + FLOOR_CLEARANCE;
@@ -90,6 +90,7 @@ export class WeaponPickupViews {
       const model = template.root.clone();
       model.scale.setScalar(placement.scale);
       model.position.set(placement.x, placement.y, placement.z);
+      outlineShell.on(model);
       view.root.add(model);
       view.model = model;
       view.fallback.visible = false;
@@ -113,7 +114,7 @@ export class WeaponPickupViews {
       this.scene.remove(view.root);
     }
     this.views.clear();
-    this.beacons.dispose();
+    for (const outline of Object.values(this.outlines)) outline.dispose();
     this.models.dispose();
     this.box.dispose();
     this.ring.dispose();
