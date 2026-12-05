@@ -28,7 +28,7 @@
 |---|---|---|---|
 | 關卡 | 還沒有（`mood.json` 是氣氛樣板，可以參考） | `ch2.json` 灰盒完成 | 還沒有 |
 | 替身 | `tree`、`escape_car` | 大門、招牌、沙包、拒馬等 9 種 | 空的骨架 |
-| 氣氛 | 等於 heavy | 已調整（見 STYLE_GUIDE） | heavy＋橘黃重點色 |
+| 氣氛 | 等於 heavy | 已調整（見 STYLE_GUIDE） | heavy＋橘黃重點色，整體亮度調到和第一章差不多（S11；`ch3_2f.json`、`ch3_roof.json` 各自微調） |
 | 清單 | 7 筆，全部 `planned` | 10 筆，7 筆 `ready` | 14 筆，全部 `planned` |
 
 ## 共用檔案

@@ -110,6 +110,7 @@ classDiagram
 | `entities/Damageable.js` | 組合而非多重繼承：`health`、`maxHealth`、`alive`、`takeDamage(info)`、`reset()`；傷害限於剩餘生命，每條生命只發一次死亡事件 |
 | `entities/DamagePipeline.js` | 按順序串接 `DamageRule.handle/modify`，每個 rule instance 只屬於一條鏈；範例 `HeadshotRule` 為 2 倍 |
 | `weapons/Weapon.js` | `fire(ctx)` 固定檢查／扣彈／策略／通知流程，子類實作 `createShot(ctx)`，可覆寫 `onFired(ctx, hit)`；冷卻與換彈都用 `ctx.time` deadline |
+| `weapons/ShotTargets.js` | 子彈除了殭屍還能打到的東西的登記處（`ctx.shotTargets`）：每個提供者有 `nearestShot(origin, direction, range, shooterId)`，回傳 null 或 `{distance, targetId, shoot(ownerId, ctx)}`；`HitscanFire` 只問這個登記處，不認識任何一種東西 |
 | `weapons/HitscanFire.js` | Fire-mode Strategy：`fire(shot, ctx, ownerId)`，輸出命中摘要或 null；只讀敵人 `hitVolume`／`headHeight` 契約，牆比敵人近就擋住子彈 |
 | `weapons/WeaponHolder.js` | `add`、`switchTo`、`current`、`update`。切走的槍仍會完成換彈，切槍不重設冷卻 |
 | `player/CombatPlayer.js`、`player/PlayerCombat.js` | 前者接合走動控制器、Damageable、WeaponHolder；後者是瀏覽器輸入與重用瞄準向量，不決定命中結果 |
@@ -293,6 +294,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 第二章：`maxAlive` 14（每多一人 +3）、每 1.4 秒一隻、Walker 60 / Runner 28 / Tank 4 / Exploder 8；第一章是 26 隻、每 0.8 秒。
 - 挑 director 的順序在 `game/directors.js` 的 `DIRECTOR_CHOICES`（`horde`、`stream`，都沒有就用波次表），要加新的 director 就加一列。
 - 欄位說明見 `web/levels/README.md` 的 `stream`。
+- **第三章（G53）**：`ch3`、`ch3_2f`、`ch3_roof` 也各有 `stream` 區塊，數字比第二章輕：`{ maxAlive: 8, perExtraPlayer: 2, spawnInterval: 2.2, types: walker 72／runner 18／tank 4／exploder 6 }`（第二章是 14／3／1.4）。以前沒有區塊，走波次表（每波乘 10，第一波 40 隻、同時最多 30 隻）；現在同時最多 8 隻（四人 14 隻）、每 2.2 秒最多補一隻，一分鐘最多約 27 隻，背桶走得慢也有喘息的空間。只改關卡檔，第一、二章不變。
 
 ## G32 持續生怪（第一章）
 
@@ -323,6 +325,21 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
   - 驗收：`test/Ch1Emerge.test.js` 用獨立寫的鏡頭模型（21:9、遠裁切面 37 m、看得到的箱子和樹幹會擋；Tank 大小的整個身體，左右每 5 cm、上下 5 個高度。第一章的視線不算遮擋，所以這個模型實際檢查的是視錐和霧，比視線寬鬆的遮擋部分不算數；遮擋要看實機逐幀比對）跑兩分鐘的第一章：「來回走」（單人兩個種子、三人一個種子，路線 60～250 m 來回，會左右看、回頭、低頭）和「衝刺不開槍再折返」（單人、三人各一個種子），玩家會射殺 9 m 內看得到的殭屍，所以出怪量和實際遊玩相近（每場新生 63～75 隻）。每一隻出現的殭屍都沒被任何人看到，也沒有一隻生在所有玩家的後方（三人時偶爾會在其中一人的後方，但在別人前方）。醒來在正常遊玩裡很少發生（來回走 0～1 次）。單人「衝刺再折返」每次都會醒（另外掃過的 20 個種子醒 1～4 次），測試要求這一場至少醒一次，並檢查醒來時沒被看到；三人分散時有沒有殭屍休眠看種子（20 個種子裡 3 個沒醒），所以三人那場只要求生成。休眠和醒來的視線規則另外由 `test/HordeRestSight.test.js` 直接檢查（看著就不醒、轉身才醒、沒有 `sight` 區塊照舊）。同一個測試換回舊設定會失敗（看得到、從後方生）。
 - 量測：`node tools/perf/horde.mjs --zombies 40 --players 3`（server 一步的耗時，不開瀏覽器）、`node tools/perf/bench.mjs --level ch1 --zombies 60`（畫面）。
 - 新增另一種生怪方式：繼承 `WaveDirector`，在 `createSession()` 之外的地方註冊或換上去，不要在 `GameSession` 加判斷。
+
+## G54 第一章固定生怪（約 80% 固定、約 20% 隨機）
+
+第一章原本整條路都靠 `AmbientHordeDirector` 一直隨機生，清掉也馬上補，玩家沒機會停下來撿武器。G54 改成：大部分殭屍擺成幾群固定在路上，走近才放出來、站著不動、有人靠近才醒，打完就不再補；隨機生怪只剩一小股細流，讓路不會完全空掉。關卡檔有 `ambush` 區塊（還要有 `horde` 區塊）時，`directors.js` 的第一列（`block: 'ambush'`）用 `LayeredDirector` 把 `AmbushDirector`（固定的）和 `AmbientHordeDirector`（隨機的）疊起來；沒有 `ambush` 的關卡照舊。單機和 server 都經過 `createSession()`，兩邊一樣。
+
+- `AmbushSettings`（`game/horde/`）：檢查 `ambush` 區塊，欄位名稱寫在錯誤訊息裡。`spawnDistance`（玩家進到這個距離，這群才放出來）、`wakeDistance`（群裡任何一隻離玩家這麼近就整群醒）、`patience`（一群放不出去的最長等待秒數）、`perExtraPlayer`（每多一位玩家，每群多這個比例）、`groups`。每一群 `AmbushGroupSpec`：`id`、`marker`（關卡標記的 id）或 `at: [x, z]` 擇一、`radius`（殭屍站在中心這個半徑內）、`count`、`wakeDistance`（選填，蓋過預設）、`types`（選填，這群的種類權重，沒寫用 `horde.types`）。數量另外乘 `Difficulty.hordeScale`。
+- `AmbushGroup`：一群在一局裡的狀態，`waiting` → `placing` → `done`。`done` 是終點：打死或放不出去的都不會再放。
+- `AmbushDirector`（`WaveDirector` 的子類別）：每次被問就看每一群。玩家（活著、沒倒地）進到 `spawnDistance` 就開始放，每次放一隻，點從群中心 `radius` 內抽：在地圖內、不卡碰撞、離每個玩家 ≥ `horde.minDistance`、**沒有人看得到**（和隨機生怪同一個 `HordeSight`）、**不在所有玩家的後方**（同一個 `ForwardGuide`；玩家跑過頭的群不會在他背後冒出來）。`spawnDistance` 必須大於 `horde.fogDistance`（所以放出來時在霧外、沒人看到）也小於 `reclaimDistance`。同時醒著的數量照 `horde.maxAwakeFor()` 的上限，滿了就等。`patience` 秒內沒放完的就丟掉（`dropped`）。
+- `GuardPost`（`enemies/`）＋ `Enemy.guard`：群裡的殭屍共用一個站崗點。還沒醒時 `Enemy.update` 直接跳過腦（不動、不找路、不攻擊）；有玩家進到 `wakeDistance` 或群裡任何一隻受傷，整群同時醒，之後和一般殭屍一樣追人。導演在 `nextSpawn` 的 `result.guard` 放站崗點，`GameSession.spawnDue` 套到剛生出來的那一隻（只套這一隻）；池裡的殭屍重用時 `guard` 會清掉。其他導演不寫 `result.guard`，行為不變。
+- `LayeredDirector`（Composite）：依序問每個部分有沒有下一隻，先有先贏；`main` 部分（第一章是隨機的那個）的 `settings` 當整體的 `settings`，`createSession()` 因此照舊讀到 `rest`、`pathSearchesPerStep`。`spawned[i]` 記每個部分放了幾隻（除錯和量測用）。
+- 隨機的那約 20%：`ch1.json` 的 `horde` 改成 `maxAlive 6`、`perExtraPlayer 2`、`spawnInterval 4`，**拿掉 `front`**（不再把前方補到 14 隻）。`ramp` 還在，所以前 20% 路更稀。休眠（`rest`）照舊：被丟在後面的殭屍（包括固定群醒了之後沒打死的）會休眠、玩家回頭再醒。
+- 第一章九群（沿 `horde.route`，由開頭往終點）：`camp`（0, -46）5 隻、`truck`（0, -72）6、`bend`（-1, -98）7、`mid`（30, -100）7、`cabin`（62, -99）8、`corner`（90, -118）8、`wrecks`（90, -146）9、`last_leg`（90, -170）9、`car`（90, -184）7，共 66 隻（單人）；前三群沒有 Tank，越後面越接近 `horde.types` 的原比例。群中心離武器和補給點很近，所以是「先清群、再安心撿」。數字都在 `ch1.json` 的 `ambush`，改檔就好。
+- 量測（`tools/sim/run.mjs` 的模擬玩家，單人 normal 20 局，種子 1～20）：每局遇到的殭屍 77 隻（固定 66、隨機約 12），固定佔約 84%；舊的是 81 隻全部隨機。身邊 30 m 內沒有任何殭屍的時間 21%（舊 7%），過關 19/20（舊 3/20），平均每局死 0.1 次（舊 0.8）。隨機那份是照時間算的，玩家停越久遇到越多，所以實際比例會隨玩的速度在 80/20 附近浮動。
+- 驗收：`test/Ambush.test.js`（設定檢查、群的狀態、導演放出的位置／不被看到／不在後方／上限／只放一次、疊加導演、director 表、第一章資料、真的 `createSession` 跑一段：站著不動、走近才醒、打光不再生）、`test/GuardPost.test.js`。舊的第一章隨機生怪設定原封不動放在 `test/support/ch1AmbientHorde.js`，`HordeLod`、`HordeRamp`、`HordeLegacyPin`、`StreamDirector` 的測試用它當「滿強度的隨機生怪」。
+- 新增另一批固定群：在關卡檔的 `ambush.groups` 加一列，不用改程式。
 
 ## 新增武器
 
@@ -433,9 +450,10 @@ stateDiagram-v2
 ### G49 第三章收集燃料
 
 - 規則在 `docs/story/chapter-3.md`；數值全部在 `game/fuel/FuelRules.js`（要送幾桶、場上幾桶、背著的速度倍數、撿得到的距離、爆炸傷害和半徑）。關卡檔只寫 `"objective": { "type": "fuel", "required": 10, "total": 20, "depot": "lift" }`：燃料桶是 `type: "fuel"` 的 marker，`depot` 是貨梯那個 marker 的 id（二樓沒有貨梯就不寫）。撿得到的距離只看 `FuelRules.barrelReach`（1.3 m，從玩家身體邊緣算，中心距離約 1.65 m）：`FuelField.fromLevel` 不讀燃料 marker 的 `r`（`LevelData` 會給每個 marker 補 `r`，那個數字只決定除錯圓圈大小）；貨梯仍用自己 marker 的 `r`（1.6）。
-- `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`carrierHit` 讓被打到的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
+- `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`shoot` 讓被子彈打中的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
 - `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）是 G48。
 - 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`interactions`（交給 `PickupInteraction` 的 `extras`，排在武器和彈藥箱前面）、`tally`、`carriedBy(playerId)`（這個玩家現在為過關條件背著東西時回語系鍵，`FuelObjective` 背著桶子時回 `carry.fuel`，否則 `null`）、`begin(session)`、`dispose()`、`carryState()`／`restoreCarry(state, session)`。
+- **燃料桶要被子彈打到才爆（G52）**：`game/fuel/FuelBarrelTargets` 把這一層的桶子登記進 `ctx.shotTargets`（`FuelObjective.begin` 登記、`dispose` 取消）。子彈（`HitscanFire`，所以步槍、散彈每顆彈丸、狙擊等都算）先找最近的牆和殭屍，比它們更近的燃料桶就被打中並爆炸（`FuelField.shoot` → `explode`：爆炸傷害、`FUEL_DESTROYED`、`EXPLODED`）；牆擋住就打不到。地上的桶和背著的桶都算，判定盒在 `FuelRules`（`shotRadius`、`shotHeight`、`backLow`、`backHigh`）。**殭屍打到背桶的人不會爆。**隊友的子彈可以打爆你背上的桶（桶是場景裡的東西，不算「打隊友」，爆炸會傷到附近所有人，這是這一章要小心的地方）；背桶的人自己的子彈不會打到自己背上的桶。散彈的彈丸一桶只爆一次（桶爆了就不再是目標）。線上由伺服器跑同一個 session，`FuelMirror` 照快照顯示作廢的桶。
 - **給後面的流程讀**：`session.objective.complete` 是「這一局送滿了沒」；換樓層或換頁之後讀 `FuelProgress.fromJSON(objective.carryState()).complete`（不是燃料的資料 `fromJSON` 回 `null`）。
 - 換樓層：單機是 `level/ObjectiveCarryStore`（sessionStorage，取一次就刪），`installLevelFlow` 存、`installGameplay` 取；線上是 `SessionRoomGame.changeLevel` 直接交給下一層的 session，全隊重來（`start()`）時清掉。背著桶子換樓層，桶子跟著過去（`visiting`）；背的人離開，桶子回原位。
 - 畫面：`views/FuelBarrelViews` 不新增模型，直接移動、隱藏關卡裡原本的 `fuel_barrel` 道具（自己背的不畫，隊友背的畫在背後）；`play/ObjectiveViews` 依過關條件的種類註冊外觀。HUD 是 `ui/hud/TallyWidget`（「燃料 3 / 10」）和 `ui/hud/CarryWidget`（背著桶子時在上方中間多一行「背著燃料桶」加桶子圖示，背起時跳一下，送進貨梯、爆炸或桶子回原位就消失；判斷在 `ui/hud/logic/CarryNotice`；資料只從 `PlayerStatus.carrying` 來，單機由 `Objective.carriedBy` 填，線上由快照每個玩家的 `carrying` 欄位經 `SnapshotStatus` 填）。沒有 `play=1` 時這些都不安裝。

@@ -8,9 +8,11 @@ import { HordeLod } from '../web/js/game/horde/HordeLod.js';
 import { FrontDensity } from '../web/js/game/horde/FrontDensity.js';
 import { createGuide } from '../web/js/game/horde/ForwardGuide.js';
 import { CollisionWorld, Aabb } from '../web/js/CollisionWorld.js';
+import { ambientChapterOne } from './support/ch1AmbientHorde.js';
 
 const load = name => JSON.parse(readFileSync(new URL(`../web/levels/${name}.json`, import.meta.url), 'utf8'));
-const ch1 = load('ch1');
+const ch1 = ambientChapterOne(); // the pre-G54 ambient horde: these tests are about FrontDensity, HordeLod and the director
+
 
 function seeded(seed) {
   let state = seed >>> 0;
@@ -114,7 +116,7 @@ test('DormantHorde drift walks records toward the nearest player and the walls s
   assert.ok(Math.hypot(close.at(0).x, close.at(0).z) >= 0.5 - 1e-6, 'never on top of the player');
 });
 
-test('chapter 1 has resting and front density; chapters 2 and 3 have neither and still use waves', () => {
+test('an ambient chapter 1 style horde has resting and front density; chapters 2 and 3 have neither and still use waves', () => {
   const { session } = road();
   assert.ok(session.lod instanceof HordeLod);
   assert.ok(session.director.front instanceof FrontDensity);

@@ -5,6 +5,10 @@
   ],
   "extends": "ch3",
 
+  "fog": { "color": "#1a2629" },
+  "hemisphere": { "intensity": 0.6 },
+  "post": { "exposure": 0.8 },
+
   "greybox": {
     "ground": "#1c1f1e",
     "collider": "#232726",

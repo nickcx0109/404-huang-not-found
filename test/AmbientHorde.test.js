@@ -6,6 +6,8 @@ import { PathFinder } from '../web/js/PathFinder.js';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { GameContext } from '../web/js/game/GameContext.js';
 import { AmbientHordeDirector, HORDE_RETRY_SECONDS } from '../web/js/game/AmbientHordeDirector.js';
+import { LayeredDirector } from '../web/js/game/LayeredDirector.js';
+import { AmbushDirector } from '../web/js/game/AmbushDirector.js';
 import { TimedWaveDirector } from '../web/js/game/TimedWaveDirector.js';
 import { HordeSettings } from '../web/js/game/horde/HordeSettings.js';
 import { DirectionMix } from '../web/js/game/horde/DirectionMix.js';
@@ -334,12 +336,16 @@ test('Difficulty.horde scales how many are alive and how fast they come, and not
 test('chapter 1 keeps its zombies coming and has no waves; a level with neither block still uses the wave table', () => {
   const players = [{ id: 'p1', controller: { x: 0, z: 8 } }];
   const horde = createSession(ch1, { players, rng: seeded(5) });
-  assert.ok(horde.director instanceof AmbientHordeDirector);
-  const waves = createSession(ch3, { players: [{ id: 'p1', controller: { x: 0, z: 8 } }], rng: seeded(5) });
+  // Chapter 1 layers fixed groups (G54) over a thin ambient horde; the ambient part is the main one.
+  assert.ok(horde.director instanceof LayeredDirector);
+  assert.ok(horde.director.main instanceof AmbientHordeDirector);
+  assert.ok(horde.director.parts[0] instanceof AmbushDirector);
+  const { stream, ...noBlock } = ch3;
+  const waves = createSession(noBlock, { players: [{ id: 'p1', controller: { x: 0, z: 8 } }], rng: seeded(5) });
   assert.ok(waves.director instanceof TimedWaveDirector);
   assert.equal(waves.director.openEnded, false);
-  assert.equal(ch3.horde, undefined);
-  assert.equal(ch3.stream, undefined);
+  assert.equal(noBlock.horde, undefined);
+  assert.equal(noBlock.stream, undefined);
   horde.dispose();
   waves.dispose();
 });

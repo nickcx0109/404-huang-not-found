@@ -151,6 +151,9 @@ export class GameSession {
     this.director.update(dt, ctx);
     while (this.director.nextSpawn(ctx, this._spawn)) {
       const enemy = this.factory.create(this._spawn.type, this._spawn);
+      // A director may ask for this zombie to stand guard (AmbushDirector); the request holds for this one only.
+      enemy.guard = this._spawn.guard ?? null;
+      this._spawn.guard = null;
       ctx.enemies.push(enemy);
       ctx.events.emit(EVENTS.ENEMY_SPAWNED, { enemy, wave: this.wave });
     }

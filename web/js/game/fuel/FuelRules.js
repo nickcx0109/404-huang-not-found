@@ -14,7 +14,12 @@ export const FUEL_RULES = Object.freeze({
    * here: the `r` of a level's `fuel` marker is not read for it (it only sizes the debug ring).
    */
   barrelReach: 1.3,
-  /** A hit on the carrier sets the barrel off: damage at the centre and at the edge of the blast, and its radius. */
+  /** The box a bullet hits: half-width, height standing on the ground, and the low and high end of it on a back. */
+  shotRadius: 0.35,
+  shotHeight: 0.95,
+  backLow: 0.62,
+  backHigh: 1.4,
+  /** A bullet hitting the barrel sets it off: damage at the centre and at the edge of the blast, and its radius. */
   blastDamage: 40,
   blastEdgeDamage: 15,
   blastRadius: 3,
