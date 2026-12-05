@@ -344,6 +344,7 @@
     ]
   },
 
+  "stream": { "maxAlive": 8, "perExtraPlayer": 2, "spawnInterval": 2.2, "types": { "walker": 72, "runner": 18, "tank": 4, "exploder": 6 } },
   "objective": { "type": "fuel", "required": 10, "total": 20 },
   "markers": [
     {"id": "fuel_13", "type": "fuel", "x": -14.6, "z": -15.2, "r": 0.8},

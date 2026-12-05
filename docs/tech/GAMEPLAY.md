@@ -294,6 +294,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 第二章：`maxAlive` 14（每多一人 +3）、每 1.4 秒一隻、Walker 60 / Runner 28 / Tank 4 / Exploder 8；第一章是 26 隻、每 0.8 秒。
 - 挑 director 的順序在 `game/directors.js` 的 `DIRECTOR_CHOICES`（`horde`、`stream`，都沒有就用波次表），要加新的 director 就加一列。
 - 欄位說明見 `web/levels/README.md` 的 `stream`。
+- **第三章（G53）**：`ch3`、`ch3_2f`、`ch3_roof` 也各有 `stream` 區塊，數字比第二章輕：`{ maxAlive: 8, perExtraPlayer: 2, spawnInterval: 2.2, types: walker 72／runner 18／tank 4／exploder 6 }`（第二章是 14／3／1.4）。以前沒有區塊，走波次表（每波乘 10，第一波 40 隻、同時最多 30 隻）；現在同時最多 8 隻（四人 14 隻）、每 2.2 秒最多補一隻，一分鐘最多約 27 隻，背桶走得慢也有喘息的空間。只改關卡檔，第一、二章不變。
 
 ## G32 持續生怪（第一章）
 

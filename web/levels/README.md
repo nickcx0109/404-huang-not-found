@@ -187,6 +187,8 @@ node tools/serve.mjs
             "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } }
 ```
 
+第三章三層（`ch3`、`ch3_2f`、`ch3_roof`）也用 `stream`，比第二章輕：`maxAlive` 8、`perExtraPlayer` 2、`spawnInterval` 2.2（走位背桶比較慢，要有喘息的空間）。想再調輕或調重，只改這三個關卡檔的這一行。
+
 ### `ambush`（選填）
 
 固定的殭屍群（第一章，G54）：幾群站在路上，玩家走近才放出來、站著不動，有人靠近才整群醒來追人，死光就不再補。要和 `horde` 一起寫（疊在隨機生怪上面，由 `LayeredDirector` 處理；沒有 `horde` 會被忽略並出警告）。數字由 `AmbushSettings` 檢查。

@@ -104,6 +104,7 @@
     ]
   },
 
+  "stream": { "maxAlive": 8, "perExtraPlayer": 2, "spawnInterval": 2.2, "types": { "walker": 72, "runner": 18, "tank": 4, "exploder": 6 } },
   "markers": [
     {"id": "to_ch3_2f", "type": "exit", "x": -10, "z": -41, "r": 0.6, "yaw": 90},
     {"id": "lift_top", "type": "objective", "x": 8.4, "z": -44.2, "r": 1.6, "yaw": -90},

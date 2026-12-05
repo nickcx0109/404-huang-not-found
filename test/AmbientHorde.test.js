@@ -340,11 +340,12 @@ test('chapter 1 keeps its zombies coming and has no waves; a level with neither 
   assert.ok(horde.director instanceof LayeredDirector);
   assert.ok(horde.director.main instanceof AmbientHordeDirector);
   assert.ok(horde.director.parts[0] instanceof AmbushDirector);
-  const waves = createSession(ch3, { players: [{ id: 'p1', controller: { x: 0, z: 8 } }], rng: seeded(5) });
+  const { stream, ...noBlock } = ch3;
+  const waves = createSession(noBlock, { players: [{ id: 'p1', controller: { x: 0, z: 8 } }], rng: seeded(5) });
   assert.ok(waves.director instanceof TimedWaveDirector);
   assert.equal(waves.director.openEnded, false);
-  assert.equal(ch3.horde, undefined);
-  assert.equal(ch3.stream, undefined);
+  assert.equal(noBlock.horde, undefined);
+  assert.equal(noBlock.stream, undefined);
   horde.dispose();
   waves.dispose();
 });
