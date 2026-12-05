@@ -60,7 +60,7 @@
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 
-- [ ] **S13 第三章調暗一點**（使用者 12/5 試玩：S11 調太亮了）：S11（PR #130）把第三章平均亮度從 7 拉到 19（第一章 18.2），現在又偏亮。改 `art/style/chapters/ch3.json`、`ch3_2f.json`、`ch3_roof.json` 的霧、半球光、曝光，往下調一些（例如平均亮度 12–15，暗處仍看得出桌椅輪廓）。用 `node tools/art/shots.mjs --level ch3 --format png --out <資料夾>` 拍前後，算平均亮度寫在 PR，並附前後截圖讓使用者選。
+- [~] **S13 第三章調暗一點**（使用者 12/5 試玩：S11 調太亮了）：S11（PR #130）把第三章平均亮度從 7 拉到 19（第一章 18.2），現在又偏亮。改 `art/style/chapters/ch3.json`、`ch3_2f.json`、`ch3_roof.json` 的霧、半球光、曝光，往下調一些（例如平均亮度 12–15，暗處仍看得出桌椅輪廓）。用 `node tools/art/shots.mjs --level ch3 --format png --out <資料夾>` 拍前後，算平均亮度寫在 PR，並附前後截圖讓使用者選。（進行中：@big0527，分支 feat/ch3-darker）
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
