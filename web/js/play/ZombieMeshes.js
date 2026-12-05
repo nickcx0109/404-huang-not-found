@@ -1,4 +1,5 @@
 import { buildHumanoidGeometry, createHumanoid, rigidSkinMaterial } from './HumanoidRig.js';
+import { zombieBody } from './bodies/zombieBodies.js';
 import { advanceZombiePhase, zombieAppearance, zombiePose, zombieStride, ZOMBIE_TIMING } from './zombieMotion.js';
 
 function addZombieParts(look, part) {
@@ -39,7 +40,8 @@ export class ZombieMeshes {
     const look = zombieAppearance(type);
     if (!look) return null;
     if (!this.geometries.has(type)) {
-      this.geometries.set(type, buildHumanoidGeometry(look.width, part => addZombieParts(look, part)));
+      const addParts = zombieBody(type) ?? addZombieParts;
+      this.geometries.set(type, buildHumanoidGeometry(look.width, part => addParts(look, part)));
     }
     const { mesh, bones } = createHumanoid(this.geometries.get(type), this.material, look.width);
     const scale = height / 1.8;
