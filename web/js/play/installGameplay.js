@@ -2,6 +2,7 @@ import { createLocalSession, createWeaponCatalog } from '../game/createSession.j
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { ObjectiveCarryStore } from '../level/ObjectiveCarryStore.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
+import { PickupBeacons } from '../views/pickups/PickupBeacons.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
@@ -184,6 +185,7 @@ export function createGameplayRun(app, {
   // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
   const objectiveView = ObjectiveViews.standard().create(app.level, {
     root: app.built.root, objective: app.game.objective, localId: player.id,
+    beacons: capacity => new PickupBeacons(app.scene, capacity),
     locate: id => {
       const mate = ctx.players.find(candidate => candidate.id === id);
       return mate ? { x: mate.position.x, z: mate.position.z, yaw: mate.controller.yaw ?? 0 } : null;

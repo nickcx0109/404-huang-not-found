@@ -1,5 +1,12 @@
 import { FuelBarrelViews } from '../views/FuelBarrelViews.js';
 import { FuelMirror } from '../net/FuelMirror.js';
+import { AccessViews } from '../views/objectives/AccessViews.js';
+import { AccessMirror } from '../net/AccessMirror.js';
+import { ObjectiveViewGroup } from './ObjectiveViewGroup.js';
+
+/** The barrels, from the objective's own field in single player or from the server's list online. */
+const fuelViews = ({ level, root, objective, localId, locate }) =>
+  new FuelBarrelViews(root, objective ? objective.field : FuelMirror.fromLevel(level), { localId, locate });
 
 /**
  * What a level's objective shows in the world, by the objective's `type` in the level file.
@@ -25,6 +32,7 @@ export class ObjectiveViews {
    * @param {object|null} parts.objective  the session's Objective in single player; null online, where the server's snapshots say what happened
    * @param {string} parts.localId  the player this page belongs to
    * @param {(playerId: string) => {x: number, z: number, yaw?: number}|null} parts.locate
+   * @param {(capacity: number) => object} [parts.beacons]  makes a set of glows (PickupBeacons) for kinds that mark spots; without it they draw nothing
    * @returns {object|null} the view, or null when this level's objective draws nothing
    */
   create(level, parts) {
@@ -34,7 +42,8 @@ export class ObjectiveViews {
 
   static standard() {
     return new ObjectiveViews()
-      .register('fuel', ({ level, root, objective, localId, locate }) =>
-        new FuelBarrelViews(root, objective ? objective.field : FuelMirror.fromLevel(level), { localId, locate }));
+      .register('fuel', fuelViews)
+      .register('fuel_keycard', parts => new ObjectiveViewGroup([
+        fuelViews(parts), new AccessViews(parts.level, parts.objective ?? new AccessMirror(), { beacons: parts.beacons })]));
   }
 }

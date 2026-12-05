@@ -15,6 +15,7 @@ import { ActionForwarder } from '../net/ActionForwarder.js';
 import { PickupMirror } from '../net/PickupMirror.js';
 import { AmmoCrateMirror } from '../net/AmmoCrateMirror.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
+import { PickupBeacons } from '../views/pickups/PickupBeacons.js';
 import { EffectMirror } from '../net/EffectMirror.js';
 import { createWeaponCatalog } from '../game/createSession.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
@@ -152,6 +153,7 @@ export class OnlineMode extends GameMode {
     // What the level's objective shows in the world (chapter 3: the fuel barrels); the snapshots say what happened to it.
     this.objectiveView = ObjectiveViews.standard().create(app.level, {
       root: app.built.root, objective: null, localId: id,
+      beacons: capacity => new PickupBeacons(app.scene, capacity),
       locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
     });
     // The server's objective decides; this copy only knows where its beacon is and when to offer E.
