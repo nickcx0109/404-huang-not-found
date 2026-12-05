@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FuelBarrelViews, FUEL_BARREL_PROP } from '../web/js/views/FuelBarrelViews.js';
+import { FuelField } from '../web/js/game/fuel/FuelField.js';
+import { FuelMirror } from '../web/js/net/FuelMirror.js';
+
+/** Just enough of a THREE.Object3D for the view: it only moves, turns, scales, shows and copies. */
+function fakeObject(name, x, z) {
+  const object = {
+    userData: { propName: name }, visible: true,
+    position: { x, y: 0, z, set(px, py, pz) { this.x = px; this.y = py; this.z = pz; } },
+    rotation: { y: 0.5 },
+    scale: { x: 1, setScalar(value) { this.x = value; } },
+    clone: () => Object.assign(fakeObject(name, object.position.x, object.position.z), { cloned: true }),
+  };
+  return object;
+}
+function fakeRoot(children) {
+  return { children, add(object) { children.push(object); }, remove(object) { children.splice(children.indexOf(object), 1); } };
+}
+const LEVEL = { objective: { type: 'fuel' }, markers: [
+  { id: 'fuel_01', type: 'fuel', x: 0, z: 0, r: 0.8 },
+  { id: 'fuel_02', type: 'fuel', x: 10, z: 0, r: 0.8 },
+] };
+function scene() {
+  const first = fakeObject(FUEL_BARREL_PROP, 0, 0);
+  const second = fakeObject(FUEL_BARREL_PROP, 10, 0);
+  const desk = fakeObject('desk', 0.1, 0);
+  return { first, second, desk, root: fakeRoot([desk, first, second]) };
+}
+const players = { p1: { x: 3, z: 4, yaw: 0 }, p2: { x: -5, z: 6, yaw: Math.PI / 2 } };
+const options = { localId: 'p1', locate: id => players[id] ?? null };
+
+test('a barrel on the ground is drawn by the prop that stands there', () => {
+  const { first, second, desk, root } = scene();
+  const field = FuelField.fromLevel(LEVEL);
+  const views = new FuelBarrelViews(root, field, options);
+  views.update(0.016);
+  assert.deepEqual([first.visible, second.visible, desk.visible], [true, true, true]);
+  assert.deepEqual([first.position.x, first.rotation.y, first.scale.x], [0, 0.5, 1], 'untouched');
+});
+
+test('my own barrel is not drawn; a teammate\'s rides on their back; a spent one is gone', () => {
+  const { first, second, root } = scene();
+  const field = FuelField.fromLevel(LEVEL);
+  const views = new FuelBarrelViews(root, field, options);
+  field.barrels[0].liftBy('p1');
+  field.barrels[1].liftBy('p2');
+  views.update(0.016);
+  assert.equal(first.visible, false);
+  assert.equal(second.visible, true);
+  assert.ok(Math.abs(second.position.x - (-5 + 0.34)) < 1e-9 && Math.abs(second.position.z - 6) < 1e-9, 'behind a carrier who looks toward -X');
+  assert.ok(second.position.y > 0.3 && second.scale.x < 1);
+  field.barrels[1].deliver();
+  views.update(0.016);
+  assert.equal(second.visible, false);
+  field.barrels[0].returnHome();
+  views.update(0.016);
+  assert.deepEqual([first.visible, first.position.x, first.position.y, first.scale.x], [true, 0, 0, 1], 'back where it stood');
+});
+
+test('a carrier nobody can place hides the barrel instead of leaving it in the air', () => {
+  const { first, root } = scene();
+  const field = FuelField.fromLevel(LEVEL);
+  field.barrels[0].liftBy('ghost');
+  new FuelBarrelViews(root, field, options);
+  assert.equal(first.visible, false);
+});
+
+test('a barrel from another floor borrows a look and gives it back', () => {
+  const { root } = scene();
+  const mirror = FuelMirror.fromLevel(LEVEL);
+  const views = new FuelBarrelViews(root, mirror, options);
+  views.applySnapshot({ fuel: [{ id: 'fuel_15', state: 'carried', by: 'p2' }] });
+  views.update(0.016);
+  assert.equal(root.children.length, 4);
+  const borrowed = root.children[3];
+  assert.deepEqual([borrowed.cloned, borrowed.visible], [true, true]);
+  views.applySnapshot({ fuel: [] });
+  views.update(0.016);
+  assert.equal(root.children.length, 3);
+  views.applySnapshot({});
+  views.applySnapshot(null);
+});
+
+test('dispose puts the level back exactly as it was built', () => {
+  const { first, second, root } = scene();
+  const field = FuelField.fromLevel(LEVEL);
+  const views = new FuelBarrelViews(root, field, options);
+  field.barrels[0].liftBy('p2');
+  field.barrels[1].destroy();
+  views.update(0.016);
+  views.dispose();
+  for (const object of [first, second]) assert.deepEqual([object.visible, object.position.y, object.rotation.y, object.scale.x], [true, 0, 0.5, 1]);
+  assert.deepEqual([first.position.x, second.position.x, root.children.length], [0, 10, 3]);
+});
+
+test('a floor that draws no barrels still works', () => {
+  const field = FuelField.fromLevel(LEVEL);
+  const views = new FuelBarrelViews(fakeRoot([]), field, options);
+  field.barrels[0].liftBy('p2');
+  assert.doesNotThrow(() => { views.update(0.016); views.dispose(); });
+});
