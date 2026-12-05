@@ -232,7 +232,10 @@ test('the director table builds the layered chapter 1 from an ambush block, and 
   assert.ok(director.settings instanceof HordeSettings);
   assert.ok(createDirector({ horde: HORDE }, new Difficulty()) instanceof AmbientHordeDirector, 'no ambush block: the ambient horde alone');
   assert.ok(createDirector(new LevelData(ch2), new Difficulty()).constructor.name === 'StreamDirector');
-  assert.ok(createDirector(new LevelData(ch3), new Difficulty()) instanceof TimedWaveDirector);
+  // Chapter 3 streams too since G53; a level with no block at all still gets the wave table.
+  assert.ok(createDirector(new LevelData(ch3), new Difficulty()).constructor.name === 'StreamDirector');
+  const { stream, ...noBlock } = ch3;
+  assert.ok(createDirector(new LevelData(noBlock), new Difficulty()) instanceof TimedWaveDirector);
   assert.equal(new LevelData(ch2).ambush, null);
   assert.equal(new LevelData(ch3).ambush, null);
   const noHorde = new LevelData({ ...ch1, horde: undefined });
