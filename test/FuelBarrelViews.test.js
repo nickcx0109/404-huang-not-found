@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FuelBarrelViews, FUEL_BARREL_PROP } from '../web/js/views/FuelBarrelViews.js';
+import { ObjectiveViews } from '../web/js/play/ObjectiveViews.js';
 import { FuelField } from '../web/js/game/fuel/FuelField.js';
 import { FuelMirror } from '../web/js/net/FuelMirror.js';
 
@@ -100,4 +101,16 @@ test('a floor that draws no barrels still works', () => {
   const views = new FuelBarrelViews(fakeRoot([]), field, options);
   field.barrels[0].liftBy('p2');
   assert.doesNotThrow(() => { views.update(0.016); views.dispose(); });
+});
+
+test('ObjectiveViews builds the fuel view for a fuel level and nothing for the others', () => {
+  const { root } = scene();
+  const registry = ObjectiveViews.standard();
+  const local = registry.create(LEVEL, { root, objective: { field: FuelField.fromLevel(LEVEL) }, ...options });
+  assert.ok(local instanceof FuelBarrelViews);
+  const online = registry.create(LEVEL, { root, objective: null, ...options });
+  assert.ok(online.field instanceof FuelMirror);
+  assert.equal(registry.create({ objective: { type: 'hold' } }, { root, objective: null, ...options }), null);
+  assert.equal(registry.create({}, { root, objective: null, ...options }), null);
+  assert.throws(() => registry.register('fuel', () => null), /already registered/);
 });
