@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EnemyViewSet } from '../web/js/play/EnemyViewSet.js';
+import { zombieAppearance } from '../web/js/play/zombieMotion.js';
+
+const SIZE = { radius: 0.35, height: 1.8 };
+function fakeMesh() {
+  return { visible: false, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+    rotation: { y: 0 }, geometry: { dispose() {} }, material: { dispose() {} } };
+}
+function fakeScene() {
+  return { children: [], add(object) { this.children.push(object); },
+    remove(object) { this.children.splice(this.children.indexOf(object), 1); } };
+}
+/** Builds a fake zombie per call and remembers what it was asked for. */
+function fakeAssets({ fail = false } = {}) {
+  return {
+    built: [], disposed: false,
+    create(type, height) {
+      if (fail) throw new Error('no WebGL here');
+      const zombie = { mesh: fakeMesh(), updates: [], update(...args) { this.updates.push(args); }, dispose() {} };
+      this.built.push({ type, height, zombie });
+      return zombie;
+    },
+    dispose() { this.disposed = true; },
+  };
+}
+function views(options = {}) {
+  const scene = fakeScene();
+  const boxes = [];
+  const set = new EnemyViewSet(scene, {}, { size: SIZE, assets: fakeAssets(), ...options,
+    createBox: (style, type, size) => { boxes.push({ type, size }); return fakeMesh(); } });
+  return { scene, boxes, set };
+}
+const silence = fn => {
+  const warn = console.warn;
+  console.warn = () => {};
+  try { fn(); } finally { console.warn = warn; }
+};
+
+test('a boss record is built 2.2 times as tall as a zombie; a walker at its normal height', () => {
+  const { set } = views();
+  set.update([
+    { id: 'b', type: 'boss', x: 1, z: 2, state: 'alive' },
+    { id: 'w', type: 'walker', x: 0, z: 0, state: 'alive' },
+  ], 0.016);
+  const [boss, walker] = set.assets.built;
+  assert.equal(boss.type, 'boss');
+  assert.ok(Math.abs(boss.height - 1.8 * 2.2) < 1e-9, `boss height ${boss.height}`);
+  assert.equal(walker.height, 1.8);
+  assert.equal(set.views.get('b').recoil, zombieAppearance('boss').recoil);
+});
+
+test('without a model the stand-in box of a boss is 2.2 times as big and stands on the floor', () => {
+  silence(() => {
+    const { set, boxes } = views({ assets: fakeAssets({ fail: true }) });
+    set.update([{ id: 'b', type: 'boss', x: 0, y: 3, z: 0, state: 'alive' }, { id: 'w', type: 'walker', x: 0, z: 0, state: 'alive' }], 0.016);
+    assert.ok(Math.abs(boxes[0].size.radius - 0.35 * 2.2) < 1e-9 && Math.abs(boxes[0].size.height - 1.8 * 2.2) < 1e-9);
+    assert.deepEqual(boxes[1].size, SIZE);
+    assert.ok(Math.abs(set.views.get('b').mesh.position.y - (3 + 1.8 * 2.2 / 2)) < 1e-9);
+  });
+});
+
+test('a giant striding more than two metres a frame still walks; a walker that far has teleported', () => {
+  const { set } = views();
+  set.update([{ id: 'b', type: 'boss', x: 0, z: 0, state: 'alive' }, { id: 'w', type: 'walker', x: 0, z: 0, state: 'alive' }], 0.016);
+  set.update([{ id: 'b', type: 'boss', x: 3, z: 0, state: 'alive' }, { id: 'w', type: 'walker', x: 3, z: 0, state: 'alive' }], 0.016);
+  const [boss, walker] = set.assets.built;
+  assert.equal(boss.zombie.updates.at(-1)[1], 3);
+  assert.equal(walker.zombie.updates.at(-1)[1], 0);
+});

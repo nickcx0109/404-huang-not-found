@@ -1,6 +1,6 @@
 import { EVENTS } from '../game/events.js';
 import { PLAYER_BODY } from '../player/PlayerBody.js';
-import { zombieAppearance, ZOMBIE_TIMING } from './zombieMotion.js';
+import { zombieAppearance, zombieScale, ZOMBIE_TIMING } from './zombieMotion.js';
 import { HitReactions } from '../enemies/HitReaction.js';
 
 /** How fast a corpse's last shove is spent, per second (Stagger's settleRate, so the body moves the way it would have). */
@@ -9,7 +9,8 @@ const MAX_SHOVE = 2;
 
 /**
  * Presentation owns its meshes independently of simulation pooling and snapshot removal. Each record is
- * `{id, type, x, y?, z, yaw?, state}`; its `type` picks the look from the appearance table.
+ * `{id, type, x, y?, z, yaw?, state}`; its `type` picks the look and the size (`zombieScale`) from the
+ * appearance table.
  * This class does not touch three.js itself: EnemyViews hands it the real model builders.
  */
 export class EnemyViewSet {
@@ -80,7 +81,9 @@ export class EnemyViewSet {
       const hitAge = this.time - view.hitAt;
       // Sliding back from a blow is not walking: the legs stay out of it.
       const stepped = view.rocked && hitAge < view.react.seconds ? 0 : distance;
-      view.zombie?.update(dt, stepped > 2 ? 0 : stepped, this.time - view.attackAt, hitAge, 0, view.rocked ? view.react : null);
+      // A jump of more than two of its own body sizes in one frame is a teleport, not a step.
+      view.zombie?.update(dt, stepped > 2 * view.scale ? 0 : stepped, this.time - view.attackAt, hitAge, 0,
+        view.rocked ? view.react : null);
     }
     for (const [id, view] of this.views) {
       if (view.diedAt === undefined && seen.has(id)) continue;
@@ -107,14 +110,16 @@ export class EnemyViewSet {
   }
 
   create(record) {
+    const scale = zombieScale(record.type);
+    const height = this.size.height * scale;
     let zombie = null;
     try {
-      zombie = this.assets.create(record.type, this.size.height);
+      zombie = this.assets.create(record.type, height);
     } catch (error) {
       console.warn('Could not build zombie model:', record.type, error);
     }
-    const mesh = zombie?.mesh ?? this.createBox(this.style, record.type, this.size);
-    const view = { mesh, zombie, offset: zombie ? 0 : this.size.height / 2, attackAt: -Infinity, hitAt: -Infinity,
+    const mesh = zombie?.mesh ?? this.createBox(this.style, record.type, { radius: this.size.radius * scale, height });
+    const view = { mesh, zombie, scale, offset: zombie ? 0 : height / 2, attackAt: -Infinity, hitAt: -Infinity,
       holdUntil: -Infinity, rocked: false, shove: 0, slideFrom: null, react: { seconds: 0.3, lean: 0, head: 0 },
       recoil: zombieAppearance(record.type)?.recoil ?? 1 };
     mesh.position.set(record.x, (record.y ?? 0) + view.offset, record.z);
