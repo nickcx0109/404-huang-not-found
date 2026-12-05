@@ -100,3 +100,67 @@ test('the ready room inherits the chapter line', () => {
   assert.equal(screen.chapterLine.textContent, '章節：第 2 章\u3000堅守陣地');
   assert.equal(screen.chapterLine.hidden, false);
 });
+
+function fakeWriter(result) {
+  const written = [];
+  return { written, write: async text => { written.push(text); return result; } };
+}
+
+const PAGE = 'http://localhost:8787/web/index.html?level=ch2&play=1';
+const LINK = 'http://localhost:8787/web/index.html?play=1&level=ch2&join=AB2C';
+
+test('the invite button builds the link, shows for a team in the lobby and copies it', async () => {
+  const writer = fakeWriter('copied');
+  const screen = new TeamRoomScreen({ createElement: fakeNode }, { invite: { href: () => PAGE, writer } });
+  screen.sync(roomStatus({}));
+  assert.equal(screen.invite.button.hidden, false);
+  assert.equal(screen.invite.link, LINK);
+  assert.equal(screen.invite.button.textContent, '複製邀請連結');
+  assert.equal(await screen.invite.copy(), 'copied');
+  assert.equal(screen.invite.button.textContent, '已複製邀請連結');
+  assert.deepEqual(writer.written, [LINK]);
+  assert.equal(screen.invite.field.hidden, true);
+});
+
+test('when nothing could be copied the link is shown in a selected field and the keys are named', async () => {
+  const screen = new TeamRoomScreen({ createElement: fakeNode }, { invite: { href: () => PAGE, writer: fakeWriter('failed'), keys: () => 'Ctrl+C' } });
+  let selected = false;
+  screen.invite.field.select = () => { selected = true; };
+  screen.sync(roomStatus({}));
+  assert.equal(await screen.invite.copy(), 'failed');
+  assert.equal(screen.invite.button.textContent, '按 Ctrl+C 複製連結');
+  assert.equal(screen.invite.field.hidden, false);
+  assert.equal(screen.invite.field.value, LINK);
+  assert.equal(selected, true);
+});
+
+test('the invite text follows the language and resets when the link changes', async () => {
+  const i18n = new I18n();
+  const screen = new TeamRoomScreen({ createElement: fakeNode }, { i18n, invite: { href: () => PAGE, writer: fakeWriter('copied') } });
+  screen.sync(roomStatus({}));
+  await screen.invite.copy();
+  i18n.setLocale('en');
+  assert.equal(screen.invite.button.textContent, 'Invite Link Copied');
+  screen.sync(roomStatus({ code: 'ZZ9Z' }));
+  assert.equal(screen.invite.button.textContent, 'Copy Invite Link');
+});
+
+test('without a page URL the invite button stays hidden and copy writes nothing', async () => {
+  const writer = fakeWriter('copied');
+  const screen = new TeamRoomScreen({ createElement: fakeNode }, { invite: { href: () => null, writer } });
+  screen.sync(roomStatus({}));
+  assert.equal(screen.invite.button.hidden, true);
+  assert.equal(await screen.invite.copy(), 'failed');
+  assert.deepEqual(writer.written, []);
+});
+
+test('only a room that still takes members shows the invite button', () => {
+  const screen = new TeamRoomScreen({ createElement: fakeNode }, { invite: { href: () => PAGE, writer: fakeWriter('copied') } });
+  screen.sync(roomStatus({}));
+  assert.equal(screen.invite.button.hidden, false);
+  screen.sync(roomStatus({ state: 'playing' }));
+  assert.equal(screen.invite.button.hidden, true, 'starting');
+  const ready = new ReadyRoomScreen({ createElement: fakeNode });
+  ready.sync(roomStatus({ state: 'regroup', players: [{ id: 'p1', name: 'Ann', hero: 'A' }] }));
+  assert.equal(ready.invite.button.hidden, true);
+});
