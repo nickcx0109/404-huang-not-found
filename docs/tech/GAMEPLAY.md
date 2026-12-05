@@ -286,9 +286,17 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `tune(enemy)`：速度乘 `speed`，近戰和自爆傷害乘 `damage`。由 `EnemyFactory` 的 `prepare` 在每隻殭屍第一次建出來時呼叫一次；物件池重複使用同一隻，所以不會越用越快。
 - `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 4.8 m/s、Runner 5.4、Exploder 4.8，都只比玩家走路 4.5 m/s 快一點（最多快 1 m/s）、比衝刺 7.0 慢，所以走路會被慢慢追上、衝刺甩得掉，體力就是逃命的本錢；Tank 2.5，走路就甩得掉。手槍每秒 2.5 發打 Walker 時它仍以約 0.4 m/s 淨前進（每發停約 0.29 s、退約 0.33 m）；Runner 的 `stunScale` 0.8，停得比較短，同樣火力下淨前進約 1–1.3 m/s。`test/EnemyTypes.test.js` 鎖住這個速度區間。近戰傷害：`Enemy` 預設每秒一下 6（Walker、Runner、Exploder 的爪子），Tank 18；玩家 100 血，站著被 1 隻 Walker 打約 16 秒倒地，被 3 隻圍住約 5 秒，`test/ZombieDamagePacing.test.js` 鎖住這兩個時間。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
 
+## G44 持續生怪（第二章）
+
+第二章是守點，殭屍從三個入口（`spawns.zombies`）來。關卡檔有 `stream` 區塊時，`createSession()` 用 `StreamDirector`（`WaveDirector` 的子類別，`openEnded` 為 true）：每 `spawnInterval` 秒從隨機一個出生區抽一個不卡碰撞的點生一隻，活著的數量到 `maxAlive`（每多一位玩家加 `perExtraPlayer`，最多 40）就先不生；沒有波次也沒有休息。種類依 `types` 權重抽。數字由 `StreamSettings` 檢查，`Difficulty.horde()` 一樣會放大。
+
+- 第二章：`maxAlive` 14（每多一人 +3）、每 1.4 秒一隻、Walker 60 / Runner 28 / Tank 4 / Exploder 8；第一章是 26 隻、每 0.8 秒。
+- 挑 director 的順序在 `game/directors.js` 的 `DIRECTOR_CHOICES`（`horde`、`stream`，都沒有就用波次表），要加新的 director 就加一列。
+- 欄位說明見 `web/levels/README.md` 的 `stream`。
+
 ## G32 持續生怪（第一章）
 
-關卡檔有 `horde` 區塊時，`createSession()` 用 `AmbientHordeDirector`（`WaveDirector` 的子類別）代替 `TimedWaveDirector`；沒有 `horde` 的關卡（第二章等）照舊走波次，行為不變。單機和線上 server 都經過 `createSession()`，所以是同一份邏輯。
+關卡檔有 `horde` 區塊時，`createSession()` 用 `AmbientHordeDirector`（`WaveDirector` 的子類別）代替 `TimedWaveDirector`；沒有 `horde` 的關卡照舊走波次，行為不變（第二章改走下面的 `stream`）。單機和線上 server 都經過 `createSession()`，所以是同一份邏輯。
 
 - `AmbientHordeDirector`：每 `spawnInterval` 秒在某個站著的玩家周圍 `minDistance`～`maxDistance`（18～35 m）的環上生一隻（第一章是 18～50 m，見下面的「從樹林走出來」）。點要通過：在地圖範圍內、不卡碰撞、離所有玩家夠遠、玩家看不到（沒有 `sight` 區塊時：超過霧距離、被牆擋住，或在視野 `viewHalfAngle` 以外），而且走得到玩家（直線走得通，或 `PathFinder` 的路徑不超過直線的 `maxPathRatio` 倍）。活著的數量到 `maxAlive`（隨人數和 `Difficulty` 增加，最多 40）就不生。找不到點就 0.25 秒後再試。
 - `DirectionMix`：前、左、後、右四個扇形，權重來自 `directions`，`arcs` 是前後扇形的角度。`back` 可以是 0：後方扇形永遠不抽，`DirectionMix.allows()` 也會擋掉被挪到後方的點（第一章是前 60%、兩側 40%、後 0，`arcs.back` 180，所以兩側一直延伸到正左、正右）。`ForwardGuide` 決定哪裡是「前」：`RouteGuide` 沿 `route`（關卡的路線）往前看 `lookAhead` 公尺，轉角前就先轉向，和玩家面向無關；沒有 `route` 時用 `FacingGuide`（玩家面向）。

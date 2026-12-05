@@ -15,6 +15,7 @@ import { createSession } from '../web/js/game/createSession.js';
 
 const ch1 = JSON.parse(readFileSync(new URL('../web/levels/ch1.json', import.meta.url), 'utf8'));
 const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
+const ch3 = JSON.parse(readFileSync(new URL('../web/levels/ch3.json', import.meta.url), 'utf8'));
 
 const HORDE = Object.freeze({
   maxAlive: 26, perExtraPlayer: 4, spawnInterval: 0.8, minDistance: 18, maxDistance: 35, reclaimDistance: 60,
@@ -330,14 +331,15 @@ test('Difficulty.horde scales how many are alive and how fast they come, and not
   assert.equal(HORDE.maxAlive, 26, 'the level data is not changed');
 });
 
-test('chapter 1 keeps its zombies coming and has no waves; other levels still use the wave table', () => {
+test('chapter 1 keeps its zombies coming and has no waves; a level with neither block still uses the wave table', () => {
   const players = [{ id: 'p1', controller: { x: 0, z: 8 } }];
   const horde = createSession(ch1, { players, rng: seeded(5) });
   assert.ok(horde.director instanceof AmbientHordeDirector);
-  const waves = createSession(ch2, { players: [{ id: 'p1', controller: { x: 0, z: 8 } }], rng: seeded(5) });
+  const waves = createSession(ch3, { players: [{ id: 'p1', controller: { x: 0, z: 8 } }], rng: seeded(5) });
   assert.ok(waves.director instanceof TimedWaveDirector);
   assert.equal(waves.director.openEnded, false);
-  assert.equal(ch2.horde, undefined);
+  assert.equal(ch3.horde, undefined);
+  assert.equal(ch3.stream, undefined);
   horde.dispose();
   waves.dispose();
 });
