@@ -8,6 +8,8 @@ test('the Objective base has no tally, no interactions and nothing to carry', ()
   const plain = new EndlessObjective();
   assert.equal(plain.tally, null);
   assert.deepEqual(plain.interactions, []);
+  assert.equal(plain.begin({}), undefined);
+  assert.equal(plain.dispose(), undefined);
 });
 
 test('PickupInteraction asks its extra parts before guns and ammo', () => {

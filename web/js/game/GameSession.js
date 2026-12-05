@@ -69,6 +69,7 @@ export class GameSession {
       ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => this.resolveDamage(info)),
       ctx.events.on(EVENTS.ENTITY_DIED, detail => this.recordDeath(detail)),
     ];
+    this.objective.begin?.(this);
     this.changeState(this.states.lobby);
   }
 
@@ -257,6 +258,7 @@ export class GameSession {
     this.disposed = true;
     for (const unsubscribe of this._subscriptions) unsubscribe();
     this.staggering.dispose();
+    this.objective.dispose?.();
     this.machine.change(null);
     this.revives.dispose();
     this.factory.dispose();

@@ -26,6 +26,12 @@ export class Objective {
    */
   get interactions() { return []; }
 
+  /** Called once when the session that owns this objective is built: the place to subscribe to its events. */
+  begin(session) {}
+
   /** @param {number} dt  @param {import('../GameSession.js').GameSession} session */
   update(dt, session) {}
+
+  /** Called when the session is disposed: undo what begin() set up. */
+  dispose() {}
 }
