@@ -14,6 +14,7 @@ import { SnapshotWriter } from './SnapshotWriter.js';
 import { EventRelay } from './EventRelay.js';
 import { ActionRegistry } from './actions/ActionRegistry.js';
 import { ChapterProgression } from '../../web/js/level/ChapterProgression.js';
+import { StartGrace } from './StartGrace.js';
 
 /** Simulation step and snapshot period (docs/tech/NETWORK.md, 手感 5). */
 export const STEP_SECONDS = 1 / 30;
@@ -38,11 +39,12 @@ export class SessionRoomGame extends RoomGame {
    * @param {(level: string) => object} [options.loadLevel]  parsed level JSON by name
    * @param {() => number} [options.now]  server clock in ms, the same one `pong` reports
    * @param {object} [options.sessionOptions]  passed to createSession (difficulty, rng, ...)
+   * @param {number} [options.startGraceSeconds]  seconds without zombies after each start or level change; 0 (tests) means none
    */
   constructor({
     loadLevel = levelFileLoader(), now = () => Date.now(), sessionOptions = {},
     actions = ActionRegistry.standard(), writer = new SnapshotWriter(), relay = new EventRelay(),
-    history = new EnemyHistory(), progression = new ChapterProgression(),
+    history = new EnemyHistory(), progression = new ChapterProgression(), startGraceSeconds = 0,
   } = {}) {
     super();
     this.loadLevel = loadLevel;
@@ -52,6 +54,9 @@ export class SessionRoomGame extends RoomGame {
     this.writer = writer;
     this.relay = relay;
     this.history = history;
+    this.startGraceSeconds = startGraceSeconds;
+    /** The running level's start grace (StartGrace), or null. */
+    this.grace = null;
     /** Which chapter follows the one being played (「下一章」). */
     this.progression = progression;
     this.rewind = new ShotRewind(history);
@@ -90,6 +95,7 @@ export class SessionRoomGame extends RoomGame {
       return { id, name, controller };
     });
     const session = createSession(level, { ...this.sessionOptions, players });
+    this.grace = new StartGrace(this.startGraceSeconds).install(session);
     for (const [id, controller] of controllers) controller.attach(session, id);
     this.session = session;
     this.controllers = controllers;
@@ -161,6 +167,9 @@ export class SessionRoomGame extends RoomGame {
   sendSnapshots(room, time) {
     const frame = this.writer.frame(this.session, { tick: this.tickCount, time });
     frame.level = room.level;
+    // The first seconds of a run bring no zombies (StartGrace); the browsers count them down.
+    const grace = this.grace?.secondsLeft(this.session) ?? 0;
+    if (grace > 0) frame.grace = grace;
     frame.cleared = [...this.cleared].filter(key => key.startsWith(this.session.context.level.name + ':'));
 
     for (const [id, controller] of this.controllers) room.sendTo(id, { ...this.writer.forViewer(frame, controller.ack), flow: this.levelFlow.status.get(id) ?? null });
@@ -194,7 +203,7 @@ export class SessionRoomGame extends RoomGame {
       const level = this.loadLevel(target);
       const carried = freshFallen ? players.filter(standing) : players;
       const carry = new Map(carried.map(player => [player.id, CarryOverState.capture(player)]));
-      next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions, progression: this.progression });
+      next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions, progression: this.progression, startGraceSeconds: this.startGraceSeconds });
       next.cleared = this.cleared;
       next.start({ level: target, players: room.players, broadcast: () => {} });
       next.levelFlow.arriveFrom(from);
@@ -213,6 +222,7 @@ export class SessionRoomGame extends RoomGame {
     this.controllers = next.controllers;
     this.inputs = next.inputs;
     this.levelFlow = next.levelFlow;
+    this.grace = next.grace;
     this.objectiveCarry = objectiveCarry;
     for (const flow of this.levelFlow.flows.values()) flow.navigate = (target, from) => { this.pendingLevel ??= { target, from }; };
     next.relay.detach();
@@ -277,6 +287,7 @@ export class SessionRoomGame extends RoomGame {
     this.session?.dispose();
     this.session = null;
     this.levelFlow = null;
+    this.grace = null;
     // The next start (a regrouped team) sends every page a fresh first snapshot.
     this.writer = new SnapshotWriter();
     this.controllers.clear();
