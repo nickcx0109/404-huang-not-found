@@ -48,6 +48,10 @@ test('WeaponCatalog builds registered weapons and refuses duplicates and mismatc
   assert.notEqual(weapons.create('rifle'), weapons.create('rifle'), 'a fresh weapon every time');
   assert.equal(weapons.nameOf('shotgun'), 'SHOTGUN');
   assert.equal(weapons.nameOf('pistol'), 'PISTOL');
+  assert.equal(weapons.nameKeyOf('shotgun'), 'item.shotgun', 'the language key defaults to item.<id>');
+  assert.equal(weapons.nameKeyOf('pistol'), 'item.pistol', 'unregistered ids get the same key');
+  weapons.register('flare', { create: () => new Rifle(), nameKey: 'item.signalFlare' });
+  assert.equal(weapons.nameKeyOf('flare'), 'item.signalFlare');
   assert.throws(() => weapons.register('rifle', { create: () => new Rifle() }), /duplicate/);
   assert.throws(() => weapons.register('bad', {}), /create/);
   assert.throws(() => weapons.create('laser'), /Unknown weapon/);

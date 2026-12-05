@@ -10,20 +10,22 @@ export class WeaponCatalog {
 
   /**
    * @param {string} id   marker `item` name and weapon id, e.g. 'rifle'
-   * @param {{create: () => import('../weapons/Weapon.js').Weapon, name?: string,
+   * @param {{create: () => import('../weapons/Weapon.js').Weapon, name?: string, nameKey?: string,
    *          look?: {length: number, height: number, width: number}, pool?: string}} entry
    *   pool: the level marker type whose spots draw this item at random ('weapon', 'healing', 'throwable'),
    *         or a list of them, e.g. ['weapon', 'melee'] for a katana that may lie at any weapon spot
    *         and also at the spots kept for melee weapons
+   *   name: English screen name, kept for old clients; nameKey: language key the HUD shows instead
+   *         (default 'item.<id>')
    */
-  register(id, { create, name = id.toUpperCase(), look = { length: 0.8, height: 0.12, width: 0.2 }, pool = 'weapon' }) {
+  register(id, { create, name = id.toUpperCase(), nameKey = 'item.' + id, look = { length: 0.8, height: 0.12, width: 0.2 }, pool = 'weapon' }) {
     if (typeof id !== 'string' || id === '' || this.entries.has(id)) throw new TypeError('Invalid or duplicate weapon id: ' + id);
     if (typeof create !== 'function') throw new TypeError('Weapon entry needs create()');
     const pools = Object.freeze(Array.isArray(pool) ? [...pool] : [pool]);
     if (pools.length === 0 || pools.some(name => typeof name !== 'string' || name === '')) {
       throw new TypeError('Weapon entry needs a pool name');
     }
-    this.entries.set(id, Object.freeze({ id, create, name, pools, look: Object.freeze({ ...look }) }));
+    this.entries.set(id, Object.freeze({ id, create, name, nameKey, pools, look: Object.freeze({ ...look }) }));
     return this;
   }
 
@@ -66,5 +68,10 @@ export class WeaponCatalog {
   /** Screen name for a weapon id; ids that are not registered (e.g. the pistol) fall back to upper case. */
   nameOf(id) {
     return this.entries.get(id)?.name ?? String(id).toUpperCase();
+  }
+
+  /** Language key for the localized screen name of a registered item. */
+  nameKeyOf(id) {
+    return this.entries.get(id)?.nameKey ?? 'item.' + id;
   }
 }
