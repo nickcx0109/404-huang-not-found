@@ -67,6 +67,14 @@ export class Objective {
 
   /** A player pressed E (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
   request(playerId, session) {}
+
+  /**
+   * A level of the chapter this objective sends the whole team to now ({ target: level name }), handed
+   * out once; null when none. Single player loads it like a level exit (LocalMode), online the room
+   * moves everyone (SessionRoomGame).
+   */
+  takeDeparture() { return null; }
+
   /**
    * What must survive a change of level within the chapter, as plain JSON, or null for nothing.
    * The next level's objective gets it through restoreCarry and ignores what it does not know.
