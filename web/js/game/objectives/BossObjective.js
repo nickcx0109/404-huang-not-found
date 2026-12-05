@@ -7,7 +7,7 @@ import { bossFightRules } from './BossFightRules.js';
  * the first time a standing player (alive, not downed) comes within reach of the trigger marker
  * (the rocket's launch pad) it climbs up at the spawn marker, sized for the number of players. From
  * then on the HUD shows its health (`gauge`). In its second phase small zombies come from the level's
- * zombie spawn areas now and then (BossAdds). The boss dead wins the level at once.
+ * zombie spawn areas now and then (BossAdds). The boss dead wins the level at once (bossDown; RescueObjective does more first).
  *
  * The objective brings every enemy itself (`ownsSpawning`), so the roof has no ordinary waves.
  * Losing stays the session's job: everyone down is game over.
@@ -84,7 +84,7 @@ export class BossObjective extends Objective {
     }
     if (!this.boss.damageable.alive) {
       this.defeated = true;
-      session.win();
+      this.bossDown(session);
       return;
     }
     if (this.boss.phase === 2) this.adds.update(dt, session);
@@ -106,6 +106,14 @@ export class BossObjective extends Objective {
     const { x, z } = this.spawnMarker;
     this.boss = session.spawnEnemy(BossObjective.BOSS_TYPE, { x, y: 0, z });
     this.boss.muster?.(session.context.players.length);
+  }
+
+  /**
+   * Called once, on the step the boss is found dead (`defeated` is already true). The plain boss fight is
+   * won here; a roof with more to do after the boss (RescueObjective) overrides it.
+   */
+  bossDown(session) {
+    session.win();
   }
 
   dispose() {

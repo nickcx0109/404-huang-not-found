@@ -226,3 +226,26 @@ test('dispose leaves no subscriptions and a new session starts clean', () => {
   assert.equal(second.spawned.length, 1);
   second.session.dispose();
 });
+
+test('the boss dead is handed to bossDown, which a subclass may keep from winning', () => {
+  class Recording extends BossObjective {
+    constructor(...args) {
+      super(...args);
+      this.downed = [];
+    }
+    bossDown(session) { this.downed.push(session); }
+  }
+  const { session, objective, go, hit, victories } = run();
+  Object.setPrototypeOf(objective, Recording.prototype);
+  objective.downed = [];
+  go('p1', PAD.x, PAD.z);
+  hit(objective.boss, 1e6);
+  session.update(STEP);
+  assert.equal(objective.downed.length, 1);
+  assert.equal(objective.downed[0], session);
+  assert.equal(session.state, 'playing');
+  assert.equal(objective.defeated, true);
+  assert.deepEqual(victories, []);
+  session.update(STEP);
+  assert.equal(objective.downed.length, 1);
+});
