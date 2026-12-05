@@ -7,7 +7,7 @@ export class BeaconPulse {
    * @param {{bob?: number, bobPerSecond?: number, dim?: number, bright?: number, pulsePerSecond?: number}} [options]
    *   bob: metres up and down from the resting height; dim..bright: brightness range, 0..1
    */
-  constructor({ bob = 0.08, bobPerSecond = 1.6, dim = 0.65, bright = 1, pulsePerSecond = 2.4 } = {}) {
+  constructor({ bob = 0.08, bobPerSecond = 1.6, dim = 0.82, bright = 1, pulsePerSecond = 2.4 } = {}) {
     if (!(bob >= 0) || !(dim >= 0) || !(bright <= 1) || !(dim <= bright)) throw new RangeError('Invalid beacon pulse');
     this.bob = bob;
     this.bobPerSecond = bobPerSecond;

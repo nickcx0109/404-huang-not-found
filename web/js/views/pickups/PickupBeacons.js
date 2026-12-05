@@ -12,7 +12,7 @@ function glowTexture() {
       const distance = Math.min(1, Math.hypot(x - middle, y - middle) / middle);
       // A small bright core and a wide soft halo.
       const glow = Math.max(0, 1 - distance);
-      const value = Math.round(255 * Math.min(1, Math.pow(glow, 1.5) * 0.8 + Math.pow(glow, 6) * 0.5));
+      const value = Math.round(255 * Math.min(1, Math.pow(glow, 1.25) * 1.05 + Math.pow(glow, 5) * 0.7));
       const at = (y * TEXTURE_SIZE + x) * 4;
       data[at] = data[at + 1] = data[at + 2] = 255;
       data[at + 3] = value;
@@ -39,7 +39,7 @@ export class PickupBeacons {
    * @param {number} capacity  how many beacons at most
    * @param {{clock?: () => number, size?: number, pulse?: BeaconPulse}} [options]  size: glow diameter in metres
    */
-  constructor(scene, capacity, { clock = () => performance.now() / 1000, size = 1, pulse = new BeaconPulse() } = {}) {
+  constructor(scene, capacity, { clock = () => performance.now() / 1000, size = 1.6, pulse = new BeaconPulse() } = {}) {
     this.scene = scene;
     this.clock = clock;
     this.pulse = pulse;
@@ -68,7 +68,7 @@ export class PickupBeacons {
    * Adds a beacon standing at `position` ({x, z}) whose glow floats `height` metres up.
    * @returns {number} its index, for setColor and setLit
    */
-  add(position, { color = '#ffb03a', height = 0.55, lit = true } = {}) {
+  add(position, { color = '#ffb03a', height = 0.7, lit = true } = {}) {
     if (this.beacons.length * 3 >= this.positions.length) throw new RangeError('No room for another pickup beacon');
     const index = this.beacons.length;
     this.beacons.push({ x: position.x, z: position.z, height, lit, r: 0, g: 0, b: 0,
