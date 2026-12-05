@@ -7,6 +7,7 @@ import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
 import { BossMove, MOVE_STAGE } from '../web/js/enemies/boss/BossMove.js';
 import { SwipeMove } from '../web/js/enemies/boss/SwipeMove.js';
+import { SlamMove } from '../web/js/enemies/boss/SlamMove.js';
 
 const DT = 1 / 30;
 
@@ -143,4 +144,36 @@ test('a move hurts more on a harder difficulty (boss damageScale)', () => {
   swipe.start(actor, player(ctx, 'p', 1, 0), ctx);
   runOut(swipe, actor, ctx);
   assert.equal(damage[0].amount, 45);
+});
+
+test('slam warns for 1 s with a ring on the boss, then hurts every standing player in 4 m with a clear line', () => {
+  const { ctx, damage } = world();
+  const slam = new SlamMove(BOSS_RULES);
+  const actor = boss(2, -1);
+  const target = player(ctx, 'target', 4, -1);
+  const edge = player(ctx, 'edge', 2, -1 + 4 + 0.3);
+  const outside = player(ctx, 'outside', 2 - 4.5, -1);
+  const covered = player(ctx, 'covered', 2, -4);
+  const downed = player(ctx, 'downed', 1, -1, { alive: false, downed: true });
+  ctx.collision.add(new Aabb(1, 0, -3, 3, 3, -2.8));
+  assert.equal(slam.canStart(actor, target, ctx), true);
+  assert.equal(slam.canStart(actor, { ...target, position: { x: 2 + BOSS_RULES.slamTrigger + 0.1, y: 0, z: -1 } }, ctx), false);
+  assert.equal(slam.telegraph(actor, {}), null, 'no warning before it starts');
+  slam.start(actor, target, ctx);
+  const out = {};
+  let seconds = 0;
+  while (damage.length === 0 && seconds < 5) {
+    const warning = slam.telegraph(actor, out);
+    assert.equal(warning, out, 'writes into the reused object');
+    assert.deepEqual({ ...warning, progress: 0 }, { kind: 'slam', x: 2, z: -1, toX: 2, toZ: -1, radius: 4, progress: 0 });
+    assert.ok(warning.progress >= 0 && warning.progress <= 1);
+    ctx.time += DT; seconds += DT;
+    slam.update(actor, DT, ctx);
+  }
+  assert.ok(Math.abs(seconds - 1) < DT + 1e-9, 'one second of warning');
+  assert.equal(slam.telegraph(actor, out), null, 'no warning once it lands');
+  assert.deepEqual(damage.map(info => [info.targetId, info.amount]).sort(), [['edge', 35], ['target', 35]]);
+  void outside; void covered; void downed;
+  runOut(slam, actor, ctx);
+  assert.equal(damage.length, 2, 'one hit per slam');
 });
