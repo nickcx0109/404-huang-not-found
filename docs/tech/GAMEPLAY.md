@@ -435,12 +435,23 @@ stateDiagram-v2
 
 - 規則在 `docs/story/chapter-3.md`；數值全部在 `game/fuel/FuelRules.js`（要送幾桶、場上幾桶、背著的速度倍數、撿得到的距離、爆炸傷害和半徑）。關卡檔只寫 `"objective": { "type": "fuel", "required": 10, "total": 20, "depot": "lift" }`：燃料桶是 `type: "fuel"` 的 marker，`depot` 是貨梯那個 marker 的 id（二樓沒有貨梯就不寫）。撿得到的距離只看 `FuelRules.barrelReach`（1.3 m，從玩家身體邊緣算，中心距離約 1.65 m）：`FuelField.fromLevel` 不讀燃料 marker 的 `r`（`LevelData` 會給每個 marker 補 `r`，那個數字只決定除錯圓圈大小）；貨梯仍用自己 marker 的 `r`（1.6）。
 - `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`carrierHit` 讓被打到的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
-- `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）是 G48。
-- 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`interactions`（交給 `PickupInteraction` 的 `extras`，排在武器和彈藥箱前面）、`tally`、`carriedBy(playerId)`（這個玩家現在為過關條件背著東西時回語系鍵，`FuelObjective` 背著桶子時回 `carry.fuel`，否則 `null`）、`begin(session)`、`dispose()`、`carryState()`／`restoreCarry(state, session)`。
+- `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）見下一節 G48。
+- 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`interactions`（交給 `PickupInteraction` 的 `extras`，排在武器和彈藥箱前面）、`tally`、`carriedBy(playerId)`（這個玩家現在為過關條件背著東西時回語系鍵，`FuelObjective` 背著桶子時回 `carry.fuel`，否則 `null`）、`begin(session)`、`dispose()`、`carryState()`／`restoreCarry(state, session)`、`takeDeparture()`（G48：這個過關條件要全隊換到另一層時回 `{ target }`，只交出一次，否則 `null`）。
 - **給後面的流程讀**：`session.objective.complete` 是「這一局送滿了沒」；換樓層或換頁之後讀 `FuelProgress.fromJSON(objective.carryState()).complete`（不是燃料的資料 `fromJSON` 回 `null`）。
 - 換樓層：單機是 `level/ObjectiveCarryStore`（sessionStorage，取一次就刪），`installLevelFlow` 存、`installGameplay` 取；線上是 `SessionRoomGame.changeLevel` 直接交給下一層的 session，全隊重來（`start()`）時清掉。背著桶子換樓層，桶子跟著過去（`visiting`）；背的人離開，桶子回原位。
 - 畫面：`views/FuelBarrelViews` 不新增模型，直接移動、隱藏關卡裡原本的 `fuel_barrel` 道具（自己背的不畫，隊友背的畫在背後）；`play/ObjectiveViews` 依過關條件的種類註冊外觀。HUD 是 `ui/hud/TallyWidget`（「燃料 3 / 10」）和 `ui/hud/CarryWidget`（背著桶子時在上方中間多一行「背著燃料桶」加桶子圖示，背起時跳一下，送進貨梯、爆炸或桶子回原位就消失；判斷在 `ui/hud/logic/CarryNotice`；資料只從 `PlayerStatus.carrying` 來，單機由 `Objective.carriedBy` 填，線上由快照每個玩家的 `carrying` 欄位經 `SnapshotStatus` 填）。沒有 `play=1` 時這些都不安裝。
 - 還沒做：不能主動放下、背著時沒有禁止衝刺（整體速度乘 0.55）、沒有專屬音效；`FUEL_LIFTED`／`FUEL_DELIVERED`／`FUEL_DESTROYED` 事件線上不轉送（狀態走快照）。
+
+### G48 第三章權限卡和電梯
+
+- 規則：權限卡放在 `ch3_2f` 東邊辦公室（x 6..16、z -12..8）的桌子旁，marker `keycard_east_office`；HUD 最上面那一行在燃料送滿前是燃料那行加「燃料 n / 10」，送滿後變 `status.keycard.find`（找權限卡），拿到卡後變 `status.elevator.take`（搭電梯上頂樓），一樓和二樓都一樣。拿卡是全隊的旗標（單機、線上都是一個人拿全隊有），不放進任何人的背包。通往頂樓的樓梯永遠封死，只有電梯能上去，電梯要「燃料送滿」且「拿到權限卡」。線上由按 E 的那個人用既有的 `SessionRoomGame.changeLevel` 帶全隊上去。
+- 決定：卡要燃料送滿後才拿得到（之前只顯示 `prompt.keycard.fuelFirst`）；電梯在二樓樓梯間 `elevator_core`，取代原本的 `to_ch3_roof` 出口；頂樓的 `to_ch3_2f` 也拿掉（樓梯毀了，下不去），到頂樓站在原本的玩家出生點；卡和電梯目前只有 `play=1` 的光點，模型和電梯門是美術項目。
+- 關卡檔：`ch3`、`ch3_2f` 的 `objective` 是 `"type": "fuel_keycard"`，`ch3_2f` 多一個 `"to": "ch3_roof"`（電梯去的那一層，樓層有電梯 marker 就必須寫）；marker 種類 `keycard`（一層最多一個）、`elevator`（一層最多一個，`r` 是按電梯的距離）。二樓的 `block_to_ch3_roof` 碰撞盒和 `ch3_barricade` 道具留著，沒有 `to_ch3_roof` 出口，`LevelFlow` 就不會把它當成可以搬開的障礙，變成一面牆。卡的 marker 不能放在桌子的碰撞盒裡（`ColliderFootprint` 測試會擋），所以放在桌子前緣外面。
+- `game/access/`（純邏輯）：`ReachSpot`（有距離的一個點，從玩家身體邊緣算）、`KeycardPickup`（卡，一個 Interaction）、`ElevatorCall`（電梯按鈕，一個 Interaction；鎖著時 `take` 回 `false`，E 交給後面的武器和彈藥）、`ElevatorLock`（有順序的需求清單，Strategy，`missing` 是第一個還沒滿足的語系鍵）、`AccessProgress`（純資料：有沒有卡、誰先拿；`toJSON`／`fromJSON`）。`game/objectives/FuelKeycardObjective` 繼承 `FuelObjective`（不覆寫 `begin`／`update`），把它們組起來，`interactions` 是燃料場、卡、電梯，`accessStatus` 是 `{ keycard, open }`。事件 `KEYCARD_TAKEN`、`ELEVATOR_CALLED`（只在本機，不轉送）。
+- 換層：`takeDeparture()` 由共用迴圈輪詢，不看種類：單機 `play/LocalMode.frame` 呼叫 `level/travelTo`（原本 `installLevelFlow` 的換頁流程，出口和電梯共用）；線上 `SessionRoomGame.step` 設 `pendingLevel`，有人倒下時 `changeLevel` 拒絕，再按一次 E 重試。
+- 跨樓層：卡的狀態放在燃料的 carry 裡，多一個 `access: { version: 1, keycard, by }`；`FuelProgress.fromJSON` 讀這份資料仍然有效（多的欄位忽略），所以上頂樓時 `objectiveCarry` 照舊。
+- 畫面：`views/objectives/AccessViews`（不 import `three`，光點由 `parts.beacons` 工廠給，瀏覽器傳 `PickupBeacons`）：卡上方藍色光，拿走就熄；電梯紅色，開了變藍。`play/ObjectiveViewGroup` 把燃料桶和這個合成一個外觀。線上用 `net/AccessMirror` 接快照的 `access`。沒有 `play=1` 什麼都不裝，畫面不變。
+- 測試：`test/Access*.test.js`、`ReachSpot`、`KeycardPickup`、`ElevatorCall`、`ElevatorLock`、`FuelKeycardObjective`、`Ch3Access`（真的關卡檔）、`KeycardRoomGame`（線上，含真的 `ch3_2f`）。手動：單機要跳過燃料時，在 `localhost` 的頁面 DevTools 跑 `sessionStorage.setItem('level-flow:objective', JSON.stringify({ level: 'ch3_2f', state: { type: 'fuel', version: 1, delivered: ['fuel_01', …, 'fuel_10'], destroyed: [], carried: {}, required: 10, total: 20 } }))`（`fuel_01` 到 `fuel_10` 照寫，讀一次就刪），再開 `?level=ch3_2f&play=1`。
 
 ### G38 最終 Boss
 
