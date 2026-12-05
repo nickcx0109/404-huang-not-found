@@ -96,7 +96,7 @@
 
 ## 已完成
 
-- G55 可互動的東西改成高光外框、拿掉浮動光球：共用類別 `OutlineShell`（複製模型、放大 5%、只畫背面、單色脈動；純邏輯 `OutlinePulse` 有測試），地上的武器／治療物／投擲物、彈藥箱、第一章吉普車、第三章燃料桶都用它，顏色沿用原本光球的顏色（燃料桶原本沒有光球，新加橘色外框）；`PickupBeacons`、`BeaconPulse` 已刪。外框的 `depthTest`／`renderOrder` 可設定，給 G56 穿牆用（PR 待填）
+- G55 可互動的東西改成高光外框、拿掉浮動光球：共用類別 `OutlineShell`（複製模型、放大 5%、只畫背面、單色脈動；純邏輯 `OutlinePulse` 有測試），地上的武器／治療物／投擲物、彈藥箱、第一章吉普車、第三章燃料桶都用它，顏色沿用原本光球的顏色（燃料桶原本沒有光球，新加橘色外框）；`PickupBeacons`、`BeaconPulse` 已刪。外框的 `depthTest`／`renderOrder` 可設定，給 G56 穿牆用（PR #134）
 - B32 第二章場地很卡：不是效能，是看不見的牆。四個拒馬的模型和碰撞差 90° 已轉正；四台斜放的廢車碰撞盒改成切片（`collision: "oriented"`、`ObliqueSlices`）；量測工具在 `tools/level/`，原因和數字見 KNOWN_ISSUES 的 B32（PR #130）
 - G54 第一章殭屍改成固定生成約 80%＋隨機約 20%：`ch1.json` 新增 `ambush` 區塊（九群沿路固定放，走近 46 m 才放出來、站著不動、靠近 18 m 或被打到整群醒、死光不再補），`AmbushDirector`＋`LayeredDirector` 疊在 `AmbientHordeDirector` 上（隨機的縮成細流、拿掉 `front`），`GuardPost`／`Enemy.guard`，`AmbushSettings`／`AmbushGroup`，單機和 server 同一套（PR #130）
 - G52 第三章燃料桶改成被子彈打到才爆炸：`ShotTargets`（`ctx.shotTargets`，子彈能打到的非殭屍目標登記處）、`FuelBarrelTargets`，`HitscanFire` 只問登記處；殭屍打到背桶的人不爆，隊友的子彈可以打爆背上的桶（PR #130）
