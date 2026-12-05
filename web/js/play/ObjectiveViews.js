@@ -3,6 +3,8 @@ import { FuelMirror } from '../net/FuelMirror.js';
 import { AccessViews } from '../views/objectives/AccessViews.js';
 import { AccessPropViews } from '../views/objectives/AccessPropViews.js';
 import { AccessMirror } from '../net/AccessMirror.js';
+import { HuangView } from '../views/objectives/HuangView.js';
+import { HuangMirror } from '../net/HuangMirror.js';
 import { ObjectiveViewGroup } from './ObjectiveViewGroup.js';
 
 /** The barrels, from the objective's own field in single player or from the server's list online. */
@@ -14,6 +16,9 @@ function accessViews({ level, root, objective, beacons }) {
   const source = objective ?? new AccessMirror();
   return [new AccessViews(level, source, { beacons }), new AccessPropViews(root, source)];
 }
+
+/** Huang after the roof boss: the objective's own Huang in single player, the server's word online. */
+const rescueViews = ({ objective, huang }) => new HuangView(objective ?? new HuangMirror(), { figure: huang });
 
 /**
  * What a level's objective shows in the world, by the objective's `type` in the level file.
@@ -40,6 +45,7 @@ export class ObjectiveViews {
    * @param {string} parts.localId  the player this page belongs to
    * @param {(playerId: string) => {x: number, z: number, yaw?: number}|null} parts.locate
    * @param {(capacity: number) => object} [parts.beacons]  makes a set of glows (PickupBeacons) for kinds that mark spots; without it they draw nothing
+   * @param {() => object} [parts.huang]  makes Huang's posable body (HuangFigure in the browser); without it the rescue draws nothing
    * @returns {object|null} the view, or null when this level's objective draws nothing
    */
   create(level, parts) {
@@ -50,6 +56,7 @@ export class ObjectiveViews {
   static standard() {
     return new ObjectiveViews()
       .register('fuel', fuelViews)
-      .register('fuel_keycard', parts => new ObjectiveViewGroup([fuelViews(parts), ...accessViews(parts)]));
+      .register('fuel_keycard', parts => new ObjectiveViewGroup([fuelViews(parts), ...accessViews(parts)]))
+      .register('boss_rescue', rescueViews);
   }
 }
