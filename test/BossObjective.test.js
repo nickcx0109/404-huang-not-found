@@ -44,6 +44,8 @@ class StubBoss extends Enemy {
 function run(level = roof(), { ids = ['p1', 'p2'], events, sturdy = false } = {}) {
   const controllers = new Map(ids.map((id, index) => [id, { x: index * 2, z: 0, yaw: 0 }]));
   const session = createSession(level, { players: ids.map(id => ({ id, controller: controllers.get(id) })), events });
+  // createSession registers the real Boss; these tests swap in a small stub with round numbers.
+  session.factory.registry.delete('boss');
   session.factory.register('boss', StubBoss);
   // Keeps the players standing however long the test runs.
   if (sturdy) for (const player of session.context.players) player.damageable.takeDamage = () => 0;
