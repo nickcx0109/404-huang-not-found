@@ -62,6 +62,8 @@ export class SnapshotWriter {
     if (fuel) message.fuel = fuel;
     const access = this.access(session);
     if (access) message.access = access;
+    const huang = this.huang(session);
+    if (huang) message.huang = huang;
     const effects = this.effects(session);
     if (effects) message.effects = effects;
     return message;
@@ -212,6 +214,12 @@ export class SnapshotWriter {
   access(session) {
     const status = session.objective?.accessStatus;
     return status ? { keycard: status.keycard, open: status.open } : undefined;
+  }
+
+  /** Huang on the roof after the boss, { state, x, z, yaw, rise }; undefined when the objective has no Huang. */
+  huang(session) {
+    const status = session.objective?.huangStatus;
+    return status ? { state: status.state, x: coord(status.x), z: coord(status.z), yaw: angle(status.yaw), rise: angle(status.rise) } : undefined;
   }
 
   /**

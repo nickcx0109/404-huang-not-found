@@ -63,6 +63,7 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
   assert.equal(last('p2').state, 'playing');
   assert.equal(last('p2').gauge, null);
   assert.equal(last('p2').line, 'status.rescue.escort');
+  assert.equal(last('p2').huang.state, 'rising');
   assert.equal(last('p2').finale, true, 'the roof still ends the story');
 });
 
