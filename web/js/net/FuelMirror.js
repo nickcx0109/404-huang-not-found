@@ -1,0 +1,53 @@
+import { FUEL_MARKER } from '../game/fuel/FuelField.js';
+import { FuelBarrel, BARREL_STATE } from '../game/fuel/FuelBarrel.js';
+
+const STATES = new Set(Object.values(BARREL_STATE));
+
+/**
+ * The fuel barrels as the server last listed them (`snapshot.fuel`, `[{id, state, by}]`), shaped like
+ * the part of a FuelField that FuelBarrelViews reads: `barrels` with `id`, `home`, `state`,
+ * `carrierId` and `visiting`. Where each barrel stands comes from the level's markers; what has
+ * happened to it comes only from the server. A barrel the level does not know (carried in from
+ * another floor) joins the list as a visitor and leaves it when the server stops listing it.
+ */
+export class FuelMirror {
+  /** @param {Array<{id: string, x: number, z: number}>} spots */
+  constructor(spots = []) {
+    this.barrels = spots.map(spot => new FuelBarrel(spot.id, { x: spot.x, y: 0, z: spot.z }));
+  }
+
+  static fromLevel(level) {
+    return new FuelMirror((level.markers ?? []).filter(marker => marker.type === FUEL_MARKER));
+  }
+
+  /**
+   * Takes one snapshot's list; a snapshot without one changes nothing.
+   * @returns {string[]} ids whose state or carrier changed
+   */
+  apply(records) {
+    const changed = [];
+    if (!Array.isArray(records)) return changed;
+    const listed = new Set();
+    for (const record of records) {
+      if (typeof record?.id !== 'string' || !STATES.has(record.state)) continue;
+      listed.add(record.id);
+      let barrel = this.barrels.find(candidate => candidate.id === record.id);
+      if (!barrel) {
+        barrel = new FuelBarrel(record.id, { x: 0, y: 0, z: 0 }, { visiting: true });
+        this.barrels.push(barrel);
+      }
+      const carrierId = record.state === BARREL_STATE.CARRIED && typeof record.by === 'string' ? record.by : null;
+      if (barrel.state === record.state && barrel.carrierId === carrierId) continue;
+      barrel.state = record.state;
+      barrel.carrierId = carrierId;
+      changed.push(barrel.id);
+    }
+    for (let index = this.barrels.length - 1; index >= 0; index--) {
+      const barrel = this.barrels[index];
+      if (!barrel.visiting || listed.has(barrel.id)) continue;
+      this.barrels.splice(index, 1);
+      changed.push(barrel.id);
+    }
+    return changed;
+  }
+}
