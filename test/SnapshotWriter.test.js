@@ -11,7 +11,7 @@ import { RemoteController } from '../server/game/RemoteController.js';
 import { Bandage } from '../web/js/weapons/Bandage.js';
 
 const PLAYER_KEYS = ['id', 'x', 'y', 'z', 'yaw', 'pitch', 'health', 'downed', 'alive', 'weapon', 'ammo', 'reserve',
-  'maxHealth', 'magazine', 'reloading', 'slots', 'slot', 'healing', 'offer', 'action', 'rooted', 'speed'];
+  'maxHealth', 'magazine', 'reloading', 'slots', 'slot', 'healing', 'offer', 'action', 'carrying', 'rooted', 'speed'];
 const ENEMY_KEYS = ['id', 'type', 'x', 'z', 'yaw', 'health', 'state'];
 const decimals = value => (String(value).split('.')[1] ?? '').length;
 
@@ -52,7 +52,7 @@ test('a snapshot has exactly the protocol fields, rounded, and passes the client
     id: 'p1', x: 0.12, y: 0, z: 0.99, yaw: 1.235, pitch: 0, health: 100, downed: false, alive: true,
     weapon: 'pistol', ammo: 12, reserve: null,
     maxHealth: 100, magazine: 12, reloading: false, slots: ann.slots, slot: ann.slot, healing: false,
-    offer: null, action: null, rooted: false, speed: 1,
+    offer: null, action: null, carrying: null, rooted: false, speed: 1,
   });
   assert.equal(ann.slots[ann.slot].id, 'pistol', 'the selected slot holds the weapon in hand');
   assert.ok(ann.slots.some(slot => slot.id === 'bat'));

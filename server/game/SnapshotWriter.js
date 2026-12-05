@@ -86,7 +86,8 @@ export class SnapshotWriter {
   /**
    * What the player's own HUD needs beyond the protocol core (docs/tech/NETWORK.md, HUD fields):
    * the loadout, the magazine size, reloading, whether they carry healing, and the pickup offer
-   * and timed action text the single-player HUD would show; `rooted` (the server will not move
+   * and timed action text the single-player HUD would show, `carrying` (language key of what they carry
+   * for the objective, e.g. a fuel barrel, or null; PlayerStatus.carrying); `rooted` (the server will not move
    * them: downed, dead or bandaging, GameSession.isRooted) and `speed` (their speed multiplier,
    * e.g. 1.3 under adrenaline) let the browser predict its own walking the way the server checks it.
    */
@@ -105,6 +106,7 @@ export class SnapshotWriter {
       action: status.action === null ? null : {
         text: status.action, fraction: angle(status.actionProgress), key: status.actionKey, name: status.actionName,
       },
+      carrying: status.carrying,
       rooted: session.isRooted(player.id),
       speed: coord(player.controller.speedMultiplier ?? 1),
     };

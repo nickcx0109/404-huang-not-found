@@ -21,6 +21,13 @@ export class Objective {
   get tally() { return null; }
 
   /**
+   * Language key of what that player carries for this objective right now (the HUD keeps it on screen
+   * while they do, e.g. a fuel barrel on their back), or null when they carry nothing for it.
+   * @param {string} playerId
+   */
+  carriedBy(playerId) { return null; }
+
+  /**
    * Things of this objective the players use with E (parts with `take` and `offerFor`, like a
    * PickupField); the session asks them before the guns on the ground. None by default.
    */

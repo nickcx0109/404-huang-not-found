@@ -62,6 +62,8 @@ export class PlayerStatus {
     this.statusLine = null;
     /** The level's count toward a target { label, count, target } (label is a language key), or null. */
     this.tally = null;
+    /** Language key of what this player carries for the objective (Objective.carriedBy), e.g. a fuel barrel, or null. */
+    this.carrying = null;
     this.canMove = false;
     /** Where the player stands and looks: metres, and radians (0 looks toward -Z, positive turns left). */
     this.x = 0;
@@ -172,6 +174,7 @@ export class PlayerStatus {
     this.objective = session.objective?.status ?? null;
     this.statusLine = session.objective?.statusLine ?? null;
     this.tally = session.objective?.tally ?? null;
+    this.carrying = player ? session.objective?.carriedBy?.(player.id) ?? null : null;
     this.x = player ? player.position.x : 0;
     this.z = player ? player.position.z : 0;
     this.yaw = player?.controller ? player.controller.yaw : 0;
