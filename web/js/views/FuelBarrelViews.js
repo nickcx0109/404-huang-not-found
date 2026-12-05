@@ -23,13 +23,18 @@ export class FuelBarrelViews {
    * @param {object} options
    * @param {string} options.localId  the player whose eyes the camera is
    * @param {(playerId: string) => {x: number, z: number, yaw?: number}|null} options.locate  where a player stands
+   * @param {{on: (object: object) => object, dispose: () => void}|null} [options.outline]  an OutlineShell that
+   *   puts a pulsing outline round every barrel prop (it rides along when a barrel moves); none: no outline
    */
-  constructor(root, field, { localId, locate }) {
+  constructor(root, field, { localId, locate, outline = null }) {
     this.root = root;
     this.field = field;
     this.localId = localId;
     this.locate = locate;
     this.props = root.children.filter(object => object.userData.propName === FUEL_BARREL_PROP);
+    this.outline = outline;
+    /** prop -> its outline copy */
+    this._outlines = new Map(this.props.map(object => [object, outline?.on(object) ?? null]));
     this._home = new Map(this.props.map(object => [object, { x: object.position.x, y: object.position.y, z: object.position.z,
       turn: object.rotation.y, scale: object.scale.x, visible: object.visible }]));
     /** barrel id -> the object that draws it */
@@ -102,6 +107,9 @@ export class FuelBarrelViews {
 
   /** Puts every barrel of the level back where and how it stood, and removes the borrowed ones. */
   dispose() {
+    for (const [object, shell] of this._outlines) if (shell) object.remove(shell);
+    this._outlines.clear();
+    this.outline?.dispose();
     for (const object of this._borrowed) this.root.remove(object);
     this._borrowed.clear();
     this._objects.clear();
