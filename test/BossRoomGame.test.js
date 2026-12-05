@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SessionRoomGame } from '../server/game/SessionRoomGame.js';
+import { parseServerMessage } from '../web/js/net/protocol.js';
+import { EVENTS } from '../web/js/game/events.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
+
+// Online: the final boss on the shipped chapter 3 roof, run by the real room game and level file.
+function setup(t, level = 'ch3_roof') {
+  const sent = new Map([['p1', []], ['p2', []]]);
+  const room = {
+    level, players: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }],
+    broadcast() {}, announce() {}, sendTo: (id, message) => sent.get(id).push(message),
+  };
+  let seed = 11;
+  const game = new SessionRoomGame({ now: () => 0, sessionOptions: { rng: () => (seed = (seed * 16807) % 2147483647) / 2147483647 } });
+  game.start(room);
+  t.after(() => game.end(room));
+  const sturdy = () => { for (const player of game.session.context.players) player.damageable.takeDamage = () => 0; };
+  sturdy();
+  const step = (count = 1) => { for (let i = 0; i < count; i++) game.step(room, 0); };
+  const go = (id, x, z) => { Object.assign(game.controllers.get(id), { x, z }); step(); };
+  const last = id => sent.get(id).at(-1);
+  const bossRecord = id => last(id).enemies.find(enemy => enemy.type === 'boss');
+  return { room, game, step, go, last, bossRecord, sturdy };
+}
+
+test('online roof: the boss bar, the boss record and its warnings reach every browser, and the room wins', t => {
+  const { room, game, step, go, last, bossRecord } = setup(t);
+  step(3);
+  assert.equal(last('p1').gauge, null, 'no bar before the boss is up');
+  assert.equal(last('p1').line, 'status.boss.approach');
+  go('p1', 2, -11.6);
+  step(2);
+  for (const id of ['p1', 'p2']) {
+    assert.deepEqual(last(id).gauge, { label: 'boss.name', value: 3840, max: 3840, phase: 1 }, 'two players: 3840');
+    assert.equal(bossRecord(id).type, 'boss');
+  }
+  assert.equal(last('p1').line, 'status.boss.fight');
+  const casts = new Set();
+  for (let i = 0; i < 30 * 20; i++) {
+    step();
+    const cast = bossRecord('p1')?.cast;
+    if (cast) casts.add(cast.kind);
+  }
+  assert.ok(casts.has('charge') && casts.has('slam'), 'charge and slam warnings were sent: ' + [...casts]);
+  assert.ok(parseServerMessage(JSON.stringify(last('p1'))), 'the browser accepts the snapshot');
+
+  const boss = game.session.context.enemies.find(enemy => enemy.type === 'boss');
+  game.session.context.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({ amount: 99999, sourceId: 'p1', targetId: boss.id }));
+  step(3);
+  assert.equal(game.session.state, 'victory');
+  assert.equal(last('p2').state, 'victory');
+  assert.equal(last('p2').gauge, null);
+  // The roof ends the last chapter: there is nowhere to lead on to, so the room stays on its victory.
+  assert.equal(game.advanceTried, true);
+  assert.equal(game.nextChapter(room), false);
+  step(5);
+  assert.equal(game.session.state, 'victory');
+  assert.equal(last('p1').level, 'ch3_roof');
+  assert.equal(game.finished, true);
+});
+
+test('online: the team climbs to the roof with the fuel run carried, and the boss fight ignores it', t => {
+  const { room, game, step, go, bossRecord, sturdy } = setup(t, 'ch3_2f');
+  assert.equal(game.changeLevel(room, { target: 'ch3_roof', from: 'ch3_2f' }), true);
+  assert.equal(room.level, 'ch3_roof');
+  assert.ok(FuelProgress.fromJSON(game.objectiveCarry), 'the fuel run of the floors below came along');
+  sturdy();
+  assert.equal(game.session.objective.constructor.name, 'BossObjective');
+  assert.equal(game.session.objective.carryState(), null);
+  go('p1', 2, -11.6);
+  step(2);
+  assert.equal(bossRecord('p1').type, 'boss');
+  // Back down the stairs, the fuel run is still there: the roof passed it on untouched.
+  const carried = game.objectiveCarry;
+  assert.equal(game.changeLevel(room, { target: 'ch3_2f', from: 'ch3_roof' }), true);
+  assert.deepEqual(game.objectiveCarry, carried);
+});
