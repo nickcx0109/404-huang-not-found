@@ -25,6 +25,8 @@ export const EVENTS = Object.freeze({
   CYCLE_REQUESTED: 'player.cycle-requested',
   SECONDARY_REQUESTED: 'player.secondary-requested',
   PICKUP_REQUESTED: 'player.pickup-requested',
+  /** Enter during play: { ownerId } asks the level's objective to act (chapter 1: get in the car). */
+  OBJECTIVE_REQUESTED: 'player.objective-requested',
   DAMAGE_REQUESTED: 'entity.damage-requested',
   ENTITY_DAMAGED: 'entity.damaged',
   ENTITY_DIED: 'entity.died',

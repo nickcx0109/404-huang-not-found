@@ -21,6 +21,8 @@ import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
 import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
+import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
+import { Objectives } from '../game/objectives/Objectives.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
 import { RecoilKick } from '../player/RecoilKick.js';
 import { StaminaCues } from '../player/StaminaCues.js';
@@ -151,6 +153,17 @@ export class OnlineMode extends GameMode {
     this.objectiveView = ObjectiveViews.standard().create(app.level, {
       root: app.built.root, objective: null, localId: id,
       locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
+    });
+    // The server's objective decides; this copy only knows where its beacon is and when to offer Enter.
+    const standing = { position: { x: 0, z: 0 }, damageable: { alive: true }, downed: false };
+    this.beacon = ObjectiveBeacon.create(app.scene, {
+      events, objective: Objectives.standard().create(app.level.objective, app.level), level: app.level, props: app.propFactory,
+      locate: () => {
+        if (!this.view.canAct) return null;
+        standing.position.x = app.player.x;
+        standing.position.z = app.player.z;
+        return standing;
+      },
     });
     this.enemyViews = new RemoteEnemyViews(app.scene, app.style, { events });
     this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId), { players: room.players });
@@ -290,6 +303,7 @@ export class OnlineMode extends GameMode {
     this.effects.apply(sample?.effects);
     this.effectViews.update(dt);
     this.bloodViews.update(dt);
+    this.beacon?.update(dt);
     this.audio.update(dt);
     this.hud.updateGame(dt, view);
     const state = view.state;
@@ -502,6 +516,7 @@ export class OnlineMode extends GameMode {
     this.objectiveView?.dispose();
     this.effectViews.dispose();
     this.bloodViews.dispose();
+    this.beacon?.dispose();
     this.enemyViews.dispose();
     this.playerViews.dispose();
     this.audio.dispose();

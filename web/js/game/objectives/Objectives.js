@@ -2,6 +2,7 @@ import { EndlessObjective } from './EndlessObjective.js';
 import { HoldOutObjective } from './HoldOutObjective.js';
 import { ReachObjective } from './ReachObjective.js';
 import { FuelObjective } from './FuelObjective.js';
+import { BoardObjective } from './BoardObjective.js';
 
 /**
  * Builds a level's objective from its data (`"objective": { "type": ..., ...settings }` in the level file).
@@ -33,6 +34,7 @@ export class Objectives {
     return new Objectives()
       .register('hold', data => new HoldOutObjective(data))
       .register('reach', data => new ReachObjective(data))
+      .register('board', data => new BoardObjective(data))
       .register('fuel', (data, level) => new FuelObjective(data, level ?? {}));
   }
 }

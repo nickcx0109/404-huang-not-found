@@ -15,7 +15,7 @@ http://localhost:8080/web/index.html?level=ch2&play=1
 - Esc 解除鎖定會暫停玩法時鐘；重新點畫面繼續。不要用系統時間決定射速或換彈，以免暫停期間偷偷完成。
 - 波次清空後依波次表整備 6～10 秒；槍、投擲物與治療物從地上撿，彈藥由彈藥箱補充。撿取與補彈在戰鬥及整備期間都可進行。
 - Lobby 顯示標題、操作提示與 CLICK TO START；按鈕仍先要求滑鼠鎖定，成功後才送 START_REQUESTED。生命歸零進入 GameOver，顯示到達波次與擊殺數；RESTART 按鈕或 Enter 不重新整理就回到全新 Lobby，再點擊開始。
-- Victory 同樣凍結戰鬥並提供結算與重開。怎樣算贏由關卡的 `Objective` 決定（G6，見下方「過關條件」）：第二章守住大門 180 秒到開鎖完成就進 Victory；沒寫 `objective` 的關卡（第一章、第三章目前）照舊無限波次。暫無救援、復活。
+- Victory 同樣凍結戰鬥並提供結算與重開。怎樣算贏由關卡的 `Objective` 決定（G6，見下方「過關條件」）：第一章走到吉普車旁按 Enter 上車、第二章守住大門 180 秒到開鎖完成就進 Victory；沒寫 `objective` 的關卡（第三章目前）照舊無限波次。贏了一章且後面還有章節時直接換到下一章（G37，見「章節串接」）。
 - 預設使用資料驅動的混合波次，陸續出怪且限制同時在場數量（見下方 G3 波次表）；數值不是最終遊戲平衡。沒有 `server=` 時是單人離線；加 `&server=ws://host:port`（或設定 `DEFAULT_SERVER_URL`）開始畫面會多出建立／加入隊伍，線上模式見 [NETWORK.md](NETWORK.md) 的「瀏覽器端（G8e）」。線上的 RESTART 是離開隊伍回到開始畫面。
 
 ## 類別關係
@@ -387,6 +387,15 @@ stateDiagram-v2
 - 第二章的開鎖時間故事文件還沒訂，先訂 180 秒放在 `web/levels/ch2.json`，要調只改那一個數字。
 - HUD：`PlayerStatus.goal`、`PlayerStatus.objective` 由 Session 的 objective 抄出；`ObjectiveWidget` 在狀態列下面顯示「GATE OPENS IN 2:35」，`LobbyScreen` 用 `goal` 當副標題。
 - 新增一種過關條件：寫一個 `Objective` 子類，在 `Objectives.standard()` 加一行 `register`，在關卡檔寫 `objective.type`。
+- `ReachObjective`（`reach`）：有 `marker` 時，站著（活著、沒倒地）的玩家走進那個 `objective` 標記的 `r` 就 `win()`。`BoardObjective`（`board`，繼承它）：走到不算，要在標記裡按 Enter。Enter 在 `PlayerCombat` 送 `OBJECTIVE_REQUESTED`，Session 在可行動時轉給 `objective.request(playerId, session)`（`Objective` 預設什麼都不做）；線上是 `board` action。Enter 會 `preventDefault`，同一下不會再被結算畫面的「重新開始」接到。
+- `Objective.beacon`：要玩家走過去互動的標記 id（`BoardObjective` 才有）。有的話 `views/objectives/ObjectiveBeacon.js` 在 `outline` 指定的道具外面套一層放大 5%、只畫背面的藍色外殼，和地上武器一樣脈動；`ObjectivePrompt` 在本地玩家站進標記時顯示「按 Enter 上車」。只有 `play=1` 才建立。
+
+### 章節串接（G37）
+
+- `level/ChapterProgression`：照 `chapters.js` 的順序回答某個關卡所屬章節的下一章（最後一章和故事外的關卡是 null）。
+- 單機：`level/ChapterAdvance`（`LocalMode` 建立）聽 `VICTORY`，有下一章就把 `CarryOverState`（血量、各格武器和子彈）存給下一章的第一關，交給 `ChapterLauncher.launch`：下一章在 `chapters.js` 有 `opening` 且腳本存在就先播過場，沒有就直接載入。到了下一章，`ChapterTicket` 讓第一局用 `ChapterStart`，帶著東西進來也顯示章節名稱和目標（`RunStart.continueScreen`），不是「點一下繼續」。最後一章贏了照舊停在勝利畫面。
+- 線上：`SessionRoomGame` 每步看到 `victory` 就呼叫 `nextChapter(room)`，用 `changeLevel(..., { freshFallen: true })` 換到下一章第一關；站著的人帶著東西，倒地或死掉的人在下一章重新開局。各瀏覽器因為房間的 `level` 變了自己重新載入。線上目前不播過場。
+- 要在兩章之間播過場：把腳本放進 `web/assets/cutscenes/<名字>.json`，在 `chapters.js` 下一章的 `opening` 寫那個名字。
 
 ### G5 頁內重開
 
@@ -410,11 +419,11 @@ stateDiagram-v2
 - 下一頁 `installGameplay` 用 `CarryOverStore.take(關卡名)` 取一次（取完就刪，重開或之後重新整理都是新的開始），只交給第一個 `LocalMode` 的第一次 run：`createGameplayRun` 把狀態套到新玩家（起始手槍和球棒原地還原，其他用 `createWeaponCatalog()` 重建），開始畫面換成 `ui/hud/ContinueScreen`（「點一下繼續」，整個畫面都能點），點一下就重新鎖滑鼠並開始。
 - 不帶的：計時效果（腎上腺素）、波次、擊殺數；新的一層從第一波開始。sessionStorage 不能用時只是不帶，不會出錯。
 
-### G38 第三章收集燃料
+### G47 第三章收集燃料
 
 - 規則在 `docs/story/chapter-3.md`；數值全部在 `game/fuel/FuelRules.js`（要送幾桶、場上幾桶、背著的速度倍數、撿得到的距離、爆炸傷害和半徑）。關卡檔只寫 `"objective": { "type": "fuel", "required": 10, "total": 20, "depot": "lift" }`：燃料桶是 `type: "fuel"` 的 marker，`depot` 是貨梯那個 marker 的 id（二樓沒有貨梯就不寫）。
 - `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`carrierHit` 讓被打到的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
-- `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）是 G39。
+- `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）是 G48。
 - 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`interactions`（交給 `PickupInteraction` 的 `extras`，排在武器和彈藥箱前面）、`tally`、`begin(session)`、`dispose()`、`carryState()`／`restoreCarry(state, session)`。
 - **給後面的流程讀**：`session.objective.complete` 是「這一局送滿了沒」；換樓層或換頁之後讀 `FuelProgress.fromJSON(objective.carryState()).complete`（不是燃料的資料 `fromJSON` 回 `null`）。
 - 換樓層：單機是 `level/ObjectiveCarryStore`（sessionStorage，取一次就刪），`installLevelFlow` 存、`installGameplay` 取；線上是 `SessionRoomGame.changeLevel` 直接交給下一層的 session，全隊重來（`start()`）時清掉。背著桶子換樓層，桶子跟著過去（`visiting`）；背的人離開，桶子回原位。

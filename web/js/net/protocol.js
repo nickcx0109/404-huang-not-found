@@ -27,7 +27,7 @@ export const SERVER_MESSAGES = Object.freeze({
 });
 
 /** `kind` values allowed in an `action` message. */
-export const ACTION_KINDS = Object.freeze(['fire', 'reload', 'secondary', 'switch', 'cycle', 'pickup', 'revive', 'interact']);
+export const ACTION_KINDS = Object.freeze(['fire', 'reload', 'secondary', 'switch', 'cycle', 'pickup', 'revive', 'interact', 'board']);
 
 /** Rounds a coordinate to 2 decimals. */
 export function roundCoord(value) {

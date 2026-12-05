@@ -3,6 +3,8 @@ import { GameplayLifecycle } from '../game/GameplayLifecycle.js';
 import { createGameplayRun } from './installGameplay.js';
 import { CarryOverState } from '../game/CarryOverState.js';
 import { RunStarts } from './RunStarts.js';
+import { ChapterAdvance } from '../level/ChapterAdvance.js';
+import { CarryOverStore } from '../level/CarryOverStore.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
@@ -28,13 +30,22 @@ export class LocalMode extends GameMode {
     this._objectiveCarry = null;
     this.lifecycle = new GameplayLifecycle(app.events, entrance => {
       const start = starts.for(entrance);
-      const run = createGameplayRun(app, { lobbyScreen: doc => start.lobbyScreen(doc), carryOver, objectiveCarry: arrivedWith });
+      const run = createGameplayRun(app, {
+        lobbyScreen: doc => start.lobbyScreen(doc), carryOver, continueScreen: doc => start.continueScreen(doc),
+        objectiveCarry: arrivedWith,
+      });
       this._objectiveCarry = arrivedWith;
       carryOver = null;
       arrivedWith = null;
       start.opened(app);
       return run;
     });
+    // Winning a chapter goes straight on to the next one (only on a page that knows the story's chapters).
+    const chapters = app.chapters;
+    this.advance = chapters ? new ChapterAdvance({
+      events: app.events, level: app.level.name, progression: chapters.progression, launcher: chapters.launcher,
+      store: new CarryOverStore(), capture: () => this.carryOver(),
+    }) : null;
   }
 
   get session() {
@@ -84,6 +95,7 @@ export class LocalMode extends GameMode {
   }
 
   dispose() {
+    this.advance?.dispose();
     this.lifecycle.dispose();
     this.app.game = null;
   }

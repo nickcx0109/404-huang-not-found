@@ -28,10 +28,17 @@ export class Objective {
 
   /** Called once when the session that owns this objective is built: the place to subscribe to its events. */
   begin(session) {}
+  /**
+   * Id of the level's `objective` marker the players are meant to walk to and act on (a light marks it
+   * and the HUD offers Enter there), or null when the objective has none.
+   */
+  get beacon() { return null; }
 
   /** @param {number} dt  @param {import('../GameSession.js').GameSession} session */
   update(dt, session) {}
 
+  /** A player pressed Enter (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
+  request(playerId, session) {}
   /**
    * What must survive a change of level within the chapter, as plain JSON, or null for nothing.
    * The next level's objective gets it through restoreCarry and ignores what it does not know.

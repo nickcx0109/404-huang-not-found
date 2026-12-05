@@ -11,10 +11,11 @@ import { ChapterCatalog } from '../level/ChapterCatalog.js';
 import { ChapterOpenings } from '../level/ChapterOpenings.js';
 import { ChapterTicket } from '../level/ChapterTicket.js';
 import { ChapterLauncher } from '../level/ChapterLauncher.js';
+import { ChapterProgression } from '../level/ChapterProgression.js';
 import { ModeSwitch } from '../game/modes/ModeSwitch.js';
 import { PageUnloadLifecycle } from './PageUnloadLifecycle.js';
 import { LocalMode } from './LocalMode.js';
-import { RunStart, RetryStart, RunStarts } from './RunStarts.js';
+import { RunStart, RetryStart, ChapterStart, RunStarts } from './RunStarts.js';
 import { RunEntrance } from '../game/GameplayLifecycle.js';
 import { LobbyScreen } from '../ui/hud/LobbyScreen.js';
 import { LocalEnemyViews } from './LocalEnemyViews.js';
@@ -36,6 +37,7 @@ import { ViewKicks } from '../player/ViewKicks.js';
 import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
+import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
 import { installAudio } from '../audio/installAudio.js';
 
 /**
@@ -64,7 +66,7 @@ export async function installGameplay(app) {
   const tickets = new ChapterTicket(ChapterTicket.tabStore());
   openings.probe(catalog.list());
   app.chapters = {
-    catalog, openings, currentLevel: app.level.name,
+    catalog, openings, currentLevel: app.level.name, progression: new ChapterProgression(catalog),
     // 「單人模式」 starts at chapter one; `?chapters=1` (or C five times on the main menu) offers the chapter select.
     selectable: new URLSearchParams(window.location.search).get('chapters') === '1',
     launcher: new ChapterLauncher({
@@ -72,7 +74,9 @@ export async function installGameplay(app) {
       navigate: url => { window.location.href = url; },
     }),
   };
-  let chosen = tickets.take(app.level.name) && !arrival ? catalog.ofLevel(app.level.name) : null;
+  // A ticket comes from the menu or from winning the chapter before (which also carries the player's things): either way
+  // the first run opens on the chapter's name and goal.
+  let chosen = tickets.take(app.level.name) ? catalog.ofLevel(app.level.name) : null;
   // The title sequence plays once, when the game is opened: not on a debug or automatic run, and
   // not on a page that continues a level, starts a chosen chapter or is about to join a team.
   app.intro = new IntroGate(IntroGate.tabStore(), {
@@ -92,7 +96,7 @@ export async function installGameplay(app) {
   // Enter on the result screen restarts, unless the focus is on one of its buttons: that button
   // answers Enter itself (「回到主畫面」 must not restart as well).
   const onRestartKey = event => {
-    if (event.target?.closest?.('button')) return;
+    if (event.defaultPrevented || event.target?.closest?.('button')) return;
     if (!event.repeat && event.code === 'Enter' && app.mode?.canRestart) {
       event.preventDefault();
       app.events.emit(EVENTS.RESTART_REQUESTED);
@@ -120,7 +124,7 @@ function runStarts(app, host, chosen) {
   const i18n = app.i18n;
   const menu = new RunStart(host ? host.localRunOptions().lobbyScreen : null);
   const chapterHere = app.chapters?.catalog.ofLevel(app.level.name) ?? null;
-  const first = chosen ? new RunStart(doc => new ChapterStartScreen(doc, chosen, { i18n })) : menu;
+  const first = chosen ? new ChapterStart(doc => new ChapterStartScreen(doc, chosen, { i18n })) : menu;
   return new RunStarts()
     .register(RunEntrance.FIRST, first)
     .register(RunEntrance.MENU, menu)
@@ -131,12 +135,15 @@ function runStarts(app, host, chosen) {
 /**
  * Builds one single-player run.
  * @param {App} app
- * @param {{lobbyScreen?: (doc: Document) => LobbyScreen, carryOver?: CarryOverState|null, objectiveCarry?: object|null}} [options]
+ * @param {{lobbyScreen?: (doc: Document) => LobbyScreen, carryOver?: CarryOverState|null,
+ *   continueScreen?: (doc: Document) => ContinueScreen, objectiveCarry?: object|null}} [options]
+ *   lobbyScreen: start screen supplied by OnlineHost to wire the multiplayer entry; carryOver: what the player brought from the previous level, put on the new player, with
+ *   `continueScreen` (「點一下繼續」, or the chapter's own start screen after 「下一章」) instead of the start screen;
  *   objectiveCarry: what the previous level's objective carried, handed to this level's objective
- *   lobbyScreen: start screen supplied by OnlineHost to wire the multiplayer entry; carryOver: what the player brought from the previous level, put on the new player, with a
- *   「點一下繼續」 screen instead of the start screen
  */
-export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, objectiveCarry = null } = {}) {
+export function createGameplayRun(app, {
+  lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null,
+} = {}) {
   if (document.pointerLockElement) document.exitPointerLock();
   app.player._releaseKeys();
   app.player.enabled = false;
@@ -152,7 +159,7 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, o
   if (carryOver) {
     const catalog = createWeaponCatalog();
     carryOver.applyTo(player, id => catalog.create(id));
-    lobbyScreen = doc => new ContinueScreen(doc);
+    lobbyScreen = continueScreen;
   }
   const { weaponPickups, ammoCrates } = app.game.pickups;
   const pickupViews = new WeaponPickupViews(app.scene, weaponPickups, ctx.events);
@@ -177,6 +184,12 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, o
     },
   });
   if (objectiveView) app.gameViews.push(objectiveView);
+  // Chapter 1's jeep: a pulsing blue edge like a weapon on the ground, and 「按 Enter 上車」 beside it.
+  const beacon = ObjectiveBeacon.create(app.scene, {
+    events: ctx.events, objective: session.objective, level: ctx.level, props: app.propFactory,
+    locate: () => (session.canMove ? player : null),
+  });
+  if (beacon) app.gameViews.push(beacon);
   // Built only when this run opens with the menu: taking the intro is a one-time thing.
   const menuOptions = () => ({
     settings: app.settings, qualityOverride: app.options.quality, i18n: app.i18n, profile: app.profile,

@@ -205,6 +205,7 @@ export const en = Object.freeze({
   'prompt.pickup': 'E  PICK UP {name}',
   'prompt.clearWay': 'HOLD E   CLEAR THE WAY',
   'prompt.travel': 'E   TRAVEL WITH TEAM',
+  'prompt.board': 'ENTER   GET IN',
   'prompt.readyIn': 'READY IN {seconds}s',
   'AMMO': 'AMMO',
   'PICK UP': 'PICK UP',
