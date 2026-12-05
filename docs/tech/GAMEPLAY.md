@@ -419,7 +419,7 @@ stateDiagram-v2
 - 下一頁 `installGameplay` 用 `CarryOverStore.take(關卡名)` 取一次（取完就刪，重開或之後重新整理都是新的開始），只交給第一個 `LocalMode` 的第一次 run：`createGameplayRun` 把狀態套到新玩家（起始手槍和球棒原地還原，其他用 `createWeaponCatalog()` 重建），開始畫面換成 `ui/hud/ContinueScreen`（「點一下繼續」，整個畫面都能點），點一下就重新鎖滑鼠並開始。
 - 不帶的：計時效果（腎上腺素）、波次、擊殺數；新的一層從第一波開始。sessionStorage 不能用時只是不帶，不會出錯。
 
-### G47 第三章收集燃料
+### G49 第三章收集燃料
 
 - 規則在 `docs/story/chapter-3.md`；數值全部在 `game/fuel/FuelRules.js`（要送幾桶、場上幾桶、背著的速度倍數、撿得到的距離、爆炸傷害和半徑）。關卡檔只寫 `"objective": { "type": "fuel", "required": 10, "total": 20, "depot": "lift" }`：燃料桶是 `type: "fuel"` 的 marker，`depot` 是貨梯那個 marker 的 id（二樓沒有貨梯就不寫）。撿得到的距離只看 `FuelRules.barrelReach`（1.3 m，從玩家身體邊緣算，中心距離約 1.65 m）：`FuelField.fromLevel` 不讀燃料 marker 的 `r`（`LevelData` 會給每個 marker 補 `r`，那個數字只決定除錯圓圈大小）；貨梯仍用自己 marker 的 `r`（1.6）。
 - `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`carrierHit` 讓被打到的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
