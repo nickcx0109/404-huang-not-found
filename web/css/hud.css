@@ -1186,3 +1186,23 @@
     padding: 0.1em 0.5em;
   }
 }
+
+/* ---- start countdown (online, G8r): zombies held back for the first seconds of a run ---- */
+.hud-start-countdown {
+  top: 9%;
+  left: 0;
+  right: 0;
+  z-index: 25; /* above .hud-screen (20), the 「進入遊戲」 panel; below the connection screen (30) */
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: var(--edge);
+}
+.hud-start-countdown[hidden] { display: none; }
+/* Stays visible while a screen (the 「進入遊戲」 panel) hides the other widgets (rule at the top of this file). */
+.hud:has(> .hud-screen:not([hidden])) > .hud-widget.hud-start-countdown { visibility: visible; }
+.hud-start-countdown__label { font: 0.95em var(--type); letter-spacing: 0.2em; }
+.hud-start-countdown__count { font-size: 3.4em; line-height: 1; color: var(--amber); transition: transform 0.2s ease-out; }
+.hud-start-countdown.is-tick .hud-start-countdown__count { transform: scale(1.18); }

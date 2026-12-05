@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { RoomServer } from '../server/RoomServer.js';
 import { LevelCatalog } from '../server/rooms/LevelCatalog.js';
 import { SessionRoomGame, STEP_SECONDS } from '../server/game/SessionRoomGame.js';
@@ -9,9 +8,13 @@ import { EVENTS } from '../web/js/game/events.js';
 import { parseServerMessage } from '../web/js/net/protocol.js';
 import { ChapterProgression } from '../web/js/level/ChapterProgression.js';
 import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
+import { NetworkedSession } from '../web/js/net/NetworkedSession.js';
+import { WeaponSpecs } from '../web/js/net/WeaponSpecs.js';
+import { SnapshotStatus } from '../web/js/ui/hud/SnapshotStatus.js';
+import { StartCountdownWidget } from '../web/js/ui/hud/StartCountdownWidget.js';
+import { I18n } from '../web/js/i18n/I18n.js';
 import { FakeMember } from './support/FakeMember.js';
 
-const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const STEP_MS = STEP_SECONDS * 1000;
 
 /** A RoomServer running SessionRoomGame on a fake clock (as in SessionRoomGame.test.js). */
@@ -97,6 +100,20 @@ test('after hero select the first five seconds bring no zombies and the snapshot
   const firstSpawn = host.sent.findIndex(message => message.t === 'event' && message.name === EVENTS.ENEMY_SPAWNED);
   assert.ok(firstSpawn >= before, 'the first zombie comes after the grace');
   assertEveryMessageParses(host, guest);
+});
+
+test('the browser reads the last grace snapshot into the countdown', t => {
+  const { host, room, run } = startRoom(t, { startGraceSeconds: 5 });
+  run(149);
+  const snapshot = host.ofType('snapshot').at(-1);
+  const view = new NetworkedSession({ you: 'p1', room: host.ofType('room').at(-1) });
+  view.applySnapshot(snapshot);
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) }).read(view);
+  assert.equal(status.graceSeconds, snapshot.grace);
+  assert.deepEqual(StartCountdownWidget.describe(status, new I18n()),
+    { label: '殭屍出現倒數', count: '1', aria: '殭屍 1 秒後出現' });
+  assert.equal(room.state, 'playing');
 });
 
 test('control: without a grace zombies come at once and no snapshot has a grace', t => {
