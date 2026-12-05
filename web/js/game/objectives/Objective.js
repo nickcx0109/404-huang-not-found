@@ -32,6 +32,15 @@ export class Objective {
   /** @param {number} dt  @param {import('../GameSession.js').GameSession} session */
   update(dt, session) {}
 
+  /**
+   * What must survive a change of level within the chapter, as plain JSON, or null for nothing.
+   * The next level's objective gets it through restoreCarry and ignores what it does not know.
+   */
+  carryState() { return null; }
+
+  /** @param {object|null} state  what carryState returned on the previous level  @param {GameSession} session */
+  restoreCarry(state, session) {}
+
   /** Called when the session is disposed: undo what begin() set up. */
   dispose() {}
 }
