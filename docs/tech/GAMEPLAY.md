@@ -423,7 +423,7 @@ stateDiagram-v2
 
 - `OutlineShell`（用到 Three，不能在 Node 測）：一個實例一份材質（一個顏色、一種脈動），可以有很多份複本，一起變化。`around(source)` 回傳放在同一個空間的複本（吉普車、彈藥箱用，呼叫端自己加進場景）；`on(source)` 把複本直接掛成 source 的子物件（武器模型、燃料桶用，source 移動、轉向、隱藏時外框跟著）。`setLit(false)` 讓外框變成 `restColor`、停止脈動（休息中的彈藥箱）。脈動靠每個 mesh 的 `onBeforeRender` 用 `clock` 更新，view 不用每幀呼叫。
 - `OutlinePulse`（純邏輯，有測試）：`opacity(time, lit, phase)`，亮時在 `min`～`max` 之間呼吸，不亮時固定 `rest`。
-- 外框會不會被牆擋由選項 `depthTest`／`renderOrder` 決定（預設被牆擋、`renderOrder` 0）。要讓某種東西穿牆（G56：燃料桶）只要在它的 OutlineShell 設 `depthTest: false`、`renderOrder` 放後面，view 裡不用判斷種類。
+- 外框會不會被牆擋由選項 `depthTest`／`renderOrder` 決定（預設被牆擋、`renderOrder` 0）。要讓某種東西穿牆就用 `XrayOutlineShell`（`OutlineShell` 子類，固定 `depthTest: false`、`renderOrder` 1000，最後才畫，G56）：`standardOutlines.js` 的 `fuel` 用它，第三章燃料桶的外框隔著牆也看得到；其他都是一般 `OutlineShell`。view 裡不用判斷種類，要新增穿牆的東西（G60 的權限卡和電梯）在表裡換成 `XrayOutlineShell` 即可。被隊友背著的燃料桶，外框是桶子的子物件，跟著桶子走（也穿牆）；自己背著、進電梯或爆掉時桶子本身隱藏，外框一起不見。
 - 各 view 的顏色／脈動寫在自己的資料裡：`WeaponPickupViews` 的 `OUTLINE_COLORS`（依道具的第一個池）、`AmmoCrateViews`、`ObjectiveBeacon`（藍）、`views/outline/standardOutlines.js`（依關卡 objective `type` 做一個 OutlineShell，由 `ObjectiveViews.standard(outlines)` 交給對應的 view，現在只有 `fuel`）。
 - 全部只在 `play=1` 才建立，沒有 `play=1` 的畫面不變。
 
