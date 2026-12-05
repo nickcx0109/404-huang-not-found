@@ -19,7 +19,7 @@ npm ci
 npm start                 # PORT=9000 npm start 換 port
 ```
 
-打開 <http://localhost:8787/>（會轉到 `web/index.html?play=1`）。同一個區網的其他電腦用 `http://<這台的 IP>:8787/`。
+打開 <http://localhost:8787/>（會轉到 `web/index.html?level=ch1&play=1`）。同一個區網的其他電腦用 `http://<這台的 IP>:8787/`。
 
 **開房和加入：**
 
@@ -54,16 +54,16 @@ fly open                  # 打開 https://<app>.fly.dev/
 
 細節在 [`docs/tech/MENU_FLOW.md`](docs/tech/MENU_FLOW.md)「單人從第一章開始，選章節藏起來」和「結算畫面的兩個選擇」。
 
-## Commit 統計（暫時）
+## Commit 統計
 
-> 統計到 2026-11-24，`origin/main`（commit `dbf807d`）。行數不含 `package-lock.json`、二進位檔（圖片、GLB、音效）和 `reference/`（Liang 匯入舊原型的 29,287 行另外算，不列在表裡）。
+> 統計到 2026-12-05，`main` 的 `a2107bd`（更新本表前）。行數計自一般 commit，不含 `package-lock.json`、二進位檔、舊原型 `reference/` 和第三方程式 `web/vendor/`。
 
 | 組員 | GitHub | 一般 commit | Merge（PR 合併） | 合計 | 占比（一般 commit） | 新增行數 | 刪除行數 | 主要內容 |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| kyle614 | kyle614 | 173 | 7 | 180 | 37.4% | 16,316 | 739 | 故事文件（`docs/story/`）、三章漫畫（`web/comics/`）、第一章灰盒與氣氛（S1）、第三章灰盒與細節（S6）、遊戲內 HUD 重做（G12） |
-| Hsu | big0527 | 143 | 18 | 161 | 30.9% | 16,396 | 922 | 場景引擎（`web/js/`）、美術工具、第二章灰盒與美術、道具欄（G14）、地上撿的槍、治療物和投擲物（G16、G20、G23）、近戰武器和彈藥箱（G13、G18、G19）、第一人稱武器模型（G9、G25）、刀光（G24）、槍聲（G10）、難度（G22） |
-| Liang Chang | nickcx0109 | 147 | 25 | 172 | 31.7% | 11,760 | 4,036 | ES modules 重構、遊戲骨架（武器、敵人、狀態）、碰撞修正、TODO 流程、步槍和霰彈槍（G1）、三種新殭屍（G2）、波次（G3）、開始／結束／重開畫面（G5）、第二章守門過關（G6）、拿掉商店（G26）、倒地和救援（G7）、隊友狀態列（G15、G16b）、狙擊槍（G17）、腎上腺素（G21）、工具和小 bug（B2、B4、B9、B10、B12、B13、B14、B16） |
-| **總計** | | **463** | **50** | **513** | 100% | 44,472 | 5,697 | |
+| kyle614 | kyle614 | 235 | 8 | 243 | 25.1% | 22,109 | 1,154 | 故事文件（`docs/story/`）、三章漫畫（`web/comics/`）、第一章灰盒與氣氛（S1）、第三章灰盒與細節（S6）、遊戲內 HUD 重做（G12） |
+| Hsu | big0527 | 168 | 24 | 192 | 18.0% | 18,850 | 1,144 | 場景引擎、美術工具、第二章灰盒與美術、道具欄與拾取、近戰武器和彈藥箱、第一人稱武器模型、刀光、音效、武器裝填、難度 |
+| Liang Chang | nickcx0109 | 532 | 134 | 666 | 56.9% | 52,745 | 11,714 | ES modules 重構、武器及敵人系統、關卡流程、倒地與救援、權威多人與重開、選單與 HUD、第一章屍潮、過場整合、工具與測試 |
+| **總計** | | **935** | **166** | **1,101** | 100% | 93,704 | 14,012 | |
 
 重新產生：
 
@@ -71,7 +71,7 @@ fly open                  # 打開 https://<app>.fly.dev/
 git fetch
 git shortlog -sne origin/main --no-merges   # 一般 commit
 git shortlog -sne origin/main --merges      # merge commit
-# 行數（不含 lock 檔和 reference/）
-git log origin/main --no-merges --numstat --format='@%an' -- . ':!package-lock.json' ':!reference' \
+# 行數（不含 lock 檔、reference/ 和 web/vendor/）
+git log origin/main --no-merges --numstat --format='@%aN' -- . ':!package-lock.json' ':!reference' ':!web/vendor' \
   | awk '/^@/{a=substr($0,2);next} NF==3 && $1!="-"{ad[a]+=$1;de[a]+=$2} END{for(k in ad)print k, ad[k], de[k]}'
 ```
