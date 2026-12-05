@@ -110,6 +110,17 @@ test('RedirectRoute keeps the request query and lets the target win on a clash',
   assert.equal(new RedirectRoute('/', '/web/index.html').location(new URL('http://x/?level=ch2')), '/web/index.html?level=ch2');
 });
 
+test('the game root responds with the documented absolute Location and preserves join codes', async (t) => {
+  const root = await makeRoot(t);
+  const { base } = await startGameHttp(t, root);
+  const home = await fetch(base + '/', { redirect: 'manual' });
+  assert.equal(home.status, 302);
+  assert.equal(home.headers.get('location'), '/web/index.html?level=ch1&play=1');
+
+  const joined = await fetch(base + '/?join=ABCD', { redirect: 'manual' });
+  assert.equal(joined.headers.get('location'), '/web/index.html?level=ch1&play=1&join=ABCD');
+});
+
 test('ServerTaggedPage adds the same-origin tag that the page reads back', () => {
   const html = ServerTaggedPage.tag('<html><head><title>x</title></head><body></body></html>');
   assert.match(html, /<meta name="coop-server" content="same-origin">\n<\/head>/);
