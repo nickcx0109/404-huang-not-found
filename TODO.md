@@ -93,7 +93,7 @@
 
 ## 已完成
 
-- G56 燃料桶的高光穿牆：新類別 `XrayOutlineShell`（`OutlineShell` 子類，`depthTest: false`、`renderOrder` 1000）；`standardOutlines.js` 的 `fuel` 改用它，所以第三章燃料桶的外框隔著牆也看得到，武器、彈藥箱、吉普車的外框照常被牆擋，view 裡沒有判斷種類（PR #__）
+- G56 燃料桶的高光穿牆：新類別 `XrayOutlineShell`（`OutlineShell` 子類，`depthTest: false`、`renderOrder` 1000）；`standardOutlines.js` 的 `fuel` 改用它，所以第三章燃料桶的外框隔著牆也看得到，武器、彈藥箱、吉普車的外框照常被牆擋，view 裡沒有判斷種類（PR #137）
 - G59 第三章貨梯的穿牆標記：貨梯上方一個隔牆也看得到的告示「貨梯：把燃料桶送到這裡」加距離（公尺），背著燃料桶時變金色、放大並脈動，燃料送滿就消失。純邏輯 `game/fuel/LiftMarker`，畫面 `views/FuelLiftMarkerView`，`play/ObjectiveMarkers` 註冊，單機和線上都接上。（PR #135）
 - S13 第三章調暗一點：`ch3.json`、`ch3_2f.json`、`ch3_roof.json` 的霧、半球光、曝光往下調，三層平均亮度從 19／17／19 降到 14／13／14，暗處仍看得出桌椅輪廓（PR #136）
 - G57 第三章刪掉燃燒鐵桶 `ch3_fire_bin`（玩家會把它誤認成燃料桶，也不該出現在辦公室房間）：移除 `ch3.json`、`ch3_2f.json` 的擺放和碰撞，並刪掉 `Ch3Props.fireBin` 和註冊項；之後另外用 S14 補回不像桶子的火光道具（PR #133）
