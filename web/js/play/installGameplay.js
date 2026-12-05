@@ -34,6 +34,7 @@ import { ViewKicks } from '../player/ViewKicks.js';
 import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
+import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
 import { installAudio } from '../audio/installAudio.js';
 
 /**
@@ -87,7 +88,7 @@ export async function installGameplay(app) {
   // Enter on the result screen restarts, unless the focus is on one of its buttons: that button
   // answers Enter itself (「回到主畫面」 must not restart as well).
   const onRestartKey = event => {
-    if (event.target?.closest?.('button')) return;
+    if (event.defaultPrevented || event.target?.closest?.('button')) return;
     if (!event.repeat && event.code === 'Enter' && app.mode?.canRestart) {
       event.preventDefault();
       app.events.emit(EVENTS.RESTART_REQUESTED);
@@ -161,6 +162,12 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null } 
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
     new StaminaCues(app.player, ctx.events, player.id), app.audio];
+  // Chapter 1's jeep: a pulsing blue edge like a weapon on the ground, and 「按 Enter 上車」 beside it.
+  const beacon = ObjectiveBeacon.create(app.scene, {
+    events: ctx.events, objective: session.objective, level: ctx.level, props: app.propFactory,
+    locate: () => (session.canMove ? player : null),
+  });
+  if (beacon) app.gameViews.push(beacon);
   // Built only when this run opens with the menu: taking the intro is a one-time thing.
   const menuOptions = () => ({
     settings: app.settings, qualityOverride: app.options.quality, i18n: app.i18n, profile: app.profile,

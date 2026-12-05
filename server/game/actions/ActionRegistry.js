@@ -20,6 +20,7 @@ export class ActionRegistry {
       new SwitchAction(),
       new CycleAction(),
       new PositionedAction('pickup', EVENTS.PICKUP_REQUESTED),
+      new PositionedAction('board', EVENTS.OBJECTIVE_REQUESTED),
       new ReviveAction(),
       new InteractAction(),
     ]);

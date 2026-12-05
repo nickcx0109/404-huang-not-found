@@ -41,6 +41,7 @@ export class ActionForwarder {
       events.on(EVENTS.RELOAD_REQUESTED, simple('reload')),
       events.on(EVENTS.SECONDARY_REQUESTED, simple('secondary')),
       events.on(EVENTS.PICKUP_REQUESTED, simple('pickup')),
+      events.on(EVENTS.OBJECTIVE_REQUESTED, simple('board')),
       events.on(EVENTS.SWITCH_REQUESTED, mine(({ index }) => this._send('switch', { index }))),
       events.on(EVENTS.CYCLE_REQUESTED, mine(({ step }) => this._send('cycle', { step }))),
     ];

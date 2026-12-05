@@ -54,6 +54,7 @@ export function actionSchema() {
     switch: { index: new IntegerField({ min: 0, max: 16 }) },
     cycle: { step: new ChoiceField([-1, 1]) },
     pickup: {},
+    board: {},
     interact: { holding: new BooleanField() },
     revive: { holding: new BooleanField() },
   });
