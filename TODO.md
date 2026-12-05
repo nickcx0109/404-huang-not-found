@@ -19,7 +19,7 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
-- [ ] **G56 燃料桶的高光穿牆**（等 G55）：第三章的燃料桶不好找，燃料桶的外框要隔著牆也看得到（外框材質 `depthTest: false`、`renderOrder` 放後面），其他東西的外框照常被牆擋。用設定或子類決定哪些東西穿牆，不在 view 裡寫 `if` 判斷種類。
+- [~] **G56 燃料桶的高光穿牆**（等 G55）：第三章的燃料桶不好找，燃料桶的外框要隔著牆也看得到（外框材質 `depthTest: false`、`renderOrder` 放後面），其他東西的外框照常被牆擋。用設定或子類決定哪些東西穿牆，不在 view 裡寫 `if` 判斷種類。（進行中：@big0527，分支 feat/fuel-outline-through-walls）
 - [ ] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。
 - [ ] **G60 權限卡和電梯也用穿牆藍色高光**（等 G48、G56）：G48（權限卡和電梯，kyle614 正在做）完成後，權限卡和要搭的電梯也用 G56 的穿牆外框，顏色用藍色，讓玩家知道下一步去哪。
 - [~] **G37b 第一章過關判定、距離指引與接續第二章**（P0）：`ReachObjective` 補上到達 `ch1.json` 終點 `car` marker 的過關判定（單人到達觸發過關或切進 `ch2`；多人全員靠近或按 E 啟動逃生車），HUD 上方狀態列補上剩餘距離或方向提示。起點：`web/js/game/objectives/ReachObjective.js`、`web/levels/ch1.json`、`web/js/ui/hud/StatusLine.js`。完成：單機與線上走到裝甲車皆可正常通關、單元測試覆蓋。（進行中：@big0527，分支 feat/chapter-chain，PR #123 已做過關判定和接續第二章：站在車旁按鍵上車過關、單機和線上都會換到第二章；剩下「距離或方向提示」還沒做）
