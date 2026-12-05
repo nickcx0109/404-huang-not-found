@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { allowsGameplayKey } from './gameplayKeyPolicy.js';
 import { Palette } from './Palette.js';
 import { LevelData } from './LevelData.js';
 import { Atmosphere } from './Atmosphere.js';
@@ -294,8 +295,11 @@ export class App {
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
-      if (e.code === 'KeyF') this.flashlight.toggle();
-      if (e.code === 'KeyB') {
+      const enabled = allowsGameplayKey(e.code, {
+        play: this.options.play, debug: this.options.debug, pointerLocked: Boolean(document.pointerLockElement),
+      });
+      if (e.code === 'KeyF' && enabled) this.flashlight.toggle();
+      if (e.code === 'KeyB' && enabled) {
         console.log('bookmark: ' + JSON.stringify(this.player.toBookmark()));
       }
     });
