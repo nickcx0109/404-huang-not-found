@@ -105,6 +105,21 @@ test('the HUD fields carry the pickup offer, a reload, healing items and the obj
   assert.deepEqual(writer.frame(session, { tick: 4, time: 0 }).tally, { label: 'tally.fuel', count: 3, target: 10 });
 });
 
+test('an enemy with a telegraph sends it as cast, rounded; others have no cast key', t => {
+  const { session } = arena(t);
+  const writer = new SnapshotWriter();
+  const [zombie] = session.context.enemies;
+  assert.equal('cast' in writer.enemy(zombie), false, 'an ordinary enemy');
+  zombie.telegraph = null;
+  assert.deepEqual(Object.keys(writer.enemy(zombie)), ENEMY_KEYS, 'no attack winding up');
+  zombie.telegraph = { kind: 'slam', x: 1.23456, z: -4.56789, radius: 3.33333, progress: 0.123456, extra: 1 };
+  assert.deepEqual(writer.enemy(zombie).cast, { kind: 'slam', x: 1.23, z: -4.57, radius: 3.33, progress: 0.123 });
+  zombie.telegraph = { kind: 'charge', x: 0, z: 0, radius: 1.5, progress: 1, toX: 10.019, toZ: -3.004 };
+  const message = writer.forViewer(writer.frame(session, { tick: 1, time: 0 }), 0);
+  assert.deepEqual(message.enemies[0].cast, { kind: 'charge', x: 0, z: 0, radius: 1.5, progress: 1, toX: 10.02, toZ: -3 });
+  assert.deepEqual(parseServerMessage(JSON.stringify(message)), message, 'the client parser accepts it');
+});
+
 test('every frame carries the boss gauge: the four known keys, rounded, or null', t => {
   const { session } = arena(t);
   const writer = new SnapshotWriter();
