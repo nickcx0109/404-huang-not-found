@@ -187,6 +187,9 @@ export const en = Object.freeze({
   'result.hint': 'UP / DOWN TO CHOOSE, ENTER TO CONFIRM',
   'result.restart': 'RESTART',
   'result.menu': 'MAIN MENU',
+  'result.gameClear': 'GAME CLEARED',
+  'result.gameClearStory': 'Lao Huang is saved. The four of them board the rocket for Mars.',
+  'result.killSummary': 'KILLS  {kills}',
 
   // Status Line
   'status.restart': 'CLICK RESTART OR PRESS ENTER',
@@ -199,6 +202,9 @@ export const en = Object.freeze({
   'prompt.fuel.lift': 'LIFT THE FUEL BARREL',
   'prompt.fuel.load': 'LOAD THE LIFT',
   'prompt.fuel.oneAtATime': 'FUEL BARREL  ONE AT A TIME',
+  'status.boss.approach': 'Go to the rocket launch pad and meet Lao Huang',
+  'status.boss.fight': 'Bring down the giant zombie',
+  'boss.name': 'GIANT ZOMBIE',
 
   // Prompts
   'prompt.swap': 'E  SWAP FOR {name}',
