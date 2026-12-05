@@ -2,11 +2,11 @@ import { EVENTS } from '../game/events.js';
 
 /**
  * Single player: winning a chapter goes straight on to the next one. On EVENTS.VICTORY what the
- * player carries (health, weapons, rounds) is kept for the next chapter's first level and the
- * ChapterLauncher takes the player there, through that chapter's opening cutscene when it has one
- * (otherwise to its start screen with the chapter's name and goal). Works once; on the last chapter,
- * or a level outside the story, the victory screen stays.
- * Pure logic: the store, the launcher and how to read the player are injected.
+ * player carries (health, weapons, rounds) is kept for the next chapter's first level, the next
+ * chapter's cutscene plays on this page (when it has one), and then the ChapterLauncher takes the
+ * player into the chapter, which opens with no start screen to click (G42). Works once; on the
+ * last chapter, or a level outside the story, the victory screen stays.
+ * Pure logic: the store, the launcher, the cutscene and how to read the player are injected.
  */
 export class ChapterAdvance {
   /**
@@ -14,18 +14,22 @@ export class ChapterAdvance {
    * @param {EventBus} parts.events
    * @param {string} parts.level  the level this page shows
    * @param {ChapterProgression} parts.progression
-   * @param {{launch(chapter: object, start: () => void): string}} parts.launcher  a ChapterLauncher
+   * @param {{enter(chapter: object): string}} parts.launcher  a ChapterLauncher
    * @param {{save(level: string, state: object): boolean}} parts.store  a CarryOverStore
    * @param {() => object|null} parts.capture  what the player carries (a CarryOverState), or null
+   * @param {{play(chapter: object): Promise<*>}} [parts.intermission]  shows the chapter's cutscene
+   *   and resolves when it is over (also when there is none to show); default: nothing to show
    */
-  constructor({ events, level, progression, launcher, store, capture }) {
+  constructor({ events, level, progression, launcher, store, capture, intermission = { play: async () => 'none' } }) {
     this.level = level;
     this.progression = progression;
     this.launcher = launcher;
     this.store = store;
     this.capture = capture;
+    this.intermission = intermission;
     this.leaving = false;
-    this._unsubscribe = events.on(EVENTS.VICTORY, () => this.advance());
+    this.disposed = false;
+    this._unsubscribe = events.on(EVENTS.VICTORY, () => { this.advance(); });
   }
 
   /** True when winning this level leads on to another chapter. */
@@ -33,8 +37,8 @@ export class ChapterAdvance {
     return this.progression.next(this.level) !== null;
   }
 
-  /** @returns {string|null} what the launcher did ('opening' or 'level'), or null when nothing happened */
-  advance() {
+  /** @returns {Promise<string|null>} what the launcher did, or null when nothing happened (last chapter, already leaving, disposed) */
+  async advance() {
     if (this.leaving) return null;
     const next = this.progression.next(this.level);
     if (!next) return null;
@@ -46,10 +50,17 @@ export class ChapterAdvance {
       carried = null; // nothing worth keeping (e.g. no health left): the next chapter starts fresh
     }
     if (carried) this.store.save(next.level, carried);
-    return this.launcher.launch(next, () => {});
+    try {
+      await this.intermission.play(next);
+    } catch (error) {
+      // a cutscene that breaks must not keep the player from the next chapter
+    }
+    if (this.disposed) return null;
+    return this.launcher.enter(next);
   }
 
   dispose() {
+    this.disposed = true;
     this._unsubscribe?.();
     this._unsubscribe = null;
   }

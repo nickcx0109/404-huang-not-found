@@ -1,0 +1,54 @@
+import { HudWidget } from './HudWidget.js';
+import { I18n } from '../../i18n/I18n.js';
+
+/**
+ * The chapter's name and goal, shown for a few seconds when the player arrives by winning the
+ * chapter before. It takes the place of the start screen and blocks nothing: the click-through
+ * layer lets presses reach the page, the first key or click starts the run (ChainStart), and the
+ * card fades away by itself (CSS animation). Only drawn while the run waits to start.
+ */
+export class ChapterTitleCard extends HudWidget {
+  /** @param {Document} doc  @param {{id: string, number: number}} chapter */
+  constructor(doc, chapter, { i18n = I18n.default } = {}) {
+    super(doc, 'chapter-card');
+    this.chapter = chapter;
+    this.i18n = i18n;
+    this.el.hidden = true;
+    this.number = this.part('div', 'hud-chapter-card__number');
+    this.title = this.part('div', 'hud-chapter-card__title');
+    this.goal = this.part('div', 'hud-chapter-card__goal');
+    this._text = '';
+    this._unsubscribe.push(i18n.onChange(() => {
+      this._text = '';
+      if (this._lastStatus) this.sync(this._lastStatus);
+    }));
+  }
+
+  /** The words for a chapter while the run waits to start, else null. */
+  static describe(status, chapter, i18n = I18n.default) {
+    if (status.state !== 'lobby') return null;
+    return {
+      number: i18n.t('chapter.number', { n: chapter.number }),
+      title: i18n.t('chapter.' + chapter.id + '.title'),
+      goal: i18n.t('chapter.' + chapter.id + '.goal'),
+    };
+  }
+
+  /** While it shows, the plain 「CLICK TO START」 layer stays away (SurvivalHud.setStartVisible). */
+  get blocksStart() {
+    return !this.el.hidden;
+  }
+
+  sync(status) {
+    this._lastStatus = status;
+    const description = ChapterTitleCard.describe(status, this.chapter, this.i18n);
+    this.el.hidden = description === null;
+    if (!description) return;
+    const text = JSON.stringify(description);
+    if (text === this._text) return;
+    this._text = text;
+    this.number.textContent = description.number;
+    this.title.textContent = description.title;
+    this.goal.textContent = description.goal;
+  }
+}
