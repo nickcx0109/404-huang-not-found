@@ -19,7 +19,6 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
-- [~] **G55 可互動的東西改成高光外框，拿掉浮動光球**（使用者 12/5 試玩）：地上的武器、治療物、投擲物、彈藥箱、燃料桶現在頭上都有一顆浮動光球（`views/pickups/PickupBeacons.js`＋`BeaconPulse`，`WeaponPickupViews`、`AmmoCrateViews`、`views/FuelBarrelViews.js` 在用），改成和第一章吉普車一樣的高光外框：複製一份模型、放大一點、只畫背面、單色脈動（`views/objectives/ObjectiveBeacon.js` 的 `_shell`，G37）。顏色沿用現在每種東西的光球顏色。把外框做成共用的類別（例如 `OutlineShell`），吉普車和這些東西都用它，不要每個 view 各寫一份。只有 `play=1` 才建立，截圖比對要過。（進行中：@big0527，分支 feat/outline-shell）
 - [ ] **G56 燃料桶的高光穿牆**（等 G55）：第三章的燃料桶不好找，燃料桶的外框要隔著牆也看得到（外框材質 `depthTest: false`、`renderOrder` 放後面），其他東西的外框照常被牆擋。用設定或子類決定哪些東西穿牆，不在 view 裡寫 `if` 判斷種類。
 - [~] **G57 第三章「很像汽油桶、又會發光」的東西要不要刪**（先問再做）：使用者試玩時把一個發光的東西誤認成燃料桶。最可能是 `ch3_fire_bin`（燃燒的鐵桶，`props/Ch3Props.js` 的 `fireBin`，`ch3`、`ch3_2f` 各一個，有火光和燈光）。先在群組確認是不是它、要刪掉還是換成不像桶子的東西（例如改成地上的營火），再動手；刪的話兩層的關卡檔和截圖要一起更新。（12/6 使用者決定：刪掉 `ch3_fire_bin`，房間裡不該擺；之後要另外加回一個不像桶子的火光道具）（進行中：@big0527，分支 feat/ch3-remove-fire-bin）
 - [ ] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。
@@ -97,6 +96,7 @@
 
 ## 已完成
 
+- G55 可互動的東西改成高光外框、拿掉浮動光球：共用類別 `OutlineShell`（複製模型、放大 5%、只畫背面、單色脈動；純邏輯 `OutlinePulse` 有測試），地上的武器／治療物／投擲物、彈藥箱、第一章吉普車、第三章燃料桶都用它，顏色沿用原本光球的顏色（燃料桶原本沒有光球，新加橘色外框）；`PickupBeacons`、`BeaconPulse` 已刪。外框的 `depthTest`／`renderOrder` 可設定，給 G56 穿牆用（PR 待填）
 - B32 第二章場地很卡：不是效能，是看不見的牆。四個拒馬的模型和碰撞差 90° 已轉正；四台斜放的廢車碰撞盒改成切片（`collision: "oriented"`、`ObliqueSlices`）；量測工具在 `tools/level/`，原因和數字見 KNOWN_ISSUES 的 B32（PR #130）
 - G54 第一章殭屍改成固定生成約 80%＋隨機約 20%：`ch1.json` 新增 `ambush` 區塊（九群沿路固定放，走近 46 m 才放出來、站著不動、靠近 18 m 或被打到整群醒、死光不再補），`AmbushDirector`＋`LayeredDirector` 疊在 `AmbientHordeDirector` 上（隨機的縮成細流、拿掉 `front`），`GuardPost`／`Enemy.guard`，`AmbushSettings`／`AmbushGroup`，單機和 server 同一套（PR #130）
 - G52 第三章燃料桶改成被子彈打到才爆炸：`ShotTargets`（`ctx.shotTargets`，子彈能打到的非殭屍目標登記處）、`FuelBarrelTargets`，`HitscanFire` 只問登記處；殭屍打到背桶的人不爆，隊友的子彈可以打爆背上的桶（PR #130）
