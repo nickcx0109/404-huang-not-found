@@ -513,6 +513,8 @@
 .hud-net-chapter.is-selected { color: var(--amber); border-color: var(--amber); }
 .hud-net-chapter:hover, .hud-net-chapter:focus-visible { border-color: var(--amber); outline: 2px solid var(--amber); outline-offset: 3px; }
 .hud-net-chapter:disabled { opacity: 0.5; cursor: default; }
+.hud-room-chapter { margin: 0.7em 0 0; font: 1em var(--type); letter-spacing: 0.08em; color: var(--amber); }
+.hud-room-chapter[hidden] { display: none; }
 
 .hud-net-roster {
   list-style: none;

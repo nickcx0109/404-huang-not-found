@@ -3,6 +3,7 @@ import { teamErrorText } from '../../net/teamErrors.js';
 import { I18n } from '../../i18n/I18n.js';
 import { SeatCard } from './menu/SeatCard.js';
 import { TeamSeats, TEAM_SIZE } from './logic/TeamSeats.js';
+import { ChapterChoice } from './logic/ChapterChoice.js';
 
 /**
  * The team room (online only). From the top: the team code, big, with a copy button; how to pass
@@ -21,6 +22,7 @@ export class TeamRoomScreen extends ScreenWidget {
     this.copyButton = this.part('button', 'hud-net-copy', code);
     this.copyButton.type = 'button';
     this.copyButton.textContent = this.i18n.t('team.copy');
+    this.chapterLine = this.part('p', 'hud-room-chapter', this.panel);
     this.roster = this.part('ol', 'hud-net-roster', this.panel);
     this.seats = [];
     for (let slot = 1; slot <= TEAM_SIZE; slot++) {
@@ -37,7 +39,7 @@ export class TeamRoomScreen extends ScreenWidget {
     // ScreenWidget made the title, the summary, the hint and the button; put everything in reading order.
     code.insertBefore?.(this.title, this.copyButton);
     actions.insertBefore?.(this.button, this.leaveButton);
-    for (const node of [this.codeLabel, code, this.summary, this.roster, this.error, this.hint, actions]) {
+    for (const node of [this.codeLabel, code, this.chapterLine, this.summary, this.roster, this.error, this.hint, actions]) {
       this.panel.appendChild(node);
     }
     this._code = '';
@@ -84,6 +86,9 @@ export class TeamRoomScreen extends ScreenWidget {
     super.sync(status);
     if (this.el.hidden) return;
     this._code = status.teamCode;
+    const chapter = ChapterChoice.roomLine(status.level, this.i18n);
+    if (this.chapterLine.textContent !== chapter) this.chapterLine.textContent = chapter;
+    this.chapterLine.hidden = !chapter;
     this.button.disabled = status.state === 'starting';
     // Only the host may start; the others read 「等房主開始」 in the hint instead of a button.
     this.button.hidden = status.isHost === false;

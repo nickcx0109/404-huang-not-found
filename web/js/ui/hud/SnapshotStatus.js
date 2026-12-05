@@ -25,6 +25,8 @@ export class SnapshotStatus extends PlayerStatus {
     // `hero` (PlayerStatus) is this player's pick; roster entries carry everyone's as `hero`.
     /** How long the server lets the team choose heroes at most, in seconds, or null. */
     this.pickSeconds = null;
+    /** The room's level (room.level), or null before a room. */
+    this.level = null;
     this.isHost = true;
     this.connection = 'open';
     this.notice = null;
@@ -90,6 +92,7 @@ export class SnapshotStatus extends PlayerStatus {
 
   _copyTeam(view, playerId) {
     this.teamCode = view.room?.code ?? '';
+    this.level = view.room?.level ?? null;
     const players = view.room?.players ?? [];
     const host = view.host;
     for (let index = 0; index < players.length; index++) {
