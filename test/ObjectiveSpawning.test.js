@@ -38,6 +38,7 @@ test('the Objective base neither shows a gauge nor owns spawning', () => {
   const plain = new EndlessObjective();
   assert.equal(plain.gauge, null);
   assert.equal(plain.ownsSpawning, false);
+  assert.equal(plain.finale, false, 'and winning it does not finish the story');
 });
 
 test('an objective that owns spawning gets no waves, no director zombies and no wave break', t => {

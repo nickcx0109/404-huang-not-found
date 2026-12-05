@@ -40,7 +40,7 @@ test('a snapshot has exactly the protocol fields, rounded, and passes the client
   const frame = writer.frame(session, { tick: 12, time: 123456.7 });
   const message = writer.forViewer(frame, 41);
   assert.deepEqual(Object.keys(message).sort(),
-    ['ack', 'breakSeconds', 'enemies', 'gauge', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tally', 'tick',
+    ['ack', 'breakSeconds', 'enemies', 'finale', 'gauge', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tally', 'tick',
       'time', 'wave'].sort());
   assert.deepEqual([message.t, message.tick, message.time, message.ack, message.state, message.wave, message.kills],
     ['snapshot', 12, 123457, 41, 'playing', 1, 0]);
@@ -130,6 +130,16 @@ test('every frame carries the boss gauge: the four known keys, rounded, or null'
   const message = writer.forViewer(writer.frame(session, { tick: 3, time: 0 }), 0);
   assert.deepEqual(message.gauge, { label: 'boss.name', value: 812.35, max: 1500, phase: 2 });
   assert.deepEqual(parseServerMessage(JSON.stringify(message)).gauge, message.gauge, 'the client parser keeps it');
+});
+
+test('every frame says whether winning the level finishes the story (Objective.finale)', t => {
+  const { session } = arena(t);
+  const writer = new SnapshotWriter();
+  assert.equal(writer.frame(session, { tick: 1, time: 0 }).finale, false);
+  session.objective = { goal: 'KILL', finale: true };
+  const message = writer.forViewer(writer.frame(session, { tick: 2, time: 0 }), 0);
+  assert.equal(message.finale, true);
+  assert.equal(parseServerMessage(JSON.stringify(message)).finale, true, 'the client parser keeps it');
 });
 
 test('rooted follows GameSession.isRooted (bandaging too) and speed carries the speed multiplier', t => {

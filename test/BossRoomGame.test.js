@@ -53,6 +53,7 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
   assert.equal(game.session.state, 'victory');
   assert.equal(last('p2').state, 'victory');
   assert.equal(last('p2').gauge, null);
+  assert.equal(last('p2').finale, true, 'the browsers can show the game cleared');
   // The roof ends the last chapter: there is nowhere to lead on to, so the room stays on its victory.
   assert.equal(game.advanceTried, true);
   assert.equal(game.nextChapter(room), false);

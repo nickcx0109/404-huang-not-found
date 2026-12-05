@@ -51,6 +51,7 @@ export class SnapshotWriter {
       line: session.objective?.statusLine ?? null,
       tally: this.tally(session),
       gauge: this.gauge(session),
+      finale: session.objective?.finale === true,
       breakSeconds: session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - ctx.time)) : 0,
     };
     const pickups = this.pickups(session);

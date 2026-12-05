@@ -44,6 +44,7 @@ test('the shipped roof is a boss fight: nothing comes until a player reaches the
   t.after(() => session.dispose());
   assert.ok(objective instanceof BossObjective);
   assert.equal(objective.ownsSpawning, true);
+  assert.equal(objective.finale, true, 'beating the boss finishes the story');
   steps(8);
   assert.equal(spawned.length, 0, 'no ordinary waves on the roof');
   assert.equal(session.context.enemies.length, 0);

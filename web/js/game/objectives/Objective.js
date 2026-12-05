@@ -36,6 +36,12 @@ export class Objective {
   get ownsSpawning() { return false; }
 
   /**
+   * True when winning this objective finishes the whole story (the last level of the last chapter), so
+   * the victory reads as the game cleared rather than a level won. False by default.
+   */
+  get finale() { return false; }
+
+  /**
    * Things of this objective the players use with E (parts with `take` and `offerFor`, like a
    * PickupField); the session asks them before the guns on the ground. None by default.
    */

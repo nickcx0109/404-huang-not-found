@@ -133,6 +133,16 @@ test('SnapshotStatus copies the boss gauge from the newest snapshot, null when t
   assert.equal(status.read(view).gauge, null);
 });
 
+test('SnapshotStatus copies finale from the newest snapshot, false when the server sends none', () => {
+  const view = new NetworkedSession({ you: 'p2', room });
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) });
+  view.applySnapshot(snapshot(100));
+  assert.equal(status.read(view).finale, false, 'an older server without the field');
+  view.applySnapshot(snapshot(150, { finale: true }));
+  assert.equal(status.read(view).finale, true);
+});
+
 test('NetEventTranslator republishes server events with stand-ins the single-player listeners accept', () => {
   const events = new EventBus();
   const standIns = EntityStandIns.standard();

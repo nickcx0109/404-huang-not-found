@@ -64,6 +64,8 @@ export class PlayerStatus {
     this.tally = null;
     /** A boss's health bar { label, value, max, phase } (label is a language key, phase 1 or 2), or null. */
     this.gauge = null;
+    /** True when winning this level finishes the whole story (Objective.finale): the victory is the game cleared. */
+    this.finale = false;
     this.canMove = false;
     /** Where the player stands and looks: metres, and radians (0 looks toward -Z, positive turns left). */
     this.x = 0;
@@ -175,6 +177,7 @@ export class PlayerStatus {
     this.statusLine = session.objective?.statusLine ?? null;
     this.tally = session.objective?.tally ?? null;
     this.gauge = session.objective?.gauge ?? null;
+    this.finale = session.objective?.finale === true;
     this.x = player ? player.position.x : 0;
     this.z = player ? player.position.z : 0;
     this.yaw = player?.controller ? player.controller.yaw : 0;
