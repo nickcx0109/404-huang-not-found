@@ -38,6 +38,15 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
     assert.equal(bossRecord(id).type, 'boss');
   }
   assert.equal(last('p1').line, 'status.boss.fight');
+  // Its entrance: for the first 2 seconds no warning reaches any browser and nobody is hurt.
+  const hurt = [];
+  const bossId = bossRecord('p1').id;
+  game.session.context.events.on(EVENTS.DAMAGE_REQUESTED, info => { if (info.sourceId === bossId) hurt.push(info); });
+  for (let i = 0; i < 30 * 2 - 3; i++) {
+    step();
+    assert.equal(bossRecord('p1').cast, undefined);
+  }
+  assert.equal(hurt.length, 0);
   const casts = new Set();
   for (let i = 0; i < 30 * 20; i++) {
     step();

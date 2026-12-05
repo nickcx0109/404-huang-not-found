@@ -40,6 +40,11 @@ function step(boss, ctx, seconds = DT) {
   }
 }
 
+/** Lets the time of the boss's entrance pass without anything happening (the clock only). */
+function enter(boss, ctx) {
+  ctx.time = Math.max(ctx.time, boss.brain.restUntil);
+}
+
 function hurt(boss, amount) {
   boss.damageable.takeDamage(new DamageInfo({ amount, targetId: boss.id }));
 }
@@ -128,6 +133,7 @@ test('Difficulty.tune composes: both phase speeds and every move get the same fa
   const difficulty = new Difficulty({ speed: 1.5, damage: 2 });
   const { ctx, factory, events } = fixture({ prepare: enemy => difficulty.tune(enemy) });
   const boss = factory.create('boss', { x: 0, z: 0 });
+  enter(boss, ctx);
   assert.ok(Math.abs(boss.speed - 3.3) < 1e-9);
   assert.equal(boss.damageScale, 2);
   assert.equal(boss.maxHealth, 2400);
@@ -142,6 +148,7 @@ test('Difficulty.tune composes: both phase speeds and every move get the same fa
 test('the boss walks to a far player, and telegraphs a slam on a near one before it lands', () => {
   const { ctx, factory, events } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 });
+  enter(boss, ctx);
   const player = addPlayer(ctx, 'p', 0, 5);
   step(boss, ctx, 0.5);
   assert.ok(boss.position.z > 0.5, 'walked toward the player');
@@ -169,6 +176,7 @@ test('the boss walks to a far player, and telegraphs a slam on a near one before
 test('the boss charges a player far across the roof', () => {
   const { ctx, factory, events } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 });
+  enter(boss, ctx);
   const player = addPlayer(ctx, 'p', 10, 0);
   step(boss, ctx);
   assert.equal(boss.telegraph?.kind, 'charge');
@@ -181,6 +189,7 @@ test('the boss charges a player far across the roof', () => {
 test('a pooled boss comes back with everything reset', () => {
   const { ctx, factory } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 }).muster(3);
+  enter(boss, ctx);
   const oldId = boss.id;
   hurt(boss, 3000);
   step(boss, ctx);
@@ -198,9 +207,39 @@ test('a pooled boss comes back with everything reset', () => {
   assert.equal(again.cooldownScale, 1);
   assert.deepEqual([again.maxHealth, again.damageable.health], [2400, 2400]);
   assert.equal(again.brain.current, null);
+  assert.equal(again.brain.restUntil, ctx.time + BOSS_RULES.entrance, 'a fresh entrance on every reuse');
   assert.equal(again.chaseTarget, null);
   assert.equal(again.telegraph, null);
   for (const move of again.moves) assert.deepEqual([move.busy, move.readyAt, move.target], [false, -Infinity, null]);
   assert.deepEqual(again.position, { x: 4, y: 0, z: -4 });
   assert.ok(Math.abs((again.hitVolume.minX + again.hitVolume.maxX) / 2 - 4) < 1e-9);
+});
+
+test('the boss has an entrance: for `entrance` seconds after it appears it neither walks nor starts a move', () => {
+  const { ctx, factory, events } = fixture();
+  ctx.time = 10;
+  const boss = factory.create('boss', { x: 0, z: 0 }).muster(2);
+  assert.equal(BOSS_RULES.entrance, 2.5);
+  assert.equal(boss.brain.restUntil, 10 + BOSS_RULES.entrance, 'muster neither shortens nor restarts it');
+  const near = addPlayer(ctx, 'near', 1.5, 0);
+  addPlayer(ctx, 'far', 0, 10);
+  step(boss, ctx, BOSS_RULES.entrance - 0.1);
+  boss.muster(3);
+  assert.equal(boss.brain.restUntil, 10 + BOSS_RULES.entrance);
+  assert.deepEqual(boss.position, { x: 0, y: 0, z: 0 }, 'it did not walk');
+  assert.equal(boss.telegraph, null, 'no warning during the entrance');
+  assert.equal(boss.brain.current, null);
+  assert.equal(boss.chaseTarget, near, 'it already faces the nearest player');
+  assert.equal(events.damage.length, 0);
+  step(boss, ctx, 0.2);
+  assert.ok(boss.telegraph, 'a move starts right after the entrance');
+});
+
+test('entrance 0 acts at once, as before', () => {
+  const { ctx } = fixture();
+  const boss = new Boss({ events: ctx.events, pathFinder: ctx.pathFinder, view: null }, { entrance: 0 });
+  boss.activate('enemy-1', { x: 0, z: 0 }, ctx);
+  addPlayer(ctx, 'p', 10, 0);
+  step(boss, ctx);
+  assert.equal(boss.telegraph?.kind, 'charge');
 });

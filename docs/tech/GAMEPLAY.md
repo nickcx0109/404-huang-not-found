@@ -433,7 +433,7 @@ stateDiagram-v2
 
 ### G38 最終 Boss
 
-- 故事在 `docs/story/final-boss.md`。數字分兩處：Boss 自己的（血量、每多一人加幾成、兩階段的速度、第二階段從幾成血開始、冷卻倍數、體型 `scale`、三招的傷害／距離／蓄力／收招／冷卻）全部在 `enemies/boss/BossRules.js` 的 `BOSS_RULES`；戰鬥流程的（站多近叫出 Boss、第二階段小殭屍每次幾隻、間隔、同時最多幾隻、種類）在 `game/objectives/BossFightRules.js` 的 `BOSS_FIGHT_RULES`。關卡檔只寫 `"objective": { "type": "boss", "spawn": "boss", "trigger": "launch_pad" }`：`spawn` 是 Boss 爬上來的 marker、`trigger` 是叫出 Boss 的 marker（火箭發射台），`BOSS_FIGHT_RULES` 的鍵也可以寫在這裡覆寫。
+- 故事在 `docs/story/final-boss.md`。數字分兩處：Boss 自己的（血量、每多一人加幾成、兩階段的速度、第二階段從幾成血開始、冷卻倍數、體型 `scale`、三招的傷害／距離／蓄力／收招／冷卻）全部在 `enemies/boss/BossRules.js` 的 `BOSS_RULES`（還有出現後的登場秒數 `entrance`）；戰鬥流程的（站多近叫出 Boss、第二階段小殭屍每次幾隻、間隔、同時最多幾隻、種類）在 `game/objectives/BossFightRules.js` 的 `BOSS_FIGHT_RULES`。關卡檔只寫 `"objective": { "type": "boss", "spawn": "boss", "trigger": "launch_pad" }`：`spawn` 是 Boss 爬上來的 marker、`trigger` 是叫出 Boss 的 marker（火箭發射台），`BOSS_FIGHT_RULES` 的鍵也可以寫在這裡覆寫。
 - `enemies/boss/`：`Boss`（繼承 `Enemy`，`createSession` 註冊成 `boss`；`phase` 1／2、`muster(人數)` 依人數設血量（1 人 2400、3 人 5280）、`maxHealth`、`telegraph`（正在蓄力那一招的警示，給畫面和快照的 `cast`）；走路和尋路用一般殭屍的柱體，子彈打的 `hitVolume`、`hitRadius`／`hitHeight`／`headHeight` 是 `scale` 倍）、`BossBrain`（招式進行中只讓那一招跑；沒有招式時追最近的站著的玩家，照清單順序開第一個 `canStart` 的招式，走到身體碰到玩家就停）、`BossMove`（抽象：蓄力 → 出手 → 收招 → 冷卻，第二階段冷卻乘 `cooldownScale`，傷害乘 `damageScale`，都走 `DAMAGE_REQUESTED`）、`SwipeMove`（揮擊，沒有地上警示）、`SlamMove`（目標在 `slamTrigger` 內才蓄力，砸地打 `slamRadius` 內看得到的所有人）、`ChargeMove`（目標在 `chargeMinRange`～`chargeMaxRange` 且中間沒牆才蓄力，朝目標當時的位置直線衝過去，撞牆就停）。
 - `game/objectives/`：`BossObjective`（`Objectives.standard()` 註冊 `boss`）一開始沒有 Boss；第一次有站著的玩家走進 `trigger` 標記的 `r`，就在 `spawn` 標記叫出 Boss 並 `muster` 全隊人數。HUD 那一行之前是 `status.boss.approach`，之後是 `status.boss.fight`；Boss 死了就 `session.win()`。`BossAdds`：第二階段每 `addInterval` 秒從關卡的殭屍出生區補 `addsPerWave` 隻小殭屍，場上最多 `maxAdds` 隻。輸還是 Session 的事（全滅）。
 - 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`gauge`（HUD 血條 `{label, value, max, phase}`，預設 `null`）、`ownsSpawning`（`true` 時 Session 不開波次、不跟 director 要殭屍，局面一直是 `playing`，預設 `false`）、`finale`（贏了這一關就是全破，預設 `false`）。`GameSession.spawnEnemy(type, spot)`：director 和過關條件都從這裡放殭屍並發 `ENEMY_SPAWNED`。
@@ -442,7 +442,7 @@ stateDiagram-v2
 - 畫面（只在 `play=1` 安裝）：`play/zombieMotion.js` 的外觀表 `boss` 一項：`scale` 直接取 `BOSS_RULES.scale`（畫的大小和子彈打的大小是同一個數字），`reach` 讓手臂從肩膀拉長；`play/EnemyViewSet` 依 `scale` 放大模型。地上的警示是 `views/casts/CastViews`：每筆殭屍紀錄的 `cast`（單機由 `play/localEnemyRecords` 從 `telegraph` 抄，線上來自快照）交給該 `kind` 註冊的畫法，`castDrawers.js` 的 `SlamCastDrawer`（慢慢填滿的圓）和 `ChargeCastDrawer`（衝刺路線的長條）。
 - **新增一招**：寫一個 `BossMove` 子類（建構時給 `kind`、`windup`、`recover`、`cooldown`，實作 `reaches` 和 `strike`，或出手要持續好幾步就覆寫 `act`；要地上警示就覆寫 `telegraph`），數字加進 `BOSS_RULES`，再在 `Boss` 建構子的 `moves` 清單加一項（清單順序就是優先順序）。`BossBrain` 不用改。
 - **新增一種警示**：在 `castDrawers.js` 寫一個 `CastDrawer` 子類，在 `CastViews.standard` 加一行 `register('你的 kind', new 你的畫法(THREE))`；`kind` 要和那一招 `telegraph` 寫的一樣。
-- 在真的頂樓上（`test/BossRoof.test.js`、`test/BossRoomGame.test.js`）：Boss 在 `boss` 標記（1, -1.5），發射台標記在（2, -11.6），相距約 10 m，所以一叫出來就在衝刺範圍，第一招通常是衝刺；靠近後會砸地；玩家躲到火箭後面它也找得到路繞過去。
+- 在真的頂樓上（`test/BossRoof.test.js`、`test/BossRoomGame.test.js`）：Boss 在 `boss` 標記（1, -1.5），發射台標記在（2, -11.6），相距約 10 m，在衝刺範圍內。Boss 出現後先有 `entrance`（2.5 秒，`BOSS_RULES`）的登場時間：`Boss.activate` 叫 `BossBrain.rest(時間)`，這段時間只面向最近的玩家，不走路、不出招、沒有警示（物件池重用時重來，`muster` 不影響）；之後第一招通常是衝刺；靠近後會砸地；玩家躲到火箭後面它也找得到路繞過去。
 - 還沒做：老黃被吞下、從肚子滑出來、按指紋上火箭的過場（目前 Boss 從標記直接出現，打贏直接全破）；Boss 專屬音效和第二階段的提示字卡（`BOSS_PHASE_CHANGED` 已經有，沒有人聽）；Boss 沒有專屬的受擊和招式動作（蓄力時只有地上的警示）；地上沒有標出發射台在哪裡（`launch_pad` 不是 `beacon`）。
 
 ## 新增 HUD 元件

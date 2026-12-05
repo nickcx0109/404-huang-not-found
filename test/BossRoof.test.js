@@ -77,9 +77,20 @@ test('the boss finds its way to the players on the roof and uses its moves there
   const { session, spawned, steps, go, toPad, pad } = run();
   t.after(() => session.dispose());
   const kinds = new Set();
+  const blows = [];
+  session.context.events.on(EVENTS.DAMAGE_REQUESTED, info => { if (info.sourceId === spawned[0]?.id) blows.push(info); });
   toPad();
   const boss = spawned[0];
   const startGap = Math.hypot(boss.position.x - pad.x, boss.position.z - pad.z);
+  const climbedAt = { ...boss.position };
+  // Its entrance: it has just climbed up, so for the first 2 seconds no warning, no step and no blow.
+  for (let i = 0; i < 60; i++) {
+    session.update(STEP);
+    assert.equal(boss.telegraph, null);
+  }
+  assert.deepEqual(boss.position, climbedAt);
+  assert.equal(blows.length, 0);
+  steps(BOSS_RULES.entrance - 2);
   for (let i = 0; i < 90; i++) {
     session.update(STEP);
     if (boss.telegraph) kinds.add(boss.telegraph.kind);

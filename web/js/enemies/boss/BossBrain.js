@@ -18,11 +18,14 @@ export class BossBrain extends Brain {
     }
     this.moves = moves;
     this.current = null;
+    /** Game time until which the boss only faces the nearest player: no walking, no move (its entrance). */
+    this.restUntil = -Infinity;
   }
 
   /** Forgets the move under way and readies every move (a fresh boss life). */
   reset() {
     this.current = null;
+    this.restUntil = -Infinity;
     for (const move of this.moves) move.reset();
   }
 
@@ -34,6 +37,7 @@ export class BossBrain extends Brain {
     const target = this.choose(boss, ctx);
     boss.chaseTarget = target;
     if (!target) return STATUS.FAILURE;
+    if (ctx.time < this.restUntil) return STATUS.RUNNING;
     for (const move of this.moves) {
       if (!move.canStart(boss, target, ctx)) continue;
       this.current = move;
@@ -48,6 +52,11 @@ export class BossBrain extends Brain {
   /** Centre-to-centre ground distance at which the boss's body meets `target`'s. */
   static touching(boss, target) {
     return (boss.hitRadius ?? boss.radius) + (target.body?.radius ?? 0);
+  }
+
+  /** Holds the boss still until game time `until`: it faces the nearest player but neither walks nor starts a move. */
+  rest(until) {
+    this.restUntil = until;
   }
 
   /** The nearest player who is alive and not downed, or null. */
