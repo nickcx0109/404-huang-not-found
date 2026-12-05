@@ -148,7 +148,7 @@ export class OnlineMode extends GameMode {
     this.effectViews = EffectViews.standard(app.scene, this.effects, events);
     // Blood is drawn from the relayed entity.damaged, each browser on its own; shooters are found among the snapshot's players.
     this.bloodViews = new BloodSprayViews(app.scene, events, { locate: shooter => this.standIns.player(shooter).position });
-    // The server's objective decides; this copy only knows where its beacon is and when to offer Enter.
+    // The server's objective decides; this copy only knows where its beacon is and when to offer E.
     const standing = { position: { x: 0, z: 0 }, damageable: { alive: true }, downed: false };
     this.beacon = ObjectiveBeacon.create(app.scene, {
       events, objective: Objectives.standard().create(app.level.objective), level: app.level, props: app.propFactory,

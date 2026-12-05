@@ -1,7 +1,7 @@
 import { EVENTS } from '../events.js';
 
 /**
- * Offers the objective's key while the local player stands at its beacon (chapter 1: 「按 Enter 上車」
+ * Offers the objective's key while the local player stands at its beacon (chapter 1: 「按 E 上車」
  * beside the jeep) and takes the line away when they step off, fall or the run ends. Emits
  * EVENTS.PROMPT_CHANGED only when that changes. Pure logic: where the player is comes from `locate`.
  */

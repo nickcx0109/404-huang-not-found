@@ -166,7 +166,7 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, c
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
     new StaminaCues(app.player, ctx.events, player.id), app.audio];
-  // Chapter 1's jeep: a pulsing blue edge like a weapon on the ground, and 「按 Enter 上車」 beside it.
+  // Chapter 1's jeep: a pulsing blue edge like a weapon on the ground, and 「按 E 上車」 beside it.
   const beacon = ObjectiveBeacon.create(app.scene, {
     events: ctx.events, objective: session.objective, level: ctx.level, props: app.propFactory,
     locate: () => (session.canMove ? player : null),

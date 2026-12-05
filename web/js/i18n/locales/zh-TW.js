@@ -199,7 +199,7 @@ export const zhTW = Object.freeze({
   'prompt.pickup': 'E　拾取 {name}',
   'prompt.clearWay': '按住 E 搬開障礙物',
   'prompt.travel': '按 E 與隊友前往下一區',
-  'prompt.board': '按 Enter 上車',
+  'prompt.board': '按 E 上車',
   'prompt.readyIn': '{seconds} 秒後可補充',
   'AMMO': '彈藥',
   'PICK UP': '拾取',
