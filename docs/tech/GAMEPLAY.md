@@ -11,7 +11,7 @@ http://localhost:8080/web/index.html?level=ch2&play=1
 
 - 只有 **`play=1`** 開啟玩法；沒有此參數、`play=0`、`play=true` 都仍是原有走動展示。
 - `shot` 優先於 `play`，連 `?level=ch2&play=1&shot=gate_view` 也只拍原場景，不建立玩法實體或 HUD。
-- 點畫面取得滑鼠鎖定才從 Lobby 開始。WASD 移動、Shift 跑步、左鍵開火（步槍按住連射）、R 換彈、1–7 或滑鼠滾輪換道具欄（滾輪跳過空格）、E 撿地上的槍、投擲物與治療物，或使用彈藥箱；F 手電筒。放開左鍵、失去視窗焦點或解除鎖定會停止連射。
+- 點畫面取得滑鼠鎖定才從 Lobby 開始。WASD 移動、Shift 跑步、左鍵開火（步槍按住連射）、R 換彈（彈匣打空且還有備彈時會自動換彈，見 `AutoReload`）、1–7 或滑鼠滾輪換道具欄（滾輪跳過空格）、E 撿地上的槍、投擲物與治療物，或使用彈藥箱；F 手電筒。放開左鍵、失去視窗焦點或解除鎖定會停止連射。
 - Esc 解除鎖定會暫停玩法時鐘；重新點畫面繼續。不要用系統時間決定射速或換彈，以免暫停期間偷偷完成。
 - 波次清空後依波次表整備 6～10 秒；槍、投擲物與治療物從地上撿，彈藥由彈藥箱補充。撿取與補彈在戰鬥及整備期間都可進行。
 - Lobby 顯示標題、操作提示與 CLICK TO START；按鈕仍先要求滑鼠鎖定，成功後才送 START_REQUESTED。生命歸零進入 GameOver，顯示到達波次與擊殺數；RESTART 按鈕或 Enter 不重新整理就回到全新 Lobby，再點擊開始。
@@ -174,6 +174,7 @@ classDiagram
 | Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
 | Strategy／Registry（受擊反應） | `HitReactions` 依武器 id（沒有就依傷害種類）查出一個 `HitReaction`：停頓、推開、身體後仰、頭往後甩、停格、鏡頭晃動各多少。和 `SlashStyles` 一樣，加武器只多一行 `register`，武器類別裡沒有 `if` |
 | Observer（G31） | `HitReactionSystem` 聽 `ENTITY_DAMAGED` 啟動殭屍的 `Stagger`；`BloodOnHit` 聽同一個事件噴血；`HitShake`、`HitStop` 聽自己這位玩家打出去的傷害 |
+| Observer（G46） | `AutoReload` 聽 `WEAPON_FIRED`，彈匣打空且備彈未盡就送 `RELOAD_REQUESTED`；`GameSession` 建立並在 `dispose()` 取消，所以單機和 server 都有，client 預測的槍聲（`predicted`）不算 |
 | Composite（視角） | `ViewKicks` 把 `RecoilKick`、`HitShake` 疊成一個 `update(dt)` 給 `PlayerCombat`，之後再加一種晃動不用改 PlayerCombat |
 | Object Pool（血） | `BloodSpray` 的粒子和血跡用固定大小的池，滿了就重用最舊的，上限固定 |
 
@@ -186,7 +187,7 @@ classDiagram
 | `START_REQUESTED` | `game.start-requested` | 無；輸入 → Session（僅 Lobby） |
 | `RESTART_REQUESTED` | `game.restart-requested` | 無；結算按鈕／Enter → GameplayLifecycle；只接受目前狀態的 canRestart 為 true，建立新 Lobby |
 | `FIRE_REQUESTED` | `player.fire-requested` | `{ownerId}`；輸入 → Session |
-| `RELOAD_REQUESTED` | `player.reload-requested` | `{ownerId}`；輸入 → Session |
+| `RELOAD_REQUESTED` | `player.reload-requested` | `{ownerId}`；輸入或 `AutoReload`（`WEAPON_FIRED` 的 `ammo` 為 0、`reserve` 不為 0 且不是 `predicted`）→ Session |
 | `SWITCH_REQUESTED` | `player.switch-requested` | `{ownerId,index}`；輸入 → Session |
 | `SECONDARY_REQUESTED` | `player.secondary-requested` | `{ownerId}`；滑鼠右鍵 → Session，呼叫手上物品的 `secondary(ctx)`（繃帶：治療前方隊友） |
 | `DAMAGE_REQUESTED` | `entity.damage-requested` | `DamageInfo`；攻擊策略 → Session |

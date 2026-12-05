@@ -36,7 +36,6 @@
 - [~] **G43 第一章上車改按 E**（等 G37）：G37 做的是站在吉普車旁按 Enter，改成和撿東西一樣按 E。改 `player/PlayerCombat.js`（E 同時送 `OBJECTIVE_REQUESTED`，拿掉 Enter 那段）和 `prompt.board` 的字串（中英文），`BoardObjective` 不用改。（進行中：@big0527，分支 feat/board-with-e）
 - [~] **G44 第二章改成持續生怪，密度比第一章低**：現在第二章用波次表（`TimedWaveDirector`，數量 ×10），波次之間會停。改成像第一章一樣一直來，但同時在場的數量和生怪頻率都比第一章（`ch1.json` 的 `horde`：`maxAlive` 26、`spawnInterval` 0.8）低。第二章是守點，殭屍要從三個入口（`ch2.json` 的 `spawns.zombies`）來，不適合直接套第一章沿路生怪的 `AmbientHordeDirector`；建議新增一個從出生區持續生怪的 `WaveDirector` 子類（`openEnded` 回傳 true），關卡檔加一個區塊，在 `game/createSession.js` 用註冊表挑 director，不要再加 `if`。（進行中：@big0527，分支 feat/ch2-stream）
 - [~] **G45 第二章破解進度改成進度條**：現在畫面上方是「大門開啟倒數 2:35」（`HoldOutObjective` 的 `status.seconds`，`ui/hud/ObjectiveWidget.js` 顯示）。改成破解進度條（0–100%），不顯示倒數。建議寫 `HoldOutObjective` 的子類，`status` 給 `progress`，再加一個進度條的 HUD 元件；線上的快照也要帶 `progress`（`server/game/SnapshotWriter.js` 的 `objective()`）。（進行中：@big0527，分支 feat/ch2-hack-bar）
-- [~] **G46 子彈打完自動換彈**：彈匣打空時自動換彈，不用按 R。建議寫一個聽 `WEAPON_FIRED` 的小類別，`ammo` 變 0、備彈還有時送 `RELOAD_REQUESTED`，交給 Session 判斷，這樣單機和線上（server 也跑 Session）都會生效。近戰武器的 `ammo` 是 null，不受影響。（進行中：@big0527，分支 feat/auto-reload）
 
 ## 介面與流程
 
@@ -75,6 +74,7 @@
 
 ## 已完成
 
+- G46 子彈打完自動換彈：`AutoReload` 聽 `WEAPON_FIRED`，彈匣空了且有備彈就送 `RELOAD_REQUESTED`，由 `GameSession` 持有，單機和 server 都生效（PR #?）
 - G37 第一章接第二章：吉普車藍色外框、站在車旁按 Enter 上車過關；贏了直接換下一章並帶走血量、子彈、道具欄，線上全隊一起換；`BoardObjective`、`ChapterProgression`、`ChapterAdvance`（PR #123）
 - G37a／玩家回饋加強：物品四色浮動發光、受傷方向整片紅光、受傷音效壓低其他聲音、殭屍近戰傷害下修（PR #119）
 - G36b 遊戲背景音樂與整體音量：四首 CC0 配樂、限幅器、平方音量曲線與 `PausePolicy`（PR #118）
