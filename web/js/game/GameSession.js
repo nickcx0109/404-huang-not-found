@@ -135,6 +135,7 @@ export class GameSession {
   }
 
   beginWave() {
+    if (this.objective.ownsSpawning) return; // no waves: the objective brings its enemies itself
     const ctx = this.context;
     this.wave++;
     this.director.start(this.wave, ctx);
@@ -206,7 +207,7 @@ export class GameSession {
     this.separation?.apply(this.context);
     this.lod?.update(dt, this);
     if (!this.anyPlayerAlive) this.changeState(this.states.gameOver);
-    else if (!this.advanceObjective(dt)) {
+    else if (!this.advanceObjective(dt) && !this.objective.ownsSpawning) {
       this.spawnDue(dt);
       if (!this.director.openEnded && this.director.remaining === 0 && this.context.enemies.length === 0) this.changeState(this.states.waveBreak);
     }
