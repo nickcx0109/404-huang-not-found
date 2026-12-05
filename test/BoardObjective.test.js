@@ -39,7 +39,7 @@ test('ReachObjective with a marker wins as soon as a standing player is inside i
   assert.throws(() => new ReachObjective({ marker: 'nope' }).update(0.05, fakeSession([standing(0, 0)], level([pad]))), /nope/);
 });
 
-test('BoardObjective needs Enter inside its marker, from a player who is standing', () => {
+test('BoardObjective needs E inside its marker, from a player who is standing', () => {
   assert.throws(() => new BoardObjective({}), TypeError);
   const board = new BoardObjective({ marker: 'pad', goal: 'g', line: 'l' });
   assert.ok(board instanceof ReachObjective);
@@ -63,7 +63,7 @@ test('BoardObjective needs Enter inside its marker, from a player who is standin
   assert.ok(Objectives.standard().create({ type: 'board', marker: 'pad' }) instanceof BoardObjective);
 });
 
-test('chapter 1 is won by pressing Enter beside the jeep, through the session', async () => {
+test('chapter 1 is won by pressing E beside the jeep, through the session', async () => {
   const raw = JSON.parse(await readFile(new URL('../web/levels/ch1.json', import.meta.url), 'utf8'));
   const data = new LevelData(raw, 'ch1');
   const car = data.markersOfType('objective').find(marker => marker.id === 'car');
@@ -74,7 +74,7 @@ test('chapter 1 is won by pressing Enter beside the jeep, through the session', 
   session.update(0.05);
   const request = () => session.context.events.emit(EVENTS.OBJECTIVE_REQUESTED, { ownerId: 'p1' });
   request();
-  assert.equal(session.state, 'playing', 'Enter far from the jeep does nothing');
+  assert.equal(session.state, 'playing', 'E far from the jeep does nothing');
   const [player] = session.context.players;
   player.position.x = controller.x = car.x;
   player.position.z = controller.z = car.z;
@@ -83,7 +83,7 @@ test('chapter 1 is won by pressing Enter beside the jeep, through the session', 
   session.dispose();
 });
 
-test('ObjectivePrompt offers Enter only while the local player stands at the beacon', () => {
+test('ObjectivePrompt offers E only while the local player stands at the beacon', () => {
   const events = new EventBus();
   const shown = [];
   events.on(EVENTS.PROMPT_CHANGED, detail => shown.push(detail));
@@ -108,4 +108,11 @@ test('the server accepts the board action', () => {
   const parser = new MessageParser(clientSchemas());
   assert.deepEqual(parser.parse(JSON.stringify({ t: 'action', seq: 1, at: 2, kind: 'board' })),
     { t: 'action', seq: 1, at: 2, kind: 'board' });
+});
+
+test('the boarding prompt names the E key in both languages', async () => {
+  const { zhTW } = await import('../web/js/i18n/locales/zh-TW.js');
+  const { en } = await import('../web/js/i18n/locales/en.js');
+  assert.equal(zhTW['prompt.board'], '按 E 上車');
+  assert.match(en['prompt.board'], /^E\s+GET IN$/);
 });

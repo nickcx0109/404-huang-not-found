@@ -154,7 +154,7 @@ node tools/serve.mjs
 
 | 欄位 | 必填 | 說明 |
 |---|---|---|
-| `type` | 是 | 種類，在 `web/js/game/objectives/Objectives.js` 註冊：`hold` 撐過 `seconds` 秒就勝利；`reach` 有站著的玩家走進 `marker` 就勝利；`board` 站在 `marker` 裡按 Enter 才勝利（第一章上吉普車） |
+| `type` | 是 | 種類，在 `web/js/game/objectives/Objectives.js` 註冊：`hold` 撐過 `seconds` 秒就勝利；`reach` 有站著的玩家走進 `marker` 就勝利；`board` 站在 `marker` 裡按 E 才勝利（第一章上吉普車） |
 | `seconds` | `hold` 要 | 要撐多久（秒），正數 |
 | `label` | 否 | 畫面上倒數前面的字，預設 `HOLD OUT` |
 | `goal` | 否 | 開始畫面的副標題 |

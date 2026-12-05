@@ -37,14 +37,10 @@ export class PlayerCombat {
       if (event.repeat || !this.controller.locked) return;
       if (event.code === 'KeyR') ctx.events.emit(EVENTS.RELOAD_REQUESTED, this._ownerRequest);
       else if (event.code === 'KeyE') {
-        // E uses the nearest ground item or ammunition box.
+        // E uses the nearest ground item or ammunition box, and acts on the level's objective too
+        // (chapter 1: get in the car); whichever has something in reach answers.
         ctx.session.revives.hold(ownerId, true);
         ctx.events.emit(EVENTS.PICKUP_REQUESTED, this._ownerRequest);
-      }
-      // Enter acts on the level's objective, e.g. gets in the car at the end of chapter 1.
-      // preventDefault: the same key press must not also reach 「重新開始」 once the level is won.
-      else if (event.code === 'Enter') {
-        event.preventDefault();
         ctx.events.emit(EVENTS.OBJECTIVE_REQUESTED, this._ownerRequest);
       }
       else if (/^Digit[1-9]$/.test(event.code)) {
