@@ -6,6 +6,7 @@ import { createSession } from '../web/js/game/createSession.js';
 import { Difficulty } from '../web/js/game/Difficulty.js';
 import { EVENTS } from '../web/js/game/events.js';
 import { PLAYER_BODY } from '../web/js/player/PlayerBody.js';
+import { LevelData } from '../web/js/LevelData.js';
 
 const levelRaw = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const step = 1 / 30;
@@ -131,7 +132,7 @@ for (const count of [1, 3]) {
     const { weaponPickups, ammoCrates } = session.pickups;
     assert.equal(session.state, 'lobby');
     assert.equal(session.objective.remaining, levelRaw.objective.seconds);
-    assert.equal(ctx.collision.boxes.length, levelRaw.colliders.length);
+    assert.equal(ctx.collision.boxes.length, new LevelData(levelRaw, 'ch2').solidBoxes.length);
     assert.equal(weaponPickups.pickups.length, levelRaw.markers.filter(marker => weaponPickups.catalog.hasPool(marker.type)).length);
     assert.equal(ammoCrates.crates.length, levelRaw.markers.filter(marker => marker.type === 'ammo').length);
     assert.equal(ctx.players.length, count);

@@ -1,5 +1,5 @@
-// CollisionWorld: axis-aligned boxes built from LevelData.collisionBoxes (the colliders, grown
-// to cover the turned and scaled props bound to them).
+// CollisionWorld: axis-aligned boxes built from LevelData.solidBoxes (the colliders, grown
+// to cover the turned and scaled props bound to them, or sliced to follow an obliquely turned one).
 // Knows nothing about meshes, so visuals can change without touching collision.
 const TOP_EPSILON = 1e-6; // slack when comparing a foot height with a box top
 const SKIN = 0.001; // keeps a resolved body from touching the face it was pushed out of
@@ -96,7 +96,7 @@ export class CollisionWorld {
 
   static fromLevel(level) {
     const world = new CollisionWorld();
-    (level.collisionBoxes || level.colliders).forEach((c) => world.add(Aabb.fromCollider(c)));
+    (level.solidBoxes || level.collisionBoxes || level.colliders).forEach((c) => world.add(Aabb.fromCollider(c)));
     const b = level.bounds;
     world.bounds = {
       minX: b.x - b.w / 2,
