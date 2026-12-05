@@ -1,4 +1,5 @@
 import { RunEntrance } from '../game/GameplayLifecycle.js';
+import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 
 /**
  * How a single-player run begins (Strategy): the start screen it shows, and what happens once it
@@ -15,8 +16,23 @@ export class RunStart {
     return this.screen?.(doc) ?? null;
   }
 
+  /** The screen of a run that begins with what the player carried in from the previous level: 「點一下繼續」. */
+  continueScreen(doc) {
+    return new ContinueScreen(doc);
+  }
+
   /** The run is built and its start screen is up. */
   opened(app) {}
+}
+
+/**
+ * A chapter's start, chosen in the menu or reached by winning the chapter before: its start screen (name and goal)
+ * shows even when the player carries things in from the chapter before.
+ */
+export class ChapterStart extends RunStart {
+  continueScreen(doc) {
+    return this.lobbyScreen(doc);
+  }
 }
 
 /**

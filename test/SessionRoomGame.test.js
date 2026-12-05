@@ -9,6 +9,9 @@ import { Difficulty } from '../web/js/game/Difficulty.js';
 import { PLAYER_SPEED } from '../web/js/player/PlayerSpeed.js';
 import { parseServerMessage } from '../web/js/net/protocol.js';
 import { FakeMember } from './support/FakeMember.js';
+import { ChapterProgression } from '../web/js/level/ChapterProgression.js';
+import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 
 const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const STEP_MS = STEP_SECONDS * 1000;
@@ -231,7 +234,8 @@ test('a late ticker catches up a few steps at once, stamped one step apart for s
 });
 
 test('a team that regroups after the game is over plays the same level again from the spawns', t => {
-  const { host, guest, room, run, send, games } = startTwoPlayerGame(t);
+  // No chapter after this one: the won game stays on its result screen.
+  const { host, guest, room, run, send, games } = startTwoPlayerGame(t, { progression: new ChapterProgression(new ChapterCatalog()) });
   run(30, () => host.input({ z: host.z - 0.3 }));
   const [game] = games;
   const first = game.session;
@@ -264,4 +268,25 @@ test('a team that regroups after the game is over plays the same level again fro
   assert.ok(host.seq > seqBefore && seqBefore > 0);
   assert.ok(host.snapshots.at(-1).players[0].z < ch2.spawns.players[0].z, 'the player moves again');
   assertEveryMessageParses(host.connection, guest.connection);
+});
+
+test('a won chapter leads the team straight on to the next one; who stood keeps their health, the fallen start fresh', t => {
+  const { host, room, run, games } = startTwoPlayerGame(t);
+  run(5);
+  const [game] = games;
+  const [p1, p2] = game.session.context.players;
+  p1.damageable.health = 40;
+  p2.damageable.takeDamage(new DamageInfo({ amount: 10_000, sourceId: 'test', targetId: p2.id }));
+  const first = game.session;
+  assert.equal(first.win(), true);
+  run(1);
+  assert.equal(room.level, 'ch3', 'chapter 2 leads to chapter 3');
+  assert.equal(room.state, 'playing');
+  assert.notEqual(game.session, first);
+  const [q1, q2] = game.session.context.players;
+  assert.equal(q1.damageable.health, 40, 'carried');
+  assert.equal(q2.damageable.health, q2.damageable.maxHealth, 'fresh start');
+  assert.ok(host.connection.ofType('event').some(message => message.name === 'level.changed' && message.detail.level === 'ch3'));
+  run(5);
+  assert.equal(room.level, 'ch3', 'it moves on once');
 });

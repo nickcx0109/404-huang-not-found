@@ -13,6 +13,7 @@ import { ShotRewind } from './ShotRewind.js';
 import { SnapshotWriter } from './SnapshotWriter.js';
 import { EventRelay } from './EventRelay.js';
 import { ActionRegistry } from './actions/ActionRegistry.js';
+import { ChapterProgression } from '../../web/js/level/ChapterProgression.js';
 
 /** Simulation step and snapshot period (docs/tech/NETWORK.md, 手感 5). */
 export const STEP_SECONDS = 1 / 30;
@@ -41,7 +42,7 @@ export class SessionRoomGame extends RoomGame {
   constructor({
     loadLevel = levelFileLoader(), now = () => Date.now(), sessionOptions = {},
     actions = ActionRegistry.standard(), writer = new SnapshotWriter(), relay = new EventRelay(),
-    history = new EnemyHistory(),
+    history = new EnemyHistory(), progression = new ChapterProgression(),
   } = {}) {
     super();
     this.loadLevel = loadLevel;
@@ -51,10 +52,14 @@ export class SessionRoomGame extends RoomGame {
     this.writer = writer;
     this.relay = relay;
     this.history = history;
+    /** Which chapter follows the one being played (「下一章」). */
+    this.progression = progression;
     this.rewind = new ShotRewind(history);
     this.session = null;
     this.cleared = new Set();
     this.pendingLevel = null;
+    /** Set once the won chapter tried to lead on, so a failed load is not retried every step. */
+    this.advanceTried = false;
     /** Seats whose page still shows the previous level: ignored until they rejoin on a new connection. */
     this.reloading = new Set();
     this.controllers = new Map();
@@ -88,6 +93,7 @@ export class SessionRoomGame extends RoomGame {
     this.controllers = controllers;
     // A team that regrouped plays the level again: nothing is pending, every page is on it.
     this.pendingLevel = null;
+    this.advanceTried = false;
     this.reloading = new Set();
     this.inputs = new Map([...controllers].map(([id, controller]) => [id, new InputThrottle(controller)]));
     this.relay.attach(session.context.events, message => room.broadcast(message));
@@ -125,6 +131,11 @@ export class SessionRoomGame extends RoomGame {
   /** One fixed simulation step, recorded for shot rewind; sends snapshots when one is due. */
   step(room, time) {
     this.session.update(STEP_SECONDS);
+    // A won chapter leads on at once; on the last one (or if the next fails to load) the result screen stays.
+    if (this.session.state === 'victory' && !this.advanceTried) {
+      this.advanceTried = true;
+      if (this.nextChapter(room)) return;
+    }
     this.levelFlow.update(STEP_SECONDS, room);
     if (this.pendingLevel) {
       const next = this.pendingLevel;
@@ -152,20 +163,38 @@ export class SessionRoomGame extends RoomGame {
     for (const [id, controller] of this.controllers) room.sendTo(id, { ...this.writer.forViewer(frame, controller.ack), flow: this.levelFlow.status.get(id) ?? null });
   }
 
-  /** Prepare the destination before replacing the live run; a failed load leaves this room intact. */
-  changeLevel(room, { target, from }) {
+  /**
+   * After a won chapter the team goes straight on to the next chapter's first level. Who is standing keeps
+   * what they carry; a player who was down or dead when the chapter was won starts the next one fresh.
+   * @returns {boolean} false unless the game was won and there is a next chapter that loaded
+   */
+  nextChapter(room) {
+    if (this.session?.state !== 'victory') return false;
+    const next = this.progression.next(room.level);
+    if (!next) return false;
+    return this.changeLevel(room, { target: next.level, from: null }, { freshFallen: true });
+  }
+
+  /**
+   * Prepare the destination before replacing the live run; a failed load leaves this room intact.
+   * Moving between floors needs everyone alive (`freshFallen` false); moving on to the next chapter
+   * (`freshFallen` true) lets the fallen come along with a fresh start.
+   */
+  changeLevel(room, { target, from }, { freshFallen = false } = {}) {
     const players = this.session.context.players;
-    if (players.some(player => !player.damageable.alive)) return false;
+    const standing = player => player.damageable.alive && !player.downed;
+    if (!freshFallen && players.some(player => !player.damageable.alive)) return false;
     let next;
     try {
       const level = this.loadLevel(target);
-      const carry = new Map(players.map(player => [player.id, CarryOverState.capture(player)]));
-      next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions });
+      const carried = freshFallen ? players.filter(standing) : players;
+      const carry = new Map(carried.map(player => [player.id, CarryOverState.capture(player)]));
+      next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions, progression: this.progression });
       next.cleared = this.cleared;
       next.start({ level: target, players: room.players, broadcast: () => {} });
       next.levelFlow.arriveFrom(from);
       const catalog = createWeaponCatalog();
-      for (const player of next.session.context.players) carry.get(player.id).applyTo(player, id => catalog.create(id));
+      for (const player of next.session.context.players) carry.get(player.id)?.applyTo(player, id => catalog.create(id));
     } catch (error) {
       next?.end();
       room.broadcast({ t: 'error', code: 'level-failed' });
@@ -186,6 +215,7 @@ export class SessionRoomGame extends RoomGame {
     // The old pages keep sending poses for the previous floor until they reload.
     this.reloading = new Set(this.controllers.keys());
     room.level = target;
+    this.advanceTried = false;
     room.broadcast({ t: 'event', name: 'level.changed', detail: { level: target, from } });
     room.announce();
     return true;
