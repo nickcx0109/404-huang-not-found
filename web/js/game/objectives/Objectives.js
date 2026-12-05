@@ -17,12 +17,15 @@ export class Objectives {
     return this;
   }
 
-  /** @param {{type: string}|null} data  the level's objective, or null for none */
-  create(data) {
+  /**
+   * @param {{type: string}|null} data  the level's objective, or null for none
+   * @param {object} [level]  the level it belongs to, for kinds that read its markers
+   */
+  create(data, level = null) {
     if (!data) return new EndlessObjective();
     const create = this._types.get(data.type);
     if (!create) throw new Error('Unknown objective type "' + data.type + '"');
-    return create(data);
+    return create(data, level);
   }
 
   static standard() {
