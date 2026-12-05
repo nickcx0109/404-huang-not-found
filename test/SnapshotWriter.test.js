@@ -40,7 +40,7 @@ test('a snapshot has exactly the protocol fields, rounded, and passes the client
   const frame = writer.frame(session, { tick: 12, time: 123456.7 });
   const message = writer.forViewer(frame, 41);
   assert.deepEqual(Object.keys(message).sort(),
-    ['ack', 'breakSeconds', 'enemies', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tick',
+    ['ack', 'breakSeconds', 'enemies', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tally', 'tick',
       'time', 'wave'].sort());
   assert.deepEqual([message.t, message.tick, message.time, message.ack, message.state, message.wave, message.kills],
     ['snapshot', 12, 123457, 41, 'playing', 1, 0]);
@@ -100,6 +100,9 @@ test('the HUD fields carry the pickup offer, a reload, healing items and the obj
   assert.equal(record.healing, false);
   session.objective = { goal: 'HOLD', status: { label: 'GATE', seconds: 42 } };
   assert.deepEqual(writer.frame(session, { tick: 3, time: 0 }).objective, { label: 'GATE', seconds: 42 });
+  assert.equal(writer.frame(session, { tick: 3, time: 0 }).tally, null, 'an objective without a count');
+  session.objective = { goal: 'FUEL', tally: { label: 'tally.fuel', count: 3, target: 10, extra: true } };
+  assert.deepEqual(writer.frame(session, { tick: 4, time: 0 }).tally, { label: 'tally.fuel', count: 3, target: 10 });
 });
 
 test('rooted follows GameSession.isRooted (bandaging too) and speed carries the speed multiplier', t => {

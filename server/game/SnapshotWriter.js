@@ -46,6 +46,7 @@ export class SnapshotWriter {
       goal: session.objective?.goal ?? 'SURVIVE THE WAVES',
       objective: this.objective(session),
       line: session.objective?.statusLine ?? null,
+      tally: this.tally(session),
       breakSeconds: session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - ctx.time)) : 0,
     };
     const pickups = this.pickups(session);
@@ -108,6 +109,12 @@ export class SnapshotWriter {
   objective(session) {
     const status = session.objective?.status;
     return status ? { label: status.label, seconds: status.seconds } : null;
+  }
+
+  /** The level's count toward a target { label, count, target } while it has one, otherwise null. */
+  tally(session) {
+    const tally = session.objective?.tally;
+    return tally ? { label: tally.label, count: tally.count, target: tally.target } : null;
   }
 
   enemy(enemy) {
