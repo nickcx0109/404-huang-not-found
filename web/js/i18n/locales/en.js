@@ -215,6 +215,10 @@ export const en = Object.freeze({
   'status.boss.approach': 'Go to the rocket launch pad and meet Lao Huang',
   'status.boss.fight': 'Bring down the giant zombie',
   'boss.name': 'GIANT ZOMBIE',
+  'status.rescue.escort': 'Get to the rocket with Lao Huang',
+  'status.rescue.launch': 'Launch the rocket with Lao Huang\'s fingerprint',
+  'prompt.launch.go': 'LAUNCH THE ROCKET',
+  'prompt.launch.waitHuang': 'ROCKET  WAIT FOR LAO HUANG',
 
   // Prompts
   'prompt.swap': 'E  SWAP FOR {name}',

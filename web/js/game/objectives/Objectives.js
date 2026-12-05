@@ -6,6 +6,7 @@ import { FuelObjective } from './FuelObjective.js';
 import { FuelKeycardObjective } from './FuelKeycardObjective.js';
 import { BoardObjective } from './BoardObjective.js';
 import { BossObjective } from './BossObjective.js';
+import { RescueObjective } from './RescueObjective.js';
 
 /**
  * Builds a level's objective from its data (`"objective": { "type": ..., ...settings }` in the level file).
@@ -41,6 +42,7 @@ export class Objectives {
       .register('board', data => new BoardObjective(data))
       .register('fuel', (data, level) => new FuelObjective(data, level ?? {}))
       .register('fuel_keycard', (data, level) => new FuelKeycardObjective(data, level ?? {}))
-      .register('boss', (data, level) => new BossObjective(data, level ?? {}));
+      .register('boss', (data, level) => new BossObjective(data, level ?? {}))
+      .register('boss_rescue', (data, level) => new RescueObjective(data, level ?? {}));
   }
 }

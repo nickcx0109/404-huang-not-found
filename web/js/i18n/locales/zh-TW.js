@@ -215,6 +215,10 @@ export const zhTW = Object.freeze({
   'status.boss.approach': '前往火箭發射台和老黃會合',
   'status.boss.fight': '打倒巨型殭屍',
   'boss.name': '巨型殭屍',
+  'status.rescue.escort': '和老黃一起走到火箭旁',
+  'status.rescue.launch': '讓老黃按指紋發射火箭',
+  'prompt.launch.go': '發射火箭',
+  'prompt.launch.waitHuang': '火箭　等老黃走過來',
 
   // Prompts
   'prompt.swap': 'E　換成 {name}',
