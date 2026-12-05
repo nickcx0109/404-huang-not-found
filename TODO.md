@@ -19,7 +19,7 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
-- [ ] **G37 第一章過關判定、距離指引與接續第二章**（P0）：`ReachObjective` 補上到達 `ch1.json` 終點 `car` marker 的過關判定（單人到達觸發過關或切進 `ch2`；多人全員靠近或按 E 啟動逃生車），HUD 上方狀態列補上剩餘距離或方向提示。起點：`web/js/game/objectives/ReachObjective.js`、`web/levels/ch1.json`、`web/js/ui/hud/StatusLine.js`。完成：單機與線上走到裝甲車皆可正常通關、單元測試覆蓋。
+- [ ] **G37b 第一章過關判定、距離指引與接續第二章**（P0）：`ReachObjective` 補上到達 `ch1.json` 終點 `car` marker 的過關判定（單人到達觸發過關或切進 `ch2`；多人全員靠近或按 E 啟動逃生車），HUD 上方狀態列補上剩餘距離或方向提示。起點：`web/js/game/objectives/ReachObjective.js`、`web/levels/ch1.json`、`web/js/ui/hud/StatusLine.js`。完成：單機與線上走到裝甲車皆可正常通關、單元測試覆蓋。
 - [ ] **G38 第三章過關目標與頂樓 Boss 戰（精簡版）**（P1）：讓第三章可完整通關並對應故事承諾。在 `ch3_roof.json` 實作 `Boss` 子類（繼承 `Enemy`，配獨立 `BossBrain` 與頂部血條）及 `BossObjective`（打倒 Boss 即救出老黃勝利）；`ch3`／`ch3_2f` 補上簡化目標提示（一路打通至頂樓或收集少量燃料開鎖）。起點：`web/js/enemies/`、`web/js/game/objectives/`、`web/levels/ch3*.json`。完成：第三章單機與線上皆有明確可贏的結算流程，新增類別具單元測試。
 - [ ] **G39 Exploder 自爆引信預警與爆炸聲光**（P1）：`Exploder` 貼近時不再瞬間靜音扣 40 血，改為 0.6～0.8 秒閃紅＋嘶嘶聲引信後引爆，發送 `EVENTS.EXPLODED` 觸發既有爆炸火光與音效，且爆炸範圍可同時傷害周圍殭屍。起點：`web/js/enemies/Exploder.js`、`web/js/effects/EffectViews.js`。完成：引信可被擊殺打斷或觸發、有視覺與音效預警、附單元測試。
 - [ ] **G40 狙擊槍右鍵開鏡（ADS）與手感調整**（P1）：為 `Sniper` 補上右鍵開鏡／縮放 FOV（或透過武器 `secondary`／FOV 介面實作），讓高單發低射速武器符合關卡視距與操作預期。起點：`web/js/weapons/Sniper.js`、`web/js/player/PlayerCombat.js`、`web/js/App.js`。完成：持狙擊槍右鍵可切換縮放與準星、切槍／換彈自動退鏡、無 `play=1` 畫面不變。
@@ -52,8 +52,6 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [ ] **B27 Three.js 0.128.0 本地化（移除發表日 CDN 單點故障）**（P0）：將 `three@0.128.0` 的 `three.module.js` 與用到的 `examples/jsm/` 模組複製至 `web/vendor/three/` 並更新 `web/index.html` 的 import map，同時確認授權檔（MIT）隨附；避免教室網路或 jsDelivr 異常導致白屏。起點：`web/index.html`、`server/http/gameHttp.js`。完成：離線啟動 `npm start` 可完整載入三章，`ch2` 截圖比對全 `same`／`noise`。
-- [ ] **B28 修正根路徑 `/` 預設落入 `test` 關卡與非鎖定按鍵洩漏**（P0）：[server/http/gameHttp.js](server/http/gameHttp.js) 的 `GAME_START_PAGE` 補上預設正式章節（`level=ch1` 或 `ch2`），不再落入灰盒測試房；[web/js/App.js](web/js/App.js) 的 `KeyF`（手電筒）與 `KeyB`（bookmark log）在選單／暫停未鎖定時不再觸發（`KeyB` 僅限 `debug=1`）。起點：`server/http/gameHttp.js`、`web/js/App.js`。完成：連進 `/` 直接載入正式關卡且不露出 `test` 按鈕，附測試。
 - [ ] **B29 第三章與頂樓基礎照明補強（改善全黑視野）**（P1）：替 `ch3`、`ch3_2f`、`ch3_roof` 補上基本環境微光、緊急出口燈與頂樓探照燈／月光，避免手電筒光圈外 85% 純黑；同步檢視第一章濃霧與路標可視距離。起點：`art/style/chapters/`、`web/levels/ch3*.json`、`web/levels/ch1.json`。完成：實機試玩可辨識室內走廊、障礙物與頂樓輪廓。
 - [ ] **B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼**（P2）：`Enemy.canAttack` 加入垂直高度差檢查（避免跳上箱子仍被隔空打或變成無敵安全點）；`RoomServer` 加 `maxRooms` 上限防止記憶體無限增長；修補 `tools/playtest/README.md` 第 16 行亂碼，並視時間拆解 1,877 行的 `Ch3Props.js`。起點：`web/js/enemies/Enemy.js`、`server/RoomServer.js`、`tools/playtest/README.md`。完成：單元測試覆蓋高低差與房間上限。
 
