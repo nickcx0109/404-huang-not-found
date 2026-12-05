@@ -21,12 +21,11 @@
 
 - [~] **G37b 第一章過關判定、距離指引與接續第二章**（P0）：`ReachObjective` 補上到達 `ch1.json` 終點 `car` marker 的過關判定（單人到達觸發過關或切進 `ch2`；多人全員靠近或按 E 啟動逃生車），HUD 上方狀態列補上剩餘距離或方向提示。起點：`web/js/game/objectives/ReachObjective.js`、`web/levels/ch1.json`、`web/js/ui/hud/StatusLine.js`。完成：單機與線上走到裝甲車皆可正常通關、單元測試覆蓋。（進行中：@big0527，分支 feat/chapter-chain，PR #123 已做過關判定和接續第二章：站在車旁按鍵上車過關、單機和線上都會換到第二章；剩下「距離或方向提示」還沒做）
 - [~] **G38 第三章過關目標與頂樓 Boss 戰（精簡版）**（P1）：讓第三章可完整通關並對應故事承諾。在 `ch3_roof.json` 實作 `Boss` 子類（繼承 `Enemy`，配獨立 `BossBrain` 與頂部血條）及 `BossObjective`（打倒 Boss 即救出老黃勝利）；`ch3`／`ch3_2f` 補上簡化目標提示（一路打通至頂樓或收集少量燃料開鎖）。起點：`web/js/enemies/`、`web/js/game/objectives/`、`web/levels/ch3*.json`。完成：第三章單機與線上皆有明確可贏的結算流程，新增類別具單元測試。第二章贏了已經會自動換到第三章（PR #123 的 `ChapterAdvance`、`SessionRoomGame.nextChapter`），不用另外接；最後一章打完目前停在一般的勝利畫面，全破畫面也一起做。（進行中：@kyle614，分支 feat/ch3-boss）
-- [ ] **G39 Exploder 自爆引信預警與爆炸聲光**（P1）：`Exploder` 貼近時不再瞬間靜音扣 40 血，改為 0.6～0.8 秒閃紅＋嘶嘶聲引信後引爆，發送 `EVENTS.EXPLODED` 觸發既有爆炸火光與音效，且爆炸範圍可同時傷害周圍殭屍。起點：`web/js/enemies/Exploder.js`、`web/js/effects/EffectViews.js`。完成：引信可被擊殺打斷或觸發、有視覺與音效預警、附單元測試。
 - [ ] **G40 狙擊槍右鍵開鏡（ADS）與手感調整**（P1）：為 `Sniper` 補上右鍵開鏡／縮放 FOV（或透過武器 `secondary`／FOV 介面實作），讓高單發低射速武器符合關卡視距與操作預期。起點：`web/js/weapons/Sniper.js`、`web/js/player/PlayerCombat.js`、`web/js/App.js`。完成：持狙擊槍右鍵可切換縮放與準星、切槍／換彈自動退鏡、無 `play=1` 畫面不變。
 - [ ] **G41 三位主角選角差異化被動與倒數計時**（P2）：讓 M8 選角不只是外觀，依 `HEROES` 給予輕量差異（例如 A 近戰傷害 +15%、B 換彈速度 +15%、C 體力上限／恢復 +15%，透過 `DamagePipeline` 與既有效果系統注入），並在 `HeroSelectScreen` 顯示 60 秒即時倒數，避免玩家誤以為選 B 會開局拿步槍。起點：`web/js/game/heroes/heroes.js`、`web/js/ui/hud/HeroSelectScreen.js`。完成：單機／線上規則一致、選角畫面顯示倒數與實際被動說明、附單元測試。
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
-  - [ ] **G8q 多人開房選章節與一鍵複製邀請連結**（P0）：`OnlineLobbyScreen` 建立隊伍時可選第 1／2／3 章（不再綁死目前網址 `?level=`）；`TeamRoomScreen` 顯示目前房間章節，並補上「複製邀請連結」（直接帶 `?join=CODE`）按鈕。起點：`web/js/ui/hud/OnlineLobbyScreen.js`、`web/js/ui/hud/TeamRoomScreen.js`、`web/js/play/OnlineHost.js`。完成：任一網址進入都能開指定章節房間，隊友開邀請連結可直接進房。
-  - [ ] **G8r 多人開局準備安全期與暫停畫面提示修正**（P0）：選角結束進入遊戲後，server 給 3～5 秒開局倒數／暫緩出怪（或等全員就緒），避免玩家還沒點「進入遊戲」取得滑鼠鎖定就被貼臉打死；多人模式按 Esc 時 `PauseHud` 標題改為「選單（線上進行中）」提示不會暫停。起點：`server/game/SessionRoomGame.js`、`web/js/ui/hud/PauseHud.js`。完成：實測雙開選角後有緩衝時間不挨打、附單元測試。
+  - [~] **G8q 多人開房選章節與一鍵複製邀請連結**（P0）：`OnlineLobbyScreen` 建立隊伍時可選第 1／2／3 章（不再綁死目前網址 `?level=`）；`TeamRoomScreen` 顯示目前房間章節，並補上「複製邀請連結」（直接帶 `?join=CODE`）按鈕。起點：`web/js/ui/hud/OnlineLobbyScreen.js`、`web/js/ui/hud/TeamRoomScreen.js`、`web/js/play/OnlineHost.js`。完成：任一網址進入都能開指定章節房間，隊友開邀請連結可直接進房。（進行中：@kyle614，分支 feat/online-chapter-invite）
+  - [~] **G8r 多人開局準備安全期與暫停畫面提示修正**（P0）：選角結束進入遊戲後，server 給 3～5 秒開局倒數／暫緩出怪（或等全員就緒），避免玩家還沒點「進入遊戲」取得滑鼠鎖定就被貼臉打死；多人模式按 Esc 時 `PauseHud` 標題改為「選單（線上進行中）」提示不會暫停。起點：`server/game/SessionRoomGame.js`、`web/js/ui/hud/PauseHud.js`。完成：實測雙開選角後有緩衝時間不挨打、附單元測試。（進行中：@kyle614，分支 feat/online-start-grace）
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
@@ -49,7 +48,6 @@
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
 - [~] **M10 暫停選單補「回到主選單／離開隊伍」與操作按鍵速查表**（P0）：在 `PauseHud` 加入單人「重新開始／回到主選單」與多人「離開隊伍」按鈕，並在 `SettingsScreen`「操作」分頁（或暫停側欄）列出完整按鍵對照（WASD、Shift、Space、左鍵、右鍵治療隊友、R、E、F、1–7／滾輪、Esc）。起點：`web/js/ui/hud/PauseHud.js`、`web/js/ui/hud/SettingsScreen.js`、`web/js/i18n/locales/`。完成：單機與線上皆可從暫停畫面乾淨退出，中英雙語完整，無殘留監聽或舊房間座位。（進行中：@kyle614，分支 feat/pause-menu）
-- [ ] **M11 拾取武器與道具名稱走多語系（i18n）**（P1）：修正中文介面下提示顯示 `E 拾取 RIFLE`／`E 換成 SHOTGUN` 的中英混雜問題，將 `WeaponCatalog` 的顯示名稱改由 `I18n` 鍵查詢。起點：`web/js/game/createSession.js`、`web/js/ui/hud/PromptWidget.js`、`web/js/i18n/locales/`。完成：繁中顯示「步槍／霰彈槍／衝鋒槍／左輪／狙擊槍／武士刀／鏈鋸／手榴彈／燃燒瓶／繃帶／腎上腺素」，英文維持原樣，附測試。
 - [ ] **M9c 介面美術素材（kyle 畫）**：正式的漫畫主視覺（1920×1080，換掉 `web/assets/ui/menu-gate.jpg`，程式不用改）、三位主角的頭像（正方形 512 px、透明背景，畫好後讓 `web/js/ui/hud/menu/HeroPortrait.js` 改讀圖片，選角卡片和 HUD 隊友頭像會一起換）。規格見 MODEL_WISHLIST.md「介面美術」和「主角頭像」。
 
 ## 場景與美術
@@ -61,6 +59,7 @@
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
 - [~] **S10 角色模型**：Boss、老黃（主角是 M7）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。（進行中：@kyle614，分支 feat/boss-huang-models）
+- [~] **S12 第三章權限卡模型和電梯門**：`ch3_2f` 的 `keycard_east_office` 桌上放權限卡模型、`elevator_core` 牆上畫電梯門和按鈕面板（現在只有 `play=1` 的光點）。G48 已經把邏輯和 marker 做好，這一項只做畫面。（進行中：@kyle614，分支 feat/ch3-access-models）
 
 ## 修 bug 與效能
 
@@ -88,6 +87,8 @@
 - G52 第三章燃料桶改成被子彈打到才爆炸：`ShotTargets`（`ctx.shotTargets`，子彈能打到的非殭屍目標登記處）、`FuelBarrelTargets`，`HitscanFire` 只問登記處；殭屍打到背桶的人不爆，隊友的子彈可以打爆背上的桶（PR #130）
 - G53 第三章殭屍減量：三層樓各加 `stream` 區塊（同時最多 8 隻、每 2.2 秒補一隻，原本是波次表、每波乘 10、同時最多 30 隻以上），只改關卡檔，第一、二章不變（PR #130）
 - S11 第三章亮度調到和第一章一樣：三層截圖的平均亮度和第一章差在 15% 以內（原本只有第一章的三分之一到五成）；調整 `chapters/ch3.json` 的霧、半球光、曝光、暗角，另外加 `ch3_2f.json`（二樓微調）並讓 `ch3_roof.json` 的霧和曝光自己調，只改第三章（PR #130）
+- G39 Exploder 自爆引信：貼近後原地閃紅＋嘶嘶聲 0.7 秒才爆，引信中被打死立刻爆，爆炸傷到範圍內玩家和其他殭屍（可連鎖），線上同步 `fusing`（`FuseState`，PR #132）
+- M11 拾取武器與道具名稱走多語系：中文介面顯示「E 拾取 步槍」，線上快照多送 `nameKey`（舊欄位保留）（PR #131）
 - G50 像真人的模擬試玩員與快轉模擬：`web/js/bots/`（視野／霧／牆擋的感知、反應時間、瞄準誤差、轉身上限，跟真人送一樣的輸入）、`tools/sim/run.mjs` 一次跑多局輸出過關率與各路段受傷統計，說明在 `docs/tech/SIM_PLAYTEST.md`（PR #129）
 - G43 第一章上車改按 E（PR #127）
 - G46 子彈打完自動換彈：`AutoReload` 聽 `WEAPON_FIRED`，彈匣空了且有備彈就送 `RELOAD_REQUESTED`，由 `GameSession` 持有，單機和 server 都生效（PR #127）

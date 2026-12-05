@@ -104,7 +104,7 @@ export class HordeLod {
     const enemies = session.context.enemies;
     for (let index = enemies.length - 1; index >= 0; index--) {
       const enemy = enemies[index];
-      if (!enemy.active || !enemy.damageable.alive || !this.mayRest(enemy, standing)) continue;
+      if (!enemy.active || !enemy.damageable.alive || enemy.fusing || !this.mayRest(enemy, standing)) continue;
       if (!this.sight.unseen(this._watchers, enemy.position.x, enemy.position.z)) continue;
       this.dormant.add(enemy.type, enemy.position.x, enemy.position.z, enemy.damageable.health, enemy.speed, standing);
       session.despawn(enemy);

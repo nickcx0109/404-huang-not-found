@@ -8,6 +8,8 @@ import { HitReactions } from '../enemies/HitReaction.js';
 /** How fast a corpse's last shove is spent, per second (Stagger's settleRate, so the body moves the way it would have). */
 const SHOVE_RATE = 14;
 const MAX_SHOVE = 2;
+const FUSE_FLASH_PERIOD = 0.25;
+const FUSE_RED = 0xff240b;
 
 /** Presentation owns its meshes independently of simulation pooling and snapshot removal. */
 export class EnemyViews {
@@ -66,6 +68,10 @@ export class EnemyViews {
       if (!view) view = this.create(record);
       if (record.state === 'dead') view.diedAt ??= this.time;
       if (view.diedAt !== undefined) continue;
+      const wasFusing = view.fuseAt !== null;
+      view.fuseAt = record.fusing ? (view.fuseAt ?? this.time) : null;
+      const fuseFlash = view.fuseAt !== null && (this.time - view.fuseAt) % FUSE_FLASH_PERIOD < FUSE_FLASH_PERIOD / 2;
+      if (!view.zombie && (record.fusing || wasFusing)) view.mesh.material.emissive.setHex(fuseFlash ? FUSE_RED : 0);
       // Hit stop: the zombie that was just struck holds still for a few frames.
       if (this.time < view.holdUntil) continue;
       const distance = Math.hypot(record.x - view.mesh.position.x, record.z - view.mesh.position.z);
@@ -74,7 +80,8 @@ export class EnemyViews {
       const hitAge = this.time - view.hitAt;
       // Sliding back from a blow is not walking: the legs stay out of it.
       const stepped = view.rocked && hitAge < view.react.seconds ? 0 : distance;
-      view.zombie?.update(dt, stepped > 2 ? 0 : stepped, this.time - view.attackAt, hitAge, 0, view.rocked ? view.react : null);
+      view.zombie?.update(dt, stepped > 2 ? 0 : stepped, this.time - view.attackAt, hitAge, 0,
+        view.rocked ? view.react : null, fuseFlash);
     }
     for (const [id, view] of this.views) {
       if (view.diedAt === undefined && seen.has(id)) continue;
@@ -109,7 +116,8 @@ export class EnemyViews {
     }
     const mesh = zombie?.mesh ?? createEnemyBox(this.style, record.type, this.size);
     const view = { mesh, zombie, offset: zombie ? 0 : this.size.height / 2, attackAt: -Infinity, hitAt: -Infinity,
-      holdUntil: -Infinity, rocked: false, shove: 0, slideFrom: null, react: { seconds: 0.3, lean: 0, head: 0 },
+      holdUntil: -Infinity, fuseAt: null, rocked: false, shove: 0, slideFrom: null,
+      react: { seconds: 0.3, lean: 0, head: 0 },
       recoil: zombieAppearance(record.type)?.recoil ?? 1 };
     mesh.position.set(record.x, (record.y ?? 0) + view.offset, record.z);
     mesh.visible = true;

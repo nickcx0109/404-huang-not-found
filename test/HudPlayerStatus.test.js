@@ -12,7 +12,7 @@ test('PlayerStatus copies plain numbers out of the session', () => {
   const status = new PlayerStatus();
   assert.equal(status.read(session, 'p1'), status);
   assert.deepEqual({ ...status }, { health: 75, maxHealth: 100, down: false, stamina: 1, staminaLocked: false, sprinting: false, hero: null, armed: true, ammo: 5, magazine: 12, reserve: 20,
-    reloading: false, pickup: null, pickupSwap: false, pickupFull: false, pickupVerb: null, pickupNote: null,
+    reloading: false, pickup: null, pickupKey: null, pickupSwap: false, pickupFull: false, pickupVerb: null, pickupNote: null,
     action: null, actionKey: null, actionName: null, actionProgress: 0, slots: [], selected: -1,
     state: 'wave-break', wave: 2, enemies: 2, breakSeconds: 4, canMove: true,
     canRestart: false, kills: 17, goal: 'SURVIVE THE WAVES', objective: null, statusLine: null, tally: null, carrying: null,

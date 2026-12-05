@@ -48,6 +48,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.reloading = Boolean(me?.reloading) || this.weapons.reloading;
     const offer = me && view.canAct ? me.offer ?? null : null;
     this.pickup = offer ? offer.name : null;
+    this.pickupKey = offer ? offer.nameKey ?? null : null;
     this.pickupSwap = offer ? Boolean(offer.swap) : false;
     this.pickupFull = offer ? Boolean(offer.full) : false;
     this.pickupVerb = offer ? offer.verb ?? null : null;

@@ -13,6 +13,7 @@ import { Walker } from '../web/js/enemies/Walker.js';
 import { Runner } from '../web/js/enemies/Runner.js';
 import { Tank } from '../web/js/enemies/Tank.js';
 import { Exploder } from '../web/js/enemies/Exploder.js';
+import { EXPLODER_SETTINGS } from '../web/js/enemies/exploderSettings.js';
 import { CombatPlayer } from '../web/js/player/CombatPlayer.js';
 import { PLAYER_SPEED } from '../web/js/player/PlayerSpeed.js';
 
@@ -156,69 +157,136 @@ for (const [type, damage] of [['runner', 6], ['tank', 18]]) {
   });
 }
 
-test('Exploder damages every exposed player in its blast, then dies once without awarding a kill', () => {
-  const { ctx, player, enemy, session } = fixture('exploder');
+/** Steps the session `seconds` forward, in the fixture's 0.05 s steps. */
+function run(session, seconds) {
+  for (let t = 0; t < seconds - 1e-9; t += 0.05) session.update(0.05);
+}
+
+function watch(ctx) {
+  const seen = { lit: [], booms: [], requests: [], deaths: [] };
+  ctx.events.on(EVENTS.ENEMY_FUSE_LIT, detail => seen.lit.push(detail));
+  ctx.events.on(EVENTS.EXPLODED, detail => seen.booms.push(detail));
+  ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => seen.requests.push(info));
+  ctx.events.on(EVENTS.ENTITY_DIED, detail => seen.deaths.push(detail.entity.id));
+  return seen;
+}
+
+test('Exploder contact lights a fuse that hurts no one; after it burns down the blast hits players and zombies', () => {
+  const { ctx, player, enemy, factory, session } = fixture('exploder');
   place(enemy, -0.8, 0);
-  player.damageable.health = 20;
   const nearby = addPlayer(ctx, 'nearby', -0.8, 2.5);
-  const boundary = addPlayer(ctx, 'boundary', -0.8, enemy.blastRadius + nearby.body.radius);
   const outside = addPlayer(ctx, 'outside', -0.8, enemy.blastRadius + nearby.body.radius + 0.01);
-  const above = addPlayer(ctx, 'above', -0.8, 0, 5);
+  const above = addPlayer(ctx, 'above', -0.8, 1, 5);
   const covered = addPlayer(ctx, 'covered', -2.8, 0);
-  const dead = addPlayer(ctx, 'dead', -0.8, -1);
-  dead.damageable.health = 0;
+  const tank = factory.create('tank', { x: -0.8, z: -1.5 });
+  tank.speed = 0; // stands where the blast will reach it, out of claw reach of the player
+  const far = factory.create('walker', { x: 8, z: 8 });
+  ctx.enemies.push(tank, far);
   ctx.collision.add(new Aabb(-2, 0, -0.5, -1.9, 3, 0.5));
-  const requests = [];
-  const deaths = [];
-  ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => requests.push(info));
-  ctx.events.on(EVENTS.ENTITY_DIED, detail => deaths.push(detail.entity.id));
-  enemy.update(0.05, ctx);
-  assert.equal(player.damageable.health, 0);
-  assert.equal(nearby.damageable.health, 60);
-  assert.equal(boundary.damageable.health, 60);
-  for (const safe of [outside, above, covered]) assert.equal(safe.damageable.health, 100);
-  assert.equal(dead.damageable.health, 0);
-  assert.equal(enemy.damageable.alive, false);
-  assert.equal(enemy.detonated, true);
-  assert.equal(requests.length, 4);
-  assert.ok(requests.every(info => info instanceof DamageInfo && info.kind === 'explosion' && info.sourceId === enemy.id));
-  assert.equal(player.downed, true);
-  assert.deepEqual(deaths, [enemy.id]);
-  assert.equal(session.kills, 0);
-  enemy.update(0.05, ctx);
-  enemy.attack(nearby, ctx);
-  assert.equal(requests.length, 4);
+  const seen = watch(ctx);
+
   session.update(0.05);
-  assert.equal(ctx.enemies.length, 0);
-  assert.equal(enemy.active, false);
-  assert.equal(session.state, 'wave-break');
+  assert.equal(enemy.fusing, true);
+  assert.equal(seen.lit.length, 1);
+  assert.deepEqual([seen.lit[0].x, seen.lit[0].z], [-0.8, 0]);
+  assert.equal(seen.requests.filter(info => info.sourceId === enemy.id).length, 0, 'contact alone hurts no one');
+  run(session, EXPLODER_SETTINGS.fuseSeconds - 0.15);
+  assert.equal(enemy.fusing, true);
+  assert.deepEqual([enemy.position.x, enemy.position.z], [-0.8, 0], 'a lit exploder stops where it is');
+  assert.equal(player.damageable.health, 100);
+  assert.equal(seen.booms.length, 0);
+
+  run(session, 0.15);
+  assert.equal(enemy.detonated, true);
+  assert.equal(enemy.damageable.alive, false);
+  assert.equal(player.damageable.health, 60);
+  assert.equal(nearby.damageable.health, 60);
+  for (const safe of [outside, above, covered]) assert.equal(safe.damageable.health, 100);
+  assert.equal(tank.damageable.health, tank.damageable.maxHealth - 40, 'other zombies in the blast are hurt too');
+  assert.equal(far.damageable.health, far.damageable.maxHealth);
+  assert.equal(seen.booms.length, 1);
+  assert.equal(seen.booms[0].kind, 'exploder');
+  assert.equal(seen.booms[0].radius, enemy.blastRadius);
+  const blast = seen.requests.filter(info => info.sourceId === enemy.id);
+  assert.ok(blast.every(info => info instanceof DamageInfo && info.kind === 'explosion'));
+  assert.deepEqual(seen.deaths, [enemy.id]);
+  assert.equal(session.kills, 0, 'blowing itself up is not a kill');
+  session.update(0.05);
+  assert.equal(seen.booms.length, 1, 'it goes off once');
   session.dispose();
 });
 
-test('Exploder waits for unobstructed contact and resets detonation on pooled respawn', () => {
+test('killing a lit Exploder sets it off at once and counts the kill; killing an unlit one does not blow it up', () => {
   const { ctx, player, enemy, session } = fixture('exploder');
-  const elevated = addPlayer(ctx, 'elevated', -0.8, 1, 1);
+  place(enemy, -0.8, 0);
+  const seen = watch(ctx);
+  session.update(0.05);
+  assert.equal(enemy.fusing, true);
+  ctx.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({ amount: 100, sourceId: player.id, targetId: enemy.id }));
+  assert.equal(enemy.fusing, false);
+  assert.equal(enemy.detonated, true);
+  assert.equal(seen.booms.length, 1, 'the fuse is cut short, not put out');
+  assert.equal(player.damageable.health, 60);
+  assert.equal(session.kills, 1);
+  run(session, 1);
+  assert.equal(seen.booms.length, 1);
+  session.dispose();
+
+  const second = fixture('exploder');
+  place(second.enemy, -6, 0);
+  const quiet = watch(second.ctx);
+  second.ctx.events.emit(EVENTS.DAMAGE_REQUESTED,
+    new DamageInfo({ amount: 100, sourceId: second.player.id, targetId: second.enemy.id }));
+  assert.equal(second.enemy.damageable.alive, false);
+  run(second.session, 1);
+  assert.equal(quiet.booms.length, 0);
+  assert.equal(quiet.lit.length, 0);
+  assert.equal(second.player.damageable.health, 100);
+  second.session.dispose();
+});
+
+test('one blast that kills another lit Exploder sets that one off too', () => {
+  const { ctx, player, enemy, factory, session } = fixture('exploder');
+  place(enemy, -0.8, 0);
+  const other = factory.create('exploder', { x: 0.8, z: 0 });
+  ctx.enemies.push(other);
+  const seen = watch(ctx);
+  session.update(0.05);
+  assert.equal(other.fusing, true);
+  other.damageable.health = 30;
+  enemy.fuse.endsAt = ctx.time;
+  session.update(0.05);
+  assert.equal(seen.booms.length, 2);
+  assert.equal(other.detonated, true);
+  assert.equal(player.damageable.health, 20);
+  session.dispose();
+});
+
+test('Exploder waits for unobstructed contact at its own height and resets its fuse on pooled respawn', () => {
+  const { ctx, player, enemy, session } = fixture('exploder');
+  const roof = addPlayer(ctx, 'roof', -0.8, 1, 3);
+  place(enemy, -0.8, 1);
+  enemy.attack(roof, ctx);
+  assert.equal(enemy.fusing, false, 'a player right above is out of reach');
   place(enemy, -2, 0);
   enemy.attack(player, ctx);
-  assert.equal(enemy.detonated, false);
-  assert.equal(player.damageable.health, 100);
+  assert.equal(enemy.fusing, false, 'too far away');
   place(enemy, -0.8, 0);
-  enemy.update(0.05, ctx);
+  session.update(0.05);
+  assert.equal(enemy.fusing, true);
+  run(session, EXPLODER_SETTINGS.fuseSeconds);
   assert.equal(player.damageable.health, 60);
-  assert.equal(elevated.damageable.health, 60);
-  assert.equal(enemy._rayDirection.y, 0);
-  assert.equal(enemy.detonated, true);
   const oldId = enemy.id;
-  session.update(0.05);
-  enemy.attack(player, ctx);
-  assert.equal(player.damageable.health, 60);
-  session.update(0.05);
-  assert.equal(ctx.enemies[0], enemy);
+  run(session, 0.1);
+  assert.equal(ctx.enemies[0], enemy, 'the pool hands the same object back');
   assert.notEqual(enemy.id, oldId);
+  assert.equal(enemy.fusing, false);
   assert.equal(enemy.detonated, false);
   assert.equal(enemy.damageable.health, 50);
+  ctx.events.emit(EVENTS.ENTITY_DIED, { entity: enemy, info: null });
+  assert.equal(enemy.detonated, false, 'the old death watch was removed');
   place(enemy, -0.8, 0);
-  enemy.update(0.05, ctx);
+  run(session, EXPLODER_SETTINGS.fuseSeconds + 0.1);
   assert.equal(player.damageable.health, 20);
   assert.equal(enemy.damageable.alive, false);
   session.dispose();
@@ -230,7 +298,7 @@ test('A lethal Exploder blast enters GameOver through Session and cleans up on d
   place(enemy, -0.8, 0);
   let gameOvers = 0;
   ctx.events.on(EVENTS.GAME_OVER, () => gameOvers++);
-  session.update(0.05);
+  run(session, EXPLODER_SETTINGS.fuseSeconds + 0.1);
   assert.equal(player.damageable.alive, false);
   assert.equal(enemy.damageable.alive, false);
   assert.equal(session.state, 'game-over');
@@ -242,23 +310,22 @@ test('A lethal Exploder blast enters GameOver through Session and cleans up on d
   assert.equal(enemy.disposed, true);
 });
 
-test('Exploder blast passes through the configured damage pipeline and rejects enemy friendly fire', () => {
+test('Exploder blast passes through the damage pipeline; plain enemy-on-enemy damage is still refused', () => {
   const applied = [];
   const damagePipeline = { apply(info) {
     applied.push(info);
     return info.targetId === info.sourceId ? info : info.withAmount(info.amount / 2);
   } };
   const { ctx, player, enemy, factory, session } = fixture('exploder', { damagePipeline });
-  const other = factory.create('tank', { x: -1, z: 1 });
+  const other = factory.create('tank', { x: -1, z: 1.6 });
+  other.speed = 0;
   ctx.enemies.push(other);
   place(enemy, -0.8, 0);
   assert.equal(session.resolveDamage(new DamageInfo({ amount: 100, sourceId: enemy.id, targetId: other.id })), 0);
-  enemy.update(0.05, ctx);
+  run(session, EXPLODER_SETTINGS.fuseSeconds + 0.1);
   assert.equal(player.damageable.health, 80);
-  assert.equal(other.damageable.health, other.damageable.maxHealth);
+  assert.equal(other.damageable.health, other.damageable.maxHealth - 20);
   assert.equal(enemy.damageable.alive, false);
-  assert.equal(applied.length, 2);
-  assert.equal(applied[0].targetId, player.id);
-  assert.equal(applied[1].targetId, enemy.id);
+  assert.deepEqual(applied.map(info => info.targetId), [other.id, player.id, enemy.id]);
   session.dispose();
 });

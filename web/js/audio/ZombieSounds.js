@@ -4,7 +4,7 @@ import { SoundRule } from './SoundRule.js';
 
 /**
  * Zombie voices, heard from where the zombie is. Each enemy class is registered with its cues:
- * - `spawn`: when one of them shows up (a runner's scream, an exploder's hiss);
+ * - `spawn`: when one of them shows up (e.g. a runner's scream);
  * - `groan`: now and then one living zombie of that kind groans, every `gapSeconds` on average;
  * - `death`: when it dies.
  * A class that is not registered uses the voice registered for `Enemy`, if any.

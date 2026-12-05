@@ -65,9 +65,10 @@ const isSnapshotPlayer = (p) => isString(p.id) && allFinite(p, ['x', 'y', 'z', '
   && isBoolean(p.downed) && isBoolean(p.alive) && isString(p.weapon)
   && isNumberOrNull(p.ammo) && isNumberOrNull(p.reserve);
 
-/** Snapshot zombie: `{ id, type, x, z, yaw, health, state }`. */
+/** Snapshot zombie: `{ id, type, x, z, yaw, health, state, fusing? }`. */
 const isSnapshotEnemy = (e) => (isString(e.id) || isFiniteNumber(e.id)) && isString(e.type)
-  && allFinite(e, ['x', 'z', 'yaw', 'health']) && isString(e.state);
+  && allFinite(e, ['x', 'z', 'yaw', 'health']) && isString(e.state)
+  && (e.fusing === undefined || isBoolean(e.fusing));
 
 /** Snapshot ammo crate: `{ id, ready }`. */
 const isSnapshotCrate = (c) => isString(c.id) && isBoolean(c.ready);
