@@ -506,6 +506,14 @@
   color: rgba(216, 210, 196, 0.8);
 }
 
+/* ---- chapter choice (lobby) and invite link (team room), G8q ---- */
+.hud-net-chapters { display: flex; flex-wrap: wrap; gap: 0.5em; justify-content: center; margin: 0.4em 0 0.8em; }
+.hud-net-chapters > .hud-net-field-label, .hud-net-chapters > .hud-net-note { flex-basis: 100%; margin: 0; }
+.hud-net-chapter { cursor: pointer; color: var(--bone); background: transparent; border: 1px solid rgba(216, 210, 196, 0.45); padding: 0.45em 0.8em; font: 0.9em var(--type); }
+.hud-net-chapter.is-selected { color: var(--amber); border-color: var(--amber); }
+.hud-net-chapter:hover, .hud-net-chapter:focus-visible { border-color: var(--amber); outline: 2px solid var(--amber); outline-offset: 3px; }
+.hud-net-chapter:disabled { opacity: 0.5; cursor: default; }
+
 .hud-net-roster {
   list-style: none;
   display: grid;
