@@ -5,7 +5,7 @@ import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { IntroGate } from '../ui/hud/logic/IntroGate.js';
 import { ChapterStartScreen } from '../ui/hud/ChapterStartScreen.js';
-import { ChapterCatalog } from '../level/ChapterCatalog.js';
+import { ChapterTitleCard } from '../ui/hud/ChapterTitleCard.js';import { ChapterCatalog } from '../level/ChapterCatalog.js';
 import { ChapterOpenings } from '../level/ChapterOpenings.js';
 import { ChapterTicket } from '../level/ChapterTicket.js';
 import { ChapterLauncher } from '../level/ChapterLauncher.js';
@@ -13,7 +13,7 @@ import { ChapterProgression } from '../level/ChapterProgression.js';
 import { ModeSwitch } from '../game/modes/ModeSwitch.js';
 import { PageUnloadLifecycle } from './PageUnloadLifecycle.js';
 import { LocalMode } from './LocalMode.js';
-import { RunStart, RetryStart, ChapterStart, RunStarts } from './RunStarts.js';
+import { RunStart, RetryStart, ChapterStart, ChainStart, RunStarts } from './RunStarts.js';
 import { RunEntrance } from '../game/GameplayLifecycle.js';
 import { LobbyScreen } from '../ui/hud/LobbyScreen.js';
 import { LocalEnemyViews } from './LocalEnemyViews.js';
@@ -62,8 +62,7 @@ export async function installGameplay(app) {
   const tickets = new ChapterTicket(ChapterTicket.tabStore());
   openings.probe(catalog.list());
   app.chapters = {
-    catalog, openings, currentLevel: app.level.name, progression: new ChapterProgression(catalog),
-    // 「單人模式」 starts at chapter one; `?chapters=1` (or C five times on the main menu) offers the chapter select.
+    catalog, openings, currentLevel: app.level.name, progression: new ChapterProgression(catalog),    // 「單人模式」 starts at chapter one; `?chapters=1` (or C five times on the main menu) offers the chapter select.
     selectable: new URLSearchParams(window.location.search).get('chapters') === '1',
     launcher: new ChapterLauncher({
       currentLevel: app.level.name, tickets, openings,
@@ -80,7 +79,7 @@ export async function installGameplay(app) {
     quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.joinCode()),
   });
   const playAlone = () => modes.use(() => {
-    const mode = new LocalMode(app, runStarts(app, host, chosen), arrival);
+    const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival);
     arrival = null;
     chosen = null;
     return mode;
@@ -110,16 +109,20 @@ export async function installGameplay(app) {
 
 /**
  * How the single-player runs of this visit begin:
- *   first  the chosen chapter's start screen when the player came here by choosing one, else the menu;
+ *   first  the chosen chapter's start screen when the player came here by choosing one; its title card (the
+ *          first key or click starts the run) when they came by winning the chapter before; else the menu;
  *   menu   the main menu (with the team buttons when a server is configured);
  *   retry  「重新開始」: this level's start screen (its chapter's name and goal), the mouse asked for at once.
  * @param {App} app  @param {OnlineHost|null} host  @param {{id: string, number: number}|null} chosen
+ * @param {boolean} carried  the player brought what they had from the chapter before (a chapter change, not a menu choice)
  */
-function runStarts(app, host, chosen) {
+function runStarts(app, host, chosen, carried) {
   const i18n = app.i18n;
   const menu = new RunStart(host ? host.localRunOptions().lobbyScreen : null);
   const chapterHere = app.chapters?.catalog.ofLevel(app.level.name) ?? null;
-  const first = chosen ? new ChapterStart(doc => new ChapterStartScreen(doc, chosen, { i18n })) : menu;
+  const chapterStart = new ChapterStart(doc => new ChapterStartScreen(doc, chosen, { i18n }));
+  const chainStart = new ChainStart(doc => new ChapterTitleCard(doc, chosen, { i18n }));
+  const first = chosen ? (carried ? chainStart : chapterStart) : menu;
   return new RunStarts()
     .register(RunEntrance.FIRST, first)
     .register(RunEntrance.MENU, menu)

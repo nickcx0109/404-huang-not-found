@@ -803,6 +803,32 @@
   filter: var(--hud-rough, none);
 }
 
+/* ---- the chapter's name when a chapter change drops the player straight in -------------
+   No panel and no click target: it fades away on its own and presses go through to the page. */
+
+.hud-chapter-card {
+  left: 0;
+  right: 0;
+  top: 22%;
+  text-align: center;
+  opacity: 1;
+  transition: none;
+  animation: hud-chapter-card 5s ease-in-out forwards;
+}
+
+.hud-chapter-card[hidden] { display: none; }
+
+.hud-chapter-card__number { font: 1.4em var(--num); letter-spacing: 0.3em; text-shadow: var(--edge); }
+.hud-chapter-card__title { font: 700 clamp(2em, 5vw, 4em)/1.2 var(--num); letter-spacing: 0.08em; text-shadow: var(--edge); margin: 0.2em 0 0.5em; }
+.hud-chapter-card__goal { font: 1.1em/1.6 var(--type); color: var(--bone); text-shadow: var(--edge); }
+
+@keyframes hud-chapter-card {
+  0% { opacity: 0; }
+  10%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+
 /* ---- teammates, bottom left above the player's health ---------------------- */
 
 .hud-team {
