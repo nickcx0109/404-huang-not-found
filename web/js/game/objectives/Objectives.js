@@ -3,6 +3,7 @@ import { HoldOutObjective } from './HoldOutObjective.js';
 import { HackObjective } from './HackObjective.js';
 import { ReachObjective } from './ReachObjective.js';
 import { FuelObjective } from './FuelObjective.js';
+import { FuelKeycardObjective } from './FuelKeycardObjective.js';
 import { BoardObjective } from './BoardObjective.js';
 import { BossObjective } from './BossObjective.js';
 
@@ -39,6 +40,7 @@ export class Objectives {
       .register('reach', data => new ReachObjective(data))
       .register('board', data => new BoardObjective(data))
       .register('fuel', (data, level) => new FuelObjective(data, level ?? {}))
+      .register('fuel_keycard', (data, level) => new FuelKeycardObjective(data, level ?? {}))
       .register('boss', (data, level) => new BossObjective(data, level ?? {}));
   }
 }
