@@ -2,7 +2,7 @@
   "version": 1,
   "name": "ch3_2f",
   "title": "Chapter 3: headquarters, first floor up",
-  "palette": "ch3",
+  "palette": "ch3_2f",
   "manifests": ["common","ch3"],
 
   "bounds": {"x":0,"z":-20,"w":33,"d":57},
