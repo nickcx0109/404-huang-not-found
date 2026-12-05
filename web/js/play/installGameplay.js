@@ -5,6 +5,7 @@ import { ObjectiveViews } from './ObjectiveViews.js';
 import { HuangFigure } from './HuangFigure.js';
 import { PickupBeacons } from '../views/pickups/PickupBeacons.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
+import { LocalPauseMenu } from '../ui/hud/pause/LocalPauseMenu.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { IntroGate } from '../ui/hud/logic/IntroGate.js';
@@ -208,7 +209,7 @@ export function createGameplayRun(app, {
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
     i18n: app.i18n,
     lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions()),
-    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n })],
+    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n, menu: new LocalPauseMenu() })],
   });
   app.hud.onStartClick(() => app.player.requestLock());
   app.hud.updateGame(0, app.game, true);

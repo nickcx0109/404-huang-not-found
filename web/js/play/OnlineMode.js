@@ -32,11 +32,13 @@ import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { SnapshotStatus } from '../ui/hud/SnapshotStatus.js';
+import { StartCountdownWidget } from '../ui/hud/StartCountdownWidget.js';
 import { OnlineCrosshair } from '../ui/hud/OnlineCrosshair.js';
 import { TeamRoomScreen } from '../ui/hud/TeamRoomScreen.js';
 import { ReadyRoomScreen } from '../ui/hud/ReadyRoomScreen.js';
 import { HeroSelectScreen } from '../ui/hud/HeroSelectScreen.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
+import { OnlinePauseMenu } from '../ui/hud/pause/OnlinePauseMenu.js';
 import { ConnectionScreen } from '../ui/hud/ConnectionScreen.js';
 import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
 import { installAudio } from '../audio/installAudio.js';
@@ -193,8 +195,10 @@ export class OnlineMode extends GameMode {
     this.connectionScreen = new ConnectionScreen(document, { i18n: app.i18n });
     this.hud = SurvivalHud.compose(new SurvivalHud(document.body, events, id, status, { i18n: app.i18n }), {
       lobby: this.teamScreen, crosshair: new OnlineCrosshair(document),
-      extra: [this.heroScreen, this.readyScreen, new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n }), this.connectionScreen],
+      extra: [this.heroScreen, this.readyScreen, new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n, menu: new OnlinePauseMenu() }), this.connectionScreen],
     });
+    // The first seconds of a run bring no zombies (server StartGrace); this shows how many are left.
+    this.hud.add(new StartCountdownWidget(document, { i18n: app.i18n }));
     app.hud = this.hud;
     this.hud.onStartClick(() => player.requestLock());
     this.teamScreen.onStart(() => this.startGame());

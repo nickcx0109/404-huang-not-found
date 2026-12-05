@@ -64,6 +64,8 @@ export class SnapshotStatus extends PlayerStatus {
     this.wave = view.wave;
     this.kills = view.kills;
     this.breakSeconds = latest?.breakSeconds ?? 0;
+    /** Seconds until zombies may come at the start of an online run (snapshot `grace`), 0 otherwise. */
+    this.graceSeconds = Number.isFinite(latest?.grace) && latest.grace > 0 ? latest.grace : 0;
     this.canMove = view.canMove;
     this.goal = latest?.goal ?? 'SURVIVE THE WAVES';
     this.objective = latest?.objective ?? null;

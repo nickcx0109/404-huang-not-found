@@ -28,7 +28,6 @@
 - [ ] **G40 狙擊槍右鍵開鏡（ADS）與手感調整**（P1）：為 `Sniper` 補上右鍵開鏡／縮放 FOV（或透過武器 `secondary`／FOV 介面實作），讓高單發低射速武器符合關卡視距與操作預期。起點：`web/js/weapons/Sniper.js`、`web/js/player/PlayerCombat.js`、`web/js/App.js`。完成：持狙擊槍右鍵可切換縮放與準星、切槍／換彈自動退鏡、無 `play=1` 畫面不變。
 - [ ] **G41 三位主角選角差異化被動與倒數計時**（P2）：讓 M8 選角不只是外觀，依 `HEROES` 給予輕量差異（例如 A 近戰傷害 +15%、B 換彈速度 +15%、C 體力上限／恢復 +15%，透過 `DamagePipeline` 與既有效果系統注入），並在 `HeroSelectScreen` 顯示 60 秒即時倒數，避免玩家誤以為選 B 會開局拿步槍。起點：`web/js/game/heroes/heroes.js`、`web/js/ui/hud/HeroSelectScreen.js`。完成：單機／線上規則一致、選角畫面顯示倒數與實際被動說明、附單元測試。
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
-  - [~] **G8r 多人開局準備安全期與暫停畫面提示修正**（P0）：選角結束進入遊戲後，server 給 3～5 秒開局倒數／暫緩出怪（或等全員就緒），避免玩家還沒點「進入遊戲」取得滑鼠鎖定就被貼臉打死；多人模式按 Esc 時 `PauseHud` 標題改為「選單（線上進行中）」提示不會暫停。起點：`server/game/SessionRoomGame.js`、`web/js/ui/hud/PauseHud.js`。完成：實測雙開選角後有緩衝時間不挨打、附單元測試。（進行中：@kyle614，分支 feat/online-start-grace）
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
@@ -48,7 +47,6 @@
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [~] **M10 暫停選單補「回到主選單／離開隊伍」與操作按鍵速查表**（P0）：在 `PauseHud` 加入單人「重新開始／回到主選單」與多人「離開隊伍」按鈕，並在 `SettingsScreen`「操作」分頁（或暫停側欄）列出完整按鍵對照（WASD、Shift、Space、左鍵、右鍵治療隊友、R、E、F、1–7／滾輪、Esc）。起點：`web/js/ui/hud/PauseHud.js`、`web/js/ui/hud/SettingsScreen.js`、`web/js/i18n/locales/`。完成：單機與線上皆可從暫停畫面乾淨退出，中英雙語完整，無殘留監聽或舊房間座位。（進行中：@kyle614，分支 feat/pause-menu）
 - [ ] **M11 拾取武器與道具名稱走多語系（i18n）**（P1）：修正中文介面下提示顯示 `E 拾取 RIFLE`／`E 換成 SHOTGUN` 的中英混雜問題，將 `WeaponCatalog` 的顯示名稱改由 `I18n` 鍵查詢。起點：`web/js/game/createSession.js`、`web/js/ui/hud/PromptWidget.js`、`web/js/i18n/locales/`。完成：繁中顯示「步槍／霰彈槍／衝鋒槍／左輪／狙擊槍／武士刀／鏈鋸／手榴彈／燃燒瓶／繃帶／腎上腺素」，英文維持原樣，附測試。
 - [ ] **M9c 介面美術素材（kyle 畫）**：正式的漫畫主視覺（1920×1080，換掉 `web/assets/ui/menu-gate.jpg`，程式不用改）、三位主角的頭像（正方形 512 px、透明背景，畫好後讓 `web/js/ui/hud/menu/HeroPortrait.js` 改讀圖片，選角卡片和 HUD 隊友頭像會一起換）。規格見 MODEL_WISHLIST.md「介面美術」和「主角頭像」。
 
@@ -68,6 +66,7 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
+- [ ] **B33 線上模式按 Esc 時聲音不應整個暫停**：`PausePolicy` 只看狀態和滑鼠有沒有鎖定，所以線上按 Esc 也會把聲音停掉，但線上遊戲其實沒有暫停。`PausePolicy` 對 `OnlineMode` 改用永不暫停的策略。起點：`web/js/audio/PausePolicy.js`、`web/js/play/OnlineMode.js`。完成：線上按 Esc 音樂與音效照常，單人暫停行為不變，附單元測試。
 - [~] **B32 第二章場地很卡**：玩家在第二章移動會卡住（或畫面卡頓），先找出原因（碰撞箱卡腳、通道太窄、還是效能），再調整碰撞箱或場地配置。（進行中：@big0527，分支 feat/ch2-movement）
 - [ ] **B31 第二章 `gate.png` 截圖比對不穩定**：同一份程式拍兩次也會 `DIFF`（`node tools/art/compare-branch.mjs --level ch2 --shots gate`，main 對 main 連跑三次都是 DIFF，約 100–300 px、最大差 14–24，在畫面中間 509,257–791,484 一帶），每次改第二章都要重拍確認。找出那一帶在動的東西（警示燈、招牌閃爍、霧或粒子的時間沒固定），讓截圖模式下固定住，改完 main 對 main 連拍幾次都要 `same`。
 
@@ -88,6 +87,8 @@
 
 - G48 第三章權限卡和電梯：`ch3_2f` 東邊辦公室的權限卡（全隊共用的旗標）加二樓樓梯間的電梯，燃料送滿且拿到卡才能搭，上頂樓；通往頂樓的樓梯永遠封死。新增 `game/access/`、`FuelKeycardObjective`（`fuel_keycard`）、`Objective.takeDeparture()`、`level/travelTo`、快照 `access`、`AccessViews`（`play=1` 光點）（PR 待開）
 - G8q 多人開房選章節與一鍵複製邀請連結（ChapterChoice／ChapterPicker、CreateIntent、TeamLinks、InviteButton／ClipboardWriter）（PR #<n>）
+- G8r 多人開局準備安全期（StartGrace／HeldDirector、快照 grace、StartCountdownWidget；暫停標題由 M10 OnlinePauseMenu 完成）（PR #<n>）
+- M10 暫停選單補「回到主畫面／離開隊伍」與按鍵一覽（`PauseMenu`／`PauseEntry`／`PauseExits`、`ControlsSheet`）（PR 待開）
 - G50 像真人的模擬試玩員與快轉模擬：`web/js/bots/`（視野／霧／牆擋的感知、反應時間、瞄準誤差、轉身上限，跟真人送一樣的輸入）、`tools/sim/run.mjs` 一次跑多局輸出過關率與各路段受傷統計，說明在 `docs/tech/SIM_PLAYTEST.md`（PR #129）
 - G43 第一章上車改按 E（PR #127）
 - G46 子彈打完自動換彈：`AutoReload` 聽 `WEAPON_FIRED`，彈匣空了且有備彈就送 `RELOAD_REQUESTED`，由 `GameSession` 持有，單機和 server 都生效（PR #127）

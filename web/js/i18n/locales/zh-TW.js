@@ -64,6 +64,38 @@ export const zhTW = Object.freeze({
   'settings.quality.low': '低',
   'settings.qualityOverrideNote': '目前畫質由網址的 quality 參數指定。',
   'settings.back': '返回',
+  'settings.controlsSheet': '按鍵一覽',
+
+  // Controls reference
+  'controls.key.wasd': 'W A S D',
+  'controls.key.arrows': '↑ ↓ ← →',
+  'controls.key.mouse': '滑鼠',
+  'controls.key.shift': 'Shift',
+  'controls.key.space': '空白鍵',
+  'controls.key.leftClick': '左鍵',
+  'controls.key.rightClick': '右鍵',
+  'controls.key.r': 'R',
+  'controls.key.e': 'E',
+  'controls.key.holdE': '按住 E',
+  'controls.key.digits': '1–7',
+  'controls.key.wheel': '滾輪',
+  'controls.key.throwCombo': '5 → 左鍵',
+  'controls.key.f': 'F',
+  'controls.key.esc': 'Esc',
+  'controls.move': '移動',
+  'controls.look': '轉動視角',
+  'controls.sprint': '衝刺（按住，消耗體力）',
+  'controls.jump': '跳',
+  'controls.fire': '開火、揮砍、投擲、使用手上的物品（按住連發）',
+  'controls.secondary': '拿著繃帶時治療前方的隊友',
+  'controls.reload': '換彈',
+  'controls.interact': '撿起武器或彈藥、執行任務目標（例如上車）',
+  'controls.holdInteract': '扶起倒地的隊友、搬開障礙物、前往下一區',
+  'controls.slots': '換武器：1 槍、2 手槍、3 球棒、4 撿到的近戰武器、5 投擲物、6 治療、7 腎上腺素',
+  'controls.cycle': '換到上一個／下一個武器',
+  'controls.throw': '丟手榴彈或燃燒瓶',
+  'controls.flashlight': '手電筒開關',
+  'controls.menu': '放開滑鼠、打開選單；在選單裡返回',
 
   // Pause
   'pause.title': '暫停',
@@ -71,6 +103,12 @@ export const zhTW = Object.freeze({
   'pause.settings': '設定',
   'pause.readyTitle': '遊戲開始',
   'pause.enter': '進入遊戲',
+  'pause.restart': '重新開始',
+  'pause.mainMenu': '回到主畫面',
+  'pause.leaveTeam': '離開隊伍',
+  'pause.onlineTitle': '選單（線上進行中）',
+  'pause.onlineResume': '回到遊戲',
+  'pause.onlineNote': '線上遊戲不會暫停：隊友和殭屍都還在行動。',
 
   // Multiplayer Lobby
   'online.title': '多人模式',
@@ -153,6 +191,10 @@ export const zhTW = Object.freeze({
   'hero.weapon.bat': '鐵絲網球棒',
   'hero.weapon.rifle': '突擊步槍',
   'hero.weapon.pistol': '手槍',
+
+  // Start countdown (online, G8r)
+  'grace.label': '殭屍出現倒數',
+  'grace.aria': '殭屍 {seconds} 秒後出現',
 
   // Connection Screen
   'connection.reconnectingTitle': '連線中斷',

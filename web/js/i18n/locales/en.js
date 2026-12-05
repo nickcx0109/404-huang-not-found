@@ -64,6 +64,38 @@ export const en = Object.freeze({
   'settings.quality.low': 'Low',
   'settings.qualityOverrideNote': 'Graphics quality is currently overridden by URL parameter.',
   'settings.back': 'Back',
+  'settings.controlsSheet': 'Key Bindings',
+
+  // Controls reference
+  'controls.key.wasd': 'W A S D',
+  'controls.key.arrows': '↑ ↓ ← →',
+  'controls.key.mouse': 'Mouse',
+  'controls.key.shift': 'Shift',
+  'controls.key.space': 'Space',
+  'controls.key.leftClick': 'Left click',
+  'controls.key.rightClick': 'Right click',
+  'controls.key.r': 'R',
+  'controls.key.e': 'E',
+  'controls.key.holdE': 'Hold E',
+  'controls.key.digits': '1–7',
+  'controls.key.wheel': 'Mouse wheel',
+  'controls.key.throwCombo': '5 → Left click',
+  'controls.key.f': 'F',
+  'controls.key.esc': 'Esc',
+  'controls.move': 'Move',
+  'controls.look': 'Look around',
+  'controls.sprint': 'Sprint (hold, uses stamina)',
+  'controls.jump': 'Jump',
+  'controls.fire': 'Fire, swing, throw or use the item in hand (hold for automatic fire)',
+  'controls.secondary': 'With a bandage in hand: heal the teammate in front of you',
+  'controls.reload': 'Reload',
+  'controls.interact': 'Pick up weapons or ammo, use the objective (e.g. get in the car)',
+  'controls.holdInteract': 'Revive a downed teammate, clear an obstacle, go on to the next area',
+  'controls.slots': 'Switch: 1 gun, 2 pistol, 3 bat, 4 picked-up melee, 5 throwable, 6 healing, 7 adrenaline',
+  'controls.cycle': 'Previous / next weapon',
+  'controls.throw': 'Throw a grenade or Molotov',
+  'controls.flashlight': 'Flashlight on / off',
+  'controls.menu': 'Free the mouse and open the menu; in menus: go back',
 
   // Pause
   'pause.title': 'PAUSE',
@@ -71,6 +103,12 @@ export const en = Object.freeze({
   'pause.settings': 'Settings',
   'pause.readyTitle': 'GAME ON',
   'pause.enter': 'Enter the Game',
+  'pause.restart': 'Restart',
+  'pause.mainMenu': 'Main Menu',
+  'pause.leaveTeam': 'Leave Team',
+  'pause.onlineTitle': 'MENU (GAME STILL RUNNING)',
+  'pause.onlineResume': 'Back to the Game',
+  'pause.onlineNote': 'Online play does not pause: your team and the zombies keep moving.',
 
   // Multiplayer Lobby
   'online.title': 'MULTIPLAYER',
@@ -153,6 +191,10 @@ export const en = Object.freeze({
   'hero.weapon.bat': 'Barbed-wire bat',
   'hero.weapon.rifle': 'Assault rifle',
   'hero.weapon.pistol': 'Pistol',
+
+  // Start countdown (online, G8r)
+  'grace.label': 'ZOMBIES IN',
+  'grace.aria': 'Zombies in {seconds} seconds',
 
   // Connection Screen
   'connection.reconnectingTitle': 'CONNECTION LOST',

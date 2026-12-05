@@ -6,6 +6,7 @@ import { RunStarts } from './RunStarts.js';
 import { ChapterAdvance } from '../level/ChapterAdvance.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { travelTo } from '../level/travelTo.js';
+import { PauseExits } from '../game/PauseExits.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
@@ -50,6 +51,8 @@ export class LocalMode extends GameMode {
       intermission: chapters.intermission,
       store: new CarryOverStore(), capture: () => this.carryOver(),
     }) : null;
+    // The pause menu's 「重新開始」／「回到主畫面」 leave a run that is still going; not while the next chapter's cutscene plays.
+    this.pauseExits = new PauseExits(app.events, this.lifecycle, { allowed: () => !this.advance?.leaving });
   }
 
   get session() {
@@ -102,6 +105,7 @@ export class LocalMode extends GameMode {
   }
 
   dispose() {
+    this.pauseExits.dispose();
     this.advance?.dispose();
     this.lifecycle.dispose();
     this.app.game = null;
