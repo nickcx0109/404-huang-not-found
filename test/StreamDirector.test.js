@@ -203,7 +203,7 @@ test('the director table picks horde, then stream, else the wave table', () => {
   assert.ok(createDirector({ horde: ch1.horde, stream: STREAM }, difficulty) instanceof AmbientHordeDirector, 'horde first');
 });
 
-test('chapter 2 streams zombies at a lower density than chapter 1; chapter 3 keeps its waves', () => {
+test('chapter 2 streams zombies at a lower density than chapter 1; chapter 3 is lighter again', () => {
   const settings = new StreamSettings(ch2.stream);
   assert.ok(settings.maxAlive < ch1.horde.maxAlive);
   assert.ok(settings.spawnInterval > ch1.horde.spawnInterval);
@@ -213,8 +213,23 @@ test('chapter 2 streams zombies at a lower density than chapter 1; chapter 3 kee
   assert.ok(session.director instanceof StreamDirector);
   assert.equal(session.director.openEnded, true);
   assert.equal(new LevelData(ch2).stream.maxAlive, ch2.stream.maxAlive);
-  assert.equal(new LevelData(ch3).stream, null);
   session.dispose();
+});
+
+test('every chapter 3 floor streams fewer zombies than chapter 2, with fewer extra ones per player', () => {
+  const two = new StreamSettings(ch2.stream);
+  for (const name of ['ch3', 'ch3_2f', 'ch3_roof']) {
+    const data = load(name);
+    const settings = new StreamSettings(data.stream);
+    assert.ok(settings.maxAlive < two.maxAlive, name + ' max alive');
+    assert.ok(settings.maxAliveFor(4) < two.maxAliveFor(4), name + ' max alive with four players');
+    assert.ok(settings.spawnInterval > two.spawnInterval, name + ' spawn interval');
+    assert.ok(data.stream.perExtraPlayer <= ch2.stream.perExtraPlayer, name + ' per extra player');
+    const session = createSession(data, { players: [{ id: 'p1', controller: { x: 0, z: 8 } }], rng: seeded(5) });
+    assert.ok(session.director instanceof StreamDirector, name + ' uses the stream');
+    session.dispose();
+  }
+  assert.deepEqual(new LevelData(ch1).stream, null);
 });
 
 test('a chapter 2 session keeps spawning with no wave break, within maxAlive', () => {
