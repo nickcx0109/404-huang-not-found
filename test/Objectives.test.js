@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Objective } from '../web/js/game/objectives/Objective.js';
 import { EndlessObjective } from '../web/js/game/objectives/EndlessObjective.js';
 import { HoldOutObjective } from '../web/js/game/objectives/HoldOutObjective.js';
+import { HackObjective } from '../web/js/game/objectives/HackObjective.js';
 import { Objectives } from '../web/js/game/objectives/Objectives.js';
 import { ObjectiveWidget } from '../web/js/ui/hud/ObjectiveWidget.js';
 import { LevelData } from '../web/js/LevelData.js';
@@ -50,8 +51,10 @@ test('levels read an optional objective; chapter two holds the gate', () => {
   assert.throws(() => new LevelData({ ...base, objective: { seconds: 60 } }, 'bad'), error => error.problems.some(problem => problem.startsWith('objective.type')));
   assert.throws(() => new LevelData({ ...base, objective: { type: 'hold', seconds: 0 } }, 'bad'), error => error.problems.some(problem => problem.startsWith('objective.seconds')));
   const ch2 = new LevelData(JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8')), 'ch2');
-  assert.equal(ch2.objective.type, 'hold');
-  assert.ok(Objectives.standard().create(ch2.objective) instanceof HoldOutObjective);
+  assert.equal(ch2.objective.type, 'hack');
+  const hack = Objectives.standard().create(ch2.objective);
+  assert.ok(hack instanceof HackObjective);
+  assert.ok(hack instanceof HoldOutObjective, 'a hack is a hold-out with a bar');
 });
 
 test('ObjectiveWidget shows the countdown only during a run', () => {

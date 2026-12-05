@@ -36,7 +36,7 @@ export class ObjectiveWidget extends HudWidget {
   /** The label, the clock and whether time is nearly up, or null when nothing is shown. */
   static parts(status, i18n = I18n.default) {
     const objective = status.objective;
-    if (!objective || (status.state !== 'playing' && status.state !== 'wave-break')) return null;
+    if (!objective || !Number.isFinite(objective.seconds) || (status.state !== 'playing' && status.state !== 'wave-break')) return null;
     return {
       label: i18n.t(objective.label),
       clock: ObjectiveWidget.clock(objective.seconds),

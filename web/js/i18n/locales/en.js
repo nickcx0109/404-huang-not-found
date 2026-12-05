@@ -5,6 +5,7 @@ export const en = Object.freeze({
   'SURVIVE THE WAVES': 'SURVIVE THE WAVES',
   'HOLD THE GATE UNTIL THE LOCK OPENS': 'HOLD THE GATE UNTIL THE LOCK OPENS',
   'GATE OPENS IN': 'GATE OPENS IN',
+  'objective.hackGate': 'HACKING THE GATE LOCK',
   'menu.solo': 'Solo Play',
   'menu.multiplayer': 'Multiplayer',
   'menu.settings': 'Settings',

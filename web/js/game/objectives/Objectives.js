@@ -1,5 +1,6 @@
 import { EndlessObjective } from './EndlessObjective.js';
 import { HoldOutObjective } from './HoldOutObjective.js';
+import { HackObjective } from './HackObjective.js';
 import { ReachObjective } from './ReachObjective.js';
 import { BoardObjective } from './BoardObjective.js';
 
@@ -29,6 +30,7 @@ export class Objectives {
   static standard() {
     return new Objectives()
       .register('hold', data => new HoldOutObjective(data))
+      .register('hack', data => new HackObjective(data))
       .register('reach', data => new ReachObjective(data))
       .register('board', data => new BoardObjective(data));
   }

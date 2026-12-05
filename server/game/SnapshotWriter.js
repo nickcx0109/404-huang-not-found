@@ -104,10 +104,10 @@ export class SnapshotWriter {
     };
   }
 
-  /** The level's countdown { label, seconds } while it shows one, otherwise null. */
+  /** The level's objective status as the HUD reads it ({ label, seconds } or { label, progress }), otherwise null. */
   objective(session) {
     const status = session.objective?.status;
-    return status ? { label: status.label, seconds: status.seconds } : null;
+    return status ? { ...status } : null;
   }
 
   enemy(enemy) {
