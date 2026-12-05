@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createSession } from '../web/js/game/createSession.js';
+import { EVENTS } from '../web/js/game/events.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { BossObjective } from '../web/js/game/objectives/BossObjective.js';
+import { Boss } from '../web/js/enemies/boss/Boss.js';
+import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
+import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
+
+// The final boss on the shipped chapter 3 roof (web/levels/ch3_roof.json), with the real Boss and session.
+const STEP = 1 / 30;
+const roof = () => JSON.parse(readFileSync(new URL('../web/levels/ch3_roof.json', import.meta.url), 'utf8'));
+const markerOf = (level, id) => level.markers.find(marker => marker.id === id);
+
+/** A fixed random sequence, so the small zombies' spots are the same every run. */
+const seeded = () => {
+  let seed = 7;
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+};
+
+function run(ids = ['p1'], { sturdy = true } = {}) {
+  const level = roof();
+  const controllers = new Map(ids.map((id, index) => [id, { ...level.spawns.players[index], yaw: 0 }]));
+  const session = createSession(level, { players: ids.map(id => ({ id, controller: controllers.get(id) })), rng: seeded() });
+  // Keeps the players standing however long the fight runs.
+  if (sturdy) for (const player of session.context.players) player.damageable.takeDamage = () => 0;
+  const spawned = [];
+  session.context.events.on(EVENTS.ENEMY_SPAWNED, ({ enemy }) => spawned.push(enemy));
+  session.start();
+  session.update(STEP);
+  const steps = seconds => { for (let i = 0; i < Math.round(seconds / STEP); i++) session.update(STEP); };
+  const go = (id, x, z) => { Object.assign(controllers.get(id), { x, z }); session.update(STEP); };
+  const pad = markerOf(level, 'launch_pad');
+  const toPad = (id = ids[0]) => go(id, pad.x, pad.z);
+  const shoot = (enemy, amount) => session.context.events.emit(EVENTS.DAMAGE_REQUESTED,
+    new DamageInfo({ amount, sourceId: ids[0], targetId: enemy.id }));
+  return { level, session, controllers, spawned, steps, go, toPad, shoot, pad, objective: session.objective };
+}
+
+test('the shipped roof is a boss fight: nothing comes until a player reaches the launch pad', t => {
+  const { session, spawned, steps, objective } = run();
+  t.after(() => session.dispose());
+  assert.ok(objective instanceof BossObjective);
+  assert.equal(objective.ownsSpawning, true);
+  steps(8);
+  assert.equal(spawned.length, 0, 'no ordinary waves on the roof');
+  assert.equal(session.context.enemies.length, 0);
+  assert.equal(session.state, 'playing');
+  assert.equal(objective.statusLine, 'status.boss.approach');
+  assert.equal(objective.gauge, null);
+});
+
+test('a player on the launch pad brings up one real Boss at the boss marker, sized for the team', t => {
+  for (const [ids, health] of [[['p1'], 2400], [['p1', 'p2', 'p3'], 5280]]) {
+    const { level, session, spawned, toPad, objective } = run(ids);
+    t.after(() => session.dispose());
+    toPad();
+    assert.equal(spawned.length, 1);
+    const boss = spawned[0];
+    assert.equal(boss.type, 'boss');
+    assert.ok(boss instanceof Boss);
+    const marker = markerOf(level, 'boss');
+    assert.deepEqual([boss.position.x, boss.position.z], [marker.x, marker.z]);
+    assert.equal(boss.maxHealth, health);
+    assert.equal(boss.damageable.health, health);
+    assert.deepEqual(objective.gauge, { label: 'boss.name', value: health, max: health, phase: 1 });
+    assert.equal(objective.statusLine, 'status.boss.fight');
+    toPad();
+    assert.equal(spawned.length, 1, 'only ever one boss');
+  }
+});
+
+test('the boss finds its way to the players on the roof and uses its moves there', t => {
+  const { session, spawned, steps, go, toPad, pad } = run();
+  t.after(() => session.dispose());
+  const kinds = new Set();
+  toPad();
+  const boss = spawned[0];
+  const startGap = Math.hypot(boss.position.x - pad.x, boss.position.z - pad.z);
+  for (let i = 0; i < 90; i++) {
+    session.update(STEP);
+    if (boss.telegraph) kinds.add(boss.telegraph.kind);
+  }
+  const gap = Math.hypot(boss.position.x - pad.x, boss.position.z - pad.z);
+  assert.ok(gap < startGap - 3, 'the boss came toward the player (' + startGap.toFixed(1) + ' m to ' + gap.toFixed(1) + ' m)');
+  assert.ok(kinds.has('charge'), 'from its marker the player stands in charge range');
+  // The player walks round behind the rocket, far from the boss: it has to walk round the rocket to them.
+  go('p1', 2, -24);
+  for (let i = 0; i < 30 * 15; i++) {
+    session.update(STEP);
+    if (boss.telegraph) kinds.add(boss.telegraph.kind);
+  }
+  assert.ok(Math.hypot(boss.position.x - 2, boss.position.z + 24) < BOSS_RULES.slamTrigger, 'it reached the player behind the rocket');
+  assert.ok(kinds.has('slam'), 'close up it slams');
+  // It stops at arm's length instead of walking into the player.
+  steps(6);
+  const reach = boss.hitRadius + session.context.players[0].body.radius;
+  assert.ok(Math.hypot(boss.position.x - 2, boss.position.z + 24) >= reach - 0.05, 'it does not stand inside the player');
+});
+
+test('in phase 2 small zombies join, and the boss dead wins the roof', t => {
+  const { session, spawned, steps, toPad, shoot, objective } = run();
+  t.after(() => session.dispose());
+  toPad();
+  const boss = spawned[0];
+  shoot(boss, 1300);
+  steps(0.5);
+  assert.equal(boss.phase, 2);
+  assert.equal(objective.gauge.phase, 2);
+  const walkers = spawned.filter(enemy => enemy.type === 'walker');
+  assert.ok(walkers.length > 0, 'walkers arrive in phase 2');
+  assert.equal(session.state, 'playing');
+  shoot(boss, 5000);
+  session.update(STEP);
+  assert.equal(session.state, 'victory');
+  assert.equal(objective.gauge, null);
+});
+
+test('arriving on the roof with the fuel run carried from below changes nothing in the boss fight', t => {
+  const { session, spawned, toPad, objective } = run();
+  t.after(() => session.dispose());
+  const fuel = new FuelProgress({ delivered: ['fuel_01', 'fuel_02'], carried: { p1: 'fuel_03' } }).toJSON();
+  assert.doesNotThrow(() => objective.restoreCarry(fuel, session));
+  assert.equal(objective.carryState(), null, 'the boss fight carries nothing on');
+  toPad();
+  assert.equal(spawned.length, 1);
+  assert.equal(spawned[0].type, 'boss');
+});
