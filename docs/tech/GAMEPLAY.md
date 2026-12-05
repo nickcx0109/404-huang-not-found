@@ -12,7 +12,7 @@ http://localhost:8080/web/index.html?level=ch2&play=1
 - 只有 **`play=1`** 開啟玩法；沒有此參數、`play=0`、`play=true` 都仍是原有走動展示。
 - `shot` 優先於 `play`，連 `?level=ch2&play=1&shot=gate_view` 也只拍原場景，不建立玩法實體或 HUD。
 - 點畫面取得滑鼠鎖定才從 Lobby 開始。WASD 移動、Shift 跑步、左鍵開火（步槍按住連射）、R 換彈（彈匣打空且還有備彈時會自動換彈，見 `AutoReload`）、1–7 或滑鼠滾輪換道具欄（滾輪跳過空格）、E 撿地上的槍、投擲物與治療物，或使用彈藥箱；F 手電筒。放開左鍵、失去視窗焦點或解除鎖定會停止連射。
-- Esc 解除鎖定會暫停玩法時鐘；重新點畫面繼續。不要用系統時間決定射速或換彈，以免暫停期間偷偷完成。
+- Esc 解除鎖定會暫停玩法時鐘；重新點畫面繼續。不要用系統時間決定射速或換彈，以免暫停期間偷偷完成。線上模式不會暫停（server 繼續跑）。
 - 波次清空後依波次表整備 6～10 秒；槍、投擲物與治療物從地上撿，彈藥由彈藥箱補充。撿取與補彈在戰鬥及整備期間都可進行。
 - Lobby 顯示標題、操作提示與 CLICK TO START；按鈕仍先要求滑鼠鎖定，成功後才送 START_REQUESTED。生命歸零進入 GameOver，顯示到達波次與擊殺數；RESTART 按鈕或 Enter 不重新整理就回到全新 Lobby，再點擊開始。
 - Victory 同樣凍結戰鬥並提供結算與重開。怎樣算贏由關卡的 `Objective` 決定（G6，見下方「過關條件」）：第一章走到吉普車旁按 E 上車、第二章守住大門 180 秒到開鎖完成（畫面是破解進度條）就進 Victory；沒寫 `objective` 的關卡（第三章目前）照舊無限波次。贏了一章且後面還有章節時直接換到下一章（G37，見「章節串接」）。
@@ -451,6 +451,8 @@ stateDiagram-v2
 6. 顏色只用 `hud.css` 最上面那五個（琥珀色只給「選到的、有焦點的」），不加方框和面板；動畫只動 `transform` 和 `opacity`，並在 `prefers-reduced-motion` 那一段關掉。
 
 G5 的 `LobbyScreen`、`GameOverScreen`、`VictoryScreen` 都在 `SurvivalHud.standard()` 註冊。共用 `ScreenWidget` 處理節點／顯示和清理、`ResultScreen` 共用結果格式；各自的 `describe(status)` 與 `format(status)` 可在 Node 不建立 DOM 就測試。數字只經 `PlayerStatus`（含 kills／canRestart）傳入。全畫面遮罩仍使用同一組四種色彩、不畫結算面板；Lobby 的 onStartClick 注入鎖滑鼠 callback，結算按鈕只送重開命令，不讀寫 Session。
+
+暫停畫面的額外按鈕與文字由注入 `PauseHud` 的 `PauseMenu` 決定：預設 `PauseMenu` 沒有額外按鈕，`LocalPauseMenu`（單人）有「重新開始」「回到主畫面」，`OnlinePauseMenu`（線上）有「離開隊伍」，並把標題改成「選單（線上進行中）」、加一行「不會暫停」的說明。每個按鈕是一個 `PauseEntry` 子類（`ui/hud/pause/`），只發事件：單人的兩顆發 `PAUSE_RESTART_REQUESTED`／`PAUSE_MENU_REQUESTED`，由 `LocalMode` 擁有的 `PauseExits`（`game/`，不依賴 DOM，沒有 `canRestart` 檢查）交給 `GameplayLifecycle.restart()`；線上的「離開隊伍」沿用 `MENU_REQUESTED`，由 `OnlineMode.leave()` 處理。設定的「操作」頁底下有 `ControlsSheet`（資料在 `ui/hud/logic/ControlsReference.js`）列出遊戲按鍵；`test/ControlsReference.test.js` 會讀 `PlayerController`／`PlayerCombat` 原始碼檢查列表有沒有跟著改。
 
 ## 效能與生命週期
 
