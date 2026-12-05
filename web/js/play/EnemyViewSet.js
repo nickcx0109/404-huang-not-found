@@ -9,24 +9,26 @@ const MAX_SHOVE = 2;
 
 /**
  * Presentation owns its meshes independently of simulation pooling and snapshot removal. Each record is
- * `{id, type, x, y?, z, yaw?, state}`; its `type` picks the look and the size (`zombieScale`) from the
- * appearance table.
+ * `{id, type, x, y?, z, yaw?, state, cast?}`; its `type` picks the look and the size (`zombieScale`) from the
+ * appearance table, and a `cast` (an attack winding up) is drawn on the ground by `casts`.
  * This class does not touch three.js itself: EnemyViews hands it the real model builders.
  */
 export class EnemyViewSet {
   /**
    * @param {{size?: object, events?: EventBus, reactions?: HitReactions, assets: {create: Function, dispose: Function},
-   *   createBox: Function}} options
+   *   createBox: Function, casts?: {update: Function, dispose: Function}|null}} options
    *   reactions: how each weapon's hit rocks a zombie on screen (the same table the server staggers with);
    *   assets: builds a zombie model `create(type, height)` (ZombieMeshes); createBox: the stand-in box
-   *   `(style, type, {radius, height})` when there is no model
+   *   `(style, type, {radius, height})` when there is no model; casts: draws the records' attack warnings
    */
-  constructor(scene, style, { size = PLAYER_BODY, events, reactions = HitReactions.standard(), assets, createBox }) {
+  constructor(scene, style, { size = PLAYER_BODY, events, reactions = HitReactions.standard(), assets, createBox,
+    casts = null }) {
     this.scene = scene;
     this.style = style;
     this.size = size;
     this.assets = assets;
     this.createBox = createBox;
+    this.casts = casts;
     this.views = new Map();
     this.time = 0;
     this.reactions = reactions;
@@ -85,6 +87,7 @@ export class EnemyViewSet {
       view.zombie?.update(dt, stepped > 2 * view.scale ? 0 : stepped, this.time - view.attackAt, hitAge, 0,
         view.rocked ? view.react : null);
     }
+    this.casts?.update(records);
     for (const [id, view] of this.views) {
       if (view.diedAt === undefined && seen.has(id)) continue;
       const deathAge = this.time - view.diedAt;
@@ -142,6 +145,7 @@ export class EnemyViewSet {
     for (const unbind of this.unbind) unbind?.();
     for (const view of this.views.values()) this.remove(view);
     this.views.clear();
+    this.casts?.dispose();
     this.assets.dispose();
   }
 }

@@ -69,3 +69,15 @@ test('a giant striding more than two metres a frame still walks; a walker that f
   assert.equal(boss.zombie.updates.at(-1)[1], 3);
   assert.equal(walker.zombie.updates.at(-1)[1], 0);
 });
+
+test('the records go to the attack warnings each frame, and the warnings are disposed with the views', () => {
+  const seen = [];
+  const casts = { disposed: false, update(records) { seen.push(records); }, dispose() { this.disposed = true; } };
+  const { set } = views({ casts });
+  const records = [{ id: 'b', type: 'boss', x: 0, z: 0, state: 'alive', cast: { kind: 'slam', x: 0, z: 0, radius: 4, progress: 0.5 } }];
+  set.update(records, 0.016);
+  assert.deepEqual(seen, [records]);
+  set.dispose();
+  assert.equal(casts.disposed, true);
+  assert.equal(set.assets.disposed, true);
+});
