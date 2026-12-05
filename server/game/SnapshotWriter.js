@@ -50,6 +50,7 @@ export class SnapshotWriter {
       objective: this.objective(session),
       line: session.objective?.statusLine ?? null,
       tally: this.tally(session),
+      gauge: this.gauge(session),
       breakSeconds: session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - ctx.time)) : 0,
     };
     const pickups = this.pickups(session);
@@ -120,6 +121,12 @@ export class SnapshotWriter {
   tally(session) {
     const tally = session.objective?.tally;
     return tally ? { label: tally.label, count: tally.count, target: tally.target } : null;
+  }
+
+  /** A boss's health bar { label, value, max, phase } while the objective has one, otherwise null. */
+  gauge(session) {
+    const gauge = session.objective?.gauge ?? null;
+    return gauge ? { label: gauge.label, value: coord(gauge.value), max: coord(gauge.max), phase: gauge.phase } : null;
   }
 
   enemy(enemy) {
