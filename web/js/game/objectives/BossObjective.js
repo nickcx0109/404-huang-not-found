@@ -63,6 +63,9 @@ export class BossObjective extends Objective {
   /** The roof has no ordinary waves: the boss and its small zombies come from here only. */
   get ownsSpawning() { return true; }
 
+  /** Beating the final boss finishes the story: the victory is the game cleared. */
+  get finale() { return true; }
+
   get gauge() {
     const boss = this.boss;
     if (!boss || this.defeated || !boss.damageable.alive) return null;

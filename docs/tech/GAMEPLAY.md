@@ -208,6 +208,7 @@ classDiagram
 | `WAVE_CLEARED` | `wave.cleared` | `{wave,kills}`；Session 通知，kills 為本局累計 |
 | `GAME_OVER` | `game.over` | `{wave,kills}`；Session 通知 |
 | `VICTORY` | `game.victory` | `{wave,kills}`；VictoryState 進入時由 Session 通知，一局只進入一次 |
+| `BOSS_PHASE_CHANGED` | `boss.phase-changed` | `{id,phase}`；`Boss` 進第二階段時通知一次（血量掉到上限的 `phaseTwoAt` 以下）。線上不轉送：瀏覽器沒有東西聽它，血條顏色看 `gauge.phase` |
 | `PROMPT_CHANGED` | `hud.prompt-changed` | `{id,text,progress}`；任何模組 → HUD，在畫面下方顯示一行提示。`progress` 是 0–1（省略就不畫進度線）；`text` 給 `null` 表示收掉這個 `id` 的提示 |
 | `ANNOUNCED` | `hud.announced` | `{text}`；任何模組 → HUD，在畫面中上顯示一張字卡，約 2 秒後淡出 |
 
@@ -355,7 +356,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ## 新增敵人類型
 
-已註冊 `walker`、`runner`、`tank`、`exploder`。Runner：40 HP、速度 5.4、近戰 6（共用 `Enemy` 預設）；Tank：240 HP、速度 2.5、近戰 18；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家且視線無遮擋時立即自爆；半徑 3 公尺（含玩家身體半徑）內、無牆壁遮擋的存活玩家各受 40 爆炸傷害，再向自己送出致死傷害，全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline。自爆不計入玩家擊殺數，每次池重生只可自爆一次；被射殺不引爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
+已註冊 `walker`、`runner`、`tank`、`exploder`，以及第三章頂樓的 `boss`（見下面「G38 最終 Boss」）。Runner：40 HP、速度 5.4、近戰 6（共用 `Enemy` 預設）；Tank：240 HP、速度 2.5、近戰 18；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家且視線無遮擋時立即自爆；半徑 3 公尺（含玩家身體半徑）內、無牆壁遮擋的存活玩家各受 40 爆炸傷害，再向自己送出致死傷害，全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline。自爆不計入玩家擊殺數，每次池重生只可自爆一次；被射殺不引爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
 
 1. 從 `enemies/Enemy.js`、`enemies/Walker.js`、`enemies/Brain.js`、`test/Enemy.test.js` 開始，新增自己的 Enemy 子類。
 2. constructor 接收 Factory 傳入的 dependencies，呼叫 `super(dependencies,{health,speed,brain})`。所有新生命狀態在 activate 重設；有自訂狀態時覆寫 activate 並先呼叫 super。
@@ -430,6 +431,20 @@ stateDiagram-v2
 - 畫面：`views/FuelBarrelViews` 不新增模型，直接移動、隱藏關卡裡原本的 `fuel_barrel` 道具（自己背的不畫，隊友背的畫在背後）；`play/ObjectiveViews` 依過關條件的種類註冊外觀。HUD 是 `ui/hud/TallyWidget`（「燃料 3 / 10」）。沒有 `play=1` 時這些都不安裝。
 - 還沒做：不能主動放下、背著時沒有禁止衝刺（整體速度乘 0.55）、沒有專屬音效；`FUEL_LIFTED`／`FUEL_DELIVERED`／`FUEL_DESTROYED` 事件線上不轉送（狀態走快照）。
 
+### G38 最終 Boss
+
+- 故事在 `docs/story/final-boss.md`。數字分兩處：Boss 自己的（血量、每多一人加幾成、兩階段的速度、第二階段從幾成血開始、冷卻倍數、體型 `scale`、三招的傷害／距離／蓄力／收招／冷卻）全部在 `enemies/boss/BossRules.js` 的 `BOSS_RULES`（還有出現後的登場秒數 `entrance`）；戰鬥流程的（站多近叫出 Boss、第二階段小殭屍每次幾隻、間隔、同時最多幾隻、種類）在 `game/objectives/BossFightRules.js` 的 `BOSS_FIGHT_RULES`。關卡檔只寫 `"objective": { "type": "boss", "spawn": "boss", "trigger": "launch_pad" }`：`spawn` 是 Boss 爬上來的 marker、`trigger` 是叫出 Boss 的 marker（火箭發射台），`BOSS_FIGHT_RULES` 的鍵也可以寫在這裡覆寫。
+- `enemies/boss/`：`Boss`（繼承 `Enemy`，`createSession` 註冊成 `boss`；`phase` 1／2、`muster(人數)` 依人數設血量（1 人 2400、3 人 5280）、`maxHealth`、`telegraph`（正在蓄力那一招的警示，給畫面和快照的 `cast`）；走路和尋路用一般殭屍的柱體，子彈打的 `hitVolume`、`hitRadius`／`hitHeight`／`headHeight` 是 `scale` 倍）、`BossBrain`（招式進行中只讓那一招跑；沒有招式時追最近的站著的玩家，照清單順序開第一個 `canStart` 的招式，走到身體碰到玩家就停）、`BossMove`（抽象：蓄力 → 出手 → 收招 → 冷卻，第二階段冷卻乘 `cooldownScale`，傷害乘 `damageScale`，都走 `DAMAGE_REQUESTED`）、`SwipeMove`（揮擊，沒有地上警示）、`SlamMove`（目標在 `slamTrigger` 內才蓄力，砸地打 `slamRadius` 內看得到的所有人）、`ChargeMove`（目標在 `chargeMinRange`～`chargeMaxRange` 且中間沒牆才蓄力，朝目標當時的位置直線衝過去，撞牆就停）。
+- `game/objectives/`：`BossObjective`（`Objectives.standard()` 註冊 `boss`）一開始沒有 Boss；第一次有站著的玩家走進 `trigger` 標記的 `r`，就在 `spawn` 標記叫出 Boss 並 `muster` 全隊人數。HUD 那一行之前是 `status.boss.approach`，之後是 `status.boss.fight`；Boss 死了就 `session.win()`。`BossAdds`：第二階段每 `addInterval` 秒從關卡的殭屍出生區補 `addsPerWave` 隻小殭屍，場上最多 `maxAdds` 隻。輸還是 Session 的事（全滅）。
+- 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`gauge`（HUD 血條 `{label, value, max, phase}`，預設 `null`）、`ownsSpawning`（`true` 時 Session 不開波次、不跟 director 要殭屍，局面一直是 `playing`，預設 `false`）、`finale`（贏了這一關就是全破，預設 `false`）。`GameSession.spawnEnemy(type, spot)`：director 和過關條件都從這裡放殭屍並發 `ENEMY_SPAWNED`。
+- HUD：`ui/hud/BossBarWidget`（上方中間的名字和血條，資料是 `PlayerStatus.gauge`，判斷在 `logic/GaugeMeter`）。`PlayerStatus.finale` 為 `true` 且 `victory` 時，`ui/hud/GameClearScreen`（繼承 `ResultScreen`，在 `SurvivalHud.compose` 註冊在 `VictoryScreen` 旁邊）顯示「全破」、結局一句和擊殺數（這關沒有波次，所以用 `result.killSummary`，不寫第幾波），`VictoryScreen.describe` 遇到 `finale` 就回 `null`。
+- 線上：快照帶 `gauge`、`finale`，Boss 的殭屍紀錄 `type: 'boss'`，蓄力時多 `cast`（見 NETWORK.md）。頂樓是最後一章的最後一關，`SessionRoomGame.nextChapter` 找不到下一章，房間停在 `victory`；單機的 `ChapterAdvance` 一樣什麼都不做。從二樓帶上來的燃料進度 `BossObjective` 不讀也不改（`carryState()` 是 `null`，`restoreCarry` 沿用基底什麼都不做），換回二樓時照樣交回去。
+- 畫面（只在 `play=1` 安裝）：`play/zombieMotion.js` 的外觀表 `boss` 一項：`scale` 直接取 `BOSS_RULES.scale`（畫的大小和子彈打的大小是同一個數字），`reach` 讓手臂從肩膀拉長；`play/EnemyViewSet` 依 `scale` 放大模型。地上的警示是 `views/casts/CastViews`：每筆殭屍紀錄的 `cast`（單機由 `play/localEnemyRecords` 從 `telegraph` 抄，線上來自快照）交給該 `kind` 註冊的畫法，`castDrawers.js` 的 `SlamCastDrawer`（慢慢填滿的圓）和 `ChargeCastDrawer`（衝刺路線的長條）。
+- **新增一招**：寫一個 `BossMove` 子類（建構時給 `kind`、`windup`、`recover`、`cooldown`，實作 `reaches` 和 `strike`，或出手要持續好幾步就覆寫 `act`；要地上警示就覆寫 `telegraph`），數字加進 `BOSS_RULES`，再在 `Boss` 建構子的 `moves` 清單加一項（清單順序就是優先順序）。`BossBrain` 不用改。
+- **新增一種警示**：在 `castDrawers.js` 寫一個 `CastDrawer` 子類，在 `CastViews.standard` 加一行 `register('你的 kind', new 你的畫法(THREE))`；`kind` 要和那一招 `telegraph` 寫的一樣。
+- 在真的頂樓上（`test/BossRoof.test.js`、`test/BossRoomGame.test.js`）：Boss 在 `boss` 標記（1, -1.5），發射台標記在（2, -11.6），相距約 10 m，在衝刺範圍內。Boss 出現後先有 `entrance`（2.5 秒，`BOSS_RULES`）的登場時間：`Boss.activate` 叫 `BossBrain.rest(時間)`，這段時間只面向最近的玩家，不走路、不出招、沒有警示（物件池重用時重來，`muster` 不影響）；之後第一招通常是衝刺；靠近後會砸地；玩家躲到火箭後面它也找得到路繞過去。
+- 還沒做：老黃被吞下、從肚子滑出來、按指紋上火箭的過場（目前 Boss 從標記直接出現，打贏直接全破）；Boss 專屬音效和第二階段的提示字卡（`BOSS_PHASE_CHANGED` 已經有，沒有人聽）；Boss 沒有專屬的受擊和招式動作（蓄力時只有地上的警示）；地上沒有標出發射台在哪裡（`launch_pad` 不是 `beacon`）。
+
 ## 新增 HUD 元件
 
 1. 從 `ui/hud/HudWidget.js`、`ui/hud/HealthWidget.js`、`test/HudSurvivalHud.test.js` 開始，在 `ui/hud/` 新增自己的 `HudWidget` 子類，一個元件一個檔案。
@@ -439,7 +454,7 @@ stateDiagram-v2
 5. 在 `SurvivalHud.standard()` 加一行 `.add(new 你的類別(doc))`。其他模組要顯示提示或字卡，不用匯入 HUD，發 `PROMPT_CHANGED`、`ANNOUNCED` 事件就好。
 6. 顏色只用 `hud.css` 最上面那五個（琥珀色只給「選到的、有焦點的」），不加方框和面板；動畫只動 `transform` 和 `opacity`，並在 `prefers-reduced-motion` 那一段關掉。
 
-G5 的 `LobbyScreen`、`GameOverScreen`、`VictoryScreen` 都在 `SurvivalHud.standard()` 註冊。共用 `ScreenWidget` 處理節點／顯示和清理、`ResultScreen` 共用結果格式；各自的 `describe(status)` 與 `format(status)` 可在 Node 不建立 DOM 就測試。數字只經 `PlayerStatus`（含 kills／canRestart）傳入。全畫面遮罩仍使用同一組四種色彩、不畫結算面板；Lobby 的 onStartClick 注入鎖滑鼠 callback，結算按鈕只送重開命令，不讀寫 Session。
+G5 的 `LobbyScreen`、`GameOverScreen`、`VictoryScreen`（和 G38 的 `GameClearScreen`）都在 `SurvivalHud.standard()` 註冊。共用 `ScreenWidget` 處理節點／顯示和清理、`ResultScreen` 共用結果格式；各自的 `describe(status)` 與 `format(status)` 可在 Node 不建立 DOM 就測試。數字只經 `PlayerStatus`（含 kills／canRestart）傳入。全畫面遮罩仍使用同一組四種色彩、不畫結算面板；Lobby 的 onStartClick 注入鎖滑鼠 callback，結算按鈕只送重開命令，不讀寫 Session。
 
 ## 效能與生命週期
 

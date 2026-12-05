@@ -104,6 +104,7 @@
     ]
   },
 
+  "objective": { "type": "boss", "spawn": "boss", "trigger": "launch_pad" },
   "markers": [
     {"id": "to_ch3_2f", "type": "exit", "x": -10, "z": -41, "r": 0.6, "yaw": 90},
     {"id": "lift_top", "type": "objective", "x": 8.4, "z": -44.2, "r": 1.6, "yaw": -90},

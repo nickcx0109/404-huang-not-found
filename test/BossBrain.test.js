@@ -76,7 +76,7 @@ test('BossBrain starts the first ready move in priority order and stands still u
   const brain = new BossBrain([first, second]);
   const actor = boss();
   const ctx = { time: 0 };
-  const near = player('near', 1, 0);
+  const near = player('near', 2, 0);
   assert.equal(tick(brain, actor, [near], ctx), STATUS.RUNNING);
   assert.equal(brain.current, second);
   assert.deepEqual(second.log, ['aim:near']);
@@ -114,4 +114,18 @@ test("BossBrain keeps the move going even if its target goes down, and shows onl
   assert.equal(brain.current, null);
   assert.equal(slam.busy, false);
   assert.equal(slam.readyAt, -Infinity);
+});
+
+test('BossBrain stops walking where its body meets the player, instead of walking into them', () => {
+  const brain = new BossBrain([]);
+  const actor = boss();
+  const ctx = { time: 0 };
+  const target = player('p', 1.2, 0);
+  tick(brain, actor, [target], ctx);
+  assert.deepEqual(actor.moved, ['p'], 'still a step away: 1.2 m apart, bodies meet at 0.77 + 0.35');
+  target.position.x = 1.1;
+  assert.equal(tick(brain, actor, [target], ctx), STATUS.RUNNING);
+  assert.equal(actor.chaseTarget, target, 'it still faces and chases them');
+  assert.deepEqual(actor.moved, ['p'], 'touching: no more walking');
+  assert.equal(BossBrain.touching({ radius: 0.35 }, {}), 0.35, 'a body without hitRadius or a target without a body');
 });

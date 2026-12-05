@@ -18,6 +18,7 @@ import { BossBarWidget } from './BossBarWidget.js';
 import { LobbyScreen } from './LobbyScreen.js';
 import { GameOverScreen } from './GameOverScreen.js';
 import { VictoryScreen } from './VictoryScreen.js';
+import { GameClearScreen } from './GameClearScreen.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
@@ -89,7 +90,8 @@ export class SurvivalHud extends Hud {
       .add(new BossBarWidget(doc, language))
       .add(lobby)
       .add(new GameOverScreen(doc, language))
-      .add(new VictoryScreen(doc, language));
+      .add(new VictoryScreen(doc, language))
+      .add(new GameClearScreen(doc, language));
     for (const widget of extra) hud.add(widget);
     return hud;
   }

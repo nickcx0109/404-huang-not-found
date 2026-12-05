@@ -19,6 +19,8 @@ export const BOSS_RULES = Object.freeze({
   /** How much of a hit's knockback / stop it takes (a tank takes 0.1 / 0.35). */
   pushScale: 0.05,
   stunScale: 0.15,
+  /** Seconds after it appears (it has just climbed up onto the roof) before it walks or starts a move. */
+  entrance: 2.5,
 
   /** Swipe: a melee blow on the player it chases, when they are within `swipeReach` of its body. */
   swipeDamage: 30,

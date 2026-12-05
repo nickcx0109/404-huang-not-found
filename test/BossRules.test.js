@@ -12,6 +12,7 @@ test('BOSS_RULES holds the decided numbers and cannot be changed', () => {
   assert.equal(BOSS_RULES.slamWindup, 1);
   assert.equal(BOSS_RULES.chargeDamage, 40);
   assert.equal(BOSS_RULES.scale, 2.2);
+  assert.equal(BOSS_RULES.entrance, 2.5);
   assert.equal(BOSS_RULES.phaseTwoAt, 0.5);
   assert.ok(BOSS_RULES.phaseTwoSpeed > BOSS_RULES.speed);
   assert.ok(BOSS_RULES.phaseTwoCooldownScale < 1);
@@ -37,7 +38,7 @@ test('bossRules applies overrides, ignores unknown keys and returns a frozen cop
 
 test('bossRules rejects numbers that make no game', () => {
   for (const overrides of [
-    { health: 0 }, { swipeDamage: -1 }, { slamRadius: NaN }, { chargeSpeed: 0 }, { speed: Infinity },
+    { health: 0 }, { swipeDamage: -1 }, { entrance: -1 }, { entrance: NaN }, { slamRadius: NaN }, { chargeSpeed: 0 }, { speed: Infinity },
     { phaseTwoAt: 0 }, { phaseTwoAt: 1 }, { phaseTwoCooldownScale: 0 }, { phaseTwoCooldownScale: 1.2 },
     { scale: 0.5 }, { pushScale: 2 }, { stunScale: 1.5 }, { slamTrigger: 5 },
     { chargeMinRange: 18 }, { slamWindup: 0 }, { chargeWindup: 0 }, { swipeDamage: '30' },

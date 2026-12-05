@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceZombiePhase, BOSS_SCALE, hitEnvelope, zombieAppearance, zombiePose, zombieScale, zombieStride,
   ZOMBIE_TIMING } from '../web/js/play/zombieMotion.js';
+import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
 
 test('the four registered zombies have distinct silhouettes and clothing', () => {
   const types = ['walker', 'runner', 'tank', 'exploder'];
@@ -18,6 +19,7 @@ test('the boss is a 2.2 times giant, unmistakable beside the four zombies', () =
   const boss = zombieAppearance('boss');
   assert.ok(boss && Object.isFrozen(boss));
   assert.equal(BOSS_SCALE, 2.2);
+  assert.equal(BOSS_SCALE, BOSS_RULES.scale, 'drawn at the size its hit volume has: one number in BossRules');
   assert.equal(boss.scale, BOSS_SCALE);
   assert.equal(zombieScale('boss'), 2.2);
   const others = ['walker', 'runner', 'tank', 'exploder'].map(zombieAppearance);

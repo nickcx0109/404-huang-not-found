@@ -187,6 +187,9 @@ export const zhTW = Object.freeze({
   'result.hint': '↑↓ 選擇，Enter 確認',
   'result.restart': '重新開始',
   'result.menu': '回到主畫面',
+  'result.gameClear': '全破',
+  'result.gameClearStory': '老黃得救了，四人搭上火箭前往火星。',
+  'result.killSummary': '擊殺 {kills}',
 
   // Status Line
   'status.restart': '點擊重新開始或按 Enter',
@@ -199,6 +202,9 @@ export const zhTW = Object.freeze({
   'prompt.fuel.lift': '背起燃料桶',
   'prompt.fuel.load': '放進貨梯',
   'prompt.fuel.oneAtATime': '燃料桶　一次只能背一桶',
+  'status.boss.approach': '前往火箭發射台和老黃會合',
+  'status.boss.fight': '打倒巨型殭屍',
+  'boss.name': '巨型殭屍',
 
   // Prompts
   'prompt.swap': 'E　換成 {name}',

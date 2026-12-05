@@ -82,6 +82,8 @@ export class Boss extends Enemy {
     this.phase = 1;
     this.chaseTarget = null;
     this.brain.reset();
+    // It has just climbed up: it looks round for `entrance` seconds before its first step or move.
+    this.brain.rest((ctx?.time ?? 0) + this.rules.entrance);
     this.damageable.maxHealth = bossHealth(1, this.rules);
     this.damageable.reset();
   }

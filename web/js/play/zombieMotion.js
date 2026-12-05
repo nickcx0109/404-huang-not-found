@@ -1,3 +1,5 @@
+import { BOSS_RULES } from '../enemies/boss/BossRules.js';
+
 /**
  * `stride` is how far the body travels per half step (the feet swing about a metre front to back, so it stays
  * under that or the feet slide); the step rate is speed / (2 * stride), kept near a walk or a run by ZombieMotion.test.
@@ -5,7 +7,8 @@
  * metres, so a body twice as big covers twice the ground per step. `reach` (default 1) lengthens the arms from the
  * shoulder.
  */
-export const BOSS_SCALE = 2.2;
+/** How many times a normal zombie's size the boss is drawn: the same number that sizes its hit volume. */
+export const BOSS_SCALE = BOSS_RULES.scale;
 
 const appearances = new Map(Object.entries({
   walker: { width: 1, stature: 1, hunch: 0.18, coat: 0x526254, trousers: 0x343d43, skin: 0x8c9781, stride: 0.9, recoil: 1 },

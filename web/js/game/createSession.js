@@ -16,6 +16,7 @@ import { Walker } from '../enemies/Walker.js';
 import { Runner } from '../enemies/Runner.js';
 import { Tank } from '../enemies/Tank.js';
 import { Exploder } from '../enemies/Exploder.js';
+import { Boss } from '../enemies/boss/Boss.js';
 import { CombatPlayer } from '../player/CombatPlayer.js';
 import { StarterPistol } from '../weapons/StarterPistol.js';
 import { Bat } from '../weapons/Bat.js';
@@ -126,7 +127,8 @@ export function createSession(levelRaw, {
   }).register('walker', Walker)
     .register('runner', Runner)
     .register('tank', Tank)
-    .register('exploder', Exploder);
+    .register('exploder', Exploder)
+    .register('boss', Boss);
 
   for (const { id, name, controller } of players) {
     const weapons = new LoadoutHolder(id, events);

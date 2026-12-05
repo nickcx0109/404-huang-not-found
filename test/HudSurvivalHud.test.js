@@ -209,7 +209,7 @@ test('StatusLine describes every game state in one line', () => {
 
 test('registered screens hide the pause prompt, preserve pointer-lock start and emit restart commands', () => {
   const { events, elements, session, hud } = setup();
-  const [lobby, gameOver, victory] = hud.widgets.slice(-3);
+  const [lobby, gameOver, victory, gameClear] = hud.widgets.slice(-4);
   let locks = 0;
   let starts = 0;
   let restarts = 0;
@@ -240,9 +240,19 @@ test('registered screens hide the pause prompt, preserve pointer-lock start and 
     assert.equal(lobby.el.hidden, true);
     assert.equal(screen.el.hidden, false);
     assert.equal(screen.summary.textContent, '撐到第 2 波／擊殺 23');
+    assert.equal(gameClear.el.hidden, true, 'an ordinary end is not the game cleared');
     screen.button.onclick();
   }
   assert.equal(restarts, 2);
+  // The victory that finishes the story shows 全破 instead of 勝利.
+  session.objective = { goal: 'KILL', finale: true };
+  hud.updateGame(0, session);
+  assert.equal(victory.el.hidden, true);
+  assert.equal(gameClear.el.hidden, false);
+  assert.equal(gameClear.title.textContent, '全破');
+  assert.equal(gameClear.summary.textContent, '擊殺 23');
+  gameClear.button.onclick();
+  assert.equal(restarts, 3);
   offStart();
   offRestart();
   hud.dispose();
