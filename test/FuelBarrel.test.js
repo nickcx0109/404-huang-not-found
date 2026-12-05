@@ -18,6 +18,14 @@ test('a fuel barrel can be lifted only from the ground and within reach', () => 
   assert.equal(barrel.reachableBy(playerAt(0, 0)), false);
 });
 
+test('a fuel barrel is lifted from FUEL_RULES.barrelReach (1.3 m from the body edge) by default', () => {
+  assert.equal(FUEL_RULES.barrelReach, 1.3);
+  const barrel = new FuelBarrel('fuel_01', { x: 0, z: 0 });
+  assert.equal(barrel.radius, FUEL_RULES.barrelReach);
+  assert.equal(barrel.reachableBy(playerAt(1.55, 0)), true, 'edge of the body is 1.25 m away');
+  assert.equal(barrel.reachableBy(playerAt(1.7, 0)), false);
+});
+
 test('a carried barrel follows its carrier and goes back home when set back', () => {
   const barrel = new FuelBarrel('fuel_01', { x: 2, z: 3 });
   barrel.liftBy('p1');

@@ -11,11 +11,11 @@ http://localhost:8080/web/index.html?level=ch2&play=1
 
 - 只有 **`play=1`** 開啟玩法；沒有此參數、`play=0`、`play=true` 都仍是原有走動展示。
 - `shot` 優先於 `play`，連 `?level=ch2&play=1&shot=gate_view` 也只拍原場景，不建立玩法實體或 HUD。
-- 點畫面取得滑鼠鎖定才從 Lobby 開始。WASD 移動、Shift 跑步、左鍵開火（步槍按住連射）、R 換彈、1–7 或滑鼠滾輪換道具欄（滾輪跳過空格）、E 撿地上的槍、投擲物與治療物，或使用彈藥箱；F 手電筒。放開左鍵、失去視窗焦點或解除鎖定會停止連射。
+- 點畫面取得滑鼠鎖定才從 Lobby 開始。WASD 移動、Shift 跑步、左鍵開火（步槍按住連射）、R 換彈（彈匣打空且還有備彈時會自動換彈，見 `AutoReload`）、1–7 或滑鼠滾輪換道具欄（滾輪跳過空格）、E 撿地上的槍、投擲物與治療物，或使用彈藥箱；F 手電筒。放開左鍵、失去視窗焦點或解除鎖定會停止連射。
 - Esc 解除鎖定會暫停玩法時鐘；重新點畫面繼續。不要用系統時間決定射速或換彈，以免暫停期間偷偷完成。
 - 波次清空後依波次表整備 6～10 秒；槍、投擲物與治療物從地上撿，彈藥由彈藥箱補充。撿取與補彈在戰鬥及整備期間都可進行。
 - Lobby 顯示標題、操作提示與 CLICK TO START；按鈕仍先要求滑鼠鎖定，成功後才送 START_REQUESTED。生命歸零進入 GameOver，顯示到達波次與擊殺數；RESTART 按鈕或 Enter 不重新整理就回到全新 Lobby，再點擊開始。
-- Victory 同樣凍結戰鬥並提供結算與重開。怎樣算贏由關卡的 `Objective` 決定（G6，見下方「過關條件」）：第一章走到吉普車旁按 Enter 上車、第二章守住大門 180 秒到開鎖完成就進 Victory；沒寫 `objective` 的關卡（第三章目前）照舊無限波次。贏了一章且後面還有章節時直接換到下一章（G37，見「章節串接」）。
+- Victory 同樣凍結戰鬥並提供結算與重開。怎樣算贏由關卡的 `Objective` 決定（G6，見下方「過關條件」）：第一章走到吉普車旁按 E 上車、第二章守住大門 180 秒到開鎖完成（畫面是破解進度條）就進 Victory；沒寫 `objective` 的關卡（第三章目前）照舊無限波次。贏了一章且後面還有章節時直接換到下一章（G37，見「章節串接」）。
 - 預設使用資料驅動的混合波次，陸續出怪且限制同時在場數量（見下方 G3 波次表）；數值不是最終遊戲平衡。沒有 `server=` 時是單人離線；加 `&server=ws://host:port`（或設定 `DEFAULT_SERVER_URL`）開始畫面會多出建立／加入隊伍，線上模式見 [NETWORK.md](NETWORK.md) 的「瀏覽器端（G8e）」。線上的 RESTART 是離開隊伍回到開始畫面。
 
 ## 類別關係
@@ -174,6 +174,7 @@ classDiagram
 | Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
 | Strategy／Registry（受擊反應） | `HitReactions` 依武器 id（沒有就依傷害種類）查出一個 `HitReaction`：停頓、推開、身體後仰、頭往後甩、停格、鏡頭晃動各多少。和 `SlashStyles` 一樣，加武器只多一行 `register`，武器類別裡沒有 `if` |
 | Observer（G31） | `HitReactionSystem` 聽 `ENTITY_DAMAGED` 啟動殭屍的 `Stagger`；`BloodOnHit` 聽同一個事件噴血；`HitShake`、`HitStop` 聽自己這位玩家打出去的傷害 |
+| Observer（G46） | `AutoReload` 聽 `WEAPON_FIRED`，彈匣打空且備彈未盡就送 `RELOAD_REQUESTED`；`GameSession` 建立並在 `dispose()` 取消，所以單機和 server 都有，client 預測的槍聲（`predicted`）不算 |
 | Composite（視角） | `ViewKicks` 把 `RecoilKick`、`HitShake` 疊成一個 `update(dt)` 給 `PlayerCombat`，之後再加一種晃動不用改 PlayerCombat |
 | Object Pool（血） | `BloodSpray` 的粒子和血跡用固定大小的池，滿了就重用最舊的，上限固定 |
 
@@ -186,7 +187,7 @@ classDiagram
 | `START_REQUESTED` | `game.start-requested` | 無；輸入 → Session（僅 Lobby） |
 | `RESTART_REQUESTED` | `game.restart-requested` | 無；結算按鈕／Enter → GameplayLifecycle；只接受目前狀態的 canRestart 為 true，建立新 Lobby |
 | `FIRE_REQUESTED` | `player.fire-requested` | `{ownerId}`；輸入 → Session |
-| `RELOAD_REQUESTED` | `player.reload-requested` | `{ownerId}`；輸入 → Session |
+| `RELOAD_REQUESTED` | `player.reload-requested` | `{ownerId}`；輸入或 `AutoReload`（`WEAPON_FIRED` 的 `ammo` 為 0、`reserve` 不為 0 且不是 `predicted`）→ Session |
 | `SWITCH_REQUESTED` | `player.switch-requested` | `{ownerId,index}`；輸入 → Session |
 | `SECONDARY_REQUESTED` | `player.secondary-requested` | `{ownerId}`；滑鼠右鍵 → Session，呼叫手上物品的 `secondary(ctx)`（繃帶：治療前方隊友） |
 | `DAMAGE_REQUESTED` | `entity.damage-requested` | `DamageInfo`；攻擊策略 → Session |
@@ -286,9 +287,17 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `tune(enemy)`：速度乘 `speed`，近戰和自爆傷害乘 `damage`。由 `EnemyFactory` 的 `prepare` 在每隻殭屍第一次建出來時呼叫一次；物件池重複使用同一隻，所以不會越用越快。
 - `createSession()` 預設使用 `new Difficulty({ count: 10 })`（速度、傷害都是 1 倍，不再偷偷乘 2）。第一波 40 隻、同時最多 30 隻。速度直接寫在各殭屍檔：Walker 4.8 m/s、Runner 5.4、Exploder 4.8，都只比玩家走路 4.5 m/s 快一點（最多快 1 m/s）、比衝刺 7.0 慢，所以走路會被慢慢追上、衝刺甩得掉，體力就是逃命的本錢；Tank 2.5，走路就甩得掉。手槍每秒 2.5 發打 Walker 時它仍以約 0.4 m/s 淨前進（每發停約 0.29 s、退約 0.33 m）；Runner 的 `stunScale` 0.8，停得比較短，同樣火力下淨前進約 1–1.3 m/s。`test/EnemyTypes.test.js` 鎖住這個速度區間。近戰傷害：`Enemy` 預設每秒一下 6（Walker、Runner、Exploder 的爪子），Tank 18；玩家 100 血，站著被 1 隻 Walker 打約 16 秒倒地，被 3 隻圍住約 5 秒，`test/ZombieDamagePacing.test.js` 鎖住這兩個時間。步幅在 `play/zombieMotion.js`，每種都 ≤ 1 m，腳不滑。
 
+## G44 持續生怪（第二章）
+
+第二章是守點，殭屍從三個入口（`spawns.zombies`）來。關卡檔有 `stream` 區塊時，`createSession()` 用 `StreamDirector`（`WaveDirector` 的子類別，`openEnded` 為 true）：每 `spawnInterval` 秒從隨機一個出生區抽一個不卡碰撞的點生一隻，活著的數量到 `maxAlive`（每多一位玩家加 `perExtraPlayer`，最多 40）就先不生；沒有波次也沒有休息。種類依 `types` 權重抽。數字由 `StreamSettings` 檢查，`Difficulty.horde()` 一樣會放大。
+
+- 第二章：`maxAlive` 14（每多一人 +3）、每 1.4 秒一隻、Walker 60 / Runner 28 / Tank 4 / Exploder 8；第一章是 26 隻、每 0.8 秒。
+- 挑 director 的順序在 `game/directors.js` 的 `DIRECTOR_CHOICES`（`horde`、`stream`，都沒有就用波次表），要加新的 director 就加一列。
+- 欄位說明見 `web/levels/README.md` 的 `stream`。
+
 ## G32 持續生怪（第一章）
 
-關卡檔有 `horde` 區塊時，`createSession()` 用 `AmbientHordeDirector`（`WaveDirector` 的子類別）代替 `TimedWaveDirector`；沒有 `horde` 的關卡（第二章等）照舊走波次，行為不變。單機和線上 server 都經過 `createSession()`，所以是同一份邏輯。
+關卡檔有 `horde` 區塊時，`createSession()` 用 `AmbientHordeDirector`（`WaveDirector` 的子類別）代替 `TimedWaveDirector`；沒有 `horde` 的關卡照舊走波次，行為不變（第二章改走下面的 `stream`）。單機和線上 server 都經過 `createSession()`，所以是同一份邏輯。
 
 - `AmbientHordeDirector`：每 `spawnInterval` 秒在某個站著的玩家周圍 `minDistance`～`maxDistance`（18～35 m）的環上生一隻（第一章是 18～50 m，見下面的「從樹林走出來」）。點要通過：在地圖範圍內、不卡碰撞、離所有玩家夠遠、玩家看不到（沒有 `sight` 區塊時：超過霧距離、被牆擋住，或在視野 `viewHalfAngle` 以外），而且走得到玩家（直線走得通，或 `PathFinder` 的路徑不超過直線的 `maxPathRatio` 倍）。活著的數量到 `maxAlive`（隨人數和 `Difficulty` 增加，最多 40）就不生。找不到點就 0.25 秒後再試。
 - `DirectionMix`：前、左、後、右四個扇形，權重來自 `directions`，`arcs` 是前後扇形的角度。`back` 可以是 0：後方扇形永遠不抽，`DirectionMix.allows()` 也會擋掉被挪到後方的點（第一章是前 60%、兩側 40%、後 0，`arcs.back` 180，所以兩側一直延伸到正左、正右）。`ForwardGuide` 決定哪裡是「前」：`RouteGuide` 沿 `route`（關卡的路線）往前看 `lookAhead` 公尺，轉角前就先轉向，和玩家面向無關；沒有 `route` 時用 `FacingGuide`（玩家面向）。
@@ -387,16 +396,18 @@ stateDiagram-v2
 - Session 在 Playing／WaveBreak 每步先檢查全滅（全滅就是 GameOver，倒數停住、之後 `win()` 也不收），再跑 objective；objective 讓狀態變了就不再出怪或結束整備。
 - 第二章的開鎖時間故事文件還沒訂，先訂 180 秒放在 `web/levels/ch2.json`，要調只改那一個數字。
 - HUD：`PlayerStatus.goal`、`PlayerStatus.objective` 由 Session 的 objective 抄出；`ObjectiveWidget` 在狀態列下面顯示「GATE OPENS IN 2:35」，`LobbyScreen` 用 `goal` 當副標題。
+- `HackObjective`（`hack`，繼承 `HoldOutObjective`，G45）：計時和勝利條件一樣，但 `status` 給 `{label, progress}`（0 到 1，沒有 `seconds`）。第二章用它：`ObjectiveBarWidget`（`ui/hud/`）在最上面畫破解進度條和百分比（`objective.hackGate`「破解大門門鎖」），不顯示倒數；`ObjectiveWidget` 遇到沒有 `seconds` 的狀態就保持隱藏，狀態列會往下讓位。線上的 `SnapshotWriter.objective()` 原樣送出 `status`，所以快照帶 `progress`。
 - 新增一種過關條件：寫一個 `Objective` 子類，在 `Objectives.standard()` 加一行 `register`，在關卡檔寫 `objective.type`。
-- `ReachObjective`（`reach`）：有 `marker` 時，站著（活著、沒倒地）的玩家走進那個 `objective` 標記的 `r` 就 `win()`。`BoardObjective`（`board`，繼承它）：走到不算，要在標記裡按 Enter。Enter 在 `PlayerCombat` 送 `OBJECTIVE_REQUESTED`，Session 在可行動時轉給 `objective.request(playerId, session)`（`Objective` 預設什麼都不做）；線上是 `board` action。Enter 會 `preventDefault`，同一下不會再被結算畫面的「重新開始」接到。
-- `Objective.beacon`：要玩家走過去互動的標記 id（`BoardObjective` 才有）。有的話 `views/objectives/ObjectiveBeacon.js` 在 `outline` 指定的道具外面套一層放大 5%、只畫背面的藍色外殼，和地上武器一樣脈動；`ObjectivePrompt` 在本地玩家站進標記時顯示「按 Enter 上車」。只有 `play=1` 才建立。
+- `ReachObjective`（`reach`）：有 `marker` 時，站著（活著、沒倒地）的玩家走進那個 `objective` 標記的 `r` 就 `win()`。`BoardObjective`（`board`，繼承它）：走到不算，要在標記裡按 E。E 在 `PlayerCombat` 先送 `PICKUP_REQUESTED`、再送 `OBJECTIVE_REQUESTED`，Session 在可行動時轉給 `objective.request(playerId, session)`（`Objective` 預設什麼都不做）；線上是 `board` action。E 不是結算畫面的按鍵，不會和「重新開始」的 Enter 衝突；吉普車旁若剛好也有可撿的東西，同一下 E 也會撿起來。
+- `Objective.beacon`：要玩家走過去互動的標記 id（`BoardObjective` 才有）。有的話 `views/objectives/ObjectiveBeacon.js` 在 `outline` 指定的道具外面套一層放大 5%、只畫背面的藍色外殼，和地上武器一樣脈動；`ObjectivePrompt` 在本地玩家站進標記時顯示「按 E 上車」。只有 `play=1` 才建立。
 
 ### 章節串接（G37）
 
 - `level/ChapterProgression`：照 `chapters.js` 的順序回答某個關卡所屬章節的下一章（最後一章和故事外的關卡是 null）。
-- 單機：`level/ChapterAdvance`（`LocalMode` 建立）聽 `VICTORY`，有下一章就把 `CarryOverState`（血量、各格武器和子彈）存給下一章的第一關，交給 `ChapterLauncher.launch`：下一章在 `chapters.js` 有 `opening` 且腳本存在就先播過場，沒有就直接載入。到了下一章，`ChapterTicket` 讓第一局用 `ChapterStart`，帶著東西進來也顯示章節名稱和目標（`RunStart.continueScreen`），不是「點一下繼續」。最後一章贏了照舊停在勝利畫面。
+- 單機：`level/ChapterAdvance`（`LocalMode` 建立）聽 `VICTORY`，有下一章就把 `CarryOverState`（血量、各格武器和子彈）存給下一章的第一關，然後在同一頁播下一章的過場（C6）：`ChapterAdvance` 呼叫注入的 `intermission.play(chapter)`（`play/ChapterIntermission`，`ChapterOpenings` 說有腳本才播，用 `playCutscene(chapter.opening)` 蓋在勝利畫面上，Esc 或跳過鈕結束；沒有腳本就立刻回來、壞掉也不擋路），播完再 `ChapterLauncher.enter(chapter)`：發 `ChapterTicket`、直接載入下一章第一關（不經 `cutscene.html`）。播的時候 `LocalMode.canRestart` 是 false，Enter 不會把底下的局重開。最後一章贏了照舊停在勝利畫面。
+- 到了下一章（G42）：`ChapterTicket` 加上帶來的 `CarryOverState` 表示是換章而來，第一局用 `play/RunStarts` 的 `ChainStart`（繼承 `ChapterStart`）：不顯示要點的開始畫面，改放 `ui/hud/ChapterTitleCard`（章節名稱和目標，不擋點擊，CSS 動畫 5 秒淡掉，只在 lobby 狀態出現，`blocksStart` 讓「CLICK TO START」層不出現）。瀏覽器規定換頁後要有使用者動作才能鎖滑鼠，所以 `play/FirstInputTrigger` 聽第一次 keydown／mousedown（不算 Esc、單獨的修飾鍵、Ctrl／Alt／Meta 組合和按住的重複鍵）就 `player.requestLock()`，鎖到後走原本的 lock → `mode.start()`；被瀏覽器拒絕就在下一次按鍵再要，鎖到或已開始就自己拆掉。從選單選章節來的（沒有帶東西）仍是 `ChapterStart` 的「點一下開始」。
 - 線上：`SessionRoomGame` 每步看到 `victory` 就呼叫 `nextChapter(room)`，用 `changeLevel(..., { freshFallen: true })` 換到下一章第一關；站著的人帶著東西，倒地或死掉的人在下一章重新開局。各瀏覽器因為房間的 `level` 變了自己重新載入。線上目前不播過場。
-- 要在兩章之間播過場：把腳本放進 `web/assets/cutscenes/<名字>.json`，在 `chapters.js` 下一章的 `opening` 寫那個名字。
+- 要在兩章之間播過場：把腳本放進 `web/assets/cutscenes/<名字>.json`，在 `chapters.js` 下一章的 `opening` 寫那個名字。第二章的是 `chapter2.json`（`docs/story/cutscenes/storyboard/ch2/` 的分鏡轉成 1600×900 webp，緩推加打字機字幕，字幕只重述劇本鏡頭標題，結尾章名卡）；從主選單選第二章仍走 `ChapterLauncher.launch` 的 `cutscene.html`。
 
 ### G5 頁內重開
 
@@ -420,15 +431,15 @@ stateDiagram-v2
 - 下一頁 `installGameplay` 用 `CarryOverStore.take(關卡名)` 取一次（取完就刪，重開或之後重新整理都是新的開始），只交給第一個 `LocalMode` 的第一次 run：`createGameplayRun` 把狀態套到新玩家（起始手槍和球棒原地還原，其他用 `createWeaponCatalog()` 重建），開始畫面換成 `ui/hud/ContinueScreen`（「點一下繼續」，整個畫面都能點），點一下就重新鎖滑鼠並開始。
 - 不帶的：計時效果（腎上腺素）、波次、擊殺數；新的一層從第一波開始。sessionStorage 不能用時只是不帶，不會出錯。
 
-### G47 第三章收集燃料
+### G49 第三章收集燃料
 
-- 規則在 `docs/story/chapter-3.md`；數值全部在 `game/fuel/FuelRules.js`（要送幾桶、場上幾桶、背著的速度倍數、撿得到的距離、爆炸傷害和半徑）。關卡檔只寫 `"objective": { "type": "fuel", "required": 10, "total": 20, "depot": "lift" }`：燃料桶是 `type: "fuel"` 的 marker，`depot` 是貨梯那個 marker 的 id（二樓沒有貨梯就不寫）。
+- 規則在 `docs/story/chapter-3.md`；數值全部在 `game/fuel/FuelRules.js`（要送幾桶、場上幾桶、背著的速度倍數、撿得到的距離、爆炸傷害和半徑）。關卡檔只寫 `"objective": { "type": "fuel", "required": 10, "total": 20, "depot": "lift" }`：燃料桶是 `type: "fuel"` 的 marker，`depot` 是貨梯那個 marker 的 id（二樓沒有貨梯就不寫）。撿得到的距離只看 `FuelRules.barrelReach`（1.3 m，從玩家身體邊緣算，中心距離約 1.65 m）：`FuelField.fromLevel` 不讀燃料 marker 的 `r`（`LevelData` 會給每個 marker 補 `r`，那個數字只決定除錯圓圈大小）；貨梯仍用自己 marker 的 `r`（1.6）。
 - `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`carrierHit` 讓被打到的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
 - `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）是 G48。
-- 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`interactions`（交給 `PickupInteraction` 的 `extras`，排在武器和彈藥箱前面）、`tally`、`begin(session)`、`dispose()`、`carryState()`／`restoreCarry(state, session)`。
+- 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`interactions`（交給 `PickupInteraction` 的 `extras`，排在武器和彈藥箱前面）、`tally`、`carriedBy(playerId)`（這個玩家現在為過關條件背著東西時回語系鍵，`FuelObjective` 背著桶子時回 `carry.fuel`，否則 `null`）、`begin(session)`、`dispose()`、`carryState()`／`restoreCarry(state, session)`。
 - **給後面的流程讀**：`session.objective.complete` 是「這一局送滿了沒」；換樓層或換頁之後讀 `FuelProgress.fromJSON(objective.carryState()).complete`（不是燃料的資料 `fromJSON` 回 `null`）。
 - 換樓層：單機是 `level/ObjectiveCarryStore`（sessionStorage，取一次就刪），`installLevelFlow` 存、`installGameplay` 取；線上是 `SessionRoomGame.changeLevel` 直接交給下一層的 session，全隊重來（`start()`）時清掉。背著桶子換樓層，桶子跟著過去（`visiting`）；背的人離開，桶子回原位。
-- 畫面：`views/FuelBarrelViews` 不新增模型，直接移動、隱藏關卡裡原本的 `fuel_barrel` 道具（自己背的不畫，隊友背的畫在背後）；`play/ObjectiveViews` 依過關條件的種類註冊外觀。HUD 是 `ui/hud/TallyWidget`（「燃料 3 / 10」）。沒有 `play=1` 時這些都不安裝。
+- 畫面：`views/FuelBarrelViews` 不新增模型，直接移動、隱藏關卡裡原本的 `fuel_barrel` 道具（自己背的不畫，隊友背的畫在背後）；`play/ObjectiveViews` 依過關條件的種類註冊外觀。HUD 是 `ui/hud/TallyWidget`（「燃料 3 / 10」）和 `ui/hud/CarryWidget`（背著桶子時在上方中間多一行「背著燃料桶」加桶子圖示，背起時跳一下，送進貨梯、爆炸或桶子回原位就消失；判斷在 `ui/hud/logic/CarryNotice`；資料只從 `PlayerStatus.carrying` 來，單機由 `Objective.carriedBy` 填，線上由快照每個玩家的 `carrying` 欄位經 `SnapshotStatus` 填）。沒有 `play=1` 時這些都不安裝。
 - 還沒做：不能主動放下、背著時沒有禁止衝刺（整體速度乘 0.55）、沒有專屬音效；`FUEL_LIFTED`／`FUEL_DELIVERED`／`FUEL_DESTROYED` 事件線上不轉送（狀態走快照）。
 
 ### G38 最終 Boss

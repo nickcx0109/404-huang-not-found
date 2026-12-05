@@ -66,6 +66,8 @@ export class PlayerStatus {
     this.gauge = null;
     /** True when winning this level finishes the whole story (Objective.finale): the victory is the game cleared. */
     this.finale = false;
+    /** Language key of what this player carries for the objective (Objective.carriedBy), e.g. a fuel barrel, or null. */
+    this.carrying = null;
     this.canMove = false;
     /** Where the player stands and looks: metres, and radians (0 looks toward -Z, positive turns left). */
     this.x = 0;
@@ -178,6 +180,7 @@ export class PlayerStatus {
     this.tally = session.objective?.tally ?? null;
     this.gauge = session.objective?.gauge ?? null;
     this.finale = session.objective?.finale === true;
+    this.carrying = player ? session.objective?.carriedBy?.(player.id) ?? null : null;
     this.x = player ? player.position.x : 0;
     this.z = player ? player.position.z : 0;
     this.yaw = player?.controller ? player.controller.yaw : 0;

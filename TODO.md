@@ -4,7 +4,7 @@
 
 ## 怎麼用
 
-1. **挑一項。** 從上往下挑第一個還是 `[ ]` 的項目。已經標 `[~]` 的有人在做，跳過。agent 挑好之後先跟使用者說要做哪一項，使用者同意再開工。
+1. **挑一項。** 從上往下挑第一個還是 `[ ]` 的項目。已經標 `[~]` 的有人在做，跳過。agent 挑好之後先跟使用者說要做哪一項，使用者同意再開工。使用者直接交代、清單上還沒有的任務：先加成新的一項（代號不能和清單裡任何一項撞號，「已完成」也算），再照第 2 步認領，**認領推上去之前不要開工**。
 2. **認領。** 在最新的 `main` 上把那一項的 `[ ]` 改成 `[~]`，行尾加上 `（進行中：@GitHub 帳號，分支 feat/xxx）`。只 commit 這一行，訊息用 `docs(todo): start <項目代號>`，直接 push 到 `main`，讓其他人馬上看得到。
 3. **開分支做。** 從 `main` 開剛剛寫的分支。照項目寫的「起點」讀檔案，做到「完成」的條件。
 4. **檢查。** 跑項目要求的檢查，至少要跑 `npm test`。
@@ -19,6 +19,9 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
+- [~] **G52 第三章燃料桶改成被子彈打到才爆炸**：現在背著燃料桶的人被打到（殭屍抓到也算）桶子就爆（`FuelField.carrierHit`），改成子彈打中燃料桶才爆（地上或背著的都算）；殭屍打到背桶的人不爆。（進行中：@big0527，分支 feat/ch3-barrel-shots）
+- [~] **G53 第三章殭屍減量**：三層樓的殭屍太多，減少同時在場和總數（照第一、二章的作法放在關卡資料，不改其他章）。（進行中：@big0527，分支 feat/ch3-fewer-zombies）
+- [~] **G54 第一章殭屍改成固定生成 80%＋隨機生成 20%**：現在沿路一直隨機生，很難停下來撿武器。大部分殭屍改成固定擺在路上的位置（玩家走近才醒），少部分照現在隨機補。和 G47「一區一區清」方向相同，做的時候一起看。（進行中：@big0527，分支 feat/ch1-fixed-spawns）
 - [~] **G37b 第一章過關判定、距離指引與接續第二章**（P0）：`ReachObjective` 補上到達 `ch1.json` 終點 `car` marker 的過關判定（單人到達觸發過關或切進 `ch2`；多人全員靠近或按 E 啟動逃生車），HUD 上方狀態列補上剩餘距離或方向提示。起點：`web/js/game/objectives/ReachObjective.js`、`web/levels/ch1.json`、`web/js/ui/hud/StatusLine.js`。完成：單機與線上走到裝甲車皆可正常通關、單元測試覆蓋。（進行中：@big0527，分支 feat/chapter-chain，PR #123 已做過關判定和接續第二章：站在車旁按鍵上車過關、單機和線上都會換到第二章；剩下「距離或方向提示」還沒做）
 - [~] **G38 第三章過關目標與頂樓 Boss 戰（精簡版）**（P1）：讓第三章可完整通關並對應故事承諾。在 `ch3_roof.json` 實作 `Boss` 子類（繼承 `Enemy`，配獨立 `BossBrain` 與頂部血條）及 `BossObjective`（打倒 Boss 即救出老黃勝利）；`ch3`／`ch3_2f` 補上簡化目標提示（一路打通至頂樓或收集少量燃料開鎖）。起點：`web/js/enemies/`、`web/js/game/objectives/`、`web/levels/ch3*.json`。完成：第三章單機與線上皆有明確可贏的結算流程，新增類別具單元測試。第二章贏了已經會自動換到第三章（PR #123 的 `ChapterAdvance`、`SessionRoomGame.nextChapter`），不用另外接；最後一章打完目前停在一般的勝利畫面，全破畫面也一起做。（進行中：@kyle614，分支 feat/ch3-boss）
 - [ ] **G39 Exploder 自爆引信預警與爆炸聲光**（P1）：`Exploder` 貼近時不再瞬間靜音扣 40 血，改為 0.6～0.8 秒閃紅＋嘶嘶聲引信後引爆，發送 `EVENTS.EXPLODED` 觸發既有爆炸火光與音效，且爆炸範圍可同時傷害周圍殭屍。起點：`web/js/enemies/Exploder.js`、`web/js/effects/EffectViews.js`。完成：引信可被擊殺打斷或觸發、有視覺與音效預警、附單元測試。
@@ -29,21 +32,25 @@
   - [ ] **G8r 多人開局準備安全期與暫停畫面提示修正**（P0）：選角結束進入遊戲後，server 給 3～5 秒開局倒數／暫緩出怪（或等全員就緒），避免玩家還沒點「進入遊戲」取得滑鼠鎖定就被貼臉打死；多人模式按 Esc 時 `PauseHud` 標題改為「選單（線上進行中）」提示不會暫停。起點：`server/game/SessionRoomGame.js`、`web/js/ui/hud/PauseHud.js`。完成：實測雙開選角後有緩衝時間不挨打、附單元測試。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
-- [~] **C6 換章過場：分鏡配打字機字幕**（等 G37 合併）：第一章上車後，播第二章的過場，用分鏡圖加字幕，字幕照第一章開場的打字機風格（`web/assets/cutscenes/opening.json` 的 `captions`）。（進行中：@big0527，分支 feat/chapter-transition）
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **G42 換章後不用再點一下才開始**（等 G37）：現在進第二章會停在「第 2 章　堅守陣地／點一下開始」，打斷沉浸感，要改成直接接著打。注意：瀏覽器規定鎖定滑鼠（`requestPointerLock`）一定要在使用者按鍵或點擊之後，換頁後沒辦法自動鎖。可行做法：到達時不顯示開始畫面，改在玩家第一次按鍵（例如按 W 往前走）時就鎖滑鼠開打；或讓過場的最後一下按鍵直接接上（要先做到換章不換頁）。起點：`play/installGameplay.js` 的 `runStarts`、`play/RunStarts.js` 的 `ChapterStart`。（進行中：@big0527，分支 feat/chapter-transition）
-- [~] **G43 第一章上車改按 E**（等 G37）：G37 做的是站在吉普車旁按 Enter，改成和撿東西一樣按 E。改 `player/PlayerCombat.js`（E 同時送 `OBJECTIVE_REQUESTED`，拿掉 Enter 那段）和 `prompt.board` 的字串（中英文），`BoardObjective` 不用改。（進行中：@big0527，分支 feat/board-with-e）
-- [~] **G44 第二章改成持續生怪，密度比第一章低**：現在第二章用波次表（`TimedWaveDirector`，數量 ×10），波次之間會停。改成像第一章一樣一直來，但同時在場的數量和生怪頻率都比第一章（`ch1.json` 的 `horde`：`maxAlive` 26、`spawnInterval` 0.8）低。第二章是守點，殭屍要從三個入口（`ch2.json` 的 `spawns.zombies`）來，不適合直接套第一章沿路生怪的 `AmbientHordeDirector`；建議新增一個從出生區持續生怪的 `WaveDirector` 子類（`openEnded` 回傳 true），關卡檔加一個區塊，在 `game/createSession.js` 用註冊表挑 director，不要再加 `if`。（進行中：@big0527，分支 feat/ch2-stream）
-- [~] **G45 第二章破解進度改成進度條**：現在畫面上方是「大門開啟倒數 2:35」（`HoldOutObjective` 的 `status.seconds`，`ui/hud/ObjectiveWidget.js` 顯示）。改成破解進度條（0–100%），不顯示倒數。建議寫 `HoldOutObjective` 的子類，`status` 給 `progress`，再加一個進度條的 HUD 元件；線上的快照也要帶 `progress`（`server/game/SnapshotWriter.js` 的 `objective()`）。（進行中：@big0527，分支 feat/ch2-hack-bar）
-- [~] **G46 子彈打完自動換彈**：彈匣打空時自動換彈，不用按 R。建議寫一個聽 `WEAPON_FIRED` 的小類別，`ammo` 變 0、備彈還有時送 `RELOAD_REQUESTED`，交給 Session 判斷，這樣單機和線上（server 也跑 Session）都會生效。近戰武器的 `ammo` 是 null，不受影響。（進行中：@big0527，分支 feat/auto-reload）
-- [ ] **G48 第三章權限卡和電梯**（G47 已完成，可以開工）：燃料送滿後（`FuelProgress.complete`）到辦公室拿權限卡，用權限卡搭電梯上頂樓；沒送滿或沒有卡時電梯不能用。現在上頂樓走的是樓梯出口（`ch3_2f.json` 的 `to_ch3_roof`），故事設定樓梯被堵死，要改成電梯。規則見 `docs/story/chapter-3.md`。
+- [~] **G48 第三章權限卡和電梯**（G49 收集燃料已完成，可以開工）：燃料送滿後（`FuelProgress.complete`）到辦公室拿權限卡，用權限卡搭電梯上頂樓；沒送滿或沒有卡時電梯不能用。現在上頂樓走的是樓梯出口（`ch3_2f.json` 的 `to_ch3_roof`），故事設定樓梯被堵死，要改成電梯。規則見 `docs/story/chapter-3.md`。（進行中：@kyle614，分支 feat/ch3-keycard-elevator）
+- [ ] **G47 第一章改成「一區一區清」的推進節奏**（P0，Nick 12/5 試玩要求）：現在第一章沿路一直生怪，`FrontDensity` 會把玩家前方 15～50 m 隨時補到 14 隻（`ch1.json` 的 `horde.front`），生怪速度從頭到尾差不多，清掉也馬上補，玩家只能一直往前衝。改成：
+  - **每一區開頭有一大群**：沿 `horde.route` 把第一章切成幾區（建議用現有地標分：營地、卡車、小木屋、彎道、最後一段，邊界寫在關卡檔），玩家走近一區時，那一區的殭屍已經在前方（從樹林走出來或原本就在路上），數量明顯比現在多。
+  - **清完這區，後面變零星**：這一區的那一群死到剩幾隻（門檻放設定檔，例如剩 ≤ 2 隻）就算「已清空」，之後在這一區只零星生怪（例如同時最多 2～3 隻、間隔 5～8 秒），讓玩家可以停下來撿東西、換彈、慢慢往前推。
+  - **走進下一區才再來一大群**，強度照現有 `HordeRamp` 越後面越強（第一區最少，讓玩家適應）。
+  - 保留之前定的規則：不從背後生、不在視野裡直接生出來、從樹林走出來（`DirectionMix`、`HordeSight`、`FoliageCover`）。
+  - HUD 可選：清空一區時上方提示一下（例如「這一區安全了，往前走」）。
+  - **做法**：新類別處理「區」的狀態（例如 `EncounterZones`：目前在哪區、這區的群生了沒、清空了沒），由它決定 `FrontDensity` 的目標和生怪間隔，不在 `AmbientHordeDirector` 裡加 `if`；數值都放 `ch1.json` 的 `horde`，第二、三章不受影響。線上由 server 的 Session 決定，單機和線上規則一樣。
+  - **起點**：`web/js/game/AmbientHordeDirector.js`、`web/js/game/horde/FrontDensity.js`、`web/js/game/horde/HordeRamp.js`、`web/js/game/horde/HordeSettings.js`、`web/levels/ch1.json`、`docs/tech/GAMEPLAY.md`。
+  - **完成**：單機和線上各實際走一遍第一章：每區進去先遇到一大群，清完後只剩零星幾隻、可以停下來；進下一區再來一群；`npm test` 通過，區的狀態切換有單元測試；規則寫進 GAMEPLAY.md。
+- [ ] **G51 AI 隊友（玩家可以新增 NPC 隊友）**（P2，等 G50）：把 G50 的玩家大腦接到真的隊伍座位上，單人或人數不足時可以在組隊畫面按「新增 AI 隊友」，它跟著玩家走、幫忙打殭屍、會救倒地的隊友。由 server（或單機的 Session）跑大腦，不另外寫一套規則。起點：G50 的大腦、`server/game/SessionRoomGame.js`、`web/js/ui/hud/TeamRoomScreen.js`。
 
 ## 介面與流程
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [ ] **M10 暫停選單補「回到主選單／離開隊伍」與操作按鍵速查表**（P0）：在 `PauseHud` 加入單人「重新開始／回到主選單」與多人「離開隊伍」按鈕，並在 `SettingsScreen`「操作」分頁（或暫停側欄）列出完整按鍵對照（WASD、Shift、Space、左鍵、右鍵治療隊友、R、E、F、1–7／滾輪、Esc）。起點：`web/js/ui/hud/PauseHud.js`、`web/js/ui/hud/SettingsScreen.js`、`web/js/i18n/locales/`。完成：單機與線上皆可從暫停畫面乾淨退出，中英雙語完整，無殘留監聽或舊房間座位。
+- [~] **M10 暫停選單補「回到主選單／離開隊伍」與操作按鍵速查表**（P0）：在 `PauseHud` 加入單人「重新開始／回到主選單」與多人「離開隊伍」按鈕，並在 `SettingsScreen`「操作」分頁（或暫停側欄）列出完整按鍵對照（WASD、Shift、Space、左鍵、右鍵治療隊友、R、E、F、1–7／滾輪、Esc）。起點：`web/js/ui/hud/PauseHud.js`、`web/js/ui/hud/SettingsScreen.js`、`web/js/i18n/locales/`。完成：單機與線上皆可從暫停畫面乾淨退出，中英雙語完整，無殘留監聽或舊房間座位。（進行中：@kyle614，分支 feat/pause-menu）
 - [ ] **M11 拾取武器與道具名稱走多語系（i18n）**（P1）：修正中文介面下提示顯示 `E 拾取 RIFLE`／`E 換成 SHOTGUN` 的中英混雜問題，將 `WeaponCatalog` 的顯示名稱改由 `I18n` 鍵查詢。起點：`web/js/game/createSession.js`、`web/js/ui/hud/PromptWidget.js`、`web/js/i18n/locales/`。完成：繁中顯示「步槍／霰彈槍／衝鋒槍／左輪／狙擊槍／武士刀／鏈鋸／手榴彈／燃燒瓶／繃帶／腎上腺素」，英文維持原樣，附測試。
 - [ ] **M9c 介面美術素材（kyle 畫）**：正式的漫畫主視覺（1920×1080，換掉 `web/assets/ui/menu-gate.jpg`，程式不用改）、三位主角的頭像（正方形 512 px、透明背景，畫好後讓 `web/js/ui/hud/menu/HeroPortrait.js` 改讀圖片，選角卡片和 HUD 隊友頭像會一起換）。規格見 MODEL_WISHLIST.md「介面美術」和「主角頭像」。
 
@@ -51,15 +58,19 @@
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 
+- [~] **S11 第三章亮度調到和第一章一樣**：第三章（`ch3`、`ch3_2f`、`ch3_roof`）太暗，整體亮度調到和第一章差不多，只改第三章的調色和燈光。（進行中：@big0527，分支 feat/ch3-lighting）
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
-- [ ] **S10 角色模型**：Boss、老黃（主角是 M7）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。
+- [~] **S10 角色模型**：Boss、老黃（主角是 M7）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。（進行中：@kyle614，分支 feat/boss-huang-models）
 
 ## 修 bug 與效能
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
+
+- [~] **B32 第二章場地很卡**：玩家在第二章移動會卡住（或畫面卡頓），先找出原因（碰撞箱卡腳、通道太窄、還是效能），再調整碰撞箱或場地配置。（進行中：@big0527，分支 feat/ch2-movement）
+- [ ] **B31 第二章 `gate.png` 截圖比對不穩定**：同一份程式拍兩次也會 `DIFF`（`node tools/art/compare-branch.mjs --level ch2 --shots gate`，main 對 main 連跑三次都是 DIFF，約 100–300 px、最大差 14–24，在畫面中間 509,257–791,484 一帶），每次改第二章都要重拍確認。找出那一帶在動的東西（警示燈、招牌閃爍、霧或粒子的時間沒固定），讓截圖模式下固定住，改完 main 對 main 連拍幾次都要 `same`。
 
 - [ ] **B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼**（P2）：`Enemy.canAttack` 加入垂直高度差檢查（避免跳上箱子仍被隔空打或變成無敵安全點）；`RoomServer` 加 `maxRooms` 上限防止記憶體無限增長；修補 `tools/playtest/README.md` 第 16 行亂碼，並視時間拆解 1,877 行的 `Ch3Props.js`。起點：`web/js/enemies/Enemy.js`、`server/RoomServer.js`、`tools/playtest/README.md`。完成：單元測試覆蓋高低差與房間上限。
 
@@ -76,6 +87,13 @@
 
 ## 已完成
 
+- G50 像真人的模擬試玩員與快轉模擬：`web/js/bots/`（視野／霧／牆擋的感知、反應時間、瞄準誤差、轉身上限，跟真人送一樣的輸入）、`tools/sim/run.mjs` 一次跑多局輸出過關率與各路段受傷統計，說明在 `docs/tech/SIM_PLAYTEST.md`（PR #129）
+- G43 第一章上車改按 E（PR #127）
+- G46 子彈打完自動換彈：`AutoReload` 聽 `WEAPON_FIRED`，彈匣空了且有備彈就送 `RELOAD_REQUESTED`，由 `GameSession` 持有，單機和 server 都生效（PR #127）
+- G44 第二章持續生怪：新增 `StreamDirector`／`StreamSettings`，關卡檔 `stream` 區塊（同時 14 隻、每 1.4 秒一隻，低於第一章），`game/directors.js` 用註冊表挑 director（PR #127）
+- G45 第二章破解進度改成進度條：`HackObjective`（`hack`，`status` 給 `progress`）、`ObjectiveBarWidget` 畫進度條和百分比，線上快照也帶 `progress`（PR #127）
+- C6 換章過場：第一章上車後在同一頁播第二章過場（`chapter2.json`，分鏡 c2_01–c2_09 配打字機字幕、結尾章名卡），播完或 Esc 跳過就進第二章；`ChapterIntermission`、`ChapterLauncher.enter`（PR #127）
+- G42 換章後不用再點一下才開始：換章到達改顯示會淡掉的章節名稱卡，第一次按鍵或點擊（不含 Esc）就鎖滑鼠開打；`ChainStart`、`FirstInputTrigger`、`ChapterTitleCard`（PR #127）
 - G37 第一章接第二章：吉普車藍色外框、站在車旁按 Enter 上車過關；贏了直接換下一章並帶走血量、子彈、道具欄，線上全隊一起換；`BoardObjective`、`ChapterProgression`、`ChapterAdvance`（PR #123）
 - G37a／玩家回饋加強：物品四色浮動發光、受傷方向整片紅光、受傷音效壓低其他聲音、殭屍近戰傷害下修（PR #119）
 - G36b 遊戲背景音樂與整體音量：四首 CC0 配樂、限幅器、平方音量曲線與 `PausePolicy`（PR #118）
@@ -195,7 +213,7 @@
 - M6 單人選章節：三張章節卡片、選完直接開打或換關卡，有過場就先播；`ChapterCatalog`、`ChapterLauncher`、`ChapterOpenings`、`ChapterTicket`、`ChapterSelectScreen`、`ChapterStartScreen`（PR #90）。PR #65 合併後要把 `web/js/level/chapters.js` 第一章的 `opening` 改成 `'opening'`
 - M8 多人選角：房主按開始後三人各選一位主角，server 裁定不重複（`StartGate`、`HeroSelectGate`、`HeroPicks`、`pick` 訊息），`HeroSelectScreen`、`HeroCard`、`HeroPortrait`；隊友模型和 HUD 頭像跟著選的角色（PR #91）。正式頭像等 kyle 畫好後換掉 `HeroPortrait`
 - M9b 設定分頁（一般、操作、音訊、畫面）、靈敏度顯示成倍率、戰鬥 HUD 排版（任務倒數在上、自己和隊友的生命在左下、武器和彈量在右下、倒地有標記加文字）；`TabStrip`、`SensitivityScale`（PR #92）
-- G47 第三章收集燃料（開工時叫 G38，和 main 後來的 G38 撞號）：靠近燃料桶按 E 背起（一次一桶、變慢），被打到爆炸作廢，背到一樓貨梯按 E 放進去，HUD「燃料 n / 10」，進度跨樓層保留，送滿後任務文字換成下一步，湊不滿就 Game Over；單機和線上。`FuelRules`、`FuelBarrel`、`FuelDepot`、`FuelField`、`FuelProgress`、`FuelObjective`、`TallyWidget`、`ObjectiveCarryStore`、`FuelMirror`、`FuelBarrelViews`、`ObjectiveViews`。後面的流程用 `FuelProgress.fromJSON(objective.carryState()).complete` 讀「送滿了沒」（PR #124）。
+- G49 第三章收集燃料（開工時叫 G38、後來叫 G47，都和 main 後來的項目撞號，改成 G49）：靠近燃料桶按 E 背起（一次一桶、變慢），被打到爆炸作廢，背到一樓貨梯按 E 放進去，HUD「燃料 n / 10」，進度跨樓層保留，送滿後任務文字換成下一步，湊不滿就 Game Over；單機和線上。`FuelRules`、`FuelBarrel`、`FuelDepot`、`FuelField`、`FuelProgress`、`FuelObjective`、`TallyWidget`、`ObjectiveCarryStore`、`FuelMirror`、`FuelBarrelViews`、`ObjectiveViews`。後面的流程用 `FuelProgress.fromJSON(objective.carryState()).complete` 讀「送滿了沒」（PR #124）。之後補上：背著桶子時 HUD 顯示「背著燃料桶」（`CarryWidget`、`CarryNotice`、`Objective.carriedBy`），撿取距離加長到 1.3 m 並只在 `FuelRules.js` 調整。
 
 - [x] B27: Vendor Three.js 0.128.0 locally with examples/jsm and MIT license; verified by PR #122.
 - [x] B28: Start / at ch1 with play=1 while preserving invite query parameters; gate play shortcuts and limit KeyB to debug mode (PR #122).

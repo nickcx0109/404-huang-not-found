@@ -11,7 +11,7 @@ import { RemoteController } from '../server/game/RemoteController.js';
 import { Bandage } from '../web/js/weapons/Bandage.js';
 
 const PLAYER_KEYS = ['id', 'x', 'y', 'z', 'yaw', 'pitch', 'health', 'downed', 'alive', 'weapon', 'ammo', 'reserve',
-  'maxHealth', 'magazine', 'reloading', 'slots', 'slot', 'healing', 'offer', 'action', 'rooted', 'speed'];
+  'maxHealth', 'magazine', 'reloading', 'slots', 'slot', 'healing', 'offer', 'action', 'carrying', 'rooted', 'speed'];
 const ENEMY_KEYS = ['id', 'type', 'x', 'z', 'yaw', 'health', 'state'];
 const decimals = value => (String(value).split('.')[1] ?? '').length;
 
@@ -52,7 +52,7 @@ test('a snapshot has exactly the protocol fields, rounded, and passes the client
     id: 'p1', x: 0.12, y: 0, z: 0.99, yaw: 1.235, pitch: 0, health: 100, downed: false, alive: true,
     weapon: 'pistol', ammo: 12, reserve: null,
     maxHealth: 100, magazine: 12, reloading: false, slots: ann.slots, slot: ann.slot, healing: false,
-    offer: null, action: null, rooted: false, speed: 1,
+    offer: null, action: null, carrying: null, rooted: false, speed: 1,
   });
   assert.equal(ann.slots[ann.slot].id, 'pistol', 'the selected slot holds the weapon in hand');
   assert.ok(ann.slots.some(slot => slot.id === 'bat'));
@@ -101,8 +101,10 @@ test('the HUD fields carry the pickup offer, a reload, healing items and the obj
   session.objective = { goal: 'HOLD', status: { label: 'GATE', seconds: 42 } };
   assert.deepEqual(writer.frame(session, { tick: 3, time: 0 }).objective, { label: 'GATE', seconds: 42 });
   assert.equal(writer.frame(session, { tick: 3, time: 0 }).tally, null, 'an objective without a count');
+  session.objective = { goal: 'HACK', status: { label: 'objective.hackGate', progress: 0.25 } };
+  assert.deepEqual(writer.frame(session, { tick: 4, time: 0 }).objective, { label: 'objective.hackGate', progress: 0.25 });
   session.objective = { goal: 'FUEL', tally: { label: 'tally.fuel', count: 3, target: 10, extra: true } };
-  assert.deepEqual(writer.frame(session, { tick: 4, time: 0 }).tally, { label: 'tally.fuel', count: 3, target: 10 });
+  assert.deepEqual(writer.frame(session, { tick: 5, time: 0 }).tally, { label: 'tally.fuel', count: 3, target: 10 });
 });
 
 test('an enemy with a telegraph sends it as cast, rounded; others have no cast key', t => {

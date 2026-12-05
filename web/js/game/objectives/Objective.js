@@ -42,6 +42,13 @@ export class Objective {
   get finale() { return false; }
 
   /**
+   * Language key of what that player carries for this objective right now (the HUD keeps it on screen
+   * while they do, e.g. a fuel barrel on their back), or null when they carry nothing for it.
+   * @param {string} playerId
+   */
+  carriedBy(playerId) { return null; }
+
+  /**
    * Things of this objective the players use with E (parts with `take` and `offerFor`, like a
    * PickupField); the session asks them before the guns on the ground. None by default.
    */
@@ -51,14 +58,14 @@ export class Objective {
   begin(session) {}
   /**
    * Id of the level's `objective` marker the players are meant to walk to and act on (a light marks it
-   * and the HUD offers Enter there), or null when the objective has none.
+   * and the HUD offers E there), or null when the objective has none.
    */
   get beacon() { return null; }
 
   /** @param {number} dt  @param {import('../GameSession.js').GameSession} session */
   update(dt, session) {}
 
-  /** A player pressed Enter (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
+  /** A player pressed E (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
   request(playerId, session) {}
   /**
    * What must survive a change of level within the chapter, as plain JSON, or null for nothing.

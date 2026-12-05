@@ -11,6 +11,7 @@ import { VictoryState } from './states/VictoryState.js';
 import { EVENTS } from './events.js';
 import { EndlessObjective } from './objectives/EndlessObjective.js';
 import { HitReactionSystem } from '../enemies/HitReactionSystem.js';
+import { AutoReload } from '../weapons/AutoReload.js';
 
 export class GameSession {
   constructor(ctx, { factory, director, breakSeconds = 8,
@@ -34,6 +35,8 @@ export class GameSession {
     this.damagePipeline = damagePipeline;
     /** Rocks a zombie back when a player's hit lands (HitReactionSystem); `hitReactions` swaps the table. */
     this.staggering = new HitReactionSystem(ctx, hitReactions ?? undefined);
+    /** Reloads by itself when a shot empties the magazine, on the host and in single player alike. */
+    this.autoReload = new AutoReload(ctx.events);
     this.breakSeconds = breakSeconds;
     this.wave = 0;
     this.kills = 0;
@@ -278,6 +281,7 @@ export class GameSession {
     this.disposed = true;
     for (const unsubscribe of this._subscriptions) unsubscribe();
     this.staggering.dispose();
+    this.autoReload.dispose();
     this.objective.dispose?.();
     this.machine.change(null);
     this.revives.dispose();

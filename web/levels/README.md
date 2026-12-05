@@ -154,7 +154,7 @@ node tools/serve.mjs
 
 | 欄位 | 必填 | 說明 |
 |---|---|---|
-| `type` | 是 | 種類，在 `web/js/game/objectives/Objectives.js` 註冊：`hold` 撐過 `seconds` 秒就勝利；`reach` 有站著的玩家走進 `marker` 就勝利；`board` 站在 `marker` 裡按 Enter 才勝利（第一章上吉普車） |
+| `type` | 是 | 種類，在 `web/js/game/objectives/Objectives.js` 註冊：`hold` 撐過 `seconds` 秒就勝利（畫面顯示倒數）；`hack` 同樣撐過 `seconds` 秒就勝利，但畫面顯示破解進度條（第二章），`label` 寫語系鍵（如 `objective.hackGate`）；`reach` 有站著的玩家走進 `marker` 就勝利；`board` 站在 `marker` 裡按 E 才勝利（第一章上吉普車） |
 | `seconds` | `hold` 要 | 要撐多久（秒），正數 |
 | `label` | 否 | 畫面上倒數前面的字，預設 `HOLD OUT` |
 | `goal` | 否 | 開始畫面的副標題 |
@@ -169,6 +169,22 @@ node tools/serve.mjs
 ```
 
 不寫就是無限波次，撐到全滅為止。
+
+### `stream`（選填）
+
+守點關卡（第二章）的持續生怪：殭屍一直從 `spawns.zombies` 的出生區出來，沒有波次、沒有波次之間的休息。由 `StreamDirector` 讀，數字檢查在 `StreamSettings`。沒有 `horde` 也沒有 `stream` 的關卡用波次表；兩個都有時 `horde` 優先。
+
+| 欄位 | 說明 |
+|---|---|
+| `maxAlive` | 同時活著的上限（1～40），到了就先不生 |
+| `perExtraPlayer` | 每多一位玩家加這麼多上限（選填，預設 0，總數最多 40） |
+| `spawnInterval` | 每隻之間隔幾秒 |
+| `types` | 各種殭屍的相對權重：`walker`、`runner`、`tank`、`exploder`，至少一個大於 0 |
+
+```json
+"stream": { "maxAlive": 14, "perExtraPlayer": 3, "spawnInterval": 1.4,
+            "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } }
+```
 
 ### `bounds`（選填）
 

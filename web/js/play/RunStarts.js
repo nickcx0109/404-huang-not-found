@@ -1,5 +1,6 @@
 import { RunEntrance } from '../game/GameplayLifecycle.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
+import { FirstInputTrigger } from './FirstInputTrigger.js';
 
 /**
  * How a single-player run begins (Strategy): the start screen it shows, and what happens once it
@@ -32,6 +33,30 @@ export class RunStart {
 export class ChapterStart extends RunStart {
   continueScreen(doc) {
     return this.lobbyScreen(doc);
+  }
+}
+
+/**
+ * The chapter a player reaches by winning the one before (G42): no start screen to click. Its
+ * screen (the chapter's title card) blocks nothing, and the first key or mouse press anywhere
+ * takes the mouse, which starts the run the usual way (lock, then mode.start()). Escape does not.
+ */
+export class ChainStart extends ChapterStart {
+  /**
+   * @param {((doc: Document) => object)|null} [screen]  builds the title card
+   * @param {{target?: object}} [options]  where key and mouse presses are heard (window)
+   */
+  constructor(screen = null, { target = globalThis.window } = {}) {
+    super(screen);
+    this.target = target;
+    this.trigger = null;
+  }
+
+  opened(app) {
+    this.trigger?.dispose();
+    this.trigger = new FirstInputTrigger(this.target, () => app.player.requestLock(), {
+      done: () => app.player.locked || app.game?.state !== 'lobby',
+    });
   }
 }
 

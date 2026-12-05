@@ -128,6 +128,7 @@ export class LevelData {
     this.objective = LevelData._readObjective(raw, v);
     /** Settings of the ambient horde that keeps zombies coming (see AmbientHordeDirector), or null for the wave table. */
     this.horde = LevelData._readHorde(raw, v);
+    this.stream = LevelData._readStream(raw, v);
     this.bounds = LevelData._readBounds(raw, v, this);
 
     this._checkSpawnsAreFree(v);
@@ -390,6 +391,13 @@ export class LevelData {
     if (raw.horde === undefined || raw.horde === null) return null;
     if (!v.object(raw.horde, 'horde')) return null;
     return Object.freeze({ ...raw.horde });
+  }
+
+  /** Optional `stream` block: zombies keep coming out of the spawn areas (StreamSettings checks the numbers). */
+  static _readStream(raw, v) {
+    if (raw.stream === undefined || raw.stream === null) return null;
+    if (!v.object(raw.stream, 'stream')) return null;
+    return Object.freeze({ ...raw.stream });
   }
 
   /** Optional named gameplay points: objective, defence posts, pickups ... */

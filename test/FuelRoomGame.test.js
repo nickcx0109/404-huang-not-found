@@ -45,9 +45,14 @@ test('online: the snapshot carries the fuel count, the prompt and the carrier\'s
   step(2);
   const me = () => last('p1').players.find(player => player.id === 'p1');
   assert.equal(me().offer.verb, 'prompt.fuel.lift');
+  assert.equal(me().carrying, null);
   pressE('p1');
   step(3);
   assert.equal(me().speed, game.session.objective.field.rules.carrySpeed);
+  assert.equal(me().carrying, 'carry.fuel', 'the carrier\'s HUD knows the barrel is on their back');
+  assert.equal(parseServerMessage(JSON.stringify(last('p1'))).players.find(player => player.id === 'p1').carrying, 'carry.fuel',
+    'the browser keeps the field');
+  assert.equal(last('p2').players.find(player => player.id === 'p2').carrying, null);
   assert.equal(last('p2').players.find(player => player.id === 'p2').speed, 1);
   go('p1', 0, -9);
   step(2);
@@ -55,6 +60,7 @@ test('online: the snapshot carries the fuel count, the prompt and the carrier\'s
   pressE('p1');
   step(2);
   assert.equal(last('p1').tally.count, 1);
+  assert.equal(me().carrying, null, 'loaded: nothing on the back any more');
   assert.equal(last('p2').tally.count, 1, 'everyone sees the same count');
   assert.ok(parseServerMessage(JSON.stringify(last('p1'))), 'the browser accepts the snapshot');
 });

@@ -133,7 +133,8 @@
     ]
   },
 
-  "objective": { "type": "hold", "seconds": 180, "label": "GATE OPENS IN", "goal": "HOLD THE GATE UNTIL THE LOCK OPENS" },
+  "stream": { "maxAlive": 14, "perExtraPlayer": 3, "spawnInterval": 1.4, "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } },
+  "objective": { "type": "hack", "seconds": 180, "label": "objective.hackGate", "goal": "HOLD THE GATE UNTIL THE LOCK OPENS" },
   "markers": [
     { "id": "gate_lock", "type": "objective", "x": 4.6, "z": 16.5, "r": 1 },
     { "id": "post_left", "type": "post", "x": -8.6, "z": 4.6, "r": 1.2, "yaw": 90 },

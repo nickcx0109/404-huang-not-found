@@ -34,12 +34,16 @@ export class FuelField {
     this._destroyed = new Set();
   }
 
-  /** Barrels from the level's `fuel` markers; the lift is the marker called `depot` (none: no lift here). */
+  /**
+   * Barrels from the level's `fuel` markers; the lift is the marker called `depot` (none: no lift here).
+   * Every barrel is lifted from FUEL_RULES.barrelReach (or a `barrelReach` override): a fuel marker's `r`
+   * is ignored, since LevelData gives every marker one. The lift keeps its marker's `r`.
+   */
   static fromLevel(level, { depot = null, ...rules } = {}) {
     const markers = level.markers ?? [];
     const settings = fuelRules(rules);
     const barrels = markers.filter(marker => marker.type === FUEL_MARKER)
-      .map(marker => new FuelBarrel(marker.id, { x: marker.x, y: 0, z: marker.z }, { radius: marker.r ?? settings.barrelReach }));
+      .map(marker => new FuelBarrel(marker.id, { x: marker.x, y: 0, z: marker.z }, { radius: settings.barrelReach }));
     const spot = depot === null ? null : markers.find(marker => marker.id === depot) ?? null;
     return new FuelField({
       barrels, rules: settings,

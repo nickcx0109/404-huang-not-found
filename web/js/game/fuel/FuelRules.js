@@ -9,8 +9,11 @@ export const FUEL_RULES = Object.freeze({
   total: 20,
   /** Share of the normal speed while a barrel is on the player's back (walking and sprinting alike). */
   carrySpeed: 0.55,
-  /** How close (metres, from the player's edge) a barrel on the ground can be lifted from. */
-  barrelReach: 0.8,
+  /**
+   * How close (metres, from the player's edge) a barrel on the ground can be lifted from. Tuned only
+   * here: the `r` of a level's `fuel` marker is not read for it (it only sizes the debug ring).
+   */
+  barrelReach: 1.3,
   /** A hit on the carrier sets the barrel off: damage at the centre and at the edge of the blast, and its radius. */
   blastDamage: 40,
   blastEdgeDamage: 15,

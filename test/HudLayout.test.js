@@ -18,6 +18,7 @@ test('the combat HUD keeps to its corners: countdown on top, health and team bot
   assert.match(rule('.hud-ammo'), /right: 2\.8em/);
   assert.equal(parseFloat(/bottom: ([\d.]+)em/.exec(rule('.hud-ammo'))[1]), healthBottom, 'on the same bottom line as the health');
   assert.match(css, /\.hud:has\(> \.hud-objective:not\(\[hidden\]\)\) > \.hud-status \{ top: [\d.]+em; \}/, 'the status line makes room for the countdown');
+  assert.match(css, /\.hud:has\(> \.hud-objective-bar:not\(\[hidden\]\)\) > \.hud-status \{ top: [\d.]+em; \}/, 'and for the progress bar');
 });
 
 test('the boss bar sits top centre and never on the status line, the countdown or the tally', () => {

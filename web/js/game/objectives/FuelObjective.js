@@ -19,17 +19,19 @@ export class FuelObjective extends Objective {
    * @param {string} [data.line]  language key of the top line while collecting
    * @param {string} [data.doneLine]  language key of the top line once the lift is full
    * @param {string} [data.label]  language key in front of the count
+   * @param {string} [data.carry]  language key the HUD shows while a player has a barrel on their back
    * @param {string|null} [data.depot]  id of the marker where barrels are loaded; none on a floor without the lift
    * @param {number} [data.required]  @param {number} [data.total]  FUEL_RULES overrides
    * @param {{markers?: object[]}} [level]  the level, for its fuel markers
    */
   constructor({ goal = 'chapter.ch3.goal', line = 'status.fuel.collect', doneLine = 'status.fuel.done',
-    label = 'tally.fuel', depot = null, required, total } = {}, level = {}) {
+    label = 'tally.fuel', carry = 'carry.fuel', depot = null, required, total } = {}, level = {}) {
     super();
     this._goal = String(goal);
     this._line = String(line);
     this._doneLine = String(doneLine);
     this._tally = { label: String(label), count: 0, target: 0 };
+    this._carry = String(carry);
     this.field = FuelField.fromLevel(level, { depot, required, total });
     this._unsubscribe = null;
   }
@@ -45,6 +47,11 @@ export class FuelObjective extends Objective {
     this._tally.count = Math.min(this.field.delivered, this.field.required);
     this._tally.target = this.field.required;
     return this._tally;
+  }
+
+  /** The carry line while that player has a barrel on their back; null once it is loaded, blown up or set back. */
+  carriedBy(playerId) {
+    return this.field.barrelOf(playerId) ? this._carry : null;
   }
 
   get interactions() { return [this.field]; }

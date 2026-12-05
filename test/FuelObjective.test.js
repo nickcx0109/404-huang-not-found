@@ -9,6 +9,7 @@ import { Objectives } from '../web/js/game/objectives/Objectives.js';
 import { FuelObjective } from '../web/js/game/objectives/FuelObjective.js';
 import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
 import { FUEL_RULES } from '../web/js/game/fuel/FuelRules.js';
+import { PlayerStatus } from '../web/js/ui/hud/PlayerStatus.js';
 
 const STEP = 1 / 30;
 const floor = (extra = {}) => ({
@@ -62,6 +63,34 @@ test('E lifts a barrel, the carrier is slower, and the lift counts it', t => {
   assert.equal(objective.tally.count, 1);
   for (let i = 0; i < 10; i++) session.update(STEP);
   assert.equal(controllers.get('p1').speedMultiplier, 1);
+});
+
+test('the objective and PlayerStatus say who has a barrel on their back until it is loaded or blows up', t => {
+  const { session, go, pressE, objective } = run(floor(), ['p1', 'p2']);
+  t.after(() => session.dispose());
+  const status = new PlayerStatus();
+  assert.equal(objective.carriedBy('p1'), null);
+  assert.equal(status.read(session, 'p1').carrying, null);
+  go('p1', 4.5, 0);
+  pressE('p1');
+  assert.equal(objective.carriedBy('p1'), 'carry.fuel');
+  assert.equal(objective.carriedBy('p2'), null, 'only the carrier');
+  assert.equal(status.read(session, 'p1').carrying, 'carry.fuel');
+  assert.equal(status.read(session, 'p2').carrying, null);
+  go('p1', 0, -9);
+  pressE('p1');
+  assert.equal(status.read(session, 'p1').carrying, null, 'gone once it is in the lift');
+  go('p1', 9.5, 0);
+  pressE('p1');
+  assert.equal(status.read(session, 'p1').carrying, 'carry.fuel');
+  session.playerById('p1').damageable.takeDamage(new DamageInfo({ amount: 1, sourceId: 'enemy-1', targetId: 'p1', kind: 'melee' }));
+  assert.equal(status.read(session, 'p1').carrying, null, 'gone once it blew up');
+  assert.equal(new FuelObjective({ carry: 'carry.other' }).carriedBy('nobody'), null);
+});
+
+test('objectives without things to carry report nothing carried', () => {
+  class Plain extends Objective {}
+  assert.equal(new Plain().carriedBy('p1'), null);
 });
 
 test('a full lift changes the line and does not end the level', t => {
