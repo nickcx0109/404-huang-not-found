@@ -11,6 +11,8 @@
  * WEAPON_REFILLED is per weapon, emitted only when refill(ctx) changes ammunition;
  * PLAYER_EXHAUSTED { ownerId }: the local player's sprint stamina ran dry (the gasp sound).
  * AMMO_REFILLED remains the per-crate notification { ownerId, crateId }.
+ * FUEL_LIFTED { ownerId, barrelId }: a fuel barrel went onto a player's back. FUEL_DELIVERED adds
+ * { delivered, required } (it is in the lift); FUEL_DESTROYED adds { usable, required } (it blew up).
  */
 export const EVENTS = Object.freeze({
   START_REQUESTED: 'game.start-requested',
@@ -39,6 +41,9 @@ export const EVENTS = Object.freeze({
   WEAPON_CHANGED: 'weapon.changed',
   WEAPON_PICKED_UP: 'weapon.picked-up',
   AMMO_REFILLED: 'ammo.refilled',
+  FUEL_LIFTED: 'fuel.lifted',
+  FUEL_DELIVERED: 'fuel.delivered',
+  FUEL_DESTROYED: 'fuel.destroyed',
   STATE_CHANGED: 'game.state-changed',
   WAVE_STARTED: 'wave.started',
   WAVE_CLEARED: 'wave.cleared',

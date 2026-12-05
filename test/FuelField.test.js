@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventBus } from '../web/js/core/EventBus.js';
+import { EVENTS } from '../web/js/game/events.js';
+import { CombatPlayer } from '../web/js/player/CombatPlayer.js';
+import { FuelField } from '../web/js/game/fuel/FuelField.js';
+import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
+import { BARREL_STATE } from '../web/js/game/fuel/FuelBarrel.js';
+
+const LEVEL = { markers: [
+  { id: 'fuel_01', type: 'fuel', x: 0, z: 0, r: 0.8 },
+  { id: 'fuel_02', type: 'fuel', x: 10, z: 0, r: 0.8 },
+  { id: 'fuel_03', type: 'fuel', x: 20, z: 0, r: 0.8 },
+  { id: 'lift', type: 'objective', x: 0, z: -10, r: 1.6 },
+  { id: 'ammo_1', type: 'ammo', x: 5, z: 5, r: 1 },
+] };
+
+function fixture(options = { depot: 'lift', required: 2, total: 3 }) {
+  const events = new EventBus();
+  const ctx = { events, players: [], enemies: [], time: 0 };
+  const add = (id, x, z) => {
+    const player = new CombatPlayer(id, { x, z }, events);
+    player.position.x = x;
+    player.position.z = z;
+    ctx.players.push(player);
+    return player;
+  };
+  const moveTo = (player, x, z) => { player.controller.x = player.position.x = x; player.controller.z = player.position.z = z; };
+  const seen = [];
+  for (const name of [EVENTS.FUEL_LIFTED, EVENTS.FUEL_DELIVERED, EVENTS.FUEL_DESTROYED, EVENTS.EXPLODED]) {
+    events.on(name, detail => seen.push([name, detail]));
+  }
+  // Stands in for the session: area damage reaches every body it names.
+  events.on(EVENTS.DAMAGE_REQUESTED, info => {
+    [...ctx.players, ...ctx.enemies].find(body => body.id === info.targetId)?.damageable.takeDamage(info);
+  });
+  return { ctx, add, moveTo, seen, field: FuelField.fromLevel(LEVEL, options) };
+}
+
+test('FuelField reads barrels and the lift from the level', () => {
+  const { field } = fixture();
+  assert.deepEqual(field.barrels.map(barrel => barrel.id), ['fuel_01', 'fuel_02', 'fuel_03']);
+  assert.equal(field.depot.id, 'lift');
+  assert.deepEqual([field.delivered, field.required, field.usable, field.complete, field.failed], [0, 2, 3, false, false]);
+  assert.equal(FuelField.fromLevel(LEVEL, { required: 2, total: 3 }).depot, null, 'a floor without a lift');
+  assert.equal(FuelField.fromLevel({}).barrels.length, 0);
+});
+
+test('E lifts the nearest barrel, one at a time', () => {
+  const { ctx, add, moveTo, field, seen } = fixture();
+  const player = add('p1', 0.5, 0);
+  assert.deepEqual(field.offerFor(player, {}), { name: '', swap: false, full: false, verb: 'prompt.fuel.lift', note: null });
+  assert.equal(field.take(player, ctx), true);
+  assert.equal(field.barrelOf('p1').id, 'fuel_01');
+  assert.deepEqual(seen[0], [EVENTS.FUEL_LIFTED, { ownerId: 'p1', barrelId: 'fuel_01' }]);
+  moveTo(player, 10.5, 0);
+  assert.equal(field.offerFor(player, {}).note, 'prompt.fuel.oneAtATime', 'the second barrel is refused with a reason');
+  assert.equal(field.take(player, ctx), false);
+  assert.equal(field.barrels[1].state, BARREL_STATE.GROUND);
+  moveTo(player, 50, 50);
+  assert.equal(field.offerFor(player, {}), null, 'nothing to do away from barrels and the lift');
+});
+
+test('two players cannot lift the same barrel', () => {
+  const { ctx, add, field } = fixture();
+  const first = add('p1', 0.5, 0);
+  const second = add('p2', -0.5, 0);
+  assert.equal(field.take(first, ctx), true);
+  assert.equal(field.take(second, ctx), false);
+  assert.equal(field.offerFor(second, {}), null);
+});
+
+test('a carried barrel slows its carrier and rides along', () => {
+  const { ctx, add, moveTo, field } = fixture();
+  const player = add('p1', 0.5, 0);
+  field.take(player, ctx);
+  field.update(ctx);
+  assert.equal(player.effects.multiplier('movementSpeed', ctx.time), field.rules.carrySpeed);
+  moveTo(player, 3, 4);
+  field.update(ctx);
+  assert.deepEqual([field.barrels[0].position.x, field.barrels[0].position.z], [3, 4]);
+  moveTo(player, 0, -9);
+  field.take(player, ctx);
+  ctx.time += 1;
+  field.update(ctx);
+  assert.equal(player.effects.multiplier('movementSpeed', ctx.time), 1, 'full speed again once the barrel is off the back');
+});
+
+test('E at the lift loads the barrel and counts it', () => {
+  const { ctx, add, moveTo, field, seen } = fixture();
+  const player = add('p1', 0.5, 0);
+  assert.equal(field.offerFor({ ...player, position: { x: 0, z: -9 } }, {}), null, 'empty-handed at the lift: nothing');
+  field.take(player, ctx);
+  assert.equal(field.take(player, ctx), false, 'not at the lift: the barrel stays on the back');
+  moveTo(player, 0, -9);
+  assert.equal(field.offerFor(player, {}).verb, 'prompt.fuel.load');
+  assert.equal(field.take(player, ctx), true);
+  assert.deepEqual([field.delivered, field.barrelOf('p1'), field.barrels[0].state], [1, null, BARREL_STATE.DELIVERED]);
+  assert.deepEqual(seen.at(-1), [EVENTS.FUEL_DELIVERED, { ownerId: 'p1', barrelId: 'fuel_01', delivered: 1, required: 2 }]);
+});
+
+test('once the lift is full no more barrels are lifted', () => {
+  const { ctx, add, moveTo, field } = fixture();
+  const player = add('p1', 0.5, 0);
+  for (const x of [0.5, 10.5]) {
+    moveTo(player, x, 0);
+    field.take(player, ctx);
+    moveTo(player, 0, -9);
+    field.take(player, ctx);
+  }
+  assert.equal(field.complete, true);
+  moveTo(player, 20.5, 0);
+  assert.equal(field.offerFor(player, {}), null);
+  assert.equal(field.take(player, ctx), false);
+});
+
+test('a hit on the carrier blows the barrel up: carrier hurt, barrel gone, others near hurt less', () => {
+  const { ctx, add, field, seen } = fixture();
+  const carrier = add('p1', 0.5, 0);
+  const near = add('p2', 2.5, 0);
+  const far = add('p3', 30, 0);
+  field.take(carrier, ctx);
+  field.update(ctx);
+  assert.equal(field.carrierHit(far, ctx), false, 'someone without a barrel');
+  assert.equal(field.carrierHit(carrier, ctx), true);
+  assert.equal(carrier.damageable.health, 100 - field.rules.blastDamage);
+  assert.ok(near.damageable.health < 100 && near.damageable.health > carrier.damageable.health);
+  assert.equal(far.damageable.health, 100);
+  assert.deepEqual([field.barrelOf('p1'), field.barrels[0].state, field.usable], [null, BARREL_STATE.DESTROYED, 2]);
+  assert.deepEqual(seen.filter(([name]) => name === EVENTS.FUEL_DESTROYED).map(([, detail]) => detail),
+    [{ ownerId: 'p1', barrelId: 'fuel_01', usable: 2, required: 2 }]);
+  const blast = seen.find(([name]) => name === EVENTS.EXPLODED)[1];
+  assert.deepEqual([blast.kind, blast.x, blast.z, blast.radius, blast.ownerId], ['fuel', 0.5, 0, field.rules.blastRadius, 'p1']);
+  assert.equal(field.carrierHit(carrier, ctx), false, 'the blast itself does not set anything else off');
+});
+
+test('too many blown up barrels make the run fail', () => {
+  const { ctx, add, moveTo, field } = fixture();
+  const player = add('p1', 0.5, 0);
+  player.damageable.maxHealth = player.damageable.health = 1000;
+  for (const x of [0.5, 10.5]) {
+    moveTo(player, x, 0);
+    field.take(player, ctx);
+    field.carrierHit(player, ctx);
+  }
+  assert.deepEqual([field.usable, field.failed], [1, true]);
+});
+
+test('a carrier who leaves the game sets the barrel back where it stood', () => {
+  const { ctx, add, field } = fixture();
+  const player = add('p1', 0.5, 0);
+  field.take(player, ctx);
+  player.position.x = 7;
+  field.update(ctx);
+  ctx.players.length = 0;
+  field.update(ctx);
+  assert.deepEqual([field.barrels[0].state, field.barrels[0].position.x], [BARREL_STATE.GROUND, 0]);
+});
+
+test('capture and restore carry the run to another floor', () => {
+  const { ctx, add, moveTo, field } = fixture();
+  const player = add('p1', 0.5, 0);
+  field.take(player, ctx);
+  moveTo(player, 0, -9);
+  field.take(player, ctx);                 // fuel_01 delivered
+  moveTo(player, 10.5, 0);
+  field.take(player, ctx);
+  field.carrierHit(player, ctx);           // fuel_02 destroyed
+  moveTo(player, 20.5, 0);
+  field.take(player, ctx);                 // fuel_03 on the back
+  const progress = FuelProgress.fromJSON(JSON.parse(JSON.stringify(field.capture())));
+  assert.deepEqual([progress.delivered, progress.destroyed, progress.carried], [['fuel_01'], ['fuel_02'], { p1: 'fuel_03' }]);
+
+  // The same floor again (a new session): everything is as it was left.
+  const again = fixture();
+  const back = again.add('p1', 3, 3);
+  again.field.restore(progress, again.ctx.players);
+  assert.deepEqual(again.field.barrels.map(barrel => barrel.state),
+    [BARREL_STATE.DELIVERED, BARREL_STATE.DESTROYED, BARREL_STATE.CARRIED]);
+  assert.deepEqual([again.field.delivered, again.field.usable, again.field.barrelOf('p1').id], [1, 2, 'fuel_03']);
+  assert.deepEqual([again.field.barrels[2].position.x, again.field.barrels[2].position.z], [3, 3]);
+  assert.ok(back);
+
+  // Another floor, which has no fuel_03: it arrives as a visitor on the player's back.
+  const upstairs = new FuelField({ rules: { required: 2, total: 3 } });
+  upstairs.restore(progress, [{ id: 'p1', position: { x: 1, z: 2 } }]);
+  assert.deepEqual([upstairs.delivered, upstairs.barrels.length, upstairs.barrelOf('p1').visiting], [1, 1, true]);
+  upstairs.update({ players: [], time: 0 });
+  assert.equal(upstairs.barrels.length, 0, 'a visitor leaves with its carrier');
+  assert.deepEqual(upstairs.capture().carried, {});
+});
