@@ -5,7 +5,8 @@ import { BossMove, groundDistance, standing } from './BossMove.js';
 /**
  * The final boss's thinking. While a move is under way it only lets that move run (the boss does not walk;
  * a charge moves the boss itself). Otherwise it chases the nearest standing player, like ChaseBrain, and
- * starts the first move in its list that is ready: the list order is the priority. It never asks which
+ * starts the first move in its list that is ready: the list order is the priority. Walking, it stops where its
+ * body meets the player's. It never asks which
  * move a move is; each one answers `canStart` and runs its own `update`.
  */
 export class BossBrain extends Brain {
@@ -39,8 +40,14 @@ export class BossBrain extends Brain {
       move.start(boss, target, ctx);
       return STATUS.RUNNING;
     }
-    boss.moveToward(target, dt, ctx);
+    // Like a zombie that stops once it can hit, it stops where its body meets the player's, never walking into them.
+    if (groundDistance(boss, target) > BossBrain.touching(boss, target)) boss.moveToward(target, dt, ctx);
     return STATUS.RUNNING;
+  }
+
+  /** Centre-to-centre ground distance at which the boss's body meets `target`'s. */
+  static touching(boss, target) {
+    return (boss.hitRadius ?? boss.radius) + (target.body?.radius ?? 0);
   }
 
   /** The nearest player who is alive and not downed, or null. */
