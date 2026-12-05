@@ -202,6 +202,8 @@ export const en = Object.freeze({
   'prompt.fuel.lift': 'LIFT THE FUEL BARREL',
   'prompt.fuel.load': 'LOAD THE LIFT',
   'prompt.fuel.oneAtATime': 'FUEL BARREL  ONE AT A TIME',
+  'marker.fuel.lift': 'Freight lift: bring fuel barrels here',
+  'marker.distance': '{metres} m',
 
   // Ground weapon and item names
   'item.rifle': 'RIFLE',

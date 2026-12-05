@@ -2,6 +2,7 @@ import { createLocalSession, createWeaponCatalog } from '../game/createSession.j
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { ObjectiveCarryStore } from '../level/ObjectiveCarryStore.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
+import { ObjectiveMarkers } from './ObjectiveMarkers.js';
 import { standardObjectiveOutlines } from '../views/outline/standardOutlines.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
@@ -191,6 +192,12 @@ export function createGameplayRun(app, {
     },
   });
   if (objectiveView) app.gameViews.push(objectiveView);
+  // Chapter 3: a sign over the freight lift that shows through walls.
+  const objectiveMarker = ObjectiveMarkers.standard().create(app.level, {
+    scene: app.scene, objective: app.game.objective, localId: player.id, i18n: app.i18n,
+    position: () => app.player,
+  });
+  if (objectiveMarker) app.gameViews.push(objectiveMarker);
   // Chapter 1's jeep: a pulsing blue edge like a weapon on the ground, and 「按 E 上車」 beside it.
   const beacon = ObjectiveBeacon.create(app.scene, {
     events: ctx.events, objective: session.objective, level: ctx.level, props: app.propFactory,
