@@ -52,6 +52,9 @@
 }
 .hud-game-over-screen .hud-screen-title { color: var(--fresh); }
 .hud-screen-summary { font: 1.5em var(--num); letter-spacing: 0.08em; }
+/* 全破: how the story ends, above the kills. */
+.hud-screen-story { font: 1.25em/1.6 var(--type); margin: 0 0 1em; }
+.hud-game-clear-screen .hud-screen-title { color: var(--amber); }
 .hud-screen-hint { font: 1em/1.8 var(--type); margin: 2em 0; }
 .hud-screen-action {
   cursor: pointer;
