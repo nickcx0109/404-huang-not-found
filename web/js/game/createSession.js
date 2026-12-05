@@ -108,7 +108,7 @@ export function createSession(levelRaw, {
   // A level with a `horde` block keeps zombies coming round the players; any other uses the wave table.
   const director = level.horde ? new AmbientHordeDirector(difficulty.horde(level.horde)) :
     new TimedWaveDirector(difficulty.waves(SURVIVAL_WAVES));
-  const objective = Objectives.standard().create(level.objective);
+  const objective = Objectives.standard().create(level.objective, level);
   // A crowded level spreads its path searches over several steps and knows its walkable ground up front, so no
   // single step has to learn the map while a crowd is waiting.
   if (level.horde) {
@@ -141,6 +141,6 @@ export function createSession(levelRaw, {
   return new GameSession(ctx, {
     factory, director, separation: new CrowdSeparation(),
     lod: director.settings?.rest ? new HordeLod(director.settings) : null,
-    pickups: new PickupInteraction({ weaponPickups: pickups, ammoCrates: crates }), objective,
+    pickups: new PickupInteraction({ weaponPickups: pickups, ammoCrates: crates, extras: objective.interactions }), objective,
   });
 }

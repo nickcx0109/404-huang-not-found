@@ -193,6 +193,13 @@ export const en = Object.freeze({
   'status.lobby': 'CLICK TO START',
   'status.waveBreak': 'NEXT WAVE IN {seconds}',
   'status.findCar': 'FIND THE ARMORED CAR',
+  'status.fuel.collect': 'Carry fuel barrels to the freight lift',
+  'status.fuel.done': 'Fuel loaded: get the key card and take the lift to the roof',
+  'tally.fuel': 'FUEL',
+  'carry.fuel': 'CARRYING A FUEL BARREL',
+  'prompt.fuel.lift': 'LIFT THE FUEL BARREL',
+  'prompt.fuel.load': 'LOAD THE LIFT',
+  'prompt.fuel.oneAtATime': 'FUEL BARREL  ONE AT A TIME',
 
   // Prompts
   'prompt.swap': 'E  SWAP FOR {name}',

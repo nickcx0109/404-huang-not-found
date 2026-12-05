@@ -464,6 +464,9 @@ export class Ch3Props extends PropSet {
     const lid = glowing(new THREE.CylinderGeometry(radius * 0.5, radius * 0.5, 0.02, 10), accent);
     lid.position.y = size.h + 0.011;
     barrel.add(lid);
+    // Kept out of the static batch: with gameplay on, a barrel leaves its spot when a player lifts it
+    // (FuelBarrelViews moves or hides this object).
+    barrel.traverse((part) => { part.userData.dynamic = true; });
     return barrel;
   }
 

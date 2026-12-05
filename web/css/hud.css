@@ -483,6 +483,7 @@
 /* ---- status line, top centre: under the countdown when the level has one - */
 
 .hud:has(> .hud-objective:not([hidden])) > .hud-status { top: 6.3em; }
+.hud:has(> .hud-tally:not([hidden])) > .hud-status { top: 6.3em; }
 
 .hud-status {
   top: 1.8em;
@@ -531,6 +532,71 @@
   0%, 59% { opacity: 1; }
   60%, 100% { opacity: 0.62; }
 }
+
+/* ---- tally, top centre: a small label over a count toward a target (fuel 3 / 10) ---- */
+
+.hud-tally {
+  top: 1.5em;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  text-align: center;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-tally[hidden] { display: none; }
+.hud-tally__label {
+  font: 0.95em var(--type);
+  letter-spacing: 0.2em;
+}
+.hud-tally__count {
+  font-size: 2.6em;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  transition: transform 0.25s ease-out;
+}
+.hud-tally.is-up .hud-tally__count { transform: scale(1.25); }
+.hud-tally.is-done .hud-tally__count { color: var(--amber); }
+
+/* ---- carry line, top centre: under the tally and the status line while something is on the back ---- */
+
+.hud-carry {
+  top: 3.6em;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45em;
+  font: 0.95em var(--type);
+  letter-spacing: 0.16em;
+  color: var(--bone);
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud:has(> .hud-tally:not([hidden])) > .hud-carry { top: 8.6em; }
+.hud-carry[hidden] { display: none; }
+/* A barrel seen from the side: lid, two hoops, base. */
+.hud-carry__icon {
+  width: 0.8em;
+  height: 1.05em;
+  background: var(--bone);
+  filter: var(--mark-shadow);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 21'%3E%3Cpath d='M2 0H14V2H2ZM1 3H15V7H1ZM2 8H14V13H2ZM1 14H15V18H1ZM2 19H14V21H2Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 21'%3E%3Cpath d='M2 0H14V2H2ZM1 3H15V7H1ZM2 8H14V13H2ZM1 14H15V18H1ZM2 19H14V21H2Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.hud-carry__icon,
+.hud-carry__text {
+  display: inline-block;
+  transition: transform 0.3s ease-out;
+}
+/* Just lifted: the line pops in once, so the pickup reads as done. */
+.hud-carry.is-in .hud-carry__icon,
+.hud-carry.is-in .hud-carry__text { transform: scale(1.2); }
 
 /* ---- crosshair, centre --------------------------------------------------- */
 
@@ -1017,7 +1083,10 @@
   }
 
   .hud-health.is-hit .hud-health__num,
-  .hud-ammo.is-firing .hud-ammo__mag {
+  .hud-ammo.is-firing .hud-ammo__mag,
+  .hud-tally.is-up .hud-tally__count,
+  .hud-carry.is-in .hud-carry__icon,
+  .hud-carry.is-in .hud-carry__text {
     transform: none;
   }
 

@@ -1,6 +1,7 @@
 import { EndlessObjective } from './EndlessObjective.js';
 import { HoldOutObjective } from './HoldOutObjective.js';
 import { ReachObjective } from './ReachObjective.js';
+import { FuelObjective } from './FuelObjective.js';
 import { BoardObjective } from './BoardObjective.js';
 
 /**
@@ -18,18 +19,22 @@ export class Objectives {
     return this;
   }
 
-  /** @param {{type: string}|null} data  the level's objective, or null for none */
-  create(data) {
+  /**
+   * @param {{type: string}|null} data  the level's objective, or null for none
+   * @param {object} [level]  the level it belongs to, for kinds that read its markers
+   */
+  create(data, level = null) {
     if (!data) return new EndlessObjective();
     const create = this._types.get(data.type);
     if (!create) throw new Error('Unknown objective type "' + data.type + '"');
-    return create(data);
+    return create(data, level);
   }
 
   static standard() {
     return new Objectives()
       .register('hold', data => new HoldOutObjective(data))
       .register('reach', data => new ReachObjective(data))
-      .register('board', data => new BoardObjective(data));
+      .register('board', data => new BoardObjective(data))
+      .register('fuel', (data, level) => new FuelObjective(data, level ?? {}));
   }
 }

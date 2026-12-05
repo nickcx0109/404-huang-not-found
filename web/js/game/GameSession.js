@@ -72,6 +72,7 @@ export class GameSession {
       ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => this.resolveDamage(info)),
       ctx.events.on(EVENTS.ENTITY_DIED, detail => this.recordDeath(detail)),
     ];
+    this.objective.begin?.(this);
     this.changeState(this.states.lobby);
   }
 
@@ -96,6 +97,13 @@ export class GameSession {
   win() {
     if (!this.canMove || this.disposed) return false;
     this.changeState(this.states.victory);
+    return true;
+  }
+
+  /** The objective can no longer be met: the run is lost although players still stand. */
+  lose() {
+    if (!this.canMove || this.disposed) return false;
+    this.changeState(this.states.gameOver);
     return true;
   }
 
@@ -260,6 +268,7 @@ export class GameSession {
     this.disposed = true;
     for (const unsubscribe of this._subscriptions) unsubscribe();
     this.staggering.dispose();
+    this.objective.dispose?.();
     this.machine.change(null);
     this.revives.dispose();
     this.factory.dispose();

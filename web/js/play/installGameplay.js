@@ -1,5 +1,7 @@
 import { createLocalSession, createWeaponCatalog } from '../game/createSession.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
+import { ObjectiveCarryStore } from '../level/ObjectiveCarryStore.js';
+import { ObjectiveViews } from './ObjectiveViews.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
@@ -55,6 +57,8 @@ export async function installGameplay(app) {
   }
   // What the player brought from the previous level (installLevelFlow saved it); the first run only.
   let arrival = new CarryOverStore().take(app.level.name);
+  // What the previous level's objective carried (the fuel run of chapter 3); also the first run only.
+  let objectiveCarry = new ObjectiveCarryStore().take(app.level.name);
   // Single player chooses a chapter in the menu. Another chapter is another page, so the choice
   // travels in a ticket: the page that holds it opens on 「點一下開始」 for that chapter.
   const catalog = ChapterCatalog.standard();
@@ -80,8 +84,9 @@ export async function installGameplay(app) {
     quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.joinCode()),
   });
   const playAlone = () => modes.use(() => {
-    const mode = new LocalMode(app, runStarts(app, host, chosen), arrival);
+    const mode = new LocalMode(app, runStarts(app, host, chosen), arrival, objectiveCarry);
     arrival = null;
+    objectiveCarry = null;
     chosen = null;
     return mode;
   });
@@ -131,11 +136,14 @@ function runStarts(app, host, chosen) {
  * Builds one single-player run.
  * @param {App} app
  * @param {{lobbyScreen?: (doc: Document) => LobbyScreen, carryOver?: CarryOverState|null,
- *   continueScreen?: (doc: Document) => ContinueScreen}} [options]
+ *   continueScreen?: (doc: Document) => ContinueScreen, objectiveCarry?: object|null}} [options]
  *   lobbyScreen: start screen supplied by OnlineHost to wire the multiplayer entry; carryOver: what the player brought from the previous level, put on the new player, with
- *   `continueScreen` (「點一下繼續」, or the chapter's own start screen after 「下一章」) instead of the start screen
+ *   `continueScreen` (「點一下繼續」, or the chapter's own start screen after 「下一章」) instead of the start screen;
+ *   objectiveCarry: what the previous level's objective carried, handed to this level's objective
  */
-export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc) } = {}) {
+export function createGameplayRun(app, {
+  lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null,
+} = {}) {
   if (document.pointerLockElement) document.exitPointerLock();
   app.player._releaseKeys();
   app.player.enabled = false;
@@ -147,6 +155,7 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, c
   });
   const ctx = app.game.context;
   const [player] = ctx.players;
+  if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);
   if (carryOver) {
     const catalog = createWeaponCatalog();
     carryOver.applyTo(player, id => catalog.create(id));
@@ -166,6 +175,15 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, c
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
     new StaminaCues(app.player, ctx.events, player.id), app.audio];
+  // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
+  const objectiveView = ObjectiveViews.standard().create(app.level, {
+    root: app.built.root, objective: app.game.objective, localId: player.id,
+    locate: id => {
+      const mate = ctx.players.find(candidate => candidate.id === id);
+      return mate ? { x: mate.position.x, z: mate.position.z, yaw: mate.controller.yaw ?? 0 } : null;
+    },
+  });
+  if (objectiveView) app.gameViews.push(objectiveView);
   // Chapter 1's jeep: a pulsing blue edge like a weapon on the ground, and 「按 Enter 上車」 beside it.
   const beacon = ObjectiveBeacon.create(app.scene, {
     events: ctx.events, objective: session.objective, level: ctx.level, props: app.propFactory,

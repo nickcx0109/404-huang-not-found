@@ -23,6 +23,9 @@ export class SnapshotWriter {
     /** Wire id per live effect (effects have no id of their own); numbers keep the snapshot small. */
     this._effectIds = new WeakMap();
     this._nextEffectId = 1;
+    /** The fuel barrels' states as last sent, and snapshots since then. */
+    this._fuelKey = null;
+    this._fuelFrames = 0;
     /** The crates' ready flags as last sent, and snapshots since then. */
     this._crateKey = null;
     this._crateFrames = 0;
@@ -46,12 +49,15 @@ export class SnapshotWriter {
       goal: session.objective?.goal ?? 'SURVIVE THE WAVES',
       objective: this.objective(session),
       line: session.objective?.statusLine ?? null,
+      tally: this.tally(session),
       breakSeconds: session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - ctx.time)) : 0,
     };
     const pickups = this.pickups(session);
     if (pickups) message.pickups = pickups;
     const crates = this.crates(session);
     if (crates) message.crates = crates;
+    const fuel = this.fuel(session);
+    if (fuel) message.fuel = fuel;
     const effects = this.effects(session);
     if (effects) message.effects = effects;
     return message;
@@ -80,7 +86,8 @@ export class SnapshotWriter {
   /**
    * What the player's own HUD needs beyond the protocol core (docs/tech/NETWORK.md, HUD fields):
    * the loadout, the magazine size, reloading, whether they carry healing, and the pickup offer
-   * and timed action text the single-player HUD would show; `rooted` (the server will not move
+   * and timed action text the single-player HUD would show, `carrying` (language key of what they carry
+   * for the objective, e.g. a fuel barrel, or null; PlayerStatus.carrying); `rooted` (the server will not move
    * them: downed, dead or bandaging, GameSession.isRooted) and `speed` (their speed multiplier,
    * e.g. 1.3 under adrenaline) let the browser predict its own walking the way the server checks it.
    */
@@ -99,6 +106,7 @@ export class SnapshotWriter {
       action: status.action === null ? null : {
         text: status.action, fraction: angle(status.actionProgress), key: status.actionKey, name: status.actionName,
       },
+      carrying: status.carrying,
       rooted: session.isRooted(player.id),
       speed: coord(player.controller.speedMultiplier ?? 1),
     };
@@ -108,6 +116,12 @@ export class SnapshotWriter {
   objective(session) {
     const status = session.objective?.status;
     return status ? { label: status.label, seconds: status.seconds } : null;
+  }
+
+  /** The level's count toward a target { label, count, target } while it has one, otherwise null. */
+  tally(session) {
+    const tally = session.objective?.tally;
+    return tally ? { label: tally.label, count: tally.count, target: tally.target } : null;
   }
 
   enemy(enemy) {
@@ -161,6 +175,24 @@ export class SnapshotWriter {
     if (key === this._crateKey && this._crateFrames < CRATE_REFRESH_FRAMES) return undefined;
     this._crateKey = key;
     this._crateFrames = 0;
+    return list;
+  }
+
+  /**
+   * What has become of each fuel barrel of an objective that has them: [{id, state, by}], `by` the
+   * carrier's id while it is on a back. Sent like the crates: on the first snapshot, when anything
+   * changes, and every CRATE_REFRESH_FRAMES snapshots; undefined otherwise and without barrels.
+   */
+  fuel(session) {
+    const barrels = session.objective?.field?.barrels;
+    if (!Array.isArray(barrels) || barrels.length === 0) return undefined;
+    const list = barrels.map(barrel => (barrel.carrierId === null ? { id: barrel.id, state: barrel.state } :
+      { id: barrel.id, state: barrel.state, by: barrel.carrierId }));
+    const key = list.map(record => record.id + ':' + record.state + ':' + (record.by ?? '')).join('|');
+    this._fuelFrames++;
+    if (key === this._fuelKey && this._fuelFrames < CRATE_REFRESH_FRAMES) return undefined;
+    this._fuelKey = key;
+    this._fuelFrames = 0;
     return list;
   }
 

@@ -57,6 +57,8 @@ export class SessionRoomGame extends RoomGame {
     this.rewind = new ShotRewind(history);
     this.session = null;
     this.cleared = new Set();
+    /** What the previous level's objective carried (Objective.carryState), kept while the team stays in the chapter. */
+    this.objectiveCarry = null;
     this.pendingLevel = null;
     /** Set once the won chapter tried to lead on, so a failed load is not retried every step. */
     this.advanceTried = false;
@@ -93,6 +95,7 @@ export class SessionRoomGame extends RoomGame {
     this.controllers = controllers;
     // A team that regrouped plays the level again: nothing is pending, every page is on it.
     this.pendingLevel = null;
+    this.objectiveCarry = null;
     this.advanceTried = false;
     this.reloading = new Set();
     this.inputs = new Map([...controllers].map(([id, controller]) => [id, new InputThrottle(controller)]));
@@ -185,6 +188,8 @@ export class SessionRoomGame extends RoomGame {
     const standing = player => player.damageable.alive && !player.downed;
     if (!freshFallen && players.some(player => !player.damageable.alive)) return false;
     let next;
+    // What the objective carries (the fuel run); a level whose objective has none passes on what it was handed.
+    const objectiveCarry = this.session.objective?.carryState?.() ?? this.objectiveCarry;
     try {
       const level = this.loadLevel(target);
       const carried = freshFallen ? players.filter(standing) : players;
@@ -195,6 +200,7 @@ export class SessionRoomGame extends RoomGame {
       next.levelFlow.arriveFrom(from);
       const catalog = createWeaponCatalog();
       for (const player of next.session.context.players) carry.get(player.id)?.applyTo(player, id => catalog.create(id));
+      if (objectiveCarry) next.session.objective.restoreCarry?.(objectiveCarry, next.session);
     } catch (error) {
       next?.end();
       room.broadcast({ t: 'error', code: 'level-failed' });
@@ -207,6 +213,7 @@ export class SessionRoomGame extends RoomGame {
     this.controllers = next.controllers;
     this.inputs = next.inputs;
     this.levelFlow = next.levelFlow;
+    this.objectiveCarry = objectiveCarry;
     for (const flow of this.levelFlow.flows.values()) flow.navigate = (target, from) => { this.pendingLevel ??= { target, from }; };
     next.relay.detach();
     this.relay.attach(this.session.context.events, message => room.broadcast(message));

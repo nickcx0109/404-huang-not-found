@@ -193,6 +193,13 @@ export const zhTW = Object.freeze({
   'status.lobby': '點一下開始',
   'status.waveBreak': '下一波倒數 {seconds} 秒',
   'status.findCar': '找到裝甲車',
+  'status.fuel.collect': '把燃料桶背到貨梯',
+  'status.fuel.done': '燃料已送滿：去拿權限卡，搭電梯上頂樓',
+  'tally.fuel': '燃料',
+  'carry.fuel': '背著燃料桶',
+  'prompt.fuel.lift': '背起燃料桶',
+  'prompt.fuel.load': '放進貨梯',
+  'prompt.fuel.oneAtATime': '燃料桶　一次只能背一桶',
 
   // Prompts
   'prompt.swap': 'E　換成 {name}',

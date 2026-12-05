@@ -45,6 +45,14 @@ export class GameMode {
   }
 
   /**
+   * What the level's objective takes along when the level flow loads another level of the chapter
+   * (Objective.carryState: plain JSON, e.g. how much fuel is in the lift), or null for nothing.
+   */
+  objectiveCarry() {
+    return null;
+  }
+
+  /**
    * Called when the page is unloading (reload, navigation, tab close) rather than switching modes
    * in-place. Defaults to `dispose()`; online play overrides it to close the socket without
    * leaving the team so the server holds the seat for a rejoin.
