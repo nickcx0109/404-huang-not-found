@@ -187,6 +187,28 @@ node tools/serve.mjs
             "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } }
 ```
 
+### `ambush`（選填）
+
+固定的殭屍群（第一章，G54）：幾群站在路上，玩家走近才放出來、站著不動，有人靠近才整群醒來追人，死光就不再補。要和 `horde` 一起寫（疊在隨機生怪上面，由 `LayeredDirector` 處理；沒有 `horde` 會被忽略並出警告）。數字由 `AmbushSettings` 檢查。
+
+| 欄位 | 說明 |
+|---|---|
+| `spawnDistance` | 玩家離這群中心多近就放出來（m）；要大於 `horde.fogDistance`（放出來時在霧外）、小於 `horde.reclaimDistance` |
+| `wakeDistance` | 群裡任何一隻離玩家這麼近，整群就醒（m）；要小於 `spawnDistance` |
+| `patience` | 一群開始放之後，放不出去（被看到、人數滿了）超過幾秒就丟掉剩下的 |
+| `perExtraPlayer` | 每多一位玩家，每群多這個比例的殭屍（0.25＝多 25%） |
+| `groups[].id` | 群的名字，不能重複 |
+| `groups[].marker` 或 `groups[].at` | 群的中心：關卡 `markers` 裡的 id，或 `[x, z]`，擇一 |
+| `groups[].radius` | 殭屍站在中心這個半徑（m）內，最大 20 |
+| `groups[].count` | 單人時幾隻，1～24 |
+| `groups[].wakeDistance` | 選填，這群自己的醒來距離 |
+| `groups[].types` | 選填，這群的種類權重；不寫用 `horde.types` |
+
+```json
+"ambush": { "spawnDistance": 46, "wakeDistance": 18, "patience": 12, "perExtraPlayer": 0.25,
+            "groups": [ { "id": "camp", "at": [0, -46], "radius": 6, "count": 5, "types": { "walker": 85, "runner": 15 } } ] }
+```
+
 ### `bounds`（選填）
 
 可活動範圍的矩形（中心 `x`、`z`，大小 `w`、`d`），玩家走不出去。不寫的話，用所有 collider 和出生點的範圍往外加 2 m。地板會比這個範圍多鋪 60 m，邊緣藏在霧後面。

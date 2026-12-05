@@ -136,6 +136,8 @@ export class LevelData {
     /** Settings of the ambient horde that keeps zombies coming (see AmbientHordeDirector), or null for the wave table. */
     this.horde = LevelData._readHorde(raw, v);
     this.stream = LevelData._readStream(raw, v);
+    /** Fixed groups of zombies along the road (AmbushSettings checks them), layered over the `horde`; or null. */
+    this.ambush = LevelData._readAmbush(raw, v);
     this.bounds = LevelData._readBounds(raw, v, this);
 
     this._checkSpawnsAreFree(v);
@@ -422,6 +424,17 @@ export class LevelData {
     if (raw.horde === undefined || raw.horde === null) return null;
     if (!v.object(raw.horde, 'horde')) return null;
     return Object.freeze({ ...raw.horde });
+  }
+
+  /** Optional `ambush` block: fixed zombie groups; it needs a `horde` block to be layered over. */
+  static _readAmbush(raw, v) {
+    if (raw.ambush === undefined || raw.ambush === null) return null;
+    if (!v.object(raw.ambush, 'ambush')) return null;
+    if (raw.horde === undefined || raw.horde === null) {
+      v.warn('ambush', 'needs a horde block to layer over; ignored');
+      return null;
+    }
+    return Object.freeze({ ...raw.ambush });
   }
 
   /** Optional `stream` block: zombies keep coming out of the spawn areas (StreamSettings checks the numbers). */

@@ -32,6 +32,8 @@ export class Enemy extends Entity {
     this._rayOrigin = { x: 0, y: 0, z: 0 };
     this._rayDirection = { x: 0, y: 0, z: 0 };
     this.active = false;
+    /** The GuardPost this zombie stands still under until it wakes, or null (the usual: it chases at once). */
+    this.guard = null;
   }
 
   activate(id, spawn, ctx) {
@@ -47,12 +49,14 @@ export class Enemy extends Entity {
     this.routeIndex = 0;
     this.nextPathAt = ctx.time;
     this.nextAttackAt = ctx.time;
+    this.guard = null;
     if (this.view) this.view.visible = true;
     this.syncView();
   }
 
   update(dt, ctx) {
     if (!this.active || !this.damageable.alive) return;
+    if (this.guard?.holds(this, ctx)) return;
     if (this.stagger.active) this.reel(dt, ctx);
     else this.brain.update(this, dt, ctx);
     this.syncView();
@@ -165,6 +169,7 @@ export class Enemy extends Entity {
 
   deactivate() {
     this.active = false;
+    this.guard = null;
     this.route.length = 0;
     if (this.view) this.view.visible = false;
   }

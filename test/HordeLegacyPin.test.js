@@ -31,7 +31,7 @@ function seeded(seed) {
 /** Runs down the first leg and back, turning round now and then; returns every appearance as one string. */
 function fingerprint() {
   const controller = { x: 0, y: 0, z: 8, yaw: 0, pitch: 0 };
-  const session = createSession({ ...ch1, horde: ORIGINAL_HORDE }, { players: [{ id: 'p1', controller }], rng: seeded(71) });
+  const session = createSession({ ...ch1, ambush: undefined, horde: ORIGINAL_HORDE }, { players: [{ id: 'p1', controller }], rng: seeded(71) });
   session.start();
   const player = session.context.players[0];
   player.damageable.maxHealth = player.damageable.health = 1e6;

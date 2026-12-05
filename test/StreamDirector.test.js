@@ -14,6 +14,7 @@ import { DIRECTOR_CHOICES, createDirector } from '../web/js/game/directors.js';
 import { Difficulty } from '../web/js/game/Difficulty.js';
 import { createSession } from '../web/js/game/createSession.js';
 import { LevelData } from '../web/js/LevelData.js';
+import { LEGACY_CH1_HORDE } from './support/ch1AmbientHorde.js';
 
 const load = name => JSON.parse(readFileSync(new URL(`../web/levels/${name}.json`, import.meta.url), 'utf8'));
 const ch1 = load('ch1');
@@ -194,8 +195,8 @@ test('Difficulty.horde scales a stream block like a horde', () => {
   assert.deepEqual(scaled.types, STREAM.types);
 });
 
-test('the director table picks horde, then stream, else the wave table', () => {
-  assert.deepEqual(DIRECTOR_CHOICES.map(choice => choice.block), ['horde', 'stream']);
+test('the director table picks ambush, then horde, then stream, else the wave table', () => {
+  assert.deepEqual(DIRECTOR_CHOICES.map(choice => choice.block), ['ambush', 'horde', 'stream']);
   const difficulty = new Difficulty({ count: 10 });
   assert.ok(createDirector({ horde: ch1.horde }, difficulty) instanceof AmbientHordeDirector);
   assert.ok(createDirector({ stream: STREAM }, difficulty) instanceof StreamDirector);
@@ -205,9 +206,10 @@ test('the director table picks horde, then stream, else the wave table', () => {
 
 test('chapter 2 streams zombies at a lower density than chapter 1; chapter 3 keeps its waves', () => {
   const settings = new StreamSettings(ch2.stream);
-  assert.ok(settings.maxAlive < ch1.horde.maxAlive);
-  assert.ok(settings.spawnInterval > ch1.horde.spawnInterval);
-  assert.ok(ch2.stream.perExtraPlayer < ch1.horde.perExtraPlayer);
+  // Compared with chapter 1's ambient horde before G54: chapter 1 now keeps a thin trickle and fixed groups instead.
+  assert.ok(settings.maxAlive < LEGACY_CH1_HORDE.maxAlive);
+  assert.ok(settings.spawnInterval > LEGACY_CH1_HORDE.spawnInterval);
+  assert.ok(ch2.stream.perExtraPlayer < LEGACY_CH1_HORDE.perExtraPlayer);
   const players = [{ id: 'p1', controller: { x: 0, z: 8 } }];
   const session = createSession(ch2, { players, rng: seeded(5) });
   assert.ok(session.director instanceof StreamDirector);

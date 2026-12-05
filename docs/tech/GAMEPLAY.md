@@ -324,6 +324,21 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 量測：`node tools/perf/horde.mjs --zombies 40 --players 3`（server 一步的耗時，不開瀏覽器）、`node tools/perf/bench.mjs --level ch1 --zombies 60`（畫面）。
 - 新增另一種生怪方式：繼承 `WaveDirector`，在 `createSession()` 之外的地方註冊或換上去，不要在 `GameSession` 加判斷。
 
+## G54 第一章固定生怪（約 80% 固定、約 20% 隨機）
+
+第一章原本整條路都靠 `AmbientHordeDirector` 一直隨機生，清掉也馬上補，玩家沒機會停下來撿武器。G54 改成：大部分殭屍擺成幾群固定在路上，走近才放出來、站著不動、有人靠近才醒，打完就不再補；隨機生怪只剩一小股細流，讓路不會完全空掉。關卡檔有 `ambush` 區塊（還要有 `horde` 區塊）時，`directors.js` 的第一列（`block: 'ambush'`）用 `LayeredDirector` 把 `AmbushDirector`（固定的）和 `AmbientHordeDirector`（隨機的）疊起來；沒有 `ambush` 的關卡照舊。單機和 server 都經過 `createSession()`，兩邊一樣。
+
+- `AmbushSettings`（`game/horde/`）：檢查 `ambush` 區塊，欄位名稱寫在錯誤訊息裡。`spawnDistance`（玩家進到這個距離，這群才放出來）、`wakeDistance`（群裡任何一隻離玩家這麼近就整群醒）、`patience`（一群放不出去的最長等待秒數）、`perExtraPlayer`（每多一位玩家，每群多這個比例）、`groups`。每一群 `AmbushGroupSpec`：`id`、`marker`（關卡標記的 id）或 `at: [x, z]` 擇一、`radius`（殭屍站在中心這個半徑內）、`count`、`wakeDistance`（選填，蓋過預設）、`types`（選填，這群的種類權重，沒寫用 `horde.types`）。數量另外乘 `Difficulty.hordeScale`。
+- `AmbushGroup`：一群在一局裡的狀態，`waiting` → `placing` → `done`。`done` 是終點：打死或放不出去的都不會再放。
+- `AmbushDirector`（`WaveDirector` 的子類別）：每次被問就看每一群。玩家（活著、沒倒地）進到 `spawnDistance` 就開始放，每次放一隻，點從群中心 `radius` 內抽：在地圖內、不卡碰撞、離每個玩家 ≥ `horde.minDistance`、**沒有人看得到**（和隨機生怪同一個 `HordeSight`）、**不在所有玩家的後方**（同一個 `ForwardGuide`；玩家跑過頭的群不會在他背後冒出來）。`spawnDistance` 必須大於 `horde.fogDistance`（所以放出來時在霧外、沒人看到）也小於 `reclaimDistance`。同時醒著的數量照 `horde.maxAwakeFor()` 的上限，滿了就等。`patience` 秒內沒放完的就丟掉（`dropped`）。
+- `GuardPost`（`enemies/`）＋ `Enemy.guard`：群裡的殭屍共用一個站崗點。還沒醒時 `Enemy.update` 直接跳過腦（不動、不找路、不攻擊）；有玩家進到 `wakeDistance` 或群裡任何一隻受傷，整群同時醒，之後和一般殭屍一樣追人。導演在 `nextSpawn` 的 `result.guard` 放站崗點，`GameSession.spawnDue` 套到剛生出來的那一隻（只套這一隻）；池裡的殭屍重用時 `guard` 會清掉。其他導演不寫 `result.guard`，行為不變。
+- `LayeredDirector`（Composite）：依序問每個部分有沒有下一隻，先有先贏；`main` 部分（第一章是隨機的那個）的 `settings` 當整體的 `settings`，`createSession()` 因此照舊讀到 `rest`、`pathSearchesPerStep`。`spawned[i]` 記每個部分放了幾隻（除錯和量測用）。
+- 隨機的那約 20%：`ch1.json` 的 `horde` 改成 `maxAlive 6`、`perExtraPlayer 2`、`spawnInterval 4`，**拿掉 `front`**（不再把前方補到 14 隻）。`ramp` 還在，所以前 20% 路更稀。休眠（`rest`）照舊：被丟在後面的殭屍（包括固定群醒了之後沒打死的）會休眠、玩家回頭再醒。
+- 第一章九群（沿 `horde.route`，由開頭往終點）：`camp`（0, -46）5 隻、`truck`（0, -72）6、`bend`（-1, -98）7、`mid`（30, -100）7、`cabin`（62, -99）8、`corner`（90, -118）8、`wrecks`（90, -146）9、`last_leg`（90, -170）9、`car`（90, -184）7，共 66 隻（單人）；前三群沒有 Tank，越後面越接近 `horde.types` 的原比例。群中心離武器和補給點很近，所以是「先清群、再安心撿」。數字都在 `ch1.json` 的 `ambush`，改檔就好。
+- 量測（`tools/sim/run.mjs` 的模擬玩家，單人 normal 20 局，種子 1～20）：每局遇到的殭屍 77 隻（固定 66、隨機約 12），固定佔約 84%；舊的是 81 隻全部隨機。身邊 30 m 內沒有任何殭屍的時間 21%（舊 7%），過關 19/20（舊 3/20），平均每局死 0.1 次（舊 0.8）。隨機那份是照時間算的，玩家停越久遇到越多，所以實際比例會隨玩的速度在 80/20 附近浮動。
+- 驗收：`test/Ambush.test.js`（設定檢查、群的狀態、導演放出的位置／不被看到／不在後方／上限／只放一次、疊加導演、director 表、第一章資料、真的 `createSession` 跑一段：站著不動、走近才醒、打光不再生）、`test/GuardPost.test.js`。舊的第一章隨機生怪設定原封不動放在 `test/support/ch1AmbientHorde.js`，`HordeLod`、`HordeRamp`、`HordeLegacyPin`、`StreamDirector` 的測試用它當「滿強度的隨機生怪」。
+- 新增另一批固定群：在關卡檔的 `ambush.groups` 加一列，不用改程式。
+
 ## 新增武器
 
 1. 從 `weapons/Weapon.js`、`weapons/Pistol.js`、`test/Weapon.test.js` 開始，新增自己的檔案與具名 export，不更動 Pistol 範例來冒充新武器。
