@@ -6,7 +6,8 @@ import { PickupBeacons } from './PickupBeacons.js';
 
 const DEFAULT_COLORS = Object.freeze({ body: '#4b504e', outline: '#ffb03a' });
 const FLOOR_CLEARANCE = 0.025;
-const RING_PADDING = 0.08;
+const RING_PADDING = 0.13;
+const MIN_RING_RADIUS = 0.28;
 const PULSE_PER_SECOND = 2.4;
 /** Beacon colour by the item's first pool (the marker type it is drawn for); others use `weapon`. */
 const BEACON_COLORS = Object.freeze({ weapon: '#ffb03a', healing: '#ff6f61', throwable: '#ffe04a' });
@@ -23,7 +24,7 @@ export class WeaponPickupViews {
     this.clock = clock;
     this.models = models;
     this.box = new THREE.BoxGeometry(1, 1, 1);
-    this.ring = new THREE.RingGeometry(0.85, 1, 24);
+    this.ring = new THREE.RingGeometry(0.74, 1, 24);
     this.ring.rotateX(-Math.PI / 2);
     this.bodyMaterial = new THREE.MeshStandardMaterial({ color: colors.body, roughness: 0.55, metalness: 0.3 });
     this.outlineMaterial = new THREE.MeshBasicMaterial({ color: colors.outline,
@@ -57,7 +58,7 @@ export class WeaponPickupViews {
     const now = this.clock();
     if (now === this._pulsedAt) return;
     this._pulsedAt = now;
-    this.outlineMaterial.opacity = 0.4 + 0.45 * (0.5 + 0.5 * Math.sin(now * PULSE_PER_SECOND));
+    this.outlineMaterial.opacity = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(now * PULSE_PER_SECOND));
   }
 
   refresh(pickupId) {
@@ -101,7 +102,8 @@ export class WeaponPickupViews {
 
   _sizeRing(outline, width, depth) {
     // The ellipse encloses all four corners of the model's footprint.
-    outline.scale.set(width * Math.SQRT1_2 + RING_PADDING, 1, depth * Math.SQRT1_2 + RING_PADDING);
+    outline.scale.set(Math.max(MIN_RING_RADIUS, width * Math.SQRT1_2 + RING_PADDING), 1,
+      Math.max(MIN_RING_RADIUS, depth * Math.SQRT1_2 + RING_PADDING));
   }
 
   dispose() {
