@@ -41,6 +41,8 @@
   - **做法**：新類別處理「區」的狀態（例如 `EncounterZones`：目前在哪區、這區的群生了沒、清空了沒），由它決定 `FrontDensity` 的目標和生怪間隔，不在 `AmbientHordeDirector` 裡加 `if`；數值都放 `ch1.json` 的 `horde`，第二、三章不受影響。線上由 server 的 Session 決定，單機和線上規則一樣。
   - **起點**：`web/js/game/AmbientHordeDirector.js`、`web/js/game/horde/FrontDensity.js`、`web/js/game/horde/HordeRamp.js`、`web/js/game/horde/HordeSettings.js`、`web/levels/ch1.json`、`docs/tech/GAMEPLAY.md`。
   - **完成**：單機和線上各實際走一遍第一章：每區進去先遇到一大群，清完後只剩零星幾隻、可以停下來；進下一區再來一群；`npm test` 通過，區的狀態切換有單元測試；規則寫進 GAMEPLAY.md。
+- [ ] **G50 像真人的模擬試玩員＋快轉模擬**（P0，用來調 G47 和各章難度）：寫一個「玩家大腦」，透過和真人一樣的輸入介面操控一個玩家，只用真人看得到的資訊（前方視野、霧的距離、背後很近才「聽得到」），並有真人的限制：反應時間、瞄準誤差、轉身速度上限、體力用完要走、會停下來撿東西換彈補血。技術高低用設定檔（新手／一般／高手）。另外做一個不開畫面的快轉模擬工具（Node 直接跑 `createSession`），一次跑同一關幾十次，輸出 JSON 和摘要：過關率、死亡次數與位置、血量曲線、每段路花多久、受傷最多的地方。起點：`tools/playtest/`（現有 `RuleBasedBrain`、`run.mjs`）、`web/js/game/createSession.js`、`server/game/RemoteController.js`、`web/js/player/`。完成：`node tools/sim/run.mjs --level ch1 --runs 30 --skill normal` 能跑完並印出摘要；大腦和感知是新類別、有單元測試；寫進 `docs/tech/` 說明怎麼用和怎麼用真人試玩數據校準。
+- [ ] **G51 AI 隊友（玩家可以新增 NPC 隊友）**（P2，等 G50）：把 G50 的玩家大腦接到真的隊伍座位上，單人或人數不足時可以在組隊畫面按「新增 AI 隊友」，它跟著玩家走、幫忙打殭屍、會救倒地的隊友。由 server（或單機的 Session）跑大腦，不另外寫一套規則。起點：G50 的大腦、`server/game/SessionRoomGame.js`、`web/js/ui/hud/TeamRoomScreen.js`。
 
 ## 介面與流程
 
