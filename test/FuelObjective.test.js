@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createSession } from '../web/js/game/createSession.js';
 import { EVENTS } from '../web/js/game/events.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
@@ -140,4 +141,16 @@ test('the run continues on another floor with the barrel still on the back', t =
   assert.equal(upstairs.controllers.get('p2').speedMultiplier, FUEL_RULES.carrySpeed);
   upstairs.objective.restoreCarry({ type: 'hold', seconds: 3 }, upstairs.session);
   assert.equal(upstairs.objective.tally.count, 1, 'state of another kind is ignored');
+});
+
+test('the shipped chapter 3 floors ask for 10 of 20 barrels and load them on the ground floor', () => {
+  const read = name => JSON.parse(readFileSync(new URL('../web/levels/' + name + '.json', import.meta.url), 'utf8'));
+  const [ground, upper] = ['ch3', 'ch3_2f'].map(name => Objectives.standard().create(read(name).objective, read(name)));
+  assert.ok(ground instanceof FuelObjective && upper instanceof FuelObjective);
+  assert.equal(ground.field.barrels.length + upper.field.barrels.length, ground.field.rules.total);
+  assert.deepEqual([ground.field.required, upper.field.required, ground.field.rules.total], [10, 10, 20]);
+  assert.equal(ground.field.depot.id, 'lift');
+  assert.equal(upper.field.depot, null);
+  const ids = [...ground.field.barrels, ...upper.field.barrels].map(barrel => barrel.id);
+  assert.equal(new Set(ids).size, 20, 'barrel ids are unique across the floors');
 });
