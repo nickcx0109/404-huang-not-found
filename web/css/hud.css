@@ -549,6 +549,12 @@
   opacity: 0;
 }
 
+.hud-crosshair.is-ads .hud-crosshair__tick { opacity: 0.22; }
+.hud-crosshair.is-ads .hud-crosshair__tick.is-top { bottom: calc(var(--gap) + 0.5em); }
+.hud-crosshair.is-ads .hud-crosshair__tick.is-bottom { top: calc(var(--gap) + 0.5em); }
+.hud-crosshair.is-ads .hud-crosshair__tick.is-left { right: calc(var(--gap) + 0.5em); }
+.hud-crosshair.is-ads .hud-crosshair__tick.is-right { left: calc(var(--gap) + 0.5em); }
+
 .hud-crosshair__tick {
   position: absolute;
   background: var(--bone);

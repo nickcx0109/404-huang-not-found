@@ -54,7 +54,8 @@ export class PromptWidget extends HudWidget {
 
   _formatPickup(status) {
     if (status.pickup === null) return null;
-    const name = status.pickupVerb === 'REFILL' ? this.i18n.t(status.pickup) : status.pickup;
+    const name = status.pickupVerb === 'REFILL' ? this.i18n.t(status.pickup) :
+      (status.pickupKey ? this.i18n.t(status.pickupKey) : status.pickup);
     if (status.pickupNote) {
       const cooldown = /^READY IN (\d+)s$/.exec(status.pickupNote);
       const note = cooldown ? this.i18n.t('prompt.readyIn', { seconds: cooldown[1] }) : this.i18n.t(status.pickupNote);

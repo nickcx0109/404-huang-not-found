@@ -141,6 +141,17 @@ export const en = Object.freeze({
   'hero.weapon.bat': 'Barbed-wire bat',
   'hero.weapon.rifle': 'Assault rifle',
   'hero.weapon.pistol': 'Pistol',
+  'weapon.rifle': 'RIFLE',
+  'weapon.sniper': 'SNIPER',
+  'weapon.shotgun': 'SHOTGUN',
+  'weapon.smg': 'SMG',
+  'weapon.revolver': 'REVOLVER',
+  'weapon.katana': 'KATANA',
+  'weapon.chainsaw': 'CHAINSAW',
+  'weapon.grenade': 'GRENADE',
+  'weapon.molotov': 'MOLOTOV',
+  'weapon.adrenaline': 'ADRENALINE',
+  'weapon.bandage': 'BANDAGE',
 
   // Connection Screen
   'connection.reconnectingTitle': 'CONNECTION LOST',

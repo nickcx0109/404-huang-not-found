@@ -115,7 +115,8 @@ export class OnlineMode extends GameMode {
       events,
       aim: { origin: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: -1 } },
       players: [{ id, weapons: this.loadout }],
-      session: { disposed: false, revives: { hold: (ownerId, holding) => mode.forwarder?.revive(holding) } },
+      session: { disposed: false, get canMove() { return mode.view.canMove; },
+        revives: { hold: (ownerId, holding) => mode.forwarder?.revive(holding) } },
       get time() { return now(); },
     };
 

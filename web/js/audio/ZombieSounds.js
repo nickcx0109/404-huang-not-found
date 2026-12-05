@@ -20,8 +20,8 @@ export class ZombieSounds extends SoundRule {
     this.nextGroanIn = this._gap();
   }
 
-  register(enemyClass, { spawn = null, groan = null, death = null } = {}) {
-    this.voices.set(enemyClass, Object.freeze({ spawn, groan, death }));
+  register(enemyClass, { spawn = null, groan = null, death = null, fuse = null } = {}) {
+    this.voices.set(enemyClass, Object.freeze({ spawn, groan, death, fuse }));
     return this;
   }
 
@@ -31,6 +31,10 @@ export class ZombieSounds extends SoundRule {
 
   subscribe() {
     this.listen(EVENTS.ENEMY_SPAWNED, ({ enemy }) => this._say(enemy, 'spawn'));
+    this.listen(EVENTS.EXPLODER_FUSE_STARTED, ({ id }) => {
+      const enemy = this.enemies().find(candidate => candidate.id === id);
+      if (enemy) this._say(enemy, 'fuse');
+    });
     this.listen(EVENTS.ENTITY_DIED, ({ entity }) => {
       if (entity instanceof Enemy) this._say(entity, 'death');
     });

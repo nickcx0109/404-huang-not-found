@@ -59,6 +59,7 @@ export class NetEventTranslator {
       enemy.damageable.alive = true;
       return [EVENTS.ENEMY_SPAWNED, { enemy, wave: detail.wave }];
     });
+    this.register(EVENTS.EXPLODER_FUSE_STARTED, detail => [EVENTS.EXPLODER_FUSE_STARTED, { ...detail }]);
   }
 
   /**

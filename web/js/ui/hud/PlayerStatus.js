@@ -32,6 +32,7 @@ export class PlayerStatus {
     this.reloading = false;
     /** The weapon on the ground the player could take now: its screen name, and whether it would replace one. */
     this.pickup = null;
+    this.pickupKey = null;
     this.pickupSwap = false;
     /** True when the item on the ground is one the player already carries as many of as they can. */
     this.pickupFull = false;
@@ -146,6 +147,7 @@ export class PlayerStatus {
     const offer = player?.damageable.alive && session.canMove ?
       (session.revives?.offerFor(player, OFFER) ?? session.pickups?.offerFor(player, OFFER, context.time)) : null;
     this.pickup = offer ? offer.name : null;
+    this.pickupKey = offer?.nameKey ?? null;
     this.pickupSwap = offer ? offer.swap : false;
     this.pickupFull = offer ? offer.full : false;
     this.pickupVerb = offer ? offer.verb ?? null : null;

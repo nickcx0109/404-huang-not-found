@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { EVENTS } from '../game/events.js';
 import { WeaponTrigger } from '../weapons/WeaponTrigger.js';
+import { AdsState } from './AdsState.js';
+
+const ADS_FOV = 42;
 
 const WHEEL_NOTCH = 50;
 
@@ -14,6 +17,9 @@ export class PlayerCombat {
     this.ownerId = ownerId;
     this._direction = new THREE.Vector3();
     this._ownerRequest = Object.freeze({ ownerId });
+    this.ads = new AdsState();
+    this.baseFov = camera.fov;
+    this.aiming = false;
     this.trigger = new WeaponTrigger(ctx, ownerId);
     this._onMouseDown = event => {
       if (!this.controller.locked) return;
@@ -21,15 +27,23 @@ export class PlayerCombat {
         this.updateAim();
         this.trigger.press();
       } else if (event.button === 2) {
-        // Right button: the item's second use, e.g. bandaging the teammate in front.
-        this.updateAim();
-        ctx.events.emit(EVENTS.SECONDARY_REQUESTED, this._ownerRequest);
+        if (this.context.players[0]?.weapons?.current?.id === 'sniper') {
+          this.ads.setRequested(true);
+          this.syncAds();
+        } else {
+          // Right button remains the item's second use, e.g. bandaging the teammate in front.
+          this.updateAim();
+          ctx.events.emit(EVENTS.SECONDARY_REQUESTED, this._ownerRequest);
+        }
       }
     };
     this._onContextMenu = event => { if (this.controller.locked) event.preventDefault(); };
-    this._onMouseUp = event => { if (event.button === 0) this.trigger.release(); };
+    this._onMouseUp = event => {
+      if (event.button === 0) this.trigger.release();
+      if (event.button === 2) { this.ads.setRequested(false); this.syncAds(); }
+    };
     this._onKeyUp = event => { if (event.code === 'KeyE') ctx.session?.revives.hold(ownerId, false); };
-    this._onBlur = () => { this.trigger.release(); ctx.session?.revives.hold(ownerId, false); };
+    this._onBlur = () => { this.trigger.release(); this.ads.setRequested(false); this.syncAds(); ctx.session?.revives.hold(ownerId, false); };
     this._onPointerLockChange = () => {
       if (!document.pointerLockElement) this._onBlur();
     };
@@ -62,6 +76,24 @@ export class PlayerCombat {
     document.addEventListener('pointerlockchange', this._onPointerLockChange);
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
+    this._unsubscribeAds = [
+      ctx.events.on(EVENTS.WEAPON_CHANGED, detail => { if (detail.ownerId === ownerId) this.syncAds(); }),
+      ctx.events.on(EVENTS.WEAPON_RELOAD_STARTED, detail => {
+        if (detail.ownerId === ownerId) { this.ads.setRequested(false); this.syncAds(); }
+      }),
+    ];
+  }
+
+  syncAds() {
+    const player = this.context.players[0];
+    const active = this.ads.update({ weaponId: player?.weapons?.current?.id,
+      locked: this.controller.locked, canMove: this.context.session?.canMove !== false,
+      reloading: Boolean(player?.weapons?.current?.reloading), downed: Boolean(player?.downed || (player?.damageable && !player.damageable.alive)) });
+    if (active === this.aiming) return;
+    this.aiming = active;
+    this.camera.fov = active ? ADS_FOV : this.baseFov;
+    this.camera.updateProjectionMatrix();
+    this.context.events.emit(EVENTS.ADS_CHANGED, { ownerId: this.ownerId, active });
   }
 
   updateAim() {
@@ -85,12 +117,16 @@ export class PlayerCombat {
       }
     }
     this.updateAim();
+    this.syncAds();
     if (this.controller.locked) this.trigger.update();
     else this.trigger.release();
   }
 
   dispose() {
     this.trigger.release();
+    this.ads.setRequested(false);
+    this.syncAds();
+    for (const unsubscribe of this._unsubscribeAds) unsubscribe();
     window.removeEventListener('wheel', this._onWheel);
     this.recoil?.dispose();
     window.removeEventListener('mousedown', this._onMouseDown);

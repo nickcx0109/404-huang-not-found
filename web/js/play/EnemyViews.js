@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { EVENTS } from '../game/events.js';
 import { PLAYER_BODY } from '../player/PlayerBody.js';
 import { createEnemyBox } from './enemyBox.js';
@@ -71,6 +72,7 @@ export class EnemyViews {
       const distance = Math.hypot(record.x - view.mesh.position.x, record.z - view.mesh.position.z);
       view.mesh.position.set(record.x, (record.y ?? 0) + view.offset, record.z);
       if (Number.isFinite(record.yaw)) view.mesh.rotation.y = record.yaw;
+      this.syncFuse(view, record.fuseProgress ?? 0);
       const hitAge = this.time - view.hitAt;
       // Sliding back from a blow is not walking: the legs stay out of it.
       const stepped = view.rocked && hitAge < view.react.seconds ? 0 : distance;
@@ -87,6 +89,44 @@ export class EnemyViews {
       this.remove(view);
       this.views.delete(id);
     }
+  }
+
+  /** The server's fuse progress drives a fast red warning pulse on every client's zombie model. */
+  syncFuse(view, progress) {
+    const active = progress > 0;
+    if (active !== view.fusing) {
+      view.fusing = active;
+      view.mesh.traverse?.(child => {
+        if (!child.material) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        child.material = materials.map(material => {
+          if (view.ownedMaterials.has(material)) return material;
+          const clone = material.clone();
+          view.ownedMaterials.add(clone);
+          if (clone.color) view.baseColors.set(clone, clone.color.clone());
+          if (clone.emissive) view.baseEmissives.set(clone, { color: clone.emissive.clone(), intensity: clone.emissiveIntensity });
+          return clone;
+        });
+        if (!Array.isArray(child.material)) child.material = child.material[0];
+      });
+    }
+    const pulse = active ? (Math.sin(this.time * 26) > 0 ? 0.95 : 0.12) : 0;
+    view.mesh.traverse?.(child => {
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      for (const material of materials) {
+        if (!material) continue;
+        if (material.emissive) {
+          const base = view.baseEmissives.get(material);
+          if (base) {
+            material.emissive.copy(base.color).lerp(view.redColor, pulse);
+            material.emissiveIntensity = base.intensity + pulse;
+          }
+        } else if (material.color) {
+          const base = view.baseColors.get(material);
+          if (base) material.color.copy(base).lerp(view.redColor, pulse * 0.78);
+        }
+      }
+    });
   }
 
   /** The killing blow throws the body back along the way it faced away from the attacker. */
@@ -108,9 +148,20 @@ export class EnemyViews {
       console.warn('Could not build zombie model:', record.type, error);
     }
     const mesh = zombie?.mesh ?? createEnemyBox(this.style, record.type, this.size);
+    const ownedMaterials = new Set();
+    const baseColors = new Map();
+    const baseEmissives = new Map();
+    mesh.traverse?.(child => {
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      for (const material of materials) {
+        if (material?.color) baseColors.set(material, material.color.clone());
+        if (material?.emissive) baseEmissives.set(material, { color: material.emissive.clone(), intensity: material.emissiveIntensity });
+      }
+    });
     const view = { mesh, zombie, offset: zombie ? 0 : this.size.height / 2, attackAt: -Infinity, hitAt: -Infinity,
       holdUntil: -Infinity, rocked: false, shove: 0, slideFrom: null, react: { seconds: 0.3, lean: 0, head: 0 },
-      recoil: zombieAppearance(record.type)?.recoil ?? 1 };
+      recoil: zombieAppearance(record.type)?.recoil ?? 1, fusing: false, ownedMaterials, baseColors,
+      baseEmissives, redColor: new THREE.Color('#ff1111') };
     mesh.position.set(record.x, (record.y ?? 0) + view.offset, record.z);
     mesh.visible = true;
     this.scene.add(mesh);
@@ -118,8 +169,9 @@ export class EnemyViews {
     return view;
   }
 
-  remove({ mesh, zombie }) {
+  remove({ mesh, zombie, ownedMaterials }) {
     this.scene.remove(mesh);
+    for (const material of ownedMaterials ?? []) material.dispose();
     if (zombie) zombie.dispose();
     else {
       mesh.geometry.dispose();

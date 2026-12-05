@@ -80,7 +80,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
     .register(Enemy, { groan: 'zombie_groan', death: 'zombie_death' })
     .register(Runner, { spawn: 'zombie_scream', groan: 'zombie_groan', death: 'zombie_death' })
     .register(Tank, { spawn: 'zombie_windup', groan: 'zombie_windup', death: 'zombie_death' })
-    .register(Exploder, { spawn: 'zombie_hiss', groan: 'zombie_hiss', death: 'zombie_death' }));
+    .register(Exploder, { spawn: 'zombie_hiss', groan: 'zombie_hiss', death: 'zombie_death', fuse: 'zombie_hiss' }));
   board.install(new WorldSounds(events));
 
   const unlock = () => output.unlock();

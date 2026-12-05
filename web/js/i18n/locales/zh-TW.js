@@ -141,6 +141,17 @@ export const zhTW = Object.freeze({
   'hero.weapon.bat': '鐵絲網球棒',
   'hero.weapon.rifle': '突擊步槍',
   'hero.weapon.pistol': '手槍',
+  'weapon.rifle': '突擊步槍',
+  'weapon.sniper': '狙擊步槍',
+  'weapon.shotgun': '散彈槍',
+  'weapon.smg': '衝鋒槍',
+  'weapon.revolver': '左輪手槍',
+  'weapon.katana': '武士刀',
+  'weapon.chainsaw': '電鋸',
+  'weapon.grenade': '手榴彈',
+  'weapon.molotov': '汽油彈',
+  'weapon.adrenaline': '腎上腺素',
+  'weapon.bandage': '繃帶',
 
   // Connection Screen
   'connection.reconnectingTitle': '連線中斷',

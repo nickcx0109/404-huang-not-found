@@ -28,6 +28,9 @@ export class CrosshairWidget extends HudWidget {
       this.flash('is-firing', KICK_SECONDS);
       if (detail.hit) this.mark.hit();
     });
+    this.listen(events, EVENTS.ADS_CHANGED, detail => {
+      if (detail.ownerId === playerId) this.el.classList.toggle('is-ads', Boolean(detail.active));
+    });
   }
 
   sync(status) {

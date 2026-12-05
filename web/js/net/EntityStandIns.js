@@ -41,7 +41,9 @@ export class EntityStandIns {
     const seen = new Set();
     for (const record of records) {
       seen.add(record.id);
-      this.enemy(record.id, record).damageable.alive = record.state !== 'dead' && record.health > 0;
+      const enemy = this.enemy(record.id, record);
+      enemy.damageable.alive = record.state !== 'dead' && record.health > 0;
+      enemy.fuseProgress = record.fuseProgress ?? 0;
     }
     for (const id of this.enemies.keys()) if (!seen.has(id)) this.enemies.delete(id);
   }

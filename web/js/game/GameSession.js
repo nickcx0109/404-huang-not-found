@@ -223,7 +223,7 @@ export class GameSession {
     // A player's grenade or fire may hurt players too (friendlyFire), even after the thrower died; bullets never do.
     const target = sourcePlayer?.damageable.alive && targetEnemy ? targetEnemy :
       sourcePlayer && info.friendlyFire && targetPlayer ? targetPlayer :
-      sourceEnemy && (targetPlayer || (targetEnemy === sourceEnemy && targetEnemy));
+      sourceEnemy && (targetPlayer || (info.kind === 'explosion' && targetEnemy));
     if (!target) return 0;
     return target.damageable.takeDamage(this.damagePipeline.apply(info));
   }
