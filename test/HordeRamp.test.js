@@ -11,8 +11,9 @@ import { RouteGuide } from '../web/js/game/horde/ForwardGuide.js';
 import { HordeRamp, RouteHordeRamp, createRamp } from '../web/js/game/horde/HordeRamp.js';
 import { createSession } from '../web/js/game/createSession.js';
 import { SessionRoomGame } from '../server/game/SessionRoomGame.js';
+import { ambientChapterOne } from './support/ch1AmbientHorde.js';
 
-const ch1 = JSON.parse(readFileSync(new URL('../web/levels/ch1.json', import.meta.url), 'utf8'));
+const ch1 = ambientChapterOne(); // the pre-G54 ambient horde (the ramp is the same in the shipped chapter 1)
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, a + ' vs ' + b);
 
