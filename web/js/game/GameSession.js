@@ -97,6 +97,13 @@ export class GameSession {
     return true;
   }
 
+  /** The objective can no longer be met: the run is lost although players still stand. */
+  lose() {
+    if (!this.canMove || this.disposed) return false;
+    this.changeState(this.states.gameOver);
+    return true;
+  }
+
   /** True when this player may not walk: the item in their hand keeps them still. */
   isRooted(playerId) {
     const player = this.playerById(playerId);
