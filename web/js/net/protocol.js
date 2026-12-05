@@ -10,6 +10,8 @@ export const CLIENT_MESSAGES = Object.freeze({
   LEAVE: 'leave',
   START: 'start',
   PICK: 'pick',
+  REGROUP: 'regroup',
+  READY: 'ready',
   PING: 'ping',
   INPUT: 'input',
   ACTION: 'action',
@@ -46,10 +48,14 @@ const isNumberOrNull = (value) => value === null || isFiniteNumber(value);
 const isList = (value, isItem) => isArray(value) && value.every((item) => isObject(item) && isItem(item));
 const allFinite = (record, keys) => keys.every((key) => isFiniteNumber(record[key]));
 
-/** `room.players` entry: `{ id, name, displayId?, hero? }`; `hero` is the hero the player picked ('A', 'B', 'C'). */
+/**
+ * `room.players` entry: `{ id, name, displayId?, hero?, ready? }`; `hero` is the hero the player picked
+ * ('A', 'B', 'C'); `ready: true` while the team regroups after a lost game and this player is ready.
+ */
 const isRosterEntry = (p) => isString(p.id) && isString(p.name)
   && (p.displayId === undefined || p.displayId === null || isString(p.displayId))
-  && (p.hero === undefined || p.hero === null || isString(p.hero));
+  && (p.hero === undefined || p.hero === null || isString(p.hero))
+  && (p.ready === undefined || isBoolean(p.ready));
 
 /**
  * Snapshot player: `{ id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve }`.

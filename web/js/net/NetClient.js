@@ -190,6 +190,16 @@ export class NetClient {
     return this._send({ t: CLIENT_MESSAGES.PICK, hero });
   }
 
+  /** 「重新開始」 after a lost game: the team goes back to its room; the answer is a `room` in state `regroup`. */
+  regroup() {
+    return this._send({ t: CLIENT_MESSAGES.REGROUP });
+  }
+
+  /** Says ready to play again (true) or takes it back (false) while the team regroups. */
+  ready(ready) {
+    return this._send({ t: CLIENT_MESSAGES.READY, ready: Boolean(ready) });
+  }
+
   /** Sends the locally simulated pose with the next input `seq`; returns false when not sent. */
   sendInput({ x, y, z, yaw, pitch, sprint = false }) {
     if (!this.isOpen) return false;

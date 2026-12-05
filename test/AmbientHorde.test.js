@@ -402,7 +402,10 @@ test('a zombie that falls too far behind is removed by the session and its place
   assert.ok(before.size > 0);
   controller.z = -90; // a dash down the road: everything spawned so far is left 90 m behind
   session.update(1 / 30);
-  for (const enemy of before) assert.ok(!ctx.enemies.includes(enemy) || enemy.position.z < -40, 'left-behind zombies are gone');
+  const reclaim = session.director.settings.reclaimDistance;
+  for (const enemy of before) {
+    assert.ok(!ctx.enemies.includes(enemy) || Math.hypot(enemy.position.x, enemy.position.z + 90) <= reclaim, 'left-behind zombies are gone');
+  }
   session.dispose();
 });
 

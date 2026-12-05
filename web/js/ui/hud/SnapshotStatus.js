@@ -99,8 +99,12 @@ export class SnapshotStatus extends PlayerStatus {
       record.you = players[index].id === playerId;
       record.host = players[index].id === host;
       record.hero = players[index].hero ?? null;
+      if (players[index].ready === true) record.ready = true;
+      else delete record.ready;
     }
     this.hero = view.heroOf?.(playerId) ?? null;
+    /** Has this player said ready to play again (the team regroups after a lost game)? */
+    this.ready = view.isReady?.(playerId) ?? false;
     this.pickSeconds = view.room?.pickSeconds ?? null;
     this.isHost = host === null || host === playerId;
     this.roster.length = players.length;

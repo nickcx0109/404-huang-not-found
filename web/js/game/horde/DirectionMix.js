@@ -47,8 +47,14 @@ export class DirectionMix {
   sectorOf(bearing) {
     const angle = DirectionMix.wrap(bearing);
     if (Math.abs(angle) <= this._frontHalf) return 'front';
-    if (Math.abs(angle) >= this._sideEnd) return 'back';
+    if (Math.abs(angle) > this._sideEnd) return 'back'; // the edge itself belongs to the side
     return angle > 0 ? 'left' : 'right';
+  }
+
+  /** False when the bearing lies in a sector with no weight (with `back: 0`, anything behind). */
+  allows(bearing) {
+    const name = this.sectorOf(bearing);
+    return this.sectors.find(sector => sector.name === name).weight > 0;
   }
 
   static wrap(angle) {

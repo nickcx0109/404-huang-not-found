@@ -54,7 +54,7 @@ test('HordeSettings validates the front and rest blocks and names the field that
   assert.equal(settings.maxAwakeFor(1), 40);
   assert.equal(settings.maxAwakeFor(3), 48, 'never above the hard limit');
   assert.equal(settings.rest.maxDormant, 120);
-  assert.equal(settings.front.target, 12);
+  assert.equal(settings.front.target, 14);
   const plain = new HordeSettings({ ...ch1.horde, front: undefined, rest: undefined, maxAwake: undefined, pathSearchesPerStep: undefined });
   assert.equal(plain.front, null);
   assert.equal(plain.rest, null);
@@ -64,8 +64,8 @@ test('HordeSettings validates the front and rest blocks and names the field that
   bad({ maxAwake: 10 }, /maxAwake/);
   bad({ maxAwake: 80 }, /maxAwake/);
   bad({ front: { ...ch1.horde.front, target: 99 } }, /front\.target|maxAwake/);
-  bad({ front: { ...ch1.horde.front, maxDistance: 50 } }, /front\.maxDistance/);
-  bad({ rest: { ...ch1.horde.rest, sleepDistance: 10 } }, /sleepDistance/);
+  bad({ front: { ...ch1.horde.front, maxDistance: 60 } }, /front\.maxDistance/);
+  bad({ rest: { ...ch1.horde.rest, sleepDistance: 30 } }, /sleepDistance/);
   bad({ rest: { ...ch1.horde.rest, sleepDistance: 70 } }, /sleepDistance/);
   bad({ rest: { ...ch1.horde.rest, wakeDistance: 40 } }, /wakeDistance/);
   bad({ rest: { ...ch1.horde.rest, maxDormant: 5000 } }, /maxDormant/);

@@ -29,6 +29,7 @@ import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { SnapshotStatus } from '../ui/hud/SnapshotStatus.js';
 import { OnlineCrosshair } from '../ui/hud/OnlineCrosshair.js';
 import { TeamRoomScreen } from '../ui/hud/TeamRoomScreen.js';
+import { ReadyRoomScreen } from '../ui/hud/ReadyRoomScreen.js';
 import { HeroSelectScreen } from '../ui/hud/HeroSelectScreen.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { ConnectionScreen } from '../ui/hud/ConnectionScreen.js';
@@ -52,18 +53,21 @@ const START_REFUSALS = new Set(['start-failed', 'not-host']);
  * server events are republished on the page's bus by NetEventTranslator, so the sounds, HUD
  * widgets and effects of single player react unchanged. The HUD reads a SnapshotStatus.
  *
- * Restarting online is leaving: the result screen's button (or Enter) leaves the team and
- * `onLeave` puts the single-player start screen back, where a new team can be made.
+ * The result screen's 「重新開始」 (or Enter) asks the server to regroup: once it answers with the
+ * room in state `regroup`, `onRegroup` hands the client to a fresh OnlineMode, which shows the
+ * team room with everyone's 「準備」 button; the server starts the level over when all are ready.
+ * 「回到主畫面」 leaves the team and `onLeave` puts the single-player menu back.
  */
 export class OnlineMode extends GameMode {
   /**
    * @param {App} app
    * @param {{client: NetClient, room: object, onLeave: (notice?: string) => void,
    *   onRoom?: (room: object) => void, onRenamed?: (room: object) => void,
-   *   onLevel?: (room: object) => void}} options  `onRenamed` builds a new OnlineMode on the same
-   *   client when the server gives this page another player id (a rejoin into a different slot)
+   *   onLevel?: (room: object) => void, onRegroup?: (room: object) => void}} options  `onRenamed`
+   *   builds a new OnlineMode on the same client when the server gives this page another player id
+   *   (a rejoin into a different slot); `onRegroup` does the same when the team regroups after a lost game
    */
-  constructor(app, { client, room, onLeave, onRoom = null, onRenamed = null, onLevel = null }) {
+  constructor(app, { client, room, onLeave, onRoom = null, onRenamed = null, onLevel = null, onRegroup = null }) {
     super();
     this.app = app;
     this.client = client;
@@ -71,6 +75,9 @@ export class OnlineMode extends GameMode {
     this.onRoom = onRoom;
     this.onRenamed = onRenamed;
     this.onLevel = onLevel;
+    this.onRegroup = onRegroup;
+    /** True once this page asked to regroup and waits for the server's room. */
+    this.regrouping = false;
     this.flowMirror = app.flow ? new LevelFlowMirror(app.level, app.built.collision, app.built.root) : null;
     this.flowHeld = false;
     this.flowHeartbeat = 0;
@@ -159,10 +166,11 @@ export class OnlineMode extends GameMode {
     });
     this.teamScreen = new TeamRoomScreen(document, { i18n: app.i18n });
     this.heroScreen = new HeroSelectScreen(document, { i18n: app.i18n });
+    this.readyScreen = new ReadyRoomScreen(document, { i18n: app.i18n });
     this.connectionScreen = new ConnectionScreen(document, { i18n: app.i18n });
     this.hud = SurvivalHud.compose(new SurvivalHud(document.body, events, id, status, { i18n: app.i18n }), {
       lobby: this.teamScreen, crosshair: new OnlineCrosshair(document),
-      extra: [this.heroScreen, new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n }), this.connectionScreen],
+      extra: [this.heroScreen, this.readyScreen, new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n }), this.connectionScreen],
     });
     app.hud = this.hud;
     this.hud.onStartClick(() => player.requestLock());
@@ -171,6 +179,8 @@ export class OnlineMode extends GameMode {
     this.heroScreen.onPick(hero => this.pickHero(hero));
     this.heroScreen.onForce(() => this.startGame());
     this.heroScreen.onLeave(() => this.leave());
+    this.readyScreen.onReady(ready => this.setReady(ready));
+    this.readyScreen.onLeave(() => this.leave());
     this.connectionScreen.onLeave(() => this.leave());
     this.hud.updateGame(0, this.view);
     this.hud.setStartVisible(false);
@@ -195,7 +205,8 @@ export class OnlineMode extends GameMode {
       client.on('room', message => this._room(message)),
       client.on('error', message => this._error(message.code)),
       client.on('state', state => this._connection(state)),
-      events.on(EVENTS.RESTART_REQUESTED, () => this.leave()),
+      events.on(EVENTS.RESTART_REQUESTED, () => this.regroup()),
+      events.on(EVENTS.MENU_REQUESTED, () => this.leave()),
     ];
     if (app.options.debug) this._installDebug();
   }
@@ -224,6 +235,25 @@ export class OnlineMode extends GameMode {
   pickHero(hero) {
     this.view.notice = null;
     this.client.pick(hero);
+  }
+
+  /**
+   * 「重新開始」 on the result screen: ask the server to bring the team back to its room. A
+   * connection that is gone cannot regroup, so the page leaves the team instead.
+   */
+  regroup() {
+    if (this.regrouping || this.left) return;
+    if (!this.onRegroup || !this.client.regroup()) {
+      this.leave();
+      return;
+    }
+    this.regrouping = true;
+  }
+
+  /** The 「準備」 button: tell the server this player is ready to play again, or not any more. */
+  setReady(ready) {
+    this.view.notice = null;
+    this.client.ready(ready);
   }
 
   /** Leaves the team and goes back to the single-player start screen. */
@@ -337,6 +367,12 @@ export class OnlineMode extends GameMode {
       this.onLevel(room);
       return;
     }
+    if (this.regrouping && room.state === 'regroup') {
+      // Our 「重新開始」 was heard: the team room with the ready buttons is a new mode.
+      this.handedOff = true;
+      this.onRegroup(room);
+      return;
+    }
     const renamed = this.view.applyRoom(room);
     if (!this.view.latest) this.playerViews.setRoster(room.players);
     if (this.view.connection === 'reconnecting') {
@@ -356,6 +392,12 @@ export class OnlineMode extends GameMode {
   }
 
   _error(code) {
+    if (this.regrouping) {
+      // The server would not regroup (the game had not ended there): leave rather than wait.
+      this.regrouping = false;
+      this.leave(code);
+      return;
+    }
     if (this.view.connection === 'reconnecting') {
       // The automatic rejoin was refused (the room is gone or the game went on without us).
       this.view.connection = 'lost';

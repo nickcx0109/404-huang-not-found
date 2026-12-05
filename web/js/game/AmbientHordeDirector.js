@@ -5,6 +5,8 @@ import { DirectionMix } from './horde/DirectionMix.js';
 import { createGuide } from './horde/ForwardGuide.js';
 import { FrontDensity } from './horde/FrontDensity.js';
 import { createRamp } from './horde/HordeRamp.js';
+import { createSight } from './horde/HordeSight.js';
+import { createPlacement } from './horde/SpawnPlacement.js';
 import { LineOfSight } from '../pickups/LineOfSight.js';
 
 /** Seconds to wait before looking for a spawn point again after none was found. */
@@ -14,7 +16,6 @@ const ATTEMPTS = 24;
 const PATH_CHECKS = 4;
 /** Height above the ground of the ray that tells whether a zombie could simply walk straight to the player. */
 const FEET_HEIGHT = 0.25;
-const DEGREES = Math.PI / 180;
 
 /**
  * A WaveDirector with no waves: zombies keep arriving around the players for as long as the chapter
@@ -25,7 +26,9 @@ const DEGREES = Math.PI / 180;
  * block it also keeps the road ahead thick (FrontDensity) however fast they run; with a `rest` block the ones
  * left behind are put to rest by HordeLod before they are ever handed back. With a `ramp` block it starts thin
  * and grows as the players get along the road (HordeRamp): the head counts, the waits and the mix of kinds
- * are all asked of the ramp, which passes them through untouched when there is no ramp.
+ * are all asked of the ramp, which passes them through untouched when there is no ramp. Whether a player could see
+ * a point is asked of a HordeSight (the camera's view with a `sight` block), and where exactly beside the road the
+ * zombie stands of a SpawnPlacement (the edge of the woods with a `woods` block); without them, the original tests.
  *
  * All numbers come from the level's `horde` block (HordeSettings); the director has none of its own.
  */
@@ -40,6 +43,12 @@ export class AmbientHordeDirector extends WaveDirector {
     this.front = this.settings.front ? new FrontDensity(this.settings.front) : null;
     /** How strong the horde is at the players' progress (full strength when the level has no ramp). */
     this.ramp = createRamp(this.settings, this.guide);
+    /** Whether a player could see a point (Strategy: the original test, or the camera's view). */
+    this.sight = createSight(this.settings);
+    /** Where the chosen direction and distance put the zombie (Strategy: on the ring, or at the edge of the woods). */
+    this.placement = createPlacement(this.settings);
+    this._watchers = [];
+    this._allowed = (x, z) => this._inMix(x, z);
     this._wait = 0;
     this._ahead = { x: 0, z: 0 };
     this._standing = [];
@@ -59,6 +68,7 @@ export class AmbientHordeDirector extends WaveDirector {
   start(wave, ctx) {
     this._sight = new LineOfSight(ctx.collision);
     this._feet = new LineOfSight(ctx.collision, { height: FEET_HEIGHT });
+    this.sight.bind(ctx);
     this._route ??= ctx.pathFinder.createRoute();
     this._wait = 0; // The first zombie is due at once, then one every interval.
   }
@@ -74,6 +84,7 @@ export class AmbientHordeDirector extends WaveDirector {
     standing.length = 0;
     for (const player of ctx.players) if (player.damageable.alive && !player.downed) standing.push(player);
     if (standing.length === 0) return false;
+    this.sight.watchers(ctx.players, standing, this._watchers);
     const ramp = this.ramp;
     ramp.survey(standing);
     let alive = 0;
@@ -130,35 +141,26 @@ export class AmbientHordeDirector extends WaveDirector {
     // A top-up starts beyond the fog (where nobody can see it appear), at the near edge of the zone it fills.
     const nearest = this._topUp ? Math.max(settings.minDistance, Math.min(settings.fogDistance, settings.maxDistance - 1)) : settings.minDistance;
     const distance = nearest + ctx.rng() * (settings.maxDistance - nearest);
-    const x = anchor.x - Math.sin(heading) * distance;
-    const z = anchor.z - Math.cos(heading) * distance;
+    const to = this._to.position;
+    if (!this.placement.place(anchor, heading, distance, ctx.rng, this._allowed, to)) return false;
+    const x = to.x;
+    const z = to.z;
     const radius = ctx.pathFinder.radius;
     const bounds = ctx.collision.bounds;
     if (x - radius < bounds.minX || x + radius > bounds.maxX ||
         z - radius < bounds.minZ || z + radius > bounds.maxZ ||
         ctx.collision.hit(x, z, radius, 0, ctx.pathFinder.height)) return false;
-    this._to.position.x = x;
-    this._to.position.z = z;
     for (const player of standing) {
       if (Math.hypot(player.controller.x - x, player.controller.z - z) < settings.minDistance) return false;
-      if (!this._unseenBy(player.controller, x, z)) return false;
     }
-    return true;
+    return this.sight.unseen(this._watchers, x, z);
   }
 
-  /** True when this player cannot see the point: it is lost in the fog, behind a wall, or outside their view. */
-  _unseenBy(controller, x, z) {
-    const settings = this.settings;
-    const dx = x - controller.x;
-    const dz = z - controller.z;
-    if (Math.hypot(dx, dz) >= settings.fogDistance) return true;
-    this._from.position.x = controller.x;
-    this._from.position.y = controller.y ?? 0;
-    this._from.position.z = controller.z;
-    if (!this._sight.clear(this._from, this._to)) return true;
-    if (!Number.isFinite(controller.yaw)) return false;
-    const toPoint = Math.atan2(-dx, -dz);
-    return Math.abs(DirectionMix.wrap(toPoint - controller.yaw)) > settings.viewHalfAngle * DEGREES;
+  /** True when (x, z) lies, from the current anchor, in a direction the mix spawns from (never behind with `back: 0`). */
+  _inMix(x, z) {
+    const anchor = this._anchor;
+    const toPoint = Math.atan2(-(x - anchor.x), -(z - anchor.z));
+    return this.mix.allows(toPoint - Math.atan2(-this._ahead.x, -this._ahead.z));
   }
 
   /**

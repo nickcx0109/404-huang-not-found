@@ -1,6 +1,6 @@
 import { Command } from './Command.js';
 import { ErrorCode } from '../protocol/ErrorCodes.js';
-import { StartResult } from '../rooms/Room.js';
+import { StartResult, RegroupResult } from '../rooms/Room.js';
 import { GateResult } from '../rooms/StartGate.js';
 
 /**
@@ -59,7 +59,9 @@ export class StartCommand extends Command {
     const room = client.room;
     if (!room.isPlaying && !room.isHost(client.playerId)) return server.fail(client, ErrorCode.NOT_HOST);
     // A failed start already told every member start-failed.
-    if (room.start(server.now()) === StartResult.ALREADY_PLAYING) server.fail(client, ErrorCode.STARTED);
+    const result = room.start(server.now());
+    if (result === StartResult.ALREADY_PLAYING) server.fail(client, ErrorCode.STARTED);
+    if (result === StartResult.REGROUPING) server.fail(client, ErrorCode.REGROUPING);
   }
 }
 
@@ -76,5 +78,32 @@ export class PickCommand extends Command {
     const result = client.room.pick(client.playerId, hero);
     if (result === GateResult.TAKEN) return server.fail(client, ErrorCode.HERO_TAKEN);
     if (result !== GateResult.OK) server.fail(client, result === GateResult.CLOSED ? ErrorCode.NOT_PICKING : ErrorCode.BAD_MESSAGE);
+  }
+}
+
+/**
+ * `regroup`: 「重新開始」 after a lost game. The team goes back to its room (same code, members and
+ * heroes), where everyone says `ready`; the sender gets the `room` message either way, and
+ * `not-over` while the game is still being played.
+ */
+export class RegroupCommand extends Command {
+  constructor() { super('regroup'); }
+
+  execute(server, client) {
+    if (!client.inRoom) return server.fail(client, ErrorCode.NO_ROOM);
+    if (client.room.regroup(client.playerId) !== RegroupResult.OK) server.fail(client, ErrorCode.NOT_OVER);
+  }
+}
+
+/**
+ * `ready`: say ready to play again (`ready: true`) or take it back while the team regroups. Every
+ * member hears the new roster; when everyone is ready the level starts over. `not-regrouping` otherwise.
+ */
+export class ReadyCommand extends Command {
+  constructor() { super('ready'); }
+
+  execute(server, client, { ready }) {
+    if (!client.inRoom) return server.fail(client, ErrorCode.NO_ROOM);
+    if (client.room.ready(client.playerId, ready) !== RegroupResult.OK) server.fail(client, ErrorCode.NOT_REGROUPING);
   }
 }

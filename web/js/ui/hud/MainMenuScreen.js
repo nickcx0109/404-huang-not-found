@@ -7,7 +7,14 @@ import { I18n } from '../../i18n/I18n.js';
  * all in the left column so the key art on the right stays in view.
  */
 export class MainMenuScreen extends MenuScreen {
-  constructor(doc, actions, { i18n = I18n.default, profile = null } = {}) {
+  /**
+   * @param {Document} doc
+   * @param {Array<object>} actions  one MenuEntry each
+   * @param {{i18n?: I18n, profile?: PlayerProfile|null,
+   *   shortcuts?: Array<{sequence: {press(event): boolean, reset(): void}, activate: () => void}>}} [options]
+   *   shortcuts: hidden key sequences (SecretKeySequence) and what they open; nothing on screen shows them
+   */
+  constructor(doc, actions, { i18n = I18n.default, profile = null, shortcuts = [] } = {}) {
     super(doc, i18n.t('menu.title'));
     this.i18n = i18n;
     this.el.classList.add('hud-main-menu');
@@ -17,6 +24,7 @@ export class MainMenuScreen extends MenuScreen {
     this.titleName = this.part('span', 'hud-title-name', this.titleEl);
     this.setTitle(i18n.t('menu.title'));
     this.profile = profile;
+    this.shortcuts = shortcuts;
     this.goal = this.part('p', 'hud-screen-summary');
     this.goal.textContent = i18n.t('menu.summary');
     this._statusGoal = null;
@@ -52,7 +60,22 @@ export class MainMenuScreen extends MenuScreen {
 
   enter() {
     this._updateProfile();
+    for (const shortcut of this.shortcuts) shortcut.sequence.reset();
     super.enter();
+  }
+
+  /** Every key goes past the hidden shortcuts; the one that completes a sequence is taken, the rest walk the menu as usual. */
+  onKey(event) {
+    // Letters typed into a text field are words, not a shortcut.
+    if (event.target?.matches?.('input, textarea, select, [contenteditable]')) return false;
+    let taken = false;
+    for (const shortcut of this.shortcuts) {
+      if (shortcut.sequence.press(event) && !taken) {
+        taken = true;
+        shortcut.activate();
+      }
+    }
+    return taken;
   }
 
   sync(status) {

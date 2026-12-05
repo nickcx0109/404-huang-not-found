@@ -111,6 +111,13 @@ export class HordeSettings {
     }
     /** How the horde grows along the route (RouteHordeRamp), or null for full strength from the start. */
     this.ramp = data.ramp === undefined ? null : HordeSettings.readRamp(section(data, 'ramp'), this);
+    /**
+     * How the players' camera sees (CameraSight), or null for the original rough test. With it, `fogDistance`
+     * is a view depth (how the renderer fogs) and resting and waking also wait until nobody looks.
+     */
+    this.sight = data.sight === undefined ? null : HordeSettings.readSight(section(data, 'sight'));
+    /** Where beside the road new zombies stand (WoodsEdgePlacement), or null to use the ring point itself. */
+    this.woods = data.woods === undefined ? null : HordeSettings.readWoods(section(data, 'woods'), this);
     Object.freeze(this);
   }
 
@@ -178,6 +185,46 @@ export class HordeSettings {
       return Object.freeze({ at, strength, types: Object.freeze(types) });
     });
     return Object.freeze(points);
+  }
+
+  /**
+   * `sight: { verticalHalfAngle, eyeHeight, heights, halfWidth, cover?, trunkScale?, boxCover? }`: degrees up and
+   * down the camera sees (half, with a margin), the eye above the feet, the heights on a zombie that count as seen
+   * (m), half its width, the prop names whose trunks hide (e.g. ["tree"]), how much of a prop's width is trunk,
+   * and whether visible boxes hide (true unless false).
+   */
+  static readSight(sight) {
+    const heights = sight.heights;
+    if (!Array.isArray(heights) || heights.length === 0 || !heights.every(h => Number.isFinite(h) && h >= 0)) {
+      throw new TypeError('horde.sight.heights must list heights in metres, 0 or more');
+    }
+    const cover = sight.cover === undefined ? [] : sight.cover;
+    if (!Array.isArray(cover) || !cover.every(name => typeof name === 'string' && name !== '')) {
+      throw new TypeError('horde.sight.cover must list prop names');
+    }
+    if (sight.boxCover !== undefined && typeof sight.boxCover !== 'boolean') {
+      throw new TypeError('horde.sight.boxCover must be true or false');
+    }
+    return Object.freeze({
+      verticalHalfAngle: positive(sight, 'verticalHalfAngle', 'horde.sight', { max: 89 }),
+      eyeHeight: positive(sight, 'eyeHeight', 'horde.sight'),
+      heights: Object.freeze([...heights]),
+      halfWidth: nonNegative(sight, 'halfWidth', 'horde.sight'),
+      cover: Object.freeze([...cover]),
+      trunkScale: sight.trunkScale === undefined ? 1 : positive(sight, 'trunkScale', 'horde.sight', { max: 2 }),
+      boxCover: sight.boxCover ?? true,
+    });
+  }
+
+  /** `woods: { inner, outer }`: new zombies stand this many metres from the route's centre line. Needs a route. */
+  static readWoods(woods, settings) {
+    if (!settings.route) throw new TypeError('horde.woods needs horde.route to measure from');
+    const result = {
+      inner: positive(woods, 'inner', 'horde.woods'),
+      outer: positive(woods, 'outer', 'horde.woods'),
+    };
+    if (result.outer <= result.inner) throw new RangeError('horde.woods.outer must be greater than inner');
+    return Object.freeze(result);
   }
 
   /** How many zombies may be awake at once with this many players (the hard cap). */

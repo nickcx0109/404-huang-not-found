@@ -65,6 +65,11 @@ export class SessionRoomGame extends RoomGame {
     this._sinceSnapshot = 0;
   }
 
+  /** Lost or won: the session shows its result screen and the team may regroup. */
+  get finished() {
+    return this.session?.canRestart === true;
+  }
+
   start(room) {
     const level = this.loadLevel(room.level);
     const spawns = level?.spawns?.players;
@@ -81,6 +86,9 @@ export class SessionRoomGame extends RoomGame {
     for (const [id, controller] of controllers) controller.attach(session, id);
     this.session = session;
     this.controllers = controllers;
+    // A team that regrouped plays the level again: nothing is pending, every page is on it.
+    this.pendingLevel = null;
+    this.reloading = new Set();
     this.inputs = new Map([...controllers].map(([id, controller]) => [id, new InputThrottle(controller)]));
     this.relay.attach(session.context.events, message => room.broadcast(message));
     this.levelFlow = new RoomLevelFlow(session, controllers, this.cleared,
@@ -231,6 +239,9 @@ export class SessionRoomGame extends RoomGame {
     this.relay.detach();
     this.session?.dispose();
     this.session = null;
+    this.levelFlow = null;
+    // The next start (a regrouped team) sends every page a fresh first snapshot.
+    this.writer = new SnapshotWriter();
     this.controllers.clear();
     this.inputs.clear();
     this.history.clear();

@@ -10,6 +10,7 @@ import { LevelData } from '../web/js/LevelData.js';
 import { MessageParser } from '../server/protocol/ClientMessages.js';
 import { parseServerMessage } from '../web/js/net/protocol.js';
 import { InteractAction } from '../server/game/actions/InteractAction.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 
 const base = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 function level(name, target, blocked = false) {
@@ -46,6 +47,32 @@ test('online exits require E at the authoritative pose; transition carries every
   assert.equal(room.level, 'a', 'entry without held E does not travel');
   step(1, true);
   assert.equal(room.level, 'b');
+});
+
+test('a team that dies after a level change regroups on the level it died on, not the one it began on', t => {
+  const { game, room, step, place } = setup(t);
+  place(5); step(1, true);
+  assert.equal(room.level, 'b');
+  step(2);
+  const lost = game.session;
+  assert.equal(lost.state, 'playing', 'the run goes on on the new level: ' + lost.state);
+  for (let hit = 0; hit < 30 && !game.finished; hit++) {
+    for (const player of lost.context.players) {
+      if (player.damageable.alive) player.damageable.takeDamage(new DamageInfo({ amount: 9999, sourceId: 'test', targetId: player.id }));
+    }
+    step();
+  }
+  assert.equal(lost.state, 'game-over');
+  assert.equal(game.finished, true);
+  room.regroup('p1');
+  room.regroup('p2');
+  assert.equal(room.state, 'regroup');
+  room.ready('p1', true);
+  room.ready('p2', true);
+  assert.equal(room.state, 'playing');
+  assert.notEqual(game.session, lost);
+  assert.equal(room.level, 'b');
+  assert.equal(game.session.context.level.name, 'b', 'the new run loads the level the team was on');
 });
 
 test('room transition keeps health, ammo and held seats; rejoin observes current level and arrival', t => {
