@@ -16,6 +16,7 @@ import { PickupMirror } from '../net/PickupMirror.js';
 import { AmmoCrateMirror } from '../net/AmmoCrateMirror.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
 import { ObjectiveMarkers } from './ObjectiveMarkers.js';
+import { standardObjectiveOutlines } from '../views/outline/standardOutlines.js';
 import { EffectMirror } from '../net/EffectMirror.js';
 import { createWeaponCatalog } from '../game/createSession.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
@@ -151,7 +152,7 @@ export class OnlineMode extends GameMode {
     // Blood is drawn from the relayed entity.damaged, each browser on its own; shooters are found among the snapshot's players.
     this.bloodViews = new BloodSprayViews(app.scene, events, { locate: shooter => this.standIns.player(shooter).position });
     // What the level's objective shows in the world (chapter 3: the fuel barrels); the snapshots say what happened to it.
-    this.objectiveView = ObjectiveViews.standard().create(app.level, {
+    this.objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
       root: app.built.root, objective: null, localId: id,
       locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
     });

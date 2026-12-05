@@ -5,5 +5,5 @@
   ],
   "extends": "ch3",
 
-  "hemisphere": { "intensity": 1.55 }
+  "hemisphere": { "intensity": 1.25 }
 }

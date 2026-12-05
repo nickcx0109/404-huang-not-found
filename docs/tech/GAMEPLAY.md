@@ -244,7 +244,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `MeleeWeapon` 是近戰基底：`usesAmmo` 為 false，`fire` 不扣子彈、`reload` 不做事，冷卻照舊。`Bat`：傷害 45、距離 2.2 m（算到敵人身體邊緣）、前方 90 度、冷卻 0.6 秒。命中用 `MeleeSwing` Strategy：最近、在前方扇形內、沒被牆擋的活敵人，送 `kind: 'melee'` 的 `DAMAGE_REQUESTED`，打的是身體，不算爆頭。
 - 地上的槍是關卡 `type: "weapon"` marker。位置固定；`item` 寫了就放那一把，**不寫就每局用 `ctx.rng` 從 `WeaponCatalog` 發一把**（`installGameplay` 註冊 `rifle`、`shotgun`、`smg`、`revolver`）。發法是 `ItemDeck`：每個 pool 像洗好的一副牌，每種都先出現一次才會重複，所以點數夠的話每種武器地上都有一把，只是每局位置不同。**規則：所有撿得到的武器（槍和撿來的近戰）都要在這份名單裡**，新武器在 `WeaponCatalog` 註冊就會自動加入。開局就有、不會丟的手槍和球棒不在名單裡。**投擲物和治療物不放進這份名單**：之後各有自己的清單和 marker 種類（`throwable`、`healing`），三種分開抽。**每個場景（每個關卡檔）至少 8 個 `weapon`、4 個 `healing`、4 個 `throwable`、2 個 `melee` marker 和 3 個 `ammo` 彈藥箱**，`test/LevelPickupSpots.test.js` 會檢查；`healing`、`throwable` 的點從各自的 pool 抽（見下一節）。`PickupField.fromLevel` 每個 marker 建一個 `WeaponPickup`，裡面放的是真的 Weapon 物件。
 - E 送 `PICKUP_REQUESTED`；Session 在玩家能移動時（Playing、WaveBreak）呼叫 `PickupField.take`：撿最近、搆得到的那把，用 `LoadoutHolder.equip` 放進主武器格並拿在手上，原本那把留在同一個位置，子彈數不變。撿到同款的槍也是交換，**不會補子彈**。成功發 `WEAPON_PICKED_UP`。
-- 畫面：`WeaponPickupViews` 讓本機與線上的槍、近戰武器、治療物和投擲物共用第一人稱的 3D 模型。每種道具的靜態模型快取一份，依關卡擺放點旋轉，地面用一圈共用材質的脈動光環標示，上方再浮一顆柔和的光點（`PickupBeacons`：每個 view 一個 `THREE.Points`，一次 draw call，加色混合、不受霧影響、會被牆擋；`BeaconPulse` 管上下浮動和明暗呼吸，每個點的相位依位置固定），槍和近戰橘色、治療物紅色、投擲物黃色，黑暗場景 10～15 m 外看得到。空掉的點不發光。不加燈。交換後會顯示留在原地的道具。HUD 的提示從 `PlayerStatus.pickup` 來（`E  PICK UP RIFLE` 或 `E  SWAP FOR RIFLE`）；撿到時不跳字卡。拿球棒時 `PlayerStatus.armed` 為 false，彈藥欄不顯示。
+- 畫面：`WeaponPickupViews` 讓本機與線上的槍、近戰武器、治療物和投擲物共用第一人稱的 3D 模型。每種道具的靜態模型快取一份，依關卡擺放點旋轉，地面用一圈共用材質的脈動光環標示，模型外面再套一層高光外框（共用的 `OutlineShell`，見下一條；每種顏色一個：槍和近戰橘色、治療物紅色、投擲物黃色），黑暗場景 10～15 m 外看得到。空掉的點連模型帶外框一起隱藏。不加燈。交換後會顯示留在原地的道具。HUD 的提示從 `PlayerStatus.pickup` 來（`E  PICK UP RIFLE` 或 `E  SWAP FOR RIFLE`）；撿到時不跳字卡。拿球棒時 `PlayerStatus.armed` 為 false，彈藥欄不顯示。
 
 ## 治療物、投擲物、跳躍、後座力（G16、G20）
 
@@ -260,7 +260,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `Katana`（`MeleeWeapon` 子類，第 4 格 `special`）：用 `MeleeSweep` Strategy（`MeleeSwing` 子類），範圍內、前方 150 度、沒被牆擋的殭屍**全部**砍到，各 70，間隔 0.5 秒，距離 2.6 m。
 - `Chainsaw`（第 4 格）：`automatic`，按住每 0.1 秒對前方 60 度、3 m 內最近的殭屍打 20（每秒 200）。每次砍扣電，電量 100 約 30 秒用完，沒電 `fire` 回傳 false。換電就是撿另一把鏈鋸（交換）。`Weapon.charge` 讓道具欄顯示剩餘百分比。
 - 兩者註冊在 `pool: ['weapon', 'melee']`：一般武器點也可能抽到，`melee` 點只抽這兩把。球棒（第 3 格）不會丟。
-- 彈藥箱：關卡 `type: "ammo"` marker → `AmmoCrateField` 裡的 `AmmoCrate`。按 E 把身上所有槍的彈匣和備彈補滿，之後這個箱子休息 60 秒（大家共用）。槍都滿的時候不會用掉。提示：`E  REFILL AMMO`、`AMMO  READY IN 42s`、`AMMO  FULL`。發 `AMMO_REFILLED`。畫面是 `AmmoCrateViews`：橄欖色箱子加綠色脈動邊框，上方浮一顆綠色光點（`PickupBeacons`）；休息時邊框變暗、光點熄掉。
+- 彈藥箱：關卡 `type: "ammo"` marker → `AmmoCrateField` 裡的 `AmmoCrate`。按 E 把身上所有槍的彈匣和備彈補滿，之後這個箱子休息 60 秒（大家共用）。槍都滿的時候不會用掉。提示：`E  REFILL AMMO`、`AMMO  READY IN 42s`、`AMMO  FULL`。發 `AMMO_REFILLED`。畫面是 `AmmoCrateViews`：橄欖色箱子加綠色脈動外框（`OutlineShell`，每個箱子一個）；休息時外框變成暗綠、不再脈動。
 - E 現在交給 `InteractionList`（Composite）：`[PickupField, AmmoCrateField]`，誰在這裡有東西誰回應。兩者都實作 `take(player, ctx)` 和 `offerFor(player, out, time)`；offer 帶 `verb`（PICK UP／SWAP FOR／REFILL）和 `note`（FULL、READY IN …），`PromptWidget` 只照著拼字。
 
 - 跳躍：空白鍵，`PlayerController` 裡組合一個 `Footing`（內含 `JumpMotion`：起跳 4.6 m/s、重力 13，頂點約 0.81 m、約 0.7 秒）。高度是腳的絕對高度：箱頂 ≤ 0.45 m 直接走上去，≤ 0.85 m 要跳上去，更高的擋住；可以站在箱子上、走出邊緣掉下去。`CollisionWorld.move` 多了 `lift` 參數（可踏上的高度），`supportAt`／`ceilingAt` 查腳下的面和頭上的天花板。
@@ -416,6 +416,16 @@ stateDiagram-v2
 - 新增一種過關條件：寫一個 `Objective` 子類，在 `Objectives.standard()` 加一行 `register`，在關卡檔寫 `objective.type`。
 - `ReachObjective`（`reach`）：有 `marker` 時，站著（活著、沒倒地）的玩家走進那個 `objective` 標記的 `r` 就 `win()`。`BoardObjective`（`board`，繼承它）：走到不算，要在標記裡按 E。E 在 `PlayerCombat` 先送 `PICKUP_REQUESTED`、再送 `OBJECTIVE_REQUESTED`，Session 在可行動時轉給 `objective.request(playerId, session)`（`Objective` 預設什麼都不做）；線上是 `board` action。E 不是結算畫面的按鍵，不會和「重新開始」的 Enter 衝突；吉普車旁若剛好也有可撿的東西，同一下 E 也會撿起來。
 - `Objective.beacon`：要玩家走過去互動的標記 id（`BoardObjective` 才有）。有的話 `views/objectives/ObjectiveBeacon.js` 在 `outline` 指定的道具外面套一層放大 5%、只畫背面的藍色外殼，和地上武器一樣脈動；`ObjectivePrompt` 在本地玩家站進標記時顯示「按 E 上車」。只有 `play=1` 才建立。
+
+### 高光外框 OutlineShell（`web/js/views/outline/`）
+
+可以互動的東西（地上的武器／治療物／投擲物、彈藥箱、第一章吉普車、第三章燃料桶）都用同一個類別畫外框，不再有浮動光球。做法是反向外殼：複製一份模型、放大一點（預設 1.05 倍）、所有 mesh 換成同一個只畫背面的 `MeshBasicMaterial`，所以只有一圈邊露在真模型外面；單色、不受霧影響、不投影、不複製燈。
+
+- `OutlineShell`（用到 Three，不能在 Node 測）：一個實例一份材質（一個顏色、一種脈動），可以有很多份複本，一起變化。`around(source)` 回傳放在同一個空間的複本（吉普車、彈藥箱用，呼叫端自己加進場景）；`on(source)` 把複本直接掛成 source 的子物件（武器模型、燃料桶用，source 移動、轉向、隱藏時外框跟著）。`setLit(false)` 讓外框變成 `restColor`、停止脈動（休息中的彈藥箱）。脈動靠每個 mesh 的 `onBeforeRender` 用 `clock` 更新，view 不用每幀呼叫。
+- `OutlinePulse`（純邏輯，有測試）：`opacity(time, lit, phase)`，亮時在 `min`～`max` 之間呼吸，不亮時固定 `rest`。
+- 外框會不會被牆擋由選項 `depthTest`／`renderOrder` 決定（預設被牆擋、`renderOrder` 0）。要讓某種東西穿牆（G56：燃料桶）只要在它的 OutlineShell 設 `depthTest: false`、`renderOrder` 放後面，view 裡不用判斷種類。
+- 各 view 的顏色／脈動寫在自己的資料裡：`WeaponPickupViews` 的 `OUTLINE_COLORS`（依道具的第一個池）、`AmmoCrateViews`、`ObjectiveBeacon`（藍）、`views/outline/standardOutlines.js`（依關卡 objective `type` 做一個 OutlineShell，由 `ObjectiveViews.standard(outlines)` 交給對應的 view，現在只有 `fuel`）。
+- 全部只在 `play=1` 才建立，沒有 `play=1` 的畫面不變。
 
 ### 章節串接（G37）
 

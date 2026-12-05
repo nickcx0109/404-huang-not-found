@@ -3,6 +3,7 @@ import { CarryOverStore } from '../level/CarryOverStore.js';
 import { ObjectiveCarryStore } from '../level/ObjectiveCarryStore.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
 import { ObjectiveMarkers } from './ObjectiveMarkers.js';
+import { standardObjectiveOutlines } from '../views/outline/standardOutlines.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
@@ -183,7 +184,7 @@ export function createGameplayRun(app, {
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
     new StaminaCues(app.player, ctx.events, player.id), app.audio];
   // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
-  const objectiveView = ObjectiveViews.standard().create(app.level, {
+  const objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
     root: app.built.root, objective: app.game.objective, localId: player.id,
     locate: id => {
       const mate = ctx.players.find(candidate => candidate.id === id);
