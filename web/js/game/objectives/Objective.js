@@ -17,6 +17,9 @@ export class Objective {
   /** Language key of the line the HUD shows at the top instead of how many zombies are left, or null for that count. */
   get statusLine() { return null; }
 
+  /** A count toward a target for the HUD, { label, count, target } with `label` a language key, or null. */
+  get tally() { return null; }
+
   /**
    * Things of this objective the players use with E (parts with `take` and `offerFor`, like a
    * PickupField); the session asks them before the guns on the ground. None by default.

@@ -6,6 +6,7 @@ import { PickupInteraction } from '../web/js/pickups/PickupInteraction.js';
 
 test('the Objective base has no tally, no interactions and nothing to carry', () => {
   const plain = new EndlessObjective();
+  assert.equal(plain.tally, null);
   assert.deepEqual(plain.interactions, []);
 });
 
