@@ -19,6 +19,10 @@ export const EVENTS = Object.freeze({
   RESTART_REQUESTED: 'game.restart-requested',
   /** The result screen's 「回到主畫面」: leave this run for the main menu (online: leave the team). */
   MENU_REQUESTED: 'game.menu-requested',
+  /** The pause menu's 「重新開始」 (single player): the same level again at once, while the run is still going. */
+  PAUSE_RESTART_REQUESTED: 'game.pause-restart-requested',
+  /** The pause menu's 「回到主畫面」 (single player): drop the running run for the main menu. */
+  PAUSE_MENU_REQUESTED: 'game.pause-menu-requested',
   FIRE_REQUESTED: 'player.fire-requested',
   RELOAD_REQUESTED: 'player.reload-requested',
   SWITCH_REQUESTED: 'player.switch-requested',
