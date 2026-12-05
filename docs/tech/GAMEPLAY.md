@@ -457,6 +457,7 @@ stateDiagram-v2
 - **給後面的流程讀**：`session.objective.complete` 是「這一局送滿了沒」；換樓層或換頁之後讀 `FuelProgress.fromJSON(objective.carryState()).complete`（不是燃料的資料 `fromJSON` 回 `null`）。
 - 換樓層：單機是 `level/ObjectiveCarryStore`（sessionStorage，取一次就刪），`installLevelFlow` 存、`installGameplay` 取；線上是 `SessionRoomGame.changeLevel` 直接交給下一層的 session，全隊重來（`start()`）時清掉。背著桶子換樓層，桶子跟著過去（`visiting`）；背的人離開，桶子回原位。
 - 畫面：`views/FuelBarrelViews` 不新增模型，直接移動、隱藏關卡裡原本的 `fuel_barrel` 道具（自己背的不畫，隊友背的畫在背後）；`play/ObjectiveViews` 依過關條件的種類註冊外觀。HUD 是 `ui/hud/TallyWidget`（「燃料 3 / 10」）和 `ui/hud/CarryWidget`（背著桶子時在上方中間多一行「背著燃料桶」加桶子圖示，背起時跳一下，送進貨梯、爆炸或桶子回原位就消失；判斷在 `ui/hud/logic/CarryNotice`；資料只從 `PlayerStatus.carrying` 來，單機由 `Objective.carriedBy` 填，線上由快照每個玩家的 `carrying` 欄位經 `SnapshotStatus` 填）。沒有 `play=1` 時這些都不安裝。
+- 貨梯的穿牆標記（G59）：`game/fuel/LiftMarker`（純邏輯：貨梯 `depot` marker 上方 3.4 m；還沒送滿才顯示；離本地玩家幾公尺；本地玩家背著桶子時 `emphasis` 為 1）加上 `views/FuelLiftMarkerView`（Sprite，`depthTest: false`、`renderOrder` 1000，隔牆也看得到；字樣是「貨梯：把燃料桶送到這裡」加距離，字串在 i18n 的 `marker.fuel.lift`、`marker.distance`；越遠畫得越大，背著桶子時變金色、放大並脈動，送滿就消失）。`play/ObjectiveMarkers` 依過關條件種類註冊，單機（`installGameplay`）和線上（`OnlineMode`，用 `FuelMirror` 跟著伺服器的桶子）都從這個註冊表建立。`ch3_roof` 沒有燃料條件，所以只有 `ch3` 有。沒有 `play=1` 時不建立。
 - 還沒做：不能主動放下、背著時沒有禁止衝刺（整體速度乘 0.55）、沒有專屬音效；`FUEL_LIFTED`／`FUEL_DELIVERED`／`FUEL_DESTROYED` 事件線上不轉送（狀態走快照）。
 
 ## 新增 HUD 元件
