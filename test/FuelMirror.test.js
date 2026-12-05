@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FuelMirror } from '../web/js/net/FuelMirror.js';
+import { SnapshotWriter, CRATE_REFRESH_FRAMES } from '../server/game/SnapshotWriter.js';
+import { createSession } from '../web/js/game/createSession.js';
+import { EVENTS } from '../web/js/game/events.js';
 
 const LEVEL = {
   name: 'mirror-test', bounds: { w: 40, d: 40 }, colliders: [], props: [], bookmarks: [],
@@ -35,4 +38,28 @@ test('FuelMirror takes in a barrel from another floor and lets it go again', () 
   assert.deepEqual([mirror.barrels.length, mirror.barrels[2].visiting, mirror.barrels[2].carrierId], [3, true, 'p1']);
   assert.deepEqual(mirror.apply([{ id: 'fuel_01', state: 'ground' }]), ['fuel_15']);
   assert.equal(mirror.barrels.length, 2);
+});
+
+test('the snapshot lists the barrels when they change and now and then, and the mirror reads it', t => {
+  const controller = { x: 4.5, z: 0, yaw: 0 };
+  const session = createSession(LEVEL, { players: [{ id: 'p1', controller }] });
+  t.after(() => session.dispose());
+  session.start();
+  session.update(1 / 30);
+  session.update(1 / 30);
+  const writer = new SnapshotWriter();
+  const mirror = FuelMirror.fromLevel(LEVEL);
+  const first = writer.frame(session, { tick: 1, time: 0 });
+  assert.deepEqual(first.fuel, [{ id: 'fuel_01', state: 'ground' }, { id: 'fuel_02', state: 'ground' }]);
+  assert.equal(writer.frame(session, { tick: 2, time: 0 }).fuel, undefined, 'nothing changed');
+  session.context.events.emit(EVENTS.PICKUP_REQUESTED, { ownerId: 'p1' });
+  const lifted = writer.frame(session, { tick: 3, time: 0 });
+  assert.deepEqual(lifted.fuel[0], { id: 'fuel_01', state: 'carried', by: 'p1' });
+  assert.deepEqual(mirror.apply(lifted.fuel), ['fuel_01']);
+  let resent = 0;
+  for (let frame = 0; frame < CRATE_REFRESH_FRAMES; frame++) if (writer.frame(session, { tick: 4 + frame, time: 0 }).fuel) resent++;
+  assert.equal(resent, 1, 'a page that missed it catches up within a second');
+  const plain = createSession({ ...LEVEL, objective: undefined }, { players: [{ id: 'p1', controller }] });
+  t.after(() => plain.dispose());
+  assert.equal(new SnapshotWriter().frame(plain, { tick: 1, time: 0 }).fuel, undefined);
 });

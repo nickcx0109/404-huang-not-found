@@ -23,6 +23,9 @@ export class SnapshotWriter {
     /** Wire id per live effect (effects have no id of their own); numbers keep the snapshot small. */
     this._effectIds = new WeakMap();
     this._nextEffectId = 1;
+    /** The fuel barrels' states as last sent, and snapshots since then. */
+    this._fuelKey = null;
+    this._fuelFrames = 0;
     /** The crates' ready flags as last sent, and snapshots since then. */
     this._crateKey = null;
     this._crateFrames = 0;
@@ -53,6 +56,8 @@ export class SnapshotWriter {
     if (pickups) message.pickups = pickups;
     const crates = this.crates(session);
     if (crates) message.crates = crates;
+    const fuel = this.fuel(session);
+    if (fuel) message.fuel = fuel;
     const effects = this.effects(session);
     if (effects) message.effects = effects;
     return message;
@@ -168,6 +173,24 @@ export class SnapshotWriter {
     if (key === this._crateKey && this._crateFrames < CRATE_REFRESH_FRAMES) return undefined;
     this._crateKey = key;
     this._crateFrames = 0;
+    return list;
+  }
+
+  /**
+   * What has become of each fuel barrel of an objective that has them: [{id, state, by}], `by` the
+   * carrier's id while it is on a back. Sent like the crates: on the first snapshot, when anything
+   * changes, and every CRATE_REFRESH_FRAMES snapshots; undefined otherwise and without barrels.
+   */
+  fuel(session) {
+    const barrels = session.objective?.field?.barrels;
+    if (!Array.isArray(barrels) || barrels.length === 0) return undefined;
+    const list = barrels.map(barrel => (barrel.carrierId === null ? { id: barrel.id, state: barrel.state } :
+      { id: barrel.id, state: barrel.state, by: barrel.carrierId }));
+    const key = list.map(record => record.id + ':' + record.state + ':' + (record.by ?? '')).join('|');
+    this._fuelFrames++;
+    if (key === this._fuelKey && this._fuelFrames < CRATE_REFRESH_FRAMES) return undefined;
+    this._fuelKey = key;
+    this._fuelFrames = 0;
     return list;
   }
 
