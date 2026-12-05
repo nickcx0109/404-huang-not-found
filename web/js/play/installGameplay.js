@@ -1,6 +1,7 @@
 import { createLocalSession, createWeaponCatalog } from '../game/createSession.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { ObjectiveCarryStore } from '../level/ObjectiveCarryStore.js';
+import { ObjectiveViews } from './ObjectiveViews.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
@@ -167,6 +168,15 @@ export function createGameplayRun(app, { lobbyScreen = null, carryOver = null, o
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
     new StaminaCues(app.player, ctx.events, player.id), app.audio];
+  // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
+  const objectiveView = ObjectiveViews.standard().create(app.level, {
+    root: app.built.root, objective: app.game.objective, localId: player.id,
+    locate: id => {
+      const mate = ctx.players.find(candidate => candidate.id === id);
+      return mate ? { x: mate.position.x, z: mate.position.z, yaw: mate.controller.yaw ?? 0 } : null;
+    },
+  });
+  if (objectiveView) app.gameViews.push(objectiveView);
   // Built only when this run opens with the menu: taking the intro is a one-time thing.
   const menuOptions = () => ({
     settings: app.settings, qualityOverride: app.options.quality, i18n: app.i18n, profile: app.profile,
