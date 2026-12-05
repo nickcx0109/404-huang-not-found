@@ -58,6 +58,11 @@
     "ch3Lift": "#2a2e30",
     "ch3LiftDark": "#0d0e0f",
     "ch3Hazard": "#7d6a25",
+    "ch3LiftLeaf": "#565c5f",
+    "ch3Card": "#c4c8c6",
+    "ch3CardHolder": "#3c4246",
+    "ch3CardPhoto": "#16181a",
+    "ch3Lanyard": "#7a2420",
     "ch3Rocket": "#5a5f5e",
     "ch3RocketDark": "#22262a",
     "ch3Pad": "#2f3231",
@@ -96,6 +101,10 @@
       "light": { "intensity": 1.9, "distance": 9, "decay": 2 }
     },
     "ch3Led": { "color": "#52ff86", "intensity": 2.4 },
+    "ch3Access": { "color": "#4fa8ff", "intensity": 2.6 },
+    "ch3Locked": { "color": "#ff4a3a", "intensity": 2.4 },
+    "ch3LiftCar": { "color": "#8f9a94", "intensity": 0.26 },
+    "ch3LiftLamp": { "color": "#dfe8e2", "intensity": 2.2 },
 
     "surfaces": {
       "ground": { "texture": "ch3_carpet", "rough": "ch3_carpet_rough", "metres": [4, 4], "roughness": 1 },
