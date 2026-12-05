@@ -21,6 +21,21 @@ export class Objective {
   get tally() { return null; }
 
   /**
+   * A bar for the HUD while there is something to show, otherwise null:
+   * `{ label, value, max, phase }` with `label` a language key, `value` from 0 to `max`, and
+   * `phase` a small whole number (1, 2, ...) the bar may show. None by default.
+   */
+  get gauge() { return null; }
+
+  /**
+   * True when this objective brings every enemy itself: the session then starts no waves, asks its
+   * director for nothing, and never ends a wave or takes a break, so the run stays in 'playing' until
+   * it is won or lost. The objective spawns through session.spawnEnemy. False by default (the
+   * director's waves run as always). Read every step; meant to stay the same for the whole run.
+   */
+  get ownsSpawning() { return false; }
+
+  /**
    * Things of this objective the players use with E (parts with `take` and `offerFor`, like a
    * PickupField); the session asks them before the guns on the ground. None by default.
    */

@@ -135,6 +135,7 @@ export class GameSession {
   }
 
   beginWave() {
+    if (this.objective.ownsSpawning) return; // no waves: the objective brings its enemies itself
     const ctx = this.context;
     this.wave++;
     this.director.start(this.wave, ctx);
@@ -146,13 +147,22 @@ export class GameSession {
   spawnDue(dt) {
     const ctx = this.context;
     this.director.update(dt, ctx);
-    while (this.director.nextSpawn(ctx, this._spawn)) {
-      const enemy = this.factory.create(this._spawn.type, this._spawn);
-      ctx.enemies.push(enemy);
-      ctx.events.emit(EVENTS.ENEMY_SPAWNED, { enemy, wave: this.wave });
-    }
+    while (this.director.nextSpawn(ctx, this._spawn)) this.spawnEnemy(this._spawn.type, this._spawn);
     // Plain duck-typed directors (tests) may not have the hook.
     for (let stray = this.director.nextReclaim?.(ctx); stray; stray = this.director.nextReclaim(ctx)) this.despawn(stray);
+  }
+
+  /**
+   * Puts one enemy of a registered `type` into the field at `spot` ({x, y?, z}) and announces it
+   * (ENEMY_SPAWNED). The director's spawns come through here, and so may an objective's own.
+   * @returns {import('../enemies/Enemy.js').Enemy}
+   */
+  spawnEnemy(type, spot) {
+    const ctx = this.context;
+    const enemy = this.factory.create(type, spot);
+    ctx.enemies.push(enemy);
+    ctx.events.emit(EVENTS.ENEMY_SPAWNED, { enemy, wave: this.wave });
+    return enemy;
   }
 
   /** Takes a living zombie out of the field without a death: no kill, no event. It goes back to its pool. */
@@ -197,7 +207,7 @@ export class GameSession {
     this.separation?.apply(this.context);
     this.lod?.update(dt, this);
     if (!this.anyPlayerAlive) this.changeState(this.states.gameOver);
-    else if (!this.advanceObjective(dt)) {
+    else if (!this.advanceObjective(dt) && !this.objective.ownsSpawning) {
       this.spawnDue(dt);
       if (!this.director.openEnded && this.director.remaining === 0 && this.context.enemies.length === 0) this.changeState(this.states.waveBreak);
     }
