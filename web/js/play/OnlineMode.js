@@ -15,6 +15,7 @@ import { ActionForwarder } from '../net/ActionForwarder.js';
 import { PickupMirror } from '../net/PickupMirror.js';
 import { AmmoCrateMirror } from '../net/AmmoCrateMirror.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
+import { ObjectiveMarkers } from './ObjectiveMarkers.js';
 import { EffectMirror } from '../net/EffectMirror.js';
 import { createWeaponCatalog } from '../game/createSession.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
@@ -153,6 +154,10 @@ export class OnlineMode extends GameMode {
     this.objectiveView = ObjectiveViews.standard().create(app.level, {
       root: app.built.root, objective: null, localId: id,
       locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
+    });
+    // Chapter 3: a sign over the freight lift that shows through walls, following the server's barrels.
+    this.objectiveMarker = ObjectiveMarkers.standard().create(app.level, {
+      scene: app.scene, objective: null, localId: id, i18n: app.i18n, position: () => app.player,
     });
     // The server's objective decides; this copy only knows where its beacon is and when to offer E.
     const standing = { position: { x: 0, z: 0 }, damageable: { alive: true }, downed: false };
@@ -300,6 +305,7 @@ export class OnlineMode extends GameMode {
     this.playerViews.update(dt, sample?.players);
     this.crateViews.update(dt);
     this.objectiveView?.update(dt);
+    this.objectiveMarker?.update(dt);
     this.effects.apply(sample?.effects);
     this.effectViews.update(dt);
     this.bloodViews.update(dt);
@@ -357,6 +363,7 @@ export class OnlineMode extends GameMode {
     for (const pickupId of changed) this.pickupViews.refresh(pickupId);
     this.crates.apply(snapshot.crates);
     this.objectiveView?.applySnapshot(snapshot);
+    this.objectiveMarker?.applySnapshot(snapshot);
     const me = this.view.local;
     if (!me) return;
     const player = this.app.player;
@@ -514,6 +521,7 @@ export class OnlineMode extends GameMode {
     this.pickupViews.dispose();
     this.crateViews.dispose();
     this.objectiveView?.dispose();
+    this.objectiveMarker?.dispose();
     this.effectViews.dispose();
     this.bloodViews.dispose();
     this.beacon?.dispose();
