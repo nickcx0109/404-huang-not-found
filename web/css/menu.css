@@ -741,6 +741,17 @@
 .hud-tab-panel { display: grid; gap: 0.65em; min-height: 7.4em; align-content: start; }
 .hud-tab-panel[hidden] { display: none; }
 .hud-settings-panel .hud-settings-fields { text-align: start; }
+.hud-controls-sheet { display: grid; gap: 0.35em; margin-top: 0.6em; padding-top: 0.6em; border-top: 1px solid var(--ash); }
+.hud-controls-sheet__title { margin: 0 0 0.2em; font: 1em var(--type); letter-spacing: 0.1em; color: var(--amber); }
+.hud-controls-sheet__row {
+  display: grid;
+  grid-template-columns: minmax(8.5em, 1fr) minmax(0, 2fr);
+  gap: 0.65em;
+  align-items: center;
+  font-size: 0.9em;
+  text-align: start;
+}
+.hud-controls-sheet__keys { display: inline-flex; flex-wrap: wrap; gap: 0.3em; }
 .hud-settings-panel .hud-settings-note { margin: 0.4em 0 0; font-size: 0.9em; color: rgba(216, 210, 196, 0.7); }
 
 /* ---- narrow and short windows --------------------------------------------- */
