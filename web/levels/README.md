@@ -154,10 +154,19 @@ node tools/serve.mjs
 
 | 欄位 | 必填 | 說明 |
 |---|---|---|
-| `type` | 是 | 種類，在 `web/js/game/objectives/Objectives.js` 註冊。目前只有 `hold`：撐過 `seconds` 秒就勝利 |
+| `type` | 是 | 種類，在 `web/js/game/objectives/Objectives.js` 註冊：`hold` 撐過 `seconds` 秒就勝利；`reach` 有站著的玩家走進 `marker` 就勝利；`board` 站在 `marker` 裡按 Enter 才勝利（第一章上吉普車） |
 | `seconds` | `hold` 要 | 要撐多久（秒），正數 |
 | `label` | 否 | 畫面上倒數前面的字，預設 `HOLD OUT` |
 | `goal` | 否 | 開始畫面的副標題 |
+| `line` | 否 | `reach`、`board`：HUD 最上面那一行的字串表 key，取代殭屍數 |
+| `marker` | `board` 要 | `reach`、`board`：`objective` 標記的 id，用它的位置和 `r` |
+| `outline` | 否 | `board`：要描藍色高光邊框的道具所綁的 collider id，例如第一章的 `escape_car_38` |
+
+第一章：
+
+```json
+"objective": { "type": "board", "marker": "car", "outline": "escape_car_38", "goal": "chapter.ch1.goal", "line": "status.findCar" }
+```
 
 不寫就是無限波次，撐到全滅為止。
 

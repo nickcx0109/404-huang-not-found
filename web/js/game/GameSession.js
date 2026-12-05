@@ -66,6 +66,9 @@ export class GameSession {
         if (this.canMove && player?.damageable.alive) player.weapons.cycle?.(request.step);
       }),
       ctx.events.on(EVENTS.PICKUP_REQUESTED, request => this.pickUp(request.ownerId)),
+      ctx.events.on(EVENTS.OBJECTIVE_REQUESTED, request => {
+        if (this.canMove) this.objective.request(request.ownerId, this);
+      }),
       ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => this.resolveDamage(info)),
       ctx.events.on(EVENTS.ENTITY_DIED, detail => this.recordDeath(detail)),
     ];

@@ -17,6 +17,15 @@ export class Objective {
   /** Language key of the line the HUD shows at the top instead of how many zombies are left, or null for that count. */
   get statusLine() { return null; }
 
+  /**
+   * Id of the level's `objective` marker the players are meant to walk to and act on (a light marks it
+   * and the HUD offers Enter there), or null when the objective has none.
+   */
+  get beacon() { return null; }
+
   /** @param {number} dt  @param {import('../GameSession.js').GameSession} session */
   update(dt, session) {}
+
+  /** A player pressed Enter (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
+  request(playerId, session) {}
 }
