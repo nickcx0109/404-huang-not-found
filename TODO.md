@@ -20,7 +20,6 @@
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
 - [ ] **G56 燃料桶的高光穿牆**（等 G55）：第三章的燃料桶不好找，燃料桶的外框要隔著牆也看得到（外框材質 `depthTest: false`、`renderOrder` 放後面），其他東西的外框照常被牆擋。用設定或子類決定哪些東西穿牆，不在 view 裡寫 `if` 判斷種類。
-- [~] **G57 第三章「很像汽油桶、又會發光」的東西要不要刪**（先問再做）：使用者試玩時把一個發光的東西誤認成燃料桶。最可能是 `ch3_fire_bin`（燃燒的鐵桶，`props/Ch3Props.js` 的 `fireBin`，`ch3`、`ch3_2f` 各一個，有火光和燈光）。先在群組確認是不是它、要刪掉還是換成不像桶子的東西（例如改成地上的營火），再動手；刪的話兩層的關卡檔和截圖要一起更新。（12/6 使用者決定：刪掉 `ch3_fire_bin`，房間裡不該擺；之後要另外加回一個不像桶子的火光道具）（進行中：@big0527，分支 feat/ch3-remove-fire-bin）
 - [ ] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。
 - [~] **G59 第三章貨梯的穿牆標記**：玩家不知道燃料桶要送去哪。在貨梯（`freight_elevator` 道具、`ch3`／`ch3_roof` 的 `objective` 標記）上方放一個隔牆也看得到的標記，樣式參考線上模式隊友頭上的名牌（`play/RemotePlayerViews.js` 的 `label` Sprite，改成 `depthTest: false`），寫「貨梯：把燃料桶送到這裡」和距離；背著燃料桶時更明顯。純邏輯（何時顯示、顯示什麼）放新類別並寫測試，畫面放 `views/`。（進行中：@big0527，分支 feat/ch3-lift-marker）
 - [ ] **G60 權限卡和電梯也用穿牆藍色高光**（等 G48、G56）：G48（權限卡和電梯，kyle614 正在做）完成後，權限卡和要搭的電梯也用 G56 的穿牆外框，顏色用藍色，讓玩家知道下一步去哪。
@@ -60,6 +59,7 @@
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 
 - [~] **S13 第三章調暗一點**（使用者 12/5 試玩：S11 調太亮了）：S11（PR #130）把第三章平均亮度從 7 拉到 19（第一章 18.2），現在又偏亮。改 `art/style/chapters/ch3.json`、`ch3_2f.json`、`ch3_roof.json` 的霧、半球光、曝光，往下調一些（例如平均亮度 12–15，暗處仍看得出桌椅輪廓）。用 `node tools/art/shots.mjs --level ch3 --format png --out <資料夾>` 拍前後，算平均亮度寫在 PR，並附前後截圖讓使用者選。（進行中：@big0527，分支 feat/ch3-darker）
+- [ ] **S14 第三章加回火光道具（不像桶子）**：G57 把 `ch3_fire_bin`（燃燒的鐵桶）刪掉了，因為它長得像燃料桶，玩家會誤認，而且辦公室房間裡不該有。之後第三章要補回一個火光或光源，但不能像桶子，例如地上的小營火、燃燒的雜物堆，位置放在辦公室房間外面（走廊、大廳、碎裂的窗邊之類）。可以沿用 `art/style/chapters/ch3.json` 現成的 `greybox.ch3Fire`（顏色、燈光、閃爍），新道具寫成 `Ch3Props.js` 裡的新靜態方法並註冊，再放進 `ch3.json` / `ch3_2f.json`；火光要在畫面中看得出來是火，但不會被當成可互動的東西。
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
@@ -96,6 +96,7 @@
 
 ## 已完成
 
+- G57 第三章刪掉燃燒鐵桶 `ch3_fire_bin`（玩家會把它誤認成燃料桶，也不該出現在辦公室房間）：移除 `ch3.json`、`ch3_2f.json` 的擺放和碰撞，並刪掉 `Ch3Props.fireBin` 和註冊項；之後另外用 S14 補回不像桶子的火光道具（PR #133）
 - G55 可互動的東西改成高光外框、拿掉浮動光球：共用類別 `OutlineShell`（複製模型、放大 5%、只畫背面、單色脈動；純邏輯 `OutlinePulse` 有測試），地上的武器／治療物／投擲物、彈藥箱、第一章吉普車、第三章燃料桶都用它，顏色沿用原本光球的顏色（燃料桶原本沒有光球，新加橘色外框）；`PickupBeacons`、`BeaconPulse` 已刪。外框的 `depthTest`／`renderOrder` 可設定，給 G56 穿牆用（PR #134）
 - B32 第二章場地很卡：不是效能，是看不見的牆。四個拒馬的模型和碰撞差 90° 已轉正；四台斜放的廢車碰撞盒改成切片（`collision: "oriented"`、`ObliqueSlices`）；量測工具在 `tools/level/`，原因和數字見 KNOWN_ISSUES 的 B32（PR #130）
 - G54 第一章殭屍改成固定生成約 80%＋隨機約 20%：`ch1.json` 新增 `ambush` 區塊（九群沿路固定放，走近 46 m 才放出來、站著不動、靠近 18 m 或被打到整群醒、死光不再補），`AmbushDirector`＋`LayeredDirector` 疊在 `AmbientHordeDirector` 上（隨機的縮成細流、拿掉 `front`），`GuardPost`／`Enemy.guard`，`AmbushSettings`／`AmbushGroup`，單機和 server 同一套（PR #130）
