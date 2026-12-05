@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { PickupBeacons } from './PickupBeacons.js';
+import { OutlinePulse } from '../outline/OutlinePulse.js';
+import { OutlineShell } from '../outline/OutlineShell.js';
 
-const OUTLINE_METRES = 0.03;
-const PULSE_PER_SECOND = 2.4;
+const PULSE = Object.freeze({ min: 0.65, max: 1, perSecond: 2.4, rest: 0.5 });
 const SIZE = Object.freeze({ width: 0.7, height: 0.42, depth: 0.45 });
 
 /**
- * Greybox look of the ammunition boxes: an olive box on the ground with a pulsing green outline,
- * like the guns on the ground but another colour, and a green glow floating over it (PickupBeacons) so it
- * is found in the dark. While a box rests its outline goes dim and still and its glow goes out.
+ * Greybox look of the ammunition boxes: an olive box on the ground with a pulsing green outline
+ * (an OutlineShell), like the guns on the ground but another colour, so it is found in the dark.
+ * While a box rests its outline goes dim, dark green and still.
  * No lights are added. `update` is called once per frame.
  */
 export class AmmoCrateViews {
@@ -19,11 +19,6 @@ export class AmmoCrateViews {
     this.time = 0;
     this.box = new THREE.BoxGeometry(1, 1, 1);
     this.bodyMaterial = new THREE.MeshStandardMaterial({ color: '#4a5232', roughness: 0.8, metalness: 0.1 });
-    this.readyMaterial = new THREE.MeshBasicMaterial({ color: '#7dff6a', side: THREE.BackSide, fog: false,
-      transparent: true, opacity: 1 });
-    this.restingMaterial = new THREE.MeshBasicMaterial({ color: '#3b5a35', side: THREE.BackSide, fog: false,
-      transparent: true, opacity: 0.5 });
-    this.beacons = new PickupBeacons(scene, field.crates.length, { clock: () => this.time });
     this.views = field.crates.map(crate => this._create(crate));
   }
 
@@ -35,33 +30,30 @@ export class AmmoCrateViews {
     const body = new THREE.Mesh(this.box, this.bodyMaterial);
     body.scale.set(SIZE.width, SIZE.height, SIZE.depth);
     body.position.y = SIZE.height / 2;
-    const outline = new THREE.Mesh(this.box, this.readyMaterial);
-    outline.scale.set(SIZE.width + OUTLINE_METRES * 2, SIZE.height + OUTLINE_METRES * 2, SIZE.depth + OUTLINE_METRES * 2);
-    outline.position.y = SIZE.height / 2;
-    root.add(body, outline);
+    // One outline per crate: a resting crate dims while the others still pulse.
+    const outline = new OutlineShell({ color: '#7dff6a', restColor: '#3b5a35', pulse: new OutlinePulse(PULSE),
+      clock: () => this.time });
+    root.add(body, outline.around(body));
     this.scene.add(root);
-    const beacon = this.beacons.add(crate.position, { color: '#7dff6a', height: SIZE.height + 0.45 });
-    return { crate, outline, beacon };
+    return { crate, root, outline };
   }
 
   update(dt) {
     this.time += dt;
-    this.readyMaterial.opacity = 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(this.time * PULSE_PER_SECOND));
     const now = this.clock();
     for (const view of this.views) {
-      const ready = view.crate.ready(now);
-      view.outline.material = ready ? this.readyMaterial : this.restingMaterial;
-      this.beacons.setLit(view.beacon, ready);
+      view.outline.setLit(view.crate.ready(now));
+      view.outline.update(this.time);
     }
   }
 
   dispose() {
-    for (const view of this.views) this.scene.remove(view.outline.parent);
+    for (const view of this.views) {
+      this.scene.remove(view.root);
+      view.outline.dispose();
+    }
     this.views.length = 0;
-    this.beacons.dispose();
     this.box.dispose();
     this.bodyMaterial.dispose();
-    this.readyMaterial.dispose();
-    this.restingMaterial.dispose();
   }
 }
