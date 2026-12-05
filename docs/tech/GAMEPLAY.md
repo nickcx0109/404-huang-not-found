@@ -15,7 +15,7 @@ http://localhost:8080/web/index.html?level=ch2&play=1
 - Esc 解除鎖定會暫停玩法時鐘；重新點畫面繼續。不要用系統時間決定射速或換彈，以免暫停期間偷偷完成。
 - 波次清空後依波次表整備 6～10 秒；槍、投擲物與治療物從地上撿，彈藥由彈藥箱補充。撿取與補彈在戰鬥及整備期間都可進行。
 - Lobby 顯示標題、操作提示與 CLICK TO START；按鈕仍先要求滑鼠鎖定，成功後才送 START_REQUESTED。生命歸零進入 GameOver，顯示到達波次與擊殺數；RESTART 按鈕或 Enter 不重新整理就回到全新 Lobby，再點擊開始。
-- Victory 同樣凍結戰鬥並提供結算與重開。怎樣算贏由關卡的 `Objective` 決定（G6，見下方「過關條件」）：第一章走到吉普車旁按 Enter 上車、第二章守住大門 180 秒到開鎖完成就進 Victory；沒寫 `objective` 的關卡（第三章目前）照舊無限波次。贏了一章且後面還有章節時直接換到下一章（G37，見「章節串接」）。
+- Victory 同樣凍結戰鬥並提供結算與重開。怎樣算贏由關卡的 `Objective` 決定（G6，見下方「過關條件」）：第一章走到吉普車旁按 Enter 上車、第二章守住大門 180 秒到開鎖完成（畫面是破解進度條）就進 Victory；沒寫 `objective` 的關卡（第三章目前）照舊無限波次。贏了一章且後面還有章節時直接換到下一章（G37，見「章節串接」）。
 - 預設使用資料驅動的混合波次，陸續出怪且限制同時在場數量（見下方 G3 波次表）；數值不是最終遊戲平衡。沒有 `server=` 時是單人離線；加 `&server=ws://host:port`（或設定 `DEFAULT_SERVER_URL`）開始畫面會多出建立／加入隊伍，線上模式見 [NETWORK.md](NETWORK.md) 的「瀏覽器端（G8e）」。線上的 RESTART 是離開隊伍回到開始畫面。
 
 ## 類別關係
@@ -386,6 +386,7 @@ stateDiagram-v2
 - Session 在 Playing／WaveBreak 每步先檢查全滅（全滅就是 GameOver，倒數停住、之後 `win()` 也不收），再跑 objective；objective 讓狀態變了就不再出怪或結束整備。
 - 第二章的開鎖時間故事文件還沒訂，先訂 180 秒放在 `web/levels/ch2.json`，要調只改那一個數字。
 - HUD：`PlayerStatus.goal`、`PlayerStatus.objective` 由 Session 的 objective 抄出；`ObjectiveWidget` 在狀態列下面顯示「GATE OPENS IN 2:35」，`LobbyScreen` 用 `goal` 當副標題。
+- `HackObjective`（`hack`，繼承 `HoldOutObjective`，G45）：計時和勝利條件一樣，但 `status` 給 `{label, progress}`（0 到 1，沒有 `seconds`）。第二章用它：`ObjectiveBarWidget`（`ui/hud/`）在最上面畫破解進度條和百分比（`objective.hackGate`「破解大門門鎖」），不顯示倒數；`ObjectiveWidget` 遇到沒有 `seconds` 的狀態就保持隱藏，狀態列會往下讓位。線上的 `SnapshotWriter.objective()` 原樣送出 `status`，所以快照帶 `progress`。
 - 新增一種過關條件：寫一個 `Objective` 子類，在 `Objectives.standard()` 加一行 `register`，在關卡檔寫 `objective.type`。
 - `ReachObjective`（`reach`）：有 `marker` 時，站著（活著、沒倒地）的玩家走進那個 `objective` 標記的 `r` 就 `win()`。`BoardObjective`（`board`，繼承它）：走到不算，要在標記裡按 Enter。Enter 在 `PlayerCombat` 送 `OBJECTIVE_REQUESTED`，Session 在可行動時轉給 `objective.request(playerId, session)`（`Objective` 預設什麼都不做）；線上是 `board` action。Enter 會 `preventDefault`，同一下不會再被結算畫面的「重新開始」接到。
 - `Objective.beacon`：要玩家走過去互動的標記 id（`BoardObjective` 才有）。有的話 `views/objectives/ObjectiveBeacon.js` 在 `outline` 指定的道具外面套一層放大 5%、只畫背面的藍色外殼，和地上武器一樣脈動；`ObjectivePrompt` 在本地玩家站進標記時顯示「按 Enter 上車」。只有 `play=1` 才建立。

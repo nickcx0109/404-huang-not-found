@@ -5,6 +5,7 @@ export const zhTW = Object.freeze({
   'SURVIVE THE WAVES': '撐過屍潮',
   'HOLD THE GATE UNTIL THE LOCK OPENS': '守住大門直到門鎖解除',
   'GATE OPENS IN': '大門開啟倒數',
+  'objective.hackGate': '破解大門門鎖',
   'menu.solo': '單人模式',
   'menu.multiplayer': '多人模式',
   'menu.settings': '設定',
