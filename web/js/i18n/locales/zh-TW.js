@@ -202,6 +202,8 @@ export const zhTW = Object.freeze({
   'prompt.fuel.lift': '背起燃料桶',
   'prompt.fuel.load': '放進貨梯',
   'prompt.fuel.oneAtATime': '燃料桶　一次只能背一桶',
+  'marker.fuel.lift': '貨梯：把燃料桶送到這裡',
+  'marker.distance': '{metres} 公尺',
 
   // Ground weapon and item names
   'item.rifle': '步槍',
