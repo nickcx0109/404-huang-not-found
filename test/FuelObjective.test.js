@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSession } from '../web/js/game/createSession.js';
+import { EVENTS } from '../web/js/game/events.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { Objective } from '../web/js/game/objectives/Objective.js';
+import { Objectives } from '../web/js/game/objectives/Objectives.js';
+import { FuelObjective } from '../web/js/game/objectives/FuelObjective.js';
+import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
+import { FUEL_RULES } from '../web/js/game/fuel/FuelRules.js';
+
+const STEP = 1 / 30;
+const floor = (extra = {}) => ({
+  name: 'fuel-test',
+  bounds: { w: 60, d: 60 },
+  colliders: [], props: [], bookmarks: [],
+  spawns: { players: [{ x: 0, z: 0 }, { x: 2, z: 0 }], zombies: [{ x: 25, z: 25, r: 0 }] },
+  objective: { type: 'fuel', required: 2, total: 3, depot: 'lift' },
+  markers: [
+    { id: 'fuel_01', type: 'fuel', x: 5, z: 0, r: 0.8 },
+    { id: 'fuel_02', type: 'fuel', x: 10, z: 0, r: 0.8 },
+    { id: 'fuel_03', type: 'fuel', x: 15, z: 0, r: 0.8 },
+    { id: 'lift', type: 'objective', x: 0, z: -10, r: 1.6 },
+  ],
+  ...extra,
+});
+
+function run(level = floor(), ids = ['p1']) {
+  const controllers = new Map(ids.map((id, index) => [id, { x: index * 2, z: 0, yaw: 0 }]));
+  const session = createSession(level, { players: ids.map(id => ({ id, controller: controllers.get(id) })) });
+  session.start();
+  session.update(STEP);
+  const go = (id, x, z) => { Object.assign(controllers.get(id), { x, z }); session.update(STEP); };
+  const pressE = id => session.context.events.emit(EVENTS.PICKUP_REQUESTED, { ownerId: id });
+  return { session, controllers, go, pressE, objective: session.objective, field: session.objective.field };
+}
+
+test('Objectives builds a FuelObjective from a level and hands it the markers', () => {
+  const level = floor();
+  const objective = Objectives.standard().create(level.objective, level);
+  assert.ok(objective instanceof FuelObjective && objective instanceof Objective);
+  assert.equal(objective.field.barrels.length, 3);
+  assert.equal(objective.field.depot.id, 'lift');
+  assert.equal(new FuelObjective().field.required, FUEL_RULES.required, 'the story numbers by default');
+});
+
+test('E lifts a barrel, the carrier is slower, and the lift counts it', t => {
+  const { session, controllers, go, pressE, objective, field } = run();
+  t.after(() => session.dispose());
+  assert.deepEqual(objective.tally, { label: 'tally.fuel', count: 0, target: 2 });
+  assert.equal(objective.statusLine, 'status.fuel.collect');
+  go('p1', 4.5, 0);
+  assert.equal(session.pickups.offerFor(session.playerById('p1'), {}).verb, 'prompt.fuel.lift');
+  pressE('p1');
+  assert.equal(field.barrelOf('p1').id, 'fuel_01');
+  session.update(STEP);
+  session.update(STEP);
+  assert.equal(controllers.get('p1').speedMultiplier, FUEL_RULES.carrySpeed);
+  go('p1', 0, -9);
+  pressE('p1');
+  assert.equal(objective.tally.count, 1);
+  for (let i = 0; i < 10; i++) session.update(STEP);
+  assert.equal(controllers.get('p1').speedMultiplier, 1);
+});
+
+test('a full lift changes the line and does not end the level', t => {
+  const { session, go, pressE, objective } = run();
+  t.after(() => session.dispose());
+  for (const x of [4.5, 9.5]) {
+    go('p1', x, 0);
+    pressE('p1');
+    go('p1', 0, -9);
+    pressE('p1');
+  }
+  session.update(STEP);
+  assert.equal(objective.complete, true);
+  assert.equal(objective.statusLine, 'status.fuel.done');
+  assert.deepEqual(objective.tally, { label: 'tally.fuel', count: 2, target: 2 });
+  assert.equal(session.state, 'playing', 'the chapter goes on: key card, lift to the roof');
+  assert.equal(FuelProgress.fromJSON(objective.carryState()).complete, true, 'later steps can read it');
+});
+
+test('a hit while carrying blows the barrel up and hurts the carrier', t => {
+  const { session, go, pressE, objective, field } = run();
+  t.after(() => session.dispose());
+  go('p1', 4.5, 0);
+  pressE('p1');
+  const player = session.playerById('p1');
+  player.damageable.takeDamage(new DamageInfo({ amount: 6, sourceId: 'enemy-1', targetId: 'p1', kind: 'melee' }));
+  assert.equal(field.barrelOf('p1'), null);
+  assert.equal(player.damageable.health, 100 - 6 - FUEL_RULES.blastDamage);
+  assert.equal(field.usable, 2);
+  session.update(STEP);
+  assert.equal(session.state, 'playing', 'two barrels are still enough for two');
+  assert.equal(objective.tally.count, 0);
+});
+
+test('too many barrels lost is game over, and nothing explodes after the session is disposed', () => {
+  const { session, go, pressE, field } = run();
+  const player = session.playerById('p1');
+  player.damageable.maxHealth = player.damageable.health = 1000;
+  for (const x of [4.5, 9.5]) {
+    go('p1', x, 0);
+    pressE('p1');
+    player.damageable.takeDamage(new DamageInfo({ amount: 1, sourceId: 'enemy-1', targetId: 'p1' }));
+  }
+  assert.equal(field.failed, true);
+  session.update(STEP);
+  assert.equal(session.state, 'game-over');
+  assert.equal(session.lose(), false, 'already over');
+  const events = session.context.events;
+  session.dispose();
+  field.barrels[2].liftBy('p1');
+  events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: null, amount: 1, health: 1 });
+  assert.equal(field.barrels[2].carried, true, 'the objective let go of the event bus');
+});
+
+test('the run continues on another floor with the barrel still on the back', t => {
+  const ground = run(floor(), ['p1', 'p2']);
+  ground.go('p1', 4.5, 0);
+  ground.pressE('p1');
+  ground.go('p1', 0, -9);
+  ground.pressE('p1');                       // fuel_01 in the lift
+  ground.go('p2', 9.5, 0);
+  ground.pressE('p2');                       // fuel_02 on p2's back
+  const state = JSON.parse(JSON.stringify(ground.objective.carryState()));
+  ground.session.dispose();
+
+  const upstairs = run(floor({
+    name: 'fuel-test-2f', objective: { type: 'fuel', required: 2, total: 3 },
+    markers: [{ id: 'fuel_03', type: 'fuel', x: 15, z: 0, r: 0.8 }],
+  }), ['p1', 'p2']);
+  t.after(() => upstairs.session.dispose());
+  upstairs.objective.restoreCarry(state, upstairs.session);
+  assert.equal(upstairs.objective.tally.count, 1);
+  assert.equal(upstairs.field.depot, null);
+  assert.equal(upstairs.field.barrelOf('p2').id, 'fuel_02');
+  upstairs.session.update(STEP);
+  upstairs.session.update(STEP);
+  assert.equal(upstairs.controllers.get('p2').speedMultiplier, FUEL_RULES.carrySpeed);
+  upstairs.objective.restoreCarry({ type: 'hold', seconds: 3 }, upstairs.session);
+  assert.equal(upstairs.objective.tally.count, 1, 'state of another kind is ignored');
+});
