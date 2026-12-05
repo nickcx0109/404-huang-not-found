@@ -28,7 +28,6 @@
 - [ ] **G40 狙擊槍右鍵開鏡（ADS）與手感調整**（P1）：為 `Sniper` 補上右鍵開鏡／縮放 FOV（或透過武器 `secondary`／FOV 介面實作），讓高單發低射速武器符合關卡視距與操作預期。起點：`web/js/weapons/Sniper.js`、`web/js/player/PlayerCombat.js`、`web/js/App.js`。完成：持狙擊槍右鍵可切換縮放與準星、切槍／換彈自動退鏡、無 `play=1` 畫面不變。
 - [ ] **G41 三位主角選角差異化被動與倒數計時**（P2）：讓 M8 選角不只是外觀，依 `HEROES` 給予輕量差異（例如 A 近戰傷害 +15%、B 換彈速度 +15%、C 體力上限／恢復 +15%，透過 `DamagePipeline` 與既有效果系統注入），並在 `HeroSelectScreen` 顯示 60 秒即時倒數，避免玩家誤以為選 B 會開局拿步槍。起點：`web/js/game/heroes/heroes.js`、`web/js/ui/hud/HeroSelectScreen.js`。完成：單機／線上規則一致、選角畫面顯示倒數與實際被動說明、附單元測試。
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
-  - [~] **G8q 多人開房選章節與一鍵複製邀請連結**（P0）：`OnlineLobbyScreen` 建立隊伍時可選第 1／2／3 章（不再綁死目前網址 `?level=`）；`TeamRoomScreen` 顯示目前房間章節，並補上「複製邀請連結」（直接帶 `?join=CODE`）按鈕。起點：`web/js/ui/hud/OnlineLobbyScreen.js`、`web/js/ui/hud/TeamRoomScreen.js`、`web/js/play/OnlineHost.js`。完成：任一網址進入都能開指定章節房間，隊友開邀請連結可直接進房。（進行中：@kyle614，分支 feat/online-chapter-invite）
   - [~] **G8r 多人開局準備安全期與暫停畫面提示修正**（P0）：選角結束進入遊戲後，server 給 3～5 秒開局倒數／暫緩出怪（或等全員就緒），避免玩家還沒點「進入遊戲」取得滑鼠鎖定就被貼臉打死；多人模式按 Esc 時 `PauseHud` 標題改為「選單（線上進行中）」提示不會暫停。起點：`server/game/SessionRoomGame.js`、`web/js/ui/hud/PauseHud.js`。完成：實測雙開選角後有緩衝時間不挨打、附單元測試。（進行中：@kyle614，分支 feat/online-start-grace）
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
@@ -88,6 +87,7 @@
 
 ## 已完成
 
+- G8q 多人開房選章節與一鍵複製邀請連結（ChapterChoice／ChapterPicker、CreateIntent、TeamLinks、InviteButton／ClipboardWriter）（PR #<n>）
 - G50 像真人的模擬試玩員與快轉模擬：`web/js/bots/`（視野／霧／牆擋的感知、反應時間、瞄準誤差、轉身上限，跟真人送一樣的輸入）、`tools/sim/run.mjs` 一次跑多局輸出過關率與各路段受傷統計，說明在 `docs/tech/SIM_PLAYTEST.md`（PR #129）
 - G43 第一章上車改按 E（PR #127）
 - G46 子彈打完自動換彈：`AutoReload` 聽 `WEAPON_FIRED`，彈匣空了且有備彈就送 `RELOAD_REQUESTED`，由 `GameSession` 持有，單機和 server 都生效（PR #127）
