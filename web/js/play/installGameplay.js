@@ -5,7 +5,8 @@ import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { IntroGate } from '../ui/hud/logic/IntroGate.js';
 import { ChapterStartScreen } from '../ui/hud/ChapterStartScreen.js';
-import { ChapterTitleCard } from '../ui/hud/ChapterTitleCard.js';import { ChapterCatalog } from '../level/ChapterCatalog.js';
+import { ChapterTitleCard } from '../ui/hud/ChapterTitleCard.js';
+import { ChapterIntermission } from './ChapterIntermission.js';import { ChapterCatalog } from '../level/ChapterCatalog.js';
 import { ChapterOpenings } from '../level/ChapterOpenings.js';
 import { ChapterTicket } from '../level/ChapterTicket.js';
 import { ChapterLauncher } from '../level/ChapterLauncher.js';
@@ -62,7 +63,9 @@ export async function installGameplay(app) {
   const tickets = new ChapterTicket(ChapterTicket.tabStore());
   openings.probe(catalog.list());
   app.chapters = {
-    catalog, openings, currentLevel: app.level.name, progression: new ChapterProgression(catalog),    // 「單人模式」 starts at chapter one; `?chapters=1` (or C five times on the main menu) offers the chapter select.
+    catalog, openings, currentLevel: app.level.name, progression: new ChapterProgression(catalog),
+    // The cutscene to the next chapter plays on this page when the player wins (ChapterAdvance).
+    intermission: ChapterIntermission.inPage(openings),    // 「單人模式」 starts at chapter one; `?chapters=1` (or C five times on the main menu) offers the chapter select.
     selectable: new URLSearchParams(window.location.search).get('chapters') === '1',
     launcher: new ChapterLauncher({
       currentLevel: app.level.name, tickets, openings,
