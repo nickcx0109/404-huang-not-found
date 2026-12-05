@@ -81,6 +81,7 @@ node tools/serve.mjs
 | `scale` | 否 | 等比例縮放，預設 1 |
 | `size` | 否 | `[寬, 高, 深]`，灰盒替身要畫多大。不寫就用 collider 的大小，也沒有 collider 就是 1 m。沒寫 `footprint` 時，`size` 也會決定碰撞範圍（見下面規則），所以 `size` 比 collider 大時碰撞也會跟著變大 |
 | `footprint` | 否 | 道具還沒轉 `rotY`、還沒乘 `scale` 時實際畫出來占的盒子，座標以道具自己的原點（底部中心，也就是 `rotY` 轉的軸）為準。兩種寫法：`[寬, 高, 深]` 是以原點為中心、從地面往上；`{"min": [x, y, z], "max": [x, y, z]}` 可以偏一邊，給繞底邊翻倒、不對稱的道具用（例如 `ch3_desk_flipped`、`ch1_barrier_fallen`、`mood` 的 `car_wreck`）。只在和 `size` 不同時寫，只影響碰撞，見下面規則 |
+| `collision` | 否 | 只能寫 `"oriented"`，而且要有 `collider`。碰撞盒不能旋轉，轉了斜角（不是 90 的倍數）的道具（例如 ch2 的廢車）用一個盒子包住會多出空氣牆；寫了這個，碰撞改成把道具的模型（`footprint`）切成最多 0.7 m 見方的格子、每格一個盒子（`ObliqueSlices`），貼著車身。要配上道具的 `footprint`（模型實際範圍）才準。`LevelData.collisionBoxes` 不變，實際碰撞用的是 `LevelData.solidBoxes`。檢查貼合程度用 `node tools/level/propfit.mjs --level ch2` |
 
 規則：
 
