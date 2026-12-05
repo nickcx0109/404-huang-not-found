@@ -140,6 +140,9 @@ export class SessionRoomGame extends RoomGame {
       if (this.nextChapter(room)) return;
     }
     this.levelFlow.update(STEP_SECONDS, room);
+    // An objective may send the whole team on (the elevator); the block below moves them like a level exit does.
+    const departure = this.session.objective?.takeDeparture?.() ?? null;
+    if (departure) this.pendingLevel ??= { target: departure.target, from: room.level };
     if (this.pendingLevel) {
       const next = this.pendingLevel;
       this.pendingLevel = null;

@@ -60,6 +60,8 @@ export class SnapshotWriter {
     if (crates) message.crates = crates;
     const fuel = this.fuel(session);
     if (fuel) message.fuel = fuel;
+    const access = this.access(session);
+    if (access) message.access = access;
     const effects = this.effects(session);
     if (effects) message.effects = effects;
     return message;
@@ -204,6 +206,12 @@ export class SnapshotWriter {
     this._crateKey = key;
     this._crateFrames = 0;
     return list;
+  }
+
+  /** The team's key card and whether the elevator is open, { keycard, open }; undefined when the objective has no such state. */
+  access(session) {
+    const status = session.objective?.accessStatus;
+    return status ? { keycard: status.keycard, open: status.open } : undefined;
   }
 
   /**

@@ -134,6 +134,16 @@ test('every frame carries the boss gauge: the four known keys, rounded, or null'
   assert.deepEqual(parseServerMessage(JSON.stringify(message)).gauge, message.gauge, 'the client parser keeps it');
 });
 
+test('a frame carries the key card state while the objective has one, and no access otherwise', t => {
+  const { session } = arena(t);
+  const writer = new SnapshotWriter();
+  assert.equal('access' in writer.frame(session, { tick: 1, time: 0 }), false);
+  session.objective = { goal: 'FUEL', accessStatus: { keycard: true, open: false, extra: 1 } };
+  const message = writer.forViewer(writer.frame(session, { tick: 2, time: 0 }), 0);
+  assert.deepEqual(message.access, { keycard: true, open: false });
+  assert.deepEqual(parseServerMessage(JSON.stringify(message)).access, message.access, 'the client parser keeps it');
+});
+
 test('every frame says whether winning the level finishes the story (Objective.finale)', t => {
   const { session } = arena(t);
   const writer = new SnapshotWriter();
