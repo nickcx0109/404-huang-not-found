@@ -117,6 +117,9 @@
   width: min(18em, 100%);
   margin: 1.75em auto 0;
 }
+.hud-pause-exits { margin-top: 1em; }
+.hud-pause-exit { border-color: rgba(216, 210, 196, 0.45); background: transparent; }
+.hud-pause-note { margin: 0.6em 0 0; }
 .hud-menu-profile {
   margin: 0.6em 0 0;
   font: 1em var(--type);

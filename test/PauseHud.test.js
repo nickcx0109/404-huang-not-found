@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { PauseHud } from '../web/js/ui/hud/PauseHud.js';
 import { Settings } from '../web/js/core/Settings.js';
 import { I18n } from '../web/js/i18n/I18n.js';
+import { EventBus } from '../web/js/core/EventBus.js';
+import { EVENTS } from '../web/js/game/events.js';
+import { LocalPauseMenu } from '../web/js/ui/hud/pause/LocalPauseMenu.js';
+import { OnlinePauseMenu } from '../web/js/ui/hud/pause/OnlinePauseMenu.js';
 
 function fakeNode(tag) {
   const listeners = {};
@@ -79,4 +83,89 @@ test('on the pause screen Tab and the arrows walk the controls, and Esc goes bac
   press('ArrowDown');
   assert.deepEqual(moved, [['pause', 1]], 'Esc went back from the settings to the pause screen');
   pause.dispose();
+});
+
+function build(menu, i18n = new I18n()) {
+  const doc = fakeDoc();
+  const store = new Map();
+  const settings = new Settings({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
+  const options = menu ? { i18n, menu } : { i18n };
+  return { doc, pause: new PauseHud(doc, settings, null, options), i18n };
+}
+
+function visibleText(node) {
+  if (node.hidden) return '';
+  return [node.textContent, ...node.children.map(visibleText)].join('|');
+}
+
+function emitted(bus) {
+  const seen = [];
+  for (const name of Object.values(EVENTS)) bus.on(name, () => seen.push(name));
+  return seen;
+}
+
+test('without a menu the pause screen has no exits and a hidden note', () => {
+  const { pause } = build();
+  assert.deepEqual(pause.exits.ids, []);
+  assert.equal(pause.note.hidden, true);
+  // title, note, and the resume/settings actions.
+  assert.equal(pause.pause.el.children.length, 3);
+  pause.dispose();
+});
+
+test('the single-player menu adds restart and main menu, which announce on the bus', () => {
+  const { pause, i18n } = build(new LocalPauseMenu());
+  const bus = new EventBus();
+  const seen = emitted(bus);
+  pause.bind(bus);
+  assert.equal(pause.exits.button('restart').textContent, '重新開始');
+  assert.equal(pause.exits.button('main-menu').textContent, '回到主畫面');
+  assert.equal(pause.exits.button('nope'), null);
+  pause.exits.button('restart').onclick();
+  assert.deepEqual(seen, [EVENTS.PAUSE_RESTART_REQUESTED]);
+  i18n.setLocale('en');
+  assert.equal(pause.exits.button('restart').textContent, 'Restart');
+  assert.equal(pause.exits.button('main-menu').textContent, 'Main Menu');
+  assert.equal(pause.note.hidden, true);
+  pause.dispose();
+});
+
+test('the online menu says the game is still running and never says pause', () => {
+  const { doc, pause } = build(new OnlinePauseMenu());
+  const bus = new EventBus();
+  const seen = emitted(bus);
+  pause.bind(bus);
+  assert.equal(pause.exits.button('leave-team').textContent, '離開隊伍');
+  pause.exits.button('leave-team').onclick();
+  assert.deepEqual(seen, [EVENTS.MENU_REQUESTED]);
+  pause.setStartVisible(true);
+  pause.sync({ state: 'playing', connection: 'open' });
+  doc.pointerLockElement = {};
+  pause.setStartVisible(false);
+  pause.sync({ state: 'playing', connection: 'open' });
+  doc.pointerLockElement = null;
+  pause.setStartVisible(true);
+  pause.sync({ state: 'playing', connection: 'open' });
+  assert.equal(pause.pause.titleEl.textContent, '選單（線上進行中）');
+  assert.equal(pause.resumeButton.textContent, '回到遊戲');
+  assert.equal(pause.note.hidden, false);
+  assert.equal(pause.note.textContent, '線上遊戲不會暫停：隊友和殭屍都還在行動。');
+  // The note itself denies the pause; every other visible word must not claim one.
+  const claims = visibleText(pause.el).split('|').filter(text => text !== pause.note.textContent).join('|');
+  assert.ok(!claims.includes('暫停'), claims);
+  pause.dispose();
+});
+
+test('the exit buttons live inside the screen the focus ring walks, and dispose releases them', () => {
+  const { pause } = build(new LocalPauseMenu());
+  const bus = new EventBus();
+  const seen = emitted(bus);
+  pause.bind(bus);
+  const buttons = [pause.exits.button('restart'), pause.exits.button('main-menu')];
+  for (const button of buttons) {
+    assert.ok(pause.pause.el.children.some(child => child.children.includes(button)), 'inside the pause screen element');
+  }
+  pause.dispose();
+  for (const button of buttons) assert.equal(button.onclick, null);
+  assert.deepEqual(seen, []);
 });
