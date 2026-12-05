@@ -54,18 +54,20 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,ready?}]`, `level`, `state`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`picking` 時另有 `pickSeconds`（選角最多等幾秒） |
 | `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`not-host`、`hero-taken`、`not-picking`、`not-over`、`not-regrouping`、`regrouping`、`start-failed`、`server-error` | 被拒絕的原因；`regrouping` 是房主在 `regroup` 時按了開始（要大家按準備，不能替大家開始）；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
 | `pong` | `c`, `s`（server 時間 ms） | 對時 |
-| `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`，以及 HUD 用的 `goal`, `objective`, `breakSeconds` | 每秒 20 次 |
+| `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`，以及 HUD 用的 `goal`, `objective`, `tally`, `gauge`, `breakSeconds` | 每秒 20 次 |
 | `event` | `name`（`game/events.js` 的事件名）, `detail` | 需要立刻反應的事件：開槍、命中、死亡、倒地、波次開始、撿到東西。只送畫面和音效需要的欄位 |
 
-快照裡的玩家：`{id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve}`；殭屍：`{id, type, x, z, yaw, health, state}`。
+快照裡的玩家：`{id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve}`；殭屍：`{id, type, x, z, yaw, health, state, cast?}`。
 
 - 快照：`tick` 是 server 的模擬步數，`time` 是那一步的 server 時間（和 `pong.s` 同一個時鐘）。`health` 也四捨五入到小數點後 2 位。
 - 玩家的 `ammo`、`reserve`：`ammo` 是 `null` 表示這把武器沒有子彈（近戰、道具）；`ammo` 是數字而 `reserve` 是 `null` 表示備彈無限（開局手槍；JSON 沒有 Infinity）。`event` 裡武器事件的 `ammo`、`reserve` 也一樣。
 - 殭屍的 `type` 是註冊名稱（`walker`、`runner`、`tank`、`exploder`）；`state` 是 `chase`（有追的對象）、`idle`、`dead`（這一步剛死，下一步就不在快照裡）；`yaw` 是面向它追的玩家，沒有對象時維持上一次的方向。
+- 殭屍的 `cast` 是 `{kind, x, z, radius, progress, toX?, toZ?}`：正在蓄力的攻擊警示（敵人的 `telegraph`，第三章 boss 的 `slam`／`charge`），座標和半徑取到小數點後 2 位，`progress` 0→1 取 3 位，`toX`／`toZ` 只有會移動的攻擊才有（一起出現）。只在蓄力時才有這個鍵，普通殭屍永遠沒有。`protocol.js` 檢查：有的話形狀要對，不然整張快照丟掉。
 - HUD 欄位（瀏覽器的 `SnapshotStatus` 讀，`protocol.js` 不檢查，舊 client 會忽略）：每個玩家多了 `maxHealth`、`magazine`（彈匣容量，沒有子彈的武器是 `null`）、`reloading`、`slots`（`[{id, count, charge}]`，空格 `id` 是 `null`，和單機 `PlayerStatus.slots` 同格式）、`slot`（手上那格的 index）、`healing`（身上有治療道具）、`offer`（腳下能撿的東西 `{name, swap, full, verb, note}` 或 `null`）、`action`（正在治療／被治療／救人 `{text, fraction, key?, name?}` 或 `null`）、`rooted`（server 不會移動這個玩家：倒地、死亡或正在包紮，即 `session.isRooted(id)`）、`speed`（移動速度倍率，例如腎上腺素時是 1.3）；最上層多了 `goal`（開始畫面的目標文字）、`objective`（關卡倒數 `{label, seconds}` 或 `null`）、`line`（HUD 最上面的語系鍵，例如第一章的 `status.findCar`，沒有就 `null`，client 在戰鬥中顯示它，沒有就留白）、`breakSeconds`（波次間休息剩幾秒）。`action` 的 `key` 與 `name` 供瀏覽器依語系顯示，舊訊息或缺翻譯時使用 `text`。
 - `pickups` 是 `[{id, item}]`：關卡上每個武器點和上面現在放的東西（`WeaponCatalog` 的 id），被拿走沒留東西時 `item` 是 `null`。
 - `crates` 是 `[{id, ready}]`：關卡上每個彈藥箱（`ammo` marker 的 id）現在能不能用（`ready: false` 是冷卻中）。為了省流量不是每張都送：第一張、有任何一個箱子變了、或距離上次送滿 20 張（約 1 秒，中途錯過的 client 也會跟上）才有這個欄位；沒有這個欄位表示「和上次一樣」，關卡沒有彈藥箱就永遠不送。
 - `tally` 是 `{label, count, target}` 或 `null`：過關條件要數的東西（第三章「燃料 3 / 10」），每張都送，HUD 的 `TallyWidget` 直接用。
+- `gauge` 是 `{label, value, max, phase}` 或 `null`：boss 的血條（`label` 是語系鍵，`value`／`max` 取到小數點後 2 位，`phase` 是 1 或 2），每張都送，HUD 的 `BossBarWidget` 直接用；`protocol.js` 和 `tally` 一樣不檢查它。
 - `fuel` 是 `[{id, state, by?}]`：這一層每個燃料桶的狀態（`ground`／`carried`／`delivered`／`destroyed`），`by` 是背著它的玩家 id。和 `crates` 一樣只在第一張、有變化、或滿 20 張時才送；過關條件不是燃料就永遠不送。瀏覽器用 `net/FuelMirror` 接，交給 `FuelBarrelViews`。`protocol.js` 目前不檢查這兩個欄位的形狀。
 - `effects` 是 `[{id, kind, x, y, z, radius?}]`：自己在世界裡活一段時間的東西（`ctx.effects`）。`kind` 是 `grenade`（飛行中的手榴彈）、`molotov`（飛行中的汽油彈）、`fire`（燃燒的地面）；`id` 是 server 給的數字，同一個效果每張都一樣、不會重用；座標照協定取到小數點後 2 位；`radius` 只有效果本身有半徑時才送（燃燒範圍、手榴彈的爆炸半徑）。沒有任何效果時不送這個欄位，表示清單是空的。
 - `protocol.js` 檢查：`crates`、`effects` 可以沒有；有的話每一筆都要符合上面的形狀，不然整張快照丟掉。

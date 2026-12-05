@@ -50,6 +50,7 @@ export class SnapshotWriter {
       objective: this.objective(session),
       line: session.objective?.statusLine ?? null,
       tally: this.tally(session),
+      gauge: this.gauge(session),
       breakSeconds: session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - ctx.time)) : 0,
     };
     const pickups = this.pickups(session);
@@ -122,14 +123,40 @@ export class SnapshotWriter {
     return tally ? { label: tally.label, count: tally.count, target: tally.target } : null;
   }
 
+  /** A boss's health bar { label, value, max, phase } while the objective has one, otherwise null. */
+  gauge(session) {
+    const gauge = session.objective?.gauge ?? null;
+    return gauge ? { label: gauge.label, value: coord(gauge.value), max: coord(gauge.max), phase: gauge.phase } : null;
+  }
+
   enemy(enemy) {
-    return {
+    const record = {
       id: enemy.id, type: enemy.type ?? 'enemy',
       x: coord(enemy.position.x), z: coord(enemy.position.z),
       yaw: angle(this.facing(enemy)),
       health: coord(enemy.damageable.health),
       state: !enemy.damageable.alive ? 'dead' : enemy.chaseTarget ? 'chase' : 'idle',
     };
+    if (enemy.telegraph) record.cast = this.cast(enemy.telegraph);
+    return record;
+  }
+
+  /**
+   * The warning of an attack winding up, from an enemy that has one (`enemy.telegraph`):
+   * { kind, x, z, radius, progress, toX?, toZ? }, metres, progress 0..1; toX/toZ only for an attack
+   * that travels (a charge).
+   */
+  cast(telegraph) {
+    const record = {
+      kind: telegraph.kind,
+      x: coord(telegraph.x), z: coord(telegraph.z),
+      radius: coord(telegraph.radius), progress: angle(telegraph.progress),
+    };
+    if (Number.isFinite(telegraph.toX) && Number.isFinite(telegraph.toZ)) {
+      record.toX = coord(telegraph.toX);
+      record.toZ = coord(telegraph.toZ);
+    }
+    return record;
   }
 
   /** Enemies have no facing of their own: they look at the player they chase (yaw 0 is −Z). */

@@ -62,6 +62,8 @@ export class PlayerStatus {
     this.statusLine = null;
     /** The level's count toward a target { label, count, target } (label is a language key), or null. */
     this.tally = null;
+    /** A boss's health bar { label, value, max, phase } (label is a language key, phase 1 or 2), or null. */
+    this.gauge = null;
     this.canMove = false;
     /** Where the player stands and looks: metres, and radians (0 looks toward -Z, positive turns left). */
     this.x = 0;
@@ -172,6 +174,7 @@ export class PlayerStatus {
     this.objective = session.objective?.status ?? null;
     this.statusLine = session.objective?.statusLine ?? null;
     this.tally = session.objective?.tally ?? null;
+    this.gauge = session.objective?.gauge ?? null;
     this.x = player ? player.position.x : 0;
     this.z = player ? player.position.z : 0;
     this.yaw = player?.controller ? player.controller.yaw : 0;

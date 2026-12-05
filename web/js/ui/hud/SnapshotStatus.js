@@ -67,6 +67,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.objective = latest?.objective ?? null;
     this.statusLine = latest?.line ?? null;
     this.tally = latest?.tally ?? null;
+    this.gauge = latest?.gauge ?? null;
     this.x = this.controller.x;
     this.z = this.controller.z;
     this.yaw = this.controller.yaw;

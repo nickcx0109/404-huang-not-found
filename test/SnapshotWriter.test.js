@@ -40,7 +40,7 @@ test('a snapshot has exactly the protocol fields, rounded, and passes the client
   const frame = writer.frame(session, { tick: 12, time: 123456.7 });
   const message = writer.forViewer(frame, 41);
   assert.deepEqual(Object.keys(message).sort(),
-    ['ack', 'breakSeconds', 'enemies', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tally', 'tick',
+    ['ack', 'breakSeconds', 'enemies', 'gauge', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tally', 'tick',
       'time', 'wave'].sort());
   assert.deepEqual([message.t, message.tick, message.time, message.ack, message.state, message.wave, message.kills],
     ['snapshot', 12, 123457, 41, 'playing', 1, 0]);
@@ -103,6 +103,33 @@ test('the HUD fields carry the pickup offer, a reload, healing items and the obj
   assert.equal(writer.frame(session, { tick: 3, time: 0 }).tally, null, 'an objective without a count');
   session.objective = { goal: 'FUEL', tally: { label: 'tally.fuel', count: 3, target: 10, extra: true } };
   assert.deepEqual(writer.frame(session, { tick: 4, time: 0 }).tally, { label: 'tally.fuel', count: 3, target: 10 });
+});
+
+test('an enemy with a telegraph sends it as cast, rounded; others have no cast key', t => {
+  const { session } = arena(t);
+  const writer = new SnapshotWriter();
+  const [zombie] = session.context.enemies;
+  assert.equal('cast' in writer.enemy(zombie), false, 'an ordinary enemy');
+  zombie.telegraph = null;
+  assert.deepEqual(Object.keys(writer.enemy(zombie)), ENEMY_KEYS, 'no attack winding up');
+  zombie.telegraph = { kind: 'slam', x: 1.23456, z: -4.56789, radius: 3.33333, progress: 0.123456, extra: 1 };
+  assert.deepEqual(writer.enemy(zombie).cast, { kind: 'slam', x: 1.23, z: -4.57, radius: 3.33, progress: 0.123 });
+  zombie.telegraph = { kind: 'charge', x: 0, z: 0, radius: 1.5, progress: 1, toX: 10.019, toZ: -3.004 };
+  const message = writer.forViewer(writer.frame(session, { tick: 1, time: 0 }), 0);
+  assert.deepEqual(message.enemies[0].cast, { kind: 'charge', x: 0, z: 0, radius: 1.5, progress: 1, toX: 10.02, toZ: -3 });
+  assert.deepEqual(parseServerMessage(JSON.stringify(message)), message, 'the client parser accepts it');
+});
+
+test('every frame carries the boss gauge: the four known keys, rounded, or null', t => {
+  const { session } = arena(t);
+  const writer = new SnapshotWriter();
+  assert.equal(writer.frame(session, { tick: 1, time: 0 }).gauge, null, 'the plain level has no objective gauge');
+  session.objective = { goal: 'HOLD', gauge: null };
+  assert.equal(writer.frame(session, { tick: 2, time: 0 }).gauge, null);
+  session.objective = { goal: 'KILL', gauge: { label: 'boss.name', value: 812.34567, max: 1500, phase: 2, extra: true } };
+  const message = writer.forViewer(writer.frame(session, { tick: 3, time: 0 }), 0);
+  assert.deepEqual(message.gauge, { label: 'boss.name', value: 812.35, max: 1500, phase: 2 });
+  assert.deepEqual(parseServerMessage(JSON.stringify(message)).gauge, message.gauge, 'the client parser keeps it');
 });
 
 test('rooted follows GameSession.isRooted (bandaging too) and speed carries the speed multiplier', t => {

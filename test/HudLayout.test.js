@@ -19,3 +19,18 @@ test('the combat HUD keeps to its corners: countdown on top, health and team bot
   assert.equal(parseFloat(/bottom: ([\d.]+)em/.exec(rule('.hud-ammo'))[1]), healthBottom, 'on the same bottom line as the health');
   assert.match(css, /\.hud:has\(> \.hud-objective:not\(\[hidden\]\)\) > \.hud-status \{ top: [\d.]+em; \}/, 'the status line makes room for the countdown');
 });
+
+test('the boss bar sits top centre and never on the status line, the countdown or the tally', () => {
+  assert.match(rule('.hud-boss'), /top: 1\.5em/);
+  assert.match(rule('.hud-boss'), /left: 0;[\s\S]*right: 0;/, 'centred across the screen');
+  assert.match(css, /\.hud:has\(> \.hud-boss:not\(\[hidden\]\)\) > \.hud-status \{ top: [\d.]+em; \}/, 'alone: the status line moves under it');
+  const below = /\.hud:has\(> \.hud-objective:not\(\[hidden\]\)\) > \.hud-boss,\n\.hud:has\(> \.hud-tally:not\(\[hidden\]\)\) > \.hud-boss \{ top: ([\d.]+)em; \}/.exec(css);
+  assert.ok(below, 'with a countdown or a tally the bar moves down');
+  assert.ok(parseFloat(below[1]) >= 6.3, 'under the countdown and the tally');
+  const both = /\.hud:has\(> \.hud-boss:not\(\[hidden\]\)\):has\(> \.hud-objective:not\(\[hidden\]\)\) > \.hud-status,\n\.hud:has\(> \.hud-boss:not\(\[hidden\]\)\):has\(> \.hud-tally:not\(\[hidden\]\)\) > \.hud-status \{ top: ([\d.]+)em; \}/.exec(css);
+  assert.ok(both, 'with both, the status line goes under the bar');
+  assert.ok(parseFloat(both[1]) > parseFloat(below[1]) + 2.5, 'leaves room for the name and the bar');
+  assert.match(rule('.hud-boss__fill'), /transform-origin: left center/, 'the fill grows from the left');
+  assert.doesNotMatch(rule('.hud-boss__fill'), /transition: (?!transform)/, 'only transform is animated');
+  assert.match(css, /prefers-reduced-motion[\s\S]*\.hud-boss__fill \{\s*transition: none;/, 'and not at all without motion');
+});
