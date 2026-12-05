@@ -96,6 +96,7 @@ test('ChapterTitleCard shows the chapter name only while the run waits to start 
   assert.equal(words.number, '第 2 章');
   assert.equal(words.title, '堅守陣地');
   assert.ok(words.goal.length > 0);
+  assert.equal(words.hint, '按任意鍵開始', 'a key starts the run here, so the card says so');
 });
 
 function fakeNode() {

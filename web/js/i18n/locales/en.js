@@ -23,6 +23,7 @@ export const en = Object.freeze({
   'chapters.title': 'CHOOSE A CHAPTER',
   'chapters.summary': 'Start with any chapter you like.',
   'chapters.back': 'Back',
+  'chapters.anyKey': 'PRESS ANY KEY TO START',
   'chapters.begin': 'Start',
   'chapters.withOpening': 'Opens with a cutscene',
   'chapters.playCurrent': 'Play the level that is loaded ({level})',

@@ -23,6 +23,7 @@ export const zhTW = Object.freeze({
   'chapters.title': '選擇章節',
   'chapters.summary': '從哪一章開始都可以。',
   'chapters.back': '返回',
+  'chapters.anyKey': '按任意鍵開始',
   'chapters.begin': '開始',
   'chapters.withOpening': '先播開場過場',
   'chapters.playCurrent': '直接玩目前載入的關卡（{level}）',

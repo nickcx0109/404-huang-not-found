@@ -862,8 +862,20 @@
   text-align: center;
   opacity: 1;
   transition: none;
-  animation: hud-chapter-card 5s ease-in-out forwards;
 }
+/* The name and goal fade away by themselves; the hint below stays until the run starts. */
+.hud-chapter-card__body { animation: hud-chapter-card 5s ease-in-out forwards; }
+.hud-chapter-card__hint {
+  margin-top: 1.4em;
+  font: 0.95em var(--type);
+  letter-spacing: 0.2em;
+  color: var(--bone);
+  text-shadow: var(--edge);
+  animation: hud-chapter-card-hint 1.6s ease-in-out infinite alternate;
+}
+@keyframes hud-chapter-card-hint { from { opacity: 0.45; } to { opacity: 0.95; } }
+/* Here a key starts the run, so the status line's 「點一下開始」 would be wrong. */
+.hud:has(> .hud-chapter-card:not([hidden])) > .hud-status { visibility: hidden; }
 
 .hud-chapter-card[hidden] { display: none; }
 

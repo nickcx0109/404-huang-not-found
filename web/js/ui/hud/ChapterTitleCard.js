@@ -5,7 +5,9 @@ import { I18n } from '../../i18n/I18n.js';
  * The chapter's name and goal, shown for a few seconds when the player arrives by winning the
  * chapter before. It takes the place of the start screen and blocks nothing: the click-through
  * layer lets presses reach the page, the first key or click starts the run (ChainStart), and the
- * card fades away by itself (CSS animation). Only drawn while the run waits to start.
+ * name and goal fade away by themselves (CSS animation). One small line, 「按任意鍵開始」, stays until
+ * the run starts; while the card is up the status line's 「點一下開始」 is hidden (hud.css), since a key
+ * starts the run here. Only drawn while the run waits to start.
  */
 export class ChapterTitleCard extends HudWidget {
   /** @param {Document} doc  @param {{id: string, number: number}} chapter */
@@ -14,9 +16,11 @@ export class ChapterTitleCard extends HudWidget {
     this.chapter = chapter;
     this.i18n = i18n;
     this.el.hidden = true;
-    this.number = this.part('div', 'hud-chapter-card__number');
-    this.title = this.part('div', 'hud-chapter-card__title');
-    this.goal = this.part('div', 'hud-chapter-card__goal');
+    const body = this.part('div', 'hud-chapter-card__body');
+    this.number = this.part('div', 'hud-chapter-card__number', body);
+    this.title = this.part('div', 'hud-chapter-card__title', body);
+    this.goal = this.part('div', 'hud-chapter-card__goal', body);
+    this.hint = this.part('div', 'hud-chapter-card__hint');
     this._text = '';
     this._unsubscribe.push(i18n.onChange(() => {
       this._text = '';
@@ -31,6 +35,7 @@ export class ChapterTitleCard extends HudWidget {
       number: i18n.t('chapter.number', { n: chapter.number }),
       title: i18n.t('chapter.' + chapter.id + '.title'),
       goal: i18n.t('chapter.' + chapter.id + '.goal'),
+      hint: i18n.t('chapters.anyKey'),
     };
   }
 
@@ -50,5 +55,6 @@ export class ChapterTitleCard extends HudWidget {
     this.number.textContent = description.number;
     this.title.textContent = description.title;
     this.goal.textContent = description.goal;
+    this.hint.textContent = description.hint;
   }
 }
