@@ -120,6 +120,16 @@ export const en = Object.freeze({
   'team.down': 'DOWN',
   'team.carriesHealing': 'Carries healing supplies',
 
+  // Chapter choice and invite link (G8q)
+  'online.chapter.label': 'Chapter',
+  'online.chapter.note': 'The host picks the chapter; teammates who join play it too.',
+  'online.chapter.option': '{number} · {title}',
+  'team.chapter': 'Chapter: {chapter}',
+  'team.invite': 'Copy Invite Link',
+  'team.inviteCopied': 'Invite Link Copied',
+  'team.inviteFailed': 'Press {keys} to copy the link',
+  'team.inviteNote': 'Teammates who open this link join this team directly.',
+
   // Hero select (online, after the host pressed start)
   'heroes.title': 'CHOOSE YOUR HERO',
   'heroes.summary': 'One each, no two alike. The game begins when everyone has chosen.',

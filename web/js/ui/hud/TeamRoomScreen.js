@@ -3,6 +3,8 @@ import { teamErrorText } from '../../net/teamErrors.js';
 import { I18n } from '../../i18n/I18n.js';
 import { SeatCard } from './menu/SeatCard.js';
 import { TeamSeats, TEAM_SIZE } from './logic/TeamSeats.js';
+import { ChapterChoice } from './logic/ChapterChoice.js';
+import { InviteButton } from './menu/InviteButton.js';
 
 /**
  * The team room (online only). From the top: the team code, big, with a copy button; how to pass
@@ -11,8 +13,11 @@ import { TeamSeats, TEAM_SIZE } from './logic/TeamSeats.js';
  * Shown until the server's game is running (states 'team-lobby' and 'starting' of NetworkedSession).
  */
 export class TeamRoomScreen extends ScreenWidget {
-  /** @param {{i18n?: I18n, name?: string}} [options]  `name`: the CSS name, for a screen built on this one */
-  constructor(doc, { i18n = I18n.default, name = 'team-screen' } = {}) {
+  /**
+   * @param {{i18n?: I18n, name?: string, invite?: object}} [options]  `name`: the CSS name, for a screen built on this one;
+   *   `invite`: options of the InviteButton (the page URL and the clipboard writer, for tests)
+   */
+  constructor(doc, { i18n = I18n.default, name = 'team-screen', invite = {} } = {}) {
     super(doc, name, null, { i18n });
     this.title.classList.add('hud-net-code-text');
     this.codeLabel = this.part('p', 'hud-room-label', this.panel);
@@ -21,6 +26,9 @@ export class TeamRoomScreen extends ScreenWidget {
     this.copyButton = this.part('button', 'hud-net-copy', code);
     this.copyButton.type = 'button';
     this.copyButton.textContent = this.i18n.t('team.copy');
+    this.invite = new InviteButton(doc, { i18n: this.i18n, keys: () => TeamRoomScreen.copyKeys(), ...invite });
+    code.appendChild(this.invite.button);
+    this.chapterLine = this.part('p', 'hud-room-chapter', this.panel);
     this.roster = this.part('ol', 'hud-net-roster', this.panel);
     this.seats = [];
     for (let slot = 1; slot <= TEAM_SIZE; slot++) {
@@ -37,7 +45,7 @@ export class TeamRoomScreen extends ScreenWidget {
     // ScreenWidget made the title, the summary, the hint and the button; put everything in reading order.
     code.insertBefore?.(this.title, this.copyButton);
     actions.insertBefore?.(this.button, this.leaveButton);
-    for (const node of [this.codeLabel, code, this.summary, this.roster, this.error, this.hint, actions]) {
+    for (const node of [this.codeLabel, code, this.invite.field, this.chapterLine, this.summary, this.roster, this.error, this.hint, actions]) {
       this.panel.appendChild(node);
     }
     this._code = '';
@@ -48,6 +56,7 @@ export class TeamRoomScreen extends ScreenWidget {
       this.codeLabel.textContent = this.i18n.t('team.codeTitle');
       this.copyButton.textContent = this.i18n.t('team.copy');
       this.leaveButton.textContent = this.i18n.t('team.leave');
+      this.invite.retranslate();
       this._roster = '';
       if (this._lastStatus) this.sync(this._lastStatus);
     }));
@@ -84,6 +93,11 @@ export class TeamRoomScreen extends ScreenWidget {
     super.sync(status);
     if (this.el.hidden) return;
     this._code = status.teamCode;
+    const chapter = ChapterChoice.roomLine(status.level, this.i18n);
+    if (this.chapterLine.textContent !== chapter) this.chapterLine.textContent = chapter;
+    this.chapterLine.hidden = !chapter;
+    // Only a room that still takes members is worth inviting to (the regroup room and hero select refuse: `started`).
+    this.invite.show({ code: status.teamCode, level: status.level, open: status.state === 'team-lobby' });
     this.button.disabled = status.state === 'starting';
     // Only the host may start; the others read 「等房主開始」 in the hint instead of a button.
     this.button.hidden = status.isHost === false;
@@ -131,6 +145,7 @@ export class TeamRoomScreen extends ScreenWidget {
 
   dispose() {
     this.copyButton.onclick = null;
+    this.invite.dispose();
     this.leaveButton.onclick = null;
     super.dispose();
   }
