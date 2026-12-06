@@ -9,6 +9,7 @@ import { ZOMBIE_VOICES, withZombieVoices } from '../web/js/audio/zombieVoices.js
 import { Enemy } from '../web/js/enemies/Enemy.js';
 import { Walker } from '../web/js/enemies/Walker.js';
 import { Pouncer } from '../web/js/enemies/Pouncer.js';
+import { EntityStandIns } from '../web/js/net/EntityStandIns.js';
 import { pouncerWorld } from './support/pouncerWorld.js';
 
 class Output {
@@ -80,4 +81,23 @@ test('the laugh does not take the place of the shared groan of the other zombies
   for (let i = 0; i < 40; i++) board.update(0.25);
   assert.equal(output.cues.filter(cue => cue === 'zombie_groan').length, 10, 'ten seconds, one groan a second');
   assert.ok(output.cues.includes('pouncer_laugh'));
+});
+
+test('online, a Pouncer stand-in laughs while the snapshots say it walks and stops when they say it crouches', () => {
+  const standIns = EntityStandIns.standard();
+  const { output, board, rule } = rig([], { gapSeconds: [100, 100] });
+  rule.enemies = () => standIns.living;
+  withZombieVoices(rule);
+  const sample = pose => ({ id: 'enemy-3', type: 'pouncer', x: 5, z: 5, health: 60, state: 'walk', pose });
+  standIns.updateEnemies([sample('')]);
+  board.update(6);
+  board.update(6);
+  assert.deepEqual(output.cues, ['pouncer_laugh']);
+  output.cues.length = 0;
+  standIns.updateEnemies([sample('crouch')]);
+  board.update(30);
+  assert.deepEqual(output.cues, []);
+  standIns.updateEnemies([sample('')]);
+  board.update(0.1);
+  assert.deepEqual(output.cues, ['pouncer_laugh']);
 });
