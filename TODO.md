@@ -22,7 +22,6 @@
 - [ ] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。
 - [ ] **G60 權限卡和電梯也用穿牆藍色高光**（等 G48）：G48（權限卡和電梯，kyle614 正在做）完成後，權限卡和要搭的電梯也用 G56 的穿牆外框（`XrayOutlineShell`，改色只要傳 `color`；G56 已完成），顏色用藍色，讓玩家知道下一步去哪。
 - [~] **G38 第三章過關目標與頂樓 Boss 戰（精簡版）**（P1）：讓第三章可完整通關並對應故事承諾。在 `ch3_roof.json` 實作 `Boss` 子類（繼承 `Enemy`，配獨立 `BossBrain` 與頂部血條）及 `BossObjective`（打倒 Boss 即救出老黃勝利）；`ch3`／`ch3_2f` 補上簡化目標提示（一路打通至頂樓或收集少量燃料開鎖）。起點：`web/js/enemies/`、`web/js/game/objectives/`、`web/levels/ch3*.json`。完成：第三章單機與線上皆有明確可贏的結算流程，新增類別具單元測試。第二章贏了已經會自動換到第三章（PR #123 的 `ChapterAdvance`、`SessionRoomGame.nextChapter`），不用另外接；最後一章打完目前停在一般的勝利畫面，全破畫面也一起做。（進行中：@kyle614，分支 feat/ch3-boss）
-- [~] **G40 狙擊槍右鍵開鏡（ADS）與手感調整**（P1）：為 `Sniper` 補上右鍵開鏡／縮放 FOV（或透過武器 `secondary`／FOV 介面實作），讓高單發低射速武器符合關卡視距與操作預期。起點：`web/js/weapons/Sniper.js`、`web/js/player/PlayerCombat.js`、`web/js/App.js`。完成：持狙擊槍右鍵可切換縮放與準星、切槍／換彈自動退鏡、無 `play=1` 畫面不變。另外（12/6 使用者要求）：狙擊槍子彈要能穿透，一發最多打中 10 隻殭屍，碰到牆就停。（進行中：@big0527，分支 feat/sniper-scope-pierce）
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [~] **G8q 多人開房選章節與一鍵複製邀請連結**（P0）：`OnlineLobbyScreen` 建立隊伍時可選第 1／2／3 章（不再綁死目前網址 `?level=`）；`TeamRoomScreen` 顯示目前房間章節，並補上「複製邀請連結」（直接帶 `?join=CODE`）按鈕。起點：`web/js/ui/hud/OnlineLobbyScreen.js`、`web/js/ui/hud/TeamRoomScreen.js`、`web/js/play/OnlineHost.js`。完成：任一網址進入都能開指定章節房間，隊友開邀請連結可直接進房。（進行中：@kyle614，分支 feat/online-chapter-invite）
   - [~] **G8r 多人開局準備安全期與暫停畫面提示修正**（P0）：選角結束進入遊戲後，server 給 3～5 秒開局倒數／暫緩出怪（或等全員就緒），避免玩家還沒點「進入遊戲」取得滑鼠鎖定就被貼臉打死；多人模式按 Esc 時 `PauseHud` 標題改為「選單（線上進行中）」提示不會暫停。起點：`server/game/SessionRoomGame.js`、`web/js/ui/hud/PauseHud.js`。完成：實測雙開選角後有緩衝時間不挨打、附單元測試。（進行中：@kyle614，分支 feat/online-start-grace）
@@ -90,6 +89,7 @@
 
 ## 已完成
 
+- G40 狙擊槍右鍵開鏡與穿透：新類別 `ScopeState`（純邏輯，右鍵切換、切槍／換彈／不能行動自動退鏡）、`ScopeView`（FOV 變窄、轉動變慢、圓形鏡框、藏槍模和準星）、`Weapon.scopeZoom`（預設 `null`，`Sniper` 3.5 倍，`WeaponSpecs` 線上也帶著）；右鍵仍是手上物品的第二動作（繃帶治療，狙擊槍開鏡）。新 fire mode `PiercingHitscanFire`（`maxTargets` 10）：一發穿過最多 10 隻殭屍、由近到遠各發傷害、碰到牆或燃料桶就停，只有 `Sniper` 預設使用，伺服器同規則（PR #?）。
 - S14 第三章加回火光道具（不像桶子）：新靜態方法 `Ch3Props.campfire`（`ch3_campfire`）：地上一圈燒焦的木板、短而寬的火焰和餘燼，沿用 `greybox.ch3Fire` 的顏色、燈光、閃爍；放在 `ch3` 一樓大廳和 `ch3_2f` 前段空地，各配一個低矮碰撞，沒有高光外框（PR #139）
 - G37b 第一章過關判定、距離指引與接續第二章：站在裝甲車旁按 E 上車過關（PR #123），狀態列顯示到車的距離和方向箭頭（`TargetHint`、`Objective.hintTarget`，單機和線上都有）（PR #138）
 - G56 燃料桶的高光穿牆：新類別 `XrayOutlineShell`（`OutlineShell` 子類，`depthTest: false`、`renderOrder` 1000）；`standardOutlines.js` 的 `fuel` 改用它，所以第三章燃料桶的外框隔著牆也看得到，武器、彈藥箱、吉普車的外框照常被牆擋，view 裡沒有判斷種類（PR #137）
