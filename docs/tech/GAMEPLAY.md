@@ -444,6 +444,7 @@ stateDiagram-v2
 - 到了下一章（G42）：`ChapterTicket` 加上帶來的 `CarryOverState` 表示是換章而來，第一局用 `play/RunStarts` 的 `ChainStart`（繼承 `ChapterStart`）：不顯示要點的開始畫面，改放 `ui/hud/ChapterTitleCard`（章節名稱和目標，不擋點擊，CSS 動畫 5 秒淡掉，只在 lobby 狀態出現，`blocksStart` 讓「CLICK TO START」層不出現）。瀏覽器規定換頁後要有使用者動作才能鎖滑鼠，所以 `play/FirstInputTrigger` 聽第一次 keydown／mousedown（不算 Esc、單獨的修飾鍵、Ctrl／Alt／Meta 組合和按住的重複鍵）就 `player.requestLock()`，鎖到後走原本的 lock → `mode.start()`；被瀏覽器拒絕就在下一次按鍵再要，鎖到或已開始就自己拆掉。從選單選章節來的（沒有帶東西）仍是 `ChapterStart` 的「點一下開始」。
 - 線上：`SessionRoomGame` 每步看到 `victory` 就呼叫 `nextChapter(room)`，用 `changeLevel(..., { freshFallen: true })` 換到下一章第一關；站著的人帶著東西，倒地或死掉的人在下一章重新開局。各瀏覽器因為房間的 `level` 變了自己重新載入。線上目前不播過場。
 - 要在兩章之間播過場：把腳本放進 `web/assets/cutscenes/<名字>.json`，在 `chapters.js` 下一章的 `opening` 寫那個名字。第二章的是 `chapter2.json`（`docs/story/cutscenes/storyboard/ch2/` 的分鏡轉成 1600×900 webp，緩推加打字機字幕，字幕只重述劇本鏡頭標題，結尾章名卡）；從主選單選第二章仍走 `ChapterLauncher.launch` 的 `cutscene.html`。
+- Boss 登場過場（C7b）：`web/assets/cutscenes/boss.json`（`storyboard/ch4` 的 c4_01–c4_08，結尾「最終戰」標題卡，沒有 `next`）已經有了，可用 `cutscene.html?name=boss` 單獨播；G38 在 Boss 出現時呼叫 `playCutscene('boss')`。
 
 ### G5 頁內重開
 
