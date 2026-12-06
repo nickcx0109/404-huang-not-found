@@ -12,7 +12,7 @@ const valid = () => ({
 test('valid zones become frozen specs that start where the one before ended', () => {
   const settings = new ZoneSettings(valid());
   assert.equal(settings.clearedAlive, 2);
-  assert.deepEqual({ ...settings.trickle }, { maxAlive: 2, interval: 6, batch: 1 }, 'a missing batch is one at a time');
+  assert.deepEqual({ ...settings.trickle }, { maxAlive: 2, interval: 6, batch: 1, quietSeconds: 0, perExtraPlayer: { batch: 0, maxAlive: 0 } }, 'a missing batch is one at a time, and the rest is off');
   assert.equal(settings.list.length, 2);
   assert.ok(settings.list[0] instanceof ZoneSpec);
   assert.deepEqual([settings.list[0].from, settings.list[0].to], [0, 0.4]);
@@ -24,7 +24,7 @@ test('valid zones become frozen specs that start where the one before ended', ()
 test('a trickle batch is kept', () => {
   const data = valid();
   data.trickle = { maxAlive: 20, interval: 6, batch: 10 };
-  assert.deepEqual({ ...new ZoneSettings(data).trickle }, { maxAlive: 20, interval: 6, batch: 10 });
+  assert.deepEqual({ ...new ZoneSettings(data).trickle }, { maxAlive: 20, interval: 6, batch: 10, quietSeconds: 0, perExtraPlayer: { batch: 0, maxAlive: 0 } });
 });
 
 const bad = [

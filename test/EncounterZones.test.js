@@ -134,7 +134,7 @@ test('the trickle is null until the players stand in a cleared zone', () => {
   release(groups.b);
   zones.update(0.1, ctx);
   assert.equal(zones.inClearedZone, true);
-  assert.deepEqual({ ...zones.trickle }, { maxAlive: 2, interval: 6, batch: 1 });
+  assert.deepEqual({ ...zones.trickle }, { maxAlive: 2, interval: 6, batch: 1, quietSeconds: 0, perExtraPlayer: { batch: 0, maxAlive: 0 } });
   ctx.players[0].controller.z = -60; // into the next zone, whose group has not been put out
   zones.update(0.1, ctx);
   assert.equal(zones.inClearedZone, false);
