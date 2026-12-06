@@ -354,8 +354,16 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 ### G17 狙擊槍
 
 - `Sniper`：傷害 150、射程 120 m、5 發彈匣／25 備彈、每發間隔 1.2 秒，換彈 2.8 秒。沿用 `Weapon` 與 `HitscanFire`，地上撿到後放主武器格。
-- 在 `installGameplay` 的 `WeaponCatalog` 註冊，加入 `weapon` 牌堆；沿用共用拾取輪廓及 HUD 彈藥，另有側欄圖示、第一人稱模型與動畫。不提供瞄準鏡或縮放。
+- 在 `installGameplay` 的 `WeaponCatalog` 註冊，加入 `weapon` 牌堆；沿用共用拾取輪廓及 HUD 彈藥，另有側欄圖示、第一人稱模型與動畫。右鍵開鏡見下面「G40」。
 - `?play=1&debug=1` 的 `__gameDebug.giveSniper()` 可直接裝備並更新 HUD，供煙霧測試。
+
+### G40 狙擊槍開鏡與穿透
+
+- **穿透**：`Sniper` 預設的 `fireMode` 改成 `PiercingHitscanFire`（Strategy，和 `HitscanFire`、`SpreadFire` 並列，`maxTargets` 預設 10）。一發子彈沿射線打中所有活著的殭屍，**由近到遠**，最多 10 隻（超過的取最近的 10 隻）；每隻各發一個 `DAMAGE_REQUESTED`，爆頭／身體照該殭屍的命中點高度各自判定，傷害不遞減。**碰到第一面牆就停**（`ctx.collision.raycast`），牆後的殭屍不會中。`ctx.shotTargets` 裡的東西（燃料桶）也會擋住子彈：比它近的殭屍照打，桶子被打中（`shoot`）、後面的不再打；但前面已經打滿 10 隻就到不了桶子。死掉的殭屍跳過，不占名額。
+- **回傳值**：和 `HitscanFire` 一樣是最近的一個命中 `{targetId, hitPart, distance}`（沒打中是 `null`），多了一個 `hits`：依距離排好的全部命中，每個 `{targetId, hitPart, distance}`（桶子是 `hitPart: 'object'`）。其他武器的回傳形狀沒變；`WEAPON_FIRED` 的 `hit` 只用到「有沒有命中」和第一個（準星、音效、網路事件的 `hitSummary`），不需要改。
+- **線上**：伺服器的武器目錄用同一個 `new Sniper()`，所以規則一樣；每隻殭屍的傷害由伺服器各發一個 `DAMAGE_REQUESTED`（`entity.damaged` 事件各一個）。
+- **開鏡（ADS）**：持狙擊槍按右鍵切換開鏡。`Weapon.scopeZoom`（預設 `null`；`Sniper` 是 3.5 倍）表示這把武器有沒有鏡；新類別 `ScopeState`（純邏輯，`weapons/`）聽自己的 `SECONDARY_REQUESTED`，手上武器有 `scopeZoom` 才切換，並且在**切槍、開始換彈（含最後一發自動換彈）、死亡／倒地／不能行動**時自動退鏡；換彈中不能開鏡。`ScopeView`（`views/`）負責畫面：鏡頭 FOV 變成 `70 / 倍率`（約 0.12 秒緩動）、滑鼠轉動同比例變慢（`PlayerController.lookScale`）、黑色圓框＋細十字＋紅點（`hud.css` 的 `.scope-overlay`）、藏起第一人稱槍模和一般準星（`FirstPersonWeapon.visible`、`body.is-scoped`）。`PlayerCombat` 帶著它：每幀 `update`，視窗失焦／解除滑鼠鎖定就退鏡。單機（`installGameplay`）與線上（`OnlineMode`，手上武器取自 `RemoteLoadout`，`WeaponSpecs` 帶 `scopeZoom`）都接了，伺服器不需要知道開鏡。
+- **右鍵的優先順序**：右鍵永遠是「手上這件東西的第二個動作」，不是全域的治療鍵。`SECONDARY_REQUESTED` 照舊交給 Session 呼叫 `weapon.secondary(ctx)`（`Weapon` 預設什麼都不做，只有繃帶覆寫成治療前方隊友），同一個事件 `ScopeState` 也聽。拿狙擊槍：開鏡，`Sniper.secondary` 是空的，所以不會治療；拿繃帶：治療前方隊友，繃帶沒有 `scopeZoom`，所以不會開鏡；其他武器：兩邊都不做事。也就是說要治療隊友必須先切到繃帶（第 6 格），沒有衝突，也沒有任何地方判斷武器種類。
 
 ### G23 衝鋒槍和左輪
 
