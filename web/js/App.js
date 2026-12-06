@@ -10,7 +10,7 @@ import { ModelLibrary } from './ModelLibrary.js';
 import { PropFactory } from './PropFactory.js';
 import { SceneBuilder } from './SceneBuilder.js';
 import { PlayerController } from './PlayerController.js';
-import { PathFinder } from './PathFinder.js';
+import { findUnreachable } from './level/findUnreachable.js';
 import { Hud } from './Hud.js';
 import { Settings } from './core/Settings.js';
 import { PlayerProfile } from './core/PlayerProfile.js';
@@ -267,16 +267,7 @@ export class App {
 
   /** Zombie spawns and markers that have no walking route to the first player spawn. */
   static findUnreachable(level, collision) {
-    const finder = new PathFinder(collision);
-    const home = level.spawns.players[0];
-    const missing = [];
-    const check = (label, point) => {
-      if (!finder.findPath(home.x, home.z, point.x, point.z)) missing.push(label);
-    };
-    level.spawns.players.slice(1).forEach((s, i) => check('player spawn ' + (i + 1), s));
-    level.spawns.zombies.forEach((s) => check('zombie spawn ' + s.id, s));
-    level.markers.forEach((m) => check('marker ' + m.id, m));
-    return missing;
+    return findUnreachable(level, collision);
   }
 
   // ---- modes ---------------------------------------------------------------
