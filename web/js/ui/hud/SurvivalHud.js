@@ -16,6 +16,7 @@ import { ObjectiveWidget } from './ObjectiveWidget.js';
 import { ObjectiveBarWidget } from './ObjectiveBarWidget.js';
 import { TallyWidget } from './TallyWidget.js';
 import { BossBarWidget } from './BossBarWidget.js';
+import { StoryBeatWidget } from './StoryBeatWidget.js';
 import { CarryWidget } from './CarryWidget.js';
 import { LobbyScreen } from './LobbyScreen.js';
 import { GameOverScreen } from './GameOverScreen.js';
@@ -92,6 +93,7 @@ export class SurvivalHud extends Hud {
       .add(new TallyWidget(doc, language))
       .add(new CarryWidget(doc, language))
       .add(new BossBarWidget(doc, language))
+      .add(new StoryBeatWidget(doc, language))
       .add(lobby)
       .add(new GameOverScreen(doc, language))
       .add(new VictoryScreen(doc, language))
