@@ -1,4 +1,5 @@
 import { PlayerStatus } from './PlayerStatus.js';
+import { PinnedTeammates } from './logic/PinnedTeammates.js';
 
 /**
  * PlayerStatus filled from a NetworkedSession instead of a GameSession, so every HUD widget
@@ -172,7 +173,7 @@ export class SnapshotStatus extends PlayerStatus {
     let count = 0;
     for (const other of players) {
       if (other.id === playerId) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false, hero: null });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null });
       const name = PlayerStatus.nameOf({ name: view.nameOf(other.id), id: other.id });
       if (mate.id !== other.id || mate.name !== name) {
         mate.id = other.id;
@@ -181,10 +182,12 @@ export class SnapshotStatus extends PlayerStatus {
       mate.health = other.health;
       mate.maxHealth = other.maxHealth > 0 ? other.maxHealth : 100;
       mate.down = Boolean(other.downed);
+      mate.pinned = Boolean(other.pinned);
       mate.healing = Boolean(other.healing);
       mate.hero = view.heroOf?.(other.id) ?? null;
       count++;
     }
     this.mates.length = count;
+    PinnedTeammates.names(this.mates, this.pinnedMates);
   }
 }
