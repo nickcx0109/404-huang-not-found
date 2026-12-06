@@ -19,6 +19,9 @@ export class HordeRamp {
   /** Seconds between spawns, stretched as the horde thins. */
   interval(seconds) { return seconds; }
 
+  /** How many zombies one spawn brings at once (a batch); the base ramp keeps it at one at a time. */
+  batch() { return 1; }
+
   /** How often a kind is picked, from its weight in the level file. */
   weight(type, full) { return full; }
 }

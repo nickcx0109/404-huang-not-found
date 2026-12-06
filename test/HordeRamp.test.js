@@ -69,6 +69,7 @@ test('the plain HordeRamp is full strength and passes every number through', () 
   assert.equal(flat.strength, 1);
   assert.equal(flat.count(26), 26);
   assert.equal(flat.interval(0.8), 0.8);
+  assert.equal(flat.batch(), 1, 'one zombie per spawn unless a ramp asks for a batch');
   assert.equal(flat.weight('runner', 33), 33);
   assert.ok(createRamp(new HordeSettings(HORDE), new RouteGuide(ROUTE)) instanceof HordeRamp);
   assert.ok(!(createRamp(new HordeSettings(HORDE), new RouteGuide(ROUTE)) instanceof RouteHordeRamp), 'no ramp block, no ramp');
