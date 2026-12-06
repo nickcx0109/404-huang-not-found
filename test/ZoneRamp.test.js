@@ -14,7 +14,8 @@ class HalfRamp extends HordeRamp {
 }
 
 const zones = trickle => ({ trickle });
-const TRICKLE = { maxAlive: 20, interval: 6, batch: 10 };
+const trickleOf = ({ maxAlive, interval, batch }) => ({ interval, maxAliveFor: () => maxAlive, batchFor: () => batch });
+const TRICKLE = trickleOf({ maxAlive: 20, interval: 6, batch: 10 });
 
 test('outside a cleared zone everything passes through the wrapped ramp untouched', () => {
   const inner = new HalfRamp();
@@ -41,7 +42,7 @@ test('the zone replaces the wrapped ramp in both directions: more and sooner as 
   const thin = new ZoneRamp(new HalfRamp(), zones(TRICKLE));
   assert.equal(thin.count(2), 20, 'a ramp thinner than the cap is raised to it');
   assert.equal(thin.interval(4), 6, 'a wait longer than the interval is shortened to it');
-  const quiet = new ZoneRamp(new HalfRamp(), zones({ maxAlive: 2, interval: 6, batch: 1 }));
+  const quiet = new ZoneRamp(new HalfRamp(), zones(trickleOf({ maxAlive: 2, interval: 6, batch: 1 })));
   assert.equal(quiet.count(12), 2, 'and a cap below the ramp still lowers it');
 });
 
