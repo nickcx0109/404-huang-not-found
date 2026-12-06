@@ -39,7 +39,6 @@
 
 
 - [~] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。（進行中：@kyle614，分支 feat/ch1-lighting）
-- [~] **S5b 第二章重拍機位**：S5 的打光做完了，但 `art/style/refs/ch2/` 的機位截圖還沒重拍、也還沒和 `ch2-greybox/` 比較。（進行中：@kyle614，分支 feat/ch2-refs）
 - [~] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。（進行中：@kyle614，分支 feat/ch3-assets）
 - [~] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。（進行中：@kyle614，分支 feat/ch3-lighting）
 
@@ -66,6 +65,7 @@
 
 ## 已完成
 
+- S5b 第二章重拍機位：`art/style/refs/ch2/` 12 張（7 張氣氛、`plan`、4 張 `*-dummies`），和 `ch2-greybox/` 同名對照，比較寫在 `STYLE_GUIDE.md`「上了模型和打光之後」；順手把 `lightCone` 從四層改成八層，路燈旁邊看不到一格一格的光錐了；每張 40～76 個 draw call、2.8～3.8 萬個三角面、動態燈 4 盞（PR 待開）
 - S15 三位主角模型重做：A 黑色短鮑伯頭、長風衣、帶刺鐵絲球棒；B 高馬尾、軍綠外套、彈袋、步槍；C 側剃加辮子、黑皮衣灰帽兜、腿掛槍套、手槍。程式產生（`web/js/play/bodies/heroBody{A,B,C}.js`，共用 `heroBase.js`），用 `heroBodies.js` 註冊，建不出來會退回原本的方塊人；各一個 mesh，1440／1480／1500 個三角面；遊戲裡的隊友和選角卡片共用。線上多人沒有實測
 - S5 第二章打光：四盞路燈亮起（鈉燈色光錐和地面光斑，角落兩盞會閃）、三條街尾各有一片遠處火光讓 20 m 外的殭屍變成看得見的剪影、整個廣場有三層會飄的低霧（`props/ch2/Atmosphere.js`）；全部是畫的，真的燈還是三盞警示燈；招牌閃爍和警示燈本來就有；碰撞沒動（PR 待開）
 - B34 線上模式按 Esc 時聲音不再整個暫停：新增 `NeverPausePolicy`（永不暫停），`installAudio` 可注入 `pausePolicy`，`OnlineMode` 傳入它，音樂降音量也跟著同一個策略；單人暫停行為不變（PR #148）
