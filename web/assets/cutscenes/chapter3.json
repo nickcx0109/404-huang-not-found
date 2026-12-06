@@ -55,7 +55,8 @@
       "type": "image",
       "duration": 3,
       "image": "c3_07.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } }
+      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["THE STAIRS ARE BLOCKED"] }
     },
     {
       "id": "c3_08",
