@@ -39,8 +39,16 @@ export class Pouncer extends Enemy {
     this._sight = null;
   }
 
-  /** What the picture shows now: '' while walking, else 'crouch', 'leap', 'pin' or 'recover' (sent in snapshots). */
-  get pose() { return this.machine.current?.pose ?? ''; }
+  /**
+   * What the picture shows now: '' while walking, else 'crouch', 'leap', 'pin' or 'recover' (sent in snapshots).
+   * An online stand-in has no machine; it carries the last `snapshotPose` it was sent instead.
+   */
+  get pose() { return this.machine?.current?.pose ?? this.snapshotPose ?? ''; }
+
+  /** It laughs only while it roams (stalk, pose ''), never while crouching, leaping, pinning or recovering. */
+  canGroan() {
+    return this.pose === '';
+  }
 
   activate(id, spawn, ctx) {
     super.activate(id, spawn, ctx);
