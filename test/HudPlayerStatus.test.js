@@ -16,7 +16,7 @@ test('PlayerStatus copies plain numbers out of the session', () => {
     action: null, actionKey: null, actionName: null, actionProgress: 0, slots: [], selected: -1,
     state: 'wave-break', wave: 2, enemies: 2, breakSeconds: 4, canMove: true,
     canRestart: false, kills: 17, goal: 'SURVIVE THE WAVES', objective: null, statusLine: null, target: null, tally: null, carrying: null, gauge: null, access: null, finale: false,
-    x: 3, z: -4, yaw: 0.5, threats: [{ id: 'z1', x: 1, z: 2 }, { id: 'z2', x: -5, z: 0 }], mates: [], results: [] });
+    x: 3, z: -4, yaw: 0.5, threats: [{ id: 'z1', x: 1, z: 2 }, { id: 'z2', x: -5, z: 0 }], mates: [], pinnedMates: [], results: [] });
 
   player.weapons.current = null;
   session.state = 'playing';
@@ -40,14 +40,14 @@ test('PlayerStatus lists the other players as teammates', () => {
   const status = new PlayerStatus().read(session, 'p2');
   assert.equal(status.health, 40);
   assert.deepEqual(status.mates, [
-    { id: 'p1', name: 'P1', health: 100, maxHealth: 100, down: false, healing: false, hero: null },
-    { id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: true, healing: false, hero: null },
+    { id: 'p1', name: 'P1', health: 100, maxHealth: 100, down: false, pinned: false, healing: false, hero: null },
+    { id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: true, pinned: false, healing: false, hero: null },
   ]);
 
   session.context.players[2].downed = false;
   session.context.players.shift();
   status.read(session, 'p2');
-  assert.deepEqual(status.mates, [{ id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: false, healing: false, hero: null }]);
+  assert.deepEqual(status.mates, [{ id: 'p3', name: 'P3', health: 0, maxHealth: 100, down: false, pinned: false, healing: false, hero: null }]);
 });
 
 test('PlayerStatus copies the objective gauge, or null without one or without an objective', () => {
