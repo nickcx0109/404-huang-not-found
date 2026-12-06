@@ -301,3 +301,11 @@ App               把上面接起來；處理網址參數、走動模式與截�
 `main.js` 先註冊 `CommonProps`、`Ch1Props`、`Ch2Props`、`Ch3Props`，再執行 `App.boot()`。`PropSet` 共用道具建置與模型 extras 的註冊契約；`core/` 提供尚未接入玩法的事件、物件池和狀態機。沒有打包步驟，仍用 `node tools/serve.mjs` 啟動；`npm test` 執行不需瀏覽器的單元測試。詳細模組地圖與擴充方式見 [ARCHITECTURE.md](../../docs/tech/ARCHITECTURE.md)。
 
 章節檔案和共用檔案的區分，看 [docs/art/CHAPTER_FILES.md](../../docs/art/CHAPTER_FILES.md)；怎麼做一個模型，看 [docs/art/ADDING_AN_ASSET.md](../../docs/art/ADDING_AN_ASSET.md)。
+
+## 第三章的燈管、門和燒過的燃料桶
+
+- `ch3_ceiling_lamp` 亮不亮由它的位置決定（大約一成亮、少數會閃）。要指定就改名字：`ch3_ceiling_lamp_on` 一直亮（用在要引導玩家去的地方，例如樓梯口），`ch3_ceiling_lamp_flicker` 會閃。三種都是畫的，不佔動態燈的名額。
+- `office_kit_door`、`office_kit_wall`、`office_kit_corner`、`office_kit_corridor` 是貼在現有牆面、柱子、牆缺口上的裝飾，不需要碰撞箱。門只放在外牆上，不要放在走得過去的地方。
+- `fuel_barrel_smoking`、`fuel_barrel_wrecked` 是佈景，不能搬、不算進燃料桶數量。它們自己沒有碰撞，放的時候要另外加一個同位置的碰撞箱（`barrel_smoking_N`／`barrel_wrecked_N`，`"visible": false`），而且不能壓在任何 marker 上（`test/Ch3Lighting.test.js` 會檢查）。
+- 機房的 `server_rack` 正面朝 -Z（`rotY: 0`）或 +Z（`rotY: 180`）。相鄰兩排要面對面，離樓梯口最近的那一排正面朝樓梯口。
+
