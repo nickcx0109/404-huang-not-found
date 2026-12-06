@@ -66,7 +66,7 @@
 
 - [ ] **B31 第二章 `gate.png` 截圖比對不穩定**：同一份程式拍兩次也會 `DIFF`（`node tools/art/compare-branch.mjs --level ch2 --shots gate`，main 對 main 連跑三次都是 DIFF，約 100–300 px、最大差 14–24，在畫面中間 509,257–791,484 一帶），每次改第二章都要重拍確認。找出那一帶在動的東西（警示燈、招牌閃爍、霧或粒子的時間沒固定），讓截圖模式下固定住，改完 main 對 main 連拍幾次都要 `same`。
 
-- [ ] **B33 拆解 `Ch3Props.js`**（P3）：`web/js/props/Ch3Props.js` 約 1,900 行，一個檔案放了整章所有道具。照 `props/ch1/` 的作法，依類別拆成多個檔案（每個檔案一組相關道具），`Ch3Props` 只留註冊和對外介面，行為和畫面不變。完成：拆完後 `node tools/art/shots.mjs --level ch3` 改前改後比對都是 `same` 或 `noise`，`npm test` 通過。起點：`web/js/props/Ch3Props.js`。
+- [~] **B33 拆解 `Ch3Props.js`**（P3）：`web/js/props/Ch3Props.js` 約 1,900 行，一個檔案放了整章所有道具。照 `props/ch1/` 的作法，依類別拆成多個檔案（每個檔案一組相關道具），`Ch3Props` 只留註冊和對外介面，行為和畫面不變。完成：拆完後 `node tools/art/shots.mjs --level ch3` 改前改後比對都是 `same` 或 `noise`，`npm test` 通過。起點：`web/js/props/Ch3Props.js`。（進行中：@big0527，分支 refactor/split-ch3-props）
 
 
 ## 其他
