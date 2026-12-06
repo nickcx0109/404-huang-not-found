@@ -6,14 +6,12 @@ import { HitSounds } from './HitSounds.js';
 import { PlayerSounds } from './PlayerSounds.js';
 import { PickupSounds } from './PickupSounds.js';
 import { ZombieSounds } from './ZombieSounds.js';
+import { withZombieVoices } from './zombieVoices.js';
 import { WorldSounds } from './WorldSounds.js';
 import { StoryBeatSounds } from './StoryBeatSounds.js';
 import { STORY_BEAT_CUES } from './storyBeatCues.js';
 import { PausePolicy } from './PausePolicy.js';
 import { GameMusic } from './music/GameMusic.js';
-import { Enemy } from '../enemies/Enemy.js';
-import { Runner } from '../enemies/Runner.js';
-import { Tank } from '../enemies/Tank.js';
 
 const MANIFEST_URL = new URL('../../assets/sfx/manifest.json', import.meta.url).href;
 const TRACKS_URL = new URL('../../assets/music/tracks.json', import.meta.url).href;
@@ -79,10 +77,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
   board.install(new PickupSounds(events, playerId)
     .register(['rifle', 'shotgun', 'smg', 'revolver', 'sniper'], 'pickup_gun')
     .register(['katana', 'chainsaw'], 'pickup_melee'));
-  board.install(new ZombieSounds(events, enemies)
-    .register(Enemy, { groan: 'zombie_groan', death: 'zombie_death' })
-    .register(Runner, { spawn: 'zombie_scream', groan: 'zombie_groan', death: 'zombie_death' })
-    .register(Tank, { spawn: 'zombie_windup', groan: 'zombie_windup', death: 'zombie_death' }));
+  board.install(withZombieVoices(new ZombieSounds(events, enemies)));
   board.install(new WorldSounds(events));
   const beatSounds = new StoryBeatSounds(events);
   for (const [beat, cue] of STORY_BEAT_CUES) beatSounds.register(beat, cue);
