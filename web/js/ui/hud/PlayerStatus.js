@@ -66,6 +66,8 @@ export class PlayerStatus {
     this.objective = null;
     /** Language key of the top line that replaces the zombie count, or null. */
     this.statusLine = null;
+    /** The place `{x, z, r}` the top line shows the distance and direction to (Objective.hintTarget), or null. */
+    this.target = null;
     /** The level's count toward a target { label, count, target } (label is a language key), or null. */
     this.tally = null;
     /** Language key of what this player carries for the objective (Objective.carriedBy), e.g. a fuel barrel, or null. */
@@ -181,6 +183,7 @@ export class PlayerStatus {
     this.goal = session.objective?.goal ?? 'SURVIVE THE WAVES';
     this.objective = session.objective?.status ?? null;
     this.statusLine = session.objective?.statusLine ?? null;
+    this.target = session.objective?.hintTarget?.(context.level) ?? null;
     this.tally = session.objective?.tally ?? null;
     this.carrying = player ? session.objective?.carriedBy?.(player.id) ?? null : null;
     this.x = player ? player.position.x : 0;
