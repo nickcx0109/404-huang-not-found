@@ -11,7 +11,7 @@ import { DECAL, decalQuad, markMaterial, lightMaterial, signTexture } from './Ch
 // art/style/chapters/ch3.json). A name may only be registered by one file.
 //
 // Glow in this chapter: fuel barrels wear the accent colour, emergency lamps use the alarm
-// colour, and the two warm lights (bin fire, work lamp) plus the rack LEDs are the palette's
+// colour, and the two warm lights (campfire, work lamp) plus the rack LEDs are the palette's
 // greybox.ch3Fire / ch3Lamp / ch3Led.
 //
 // Chapter 3 files only; shared stand-ins belong in CommonProps.js.
@@ -400,6 +400,7 @@ export class Ch3Props extends PropSet {
     ch3_cabinet: Ch3Props.cabinet,
     ch3_papers: Ch3Props.papers,
     ch3_debris: Ch3Props.debris,
+    ch3_campfire: Ch3Props.campfire,
     ch3_emergency_light: Ch3Props.emergencyLight,
     ch3_work_lamp: Ch3Props.workLamp,
     ch3_vent: Ch3Props.vent,
@@ -974,6 +975,58 @@ export class Ch3Props extends PropSet {
       heap.add(piece);
     }
     return heap;
+  }
+
+  /**
+   * Small campfire someone made on the floor: a scorch mark, a few charred planks lying in a
+   * low pile, short wide flames and a bed of embers. Warm light 1 of 2: the flames and the
+   * light share one flicker, so the walls brighten and darken with the fire. Low and wide,
+   * with nothing upright, so it cannot be mistaken for a barrel or a pickup.
+   */
+  static campfire(ctx) {
+    const { factory, size, prop } = ctx;
+    seedParts(prop);
+    const spec = glowSpec(factory, 'ch3Fire');
+    const fire = new THREE.Group();
+    const reach = Math.min(size.w, size.d) / 2;
+
+    const scorch = new THREE.Mesh(new THREE.CylinderGeometry(reach * 1.15, reach * 1.15, 0.01, 14), factory.material('ch3Debris'));
+    scorch.position.y = 0.005;
+    scorch.receiveShadow = true;
+    fire.add(scorch);
+
+    // Charred planks leaning on each other, no two pointing the same way.
+    for (let i = 0; i < 5; i++) {
+      const length = reach * (1.2 + 0.7 * hash01(prop, 100 + i));
+      const plank = part(factory, 'ch3Debris', length, 0.05, 0.11, 0, 0.04 + 0.04 * (i % 3), 0);
+      const angle = (i / 5) * Math.PI + (hash01(prop, 110 + i) - 0.5) * 0.4;
+      plank.position.set(Math.cos(angle + 1.2) * reach * 0.12, plank.position.y, Math.sin(angle + 1.2) * reach * 0.12);
+      plank.rotation.set(0, angle, (hash01(prop, 120 + i) - 0.5) * 0.25);
+      fire.add(plank);
+    }
+
+    const f = spec.flicker || { base: 1, slow: 0, fast: 0 };
+    const level = (time) => f.base + f.slow * Math.sin(time * 9.7) + f.fast * Math.sin(time * 23.3 + 1.7);
+    const flame = glowMaterial(factory, 'ch3Fire', level);
+    // Short, wide tongues that lean a little: flames, not a column.
+    [[0, 0, 0.3, 0.38], [0.14, 0.05, 0.2, 0.26], [-0.13, -0.06, 0.2, 0.24], [0.02, -0.15, 0.16, 0.2]].forEach(([x, z, width, height]) => {
+      const geometry = new THREE.ConeGeometry(width, height, 5);
+      geometry.translate(0, height / 2, 0);
+      const tongue = glowing(geometry, flame);
+      tongue.position.set(x, 0.1, z);
+      tongue.rotation.set(z * 0.8, x * 3, -x * 1.2);
+      fire.add(tongue);
+    });
+    const embers = glowing(new THREE.CylinderGeometry(reach * 0.75, reach * 0.85, 0.03, 10), flame);
+    embers.position.y = 0.035;
+    fire.add(embers);
+
+    const light = warmLight(factory, 'ch3Fire', level);
+    if (light) {
+      light.position.set(0, (spec.light && spec.light.height) || 0.9, 0);
+      fire.add(light);
+    }
+    return fire;
   }
 
   /**
