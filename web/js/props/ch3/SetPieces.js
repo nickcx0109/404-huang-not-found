@@ -11,8 +11,10 @@ const washed = new WeakMap();
 /**
  * A palette colour lit by the roof's searchlights: the same material with some of the
  * searchlight colour as its own glow. Without greybox.ch3Searchlight.wash it is the plain colour.
+ * `share` is how much of the wash reaches it: 1 for what the lamps are aimed at, less for what
+ * only stands near.
  */
-function washedMaterial(factory, key) {
+function washedMaterial(factory, key, share = 1) {
   const spec = factory.greybox.ch3Searchlight;
   const base = factory.material(key);
   if (!spec || !(spec.wash > 0) || !base.emissive) return base;
@@ -21,12 +23,13 @@ function washedMaterial(factory, key) {
     cache = new Map();
     washed.set(factory, cache);
   }
-  let material = cache.get(key);
+  const id = key + ':' + share;
+  let material = cache.get(id);
   if (!material) {
     material = base.clone();
-    material.name = 'washed:' + key;
-    material.emissive = Palette.color(spec.color).multiply(base.color).multiplyScalar(spec.wash);
-    cache.set(key, material);
+    material.name = 'washed:' + id;
+    material.emissive = Palette.color(spec.color).multiply(base.color).multiplyScalar(spec.wash * share);
+    cache.set(id, material);
   }
   return material;
 }
@@ -327,14 +330,14 @@ export class SetPieces {
   /**
    * The cage Huang is kept in: a welded frame on a skid base (corner posts, a ring at the top and
    * one at the waist), round bars all the way around, a plate roof, and on the front (-Z) a door
-   * with hinges and a lock box whose lamp shows red. The frame is washed by the searchlights like
-   * the rocket, so the cage can be found from across the roof.
+   * with hinges and a lock box whose lamp shows red. The frame takes a little of the searchlights'
+   * wash (no lamp is aimed at it), enough to find the cage from across the roof.
    */
   static cage(ctx) {
     const { factory, size } = ctx;
     const { w, h, d } = size;
     const cage = new THREE.Group();
-    const frame = washedMaterial(factory, 'ch3CageFrame');
+    const frame = washedMaterial(factory, 'ch3CageFrame', 0.3);
     const beam = (bw, bh, bd, x, y, z) => cage.add(factory.part(frame, bw, bh, bd, x, y, z));
     const post = 0.09;
     beam(w, 0.1, d, 0, 0, 0);
