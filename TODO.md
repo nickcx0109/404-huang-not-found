@@ -55,7 +55,6 @@
 - [~] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。（進行中：@kyle614，分支 feat/ch2-lighting）
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
-  - [~] **S8a 頂樓的火箭、發射台和探照燈**：火箭現在是一根灰圓柱，頂樓又很暗，結局場景看不清楚。重做火箭和發射台的造型（程式產生，同 `SetPieces`），加探照燈道具和光柱（假光，不加真的燈，動態燈上限 4 盞不變），碰撞不動。（進行中：@kyle614，分支 feat/roof-rocket-art）
 - [~] **S15 三位主角模型重做**：照 [characters.md](docs/story/cutscenes/characters.md) 和分鏡圖重做 A（黑色短鮑伯頭、長風衣、球棒）、B（高馬尾、軍綠外套、步槍）、C（側剃加辮子、黑皮衣灰帽兜、手槍），遊戲裡的隊友和選角畫面用同一份。用程式產生（和 Boss、老黃一樣放 `web/js/play/bodies/`，這台電腦沒有 Blender，所以不做 GLB），每位 1,500 面以內、一個 mesh 一個材質、頂點色，沿用現有七個關節和走路持槍動作；新外觀用註冊的方式接進去，建不出來就退回現在的人形。參考圖：正面 `drafts/draft_07.webp`、`ch2/09_c2_09.png`，背面 `drafts/draft_03.webp`、`ch1/10_c1_10.png`，側面 `ch1/09_c1_09.png`。完成要附面數、draw call、`?perf=1` 改前改後 FPS。（進行中：@kyle614，分支 feat/hero-models）
 
 ## 修 bug 與效能
@@ -86,6 +85,7 @@
 - C7e 過場 4 補兩張分鏡：c4_02 火箭全景（5 秒，由左往右搖）、c4_08 老黃被抓（3 秒），`storyboard/ch4` 的舊檔照畫面內容改名成 01–10 對上劇本鏡號；`boss.json` 十鏡齊全，約 32 秒（PR #147）
 - C7d 接上 Boss 登場和結局過場的觸發點：Boss 出現時（新事件 `BOSS_APPEARED`）播 `boss.json`、全破前播 `ending.json`；單機才播，線上不播，每段每次進頁面只播一次，播的時候遊戲停住（PR #146）
 - G58 頂樓只留 Boss：拿掉 ch3_roof.json 的 stream 區塊（原本被 BossObjective.ownsSpawning 擋住、從沒跑過），測試改成頂樓不湧怪
+- S8a 頂樓的火箭、發射台和探照燈：火箭重做（引擎裙、兩節箭身、級間段、整流罩、後掠尾翼、艙門和舷窗、頂端閃燈），發射台加角燈、固定夾、登艙橋、加油管和塔頂閃燈，新道具 `ch3_searchlight` 三盞打在火箭上（光柱是畫的、火箭的亮面是 `greybox.ch3Searchlight.wash`，沒有加真的燈）；碰撞不變
 - C7b 頂樓 Boss 登場過場：`boss.json`，`storyboard/ch4` 的 8 張圖（檔案編號和劇本鏡號錯開一格，照畫面內容命名為 c4_01、c4_03–c4_07、c4_09、c4_10），英文打字機字幕、結尾「最終戰」；`test/CutsceneScripts.test.js` 檢查所有過場腳本；缺 c4_02、c4_08 見 C7e（PR #145）
 - C7c 結局過場：`ending.json`，8 鏡英文字幕、結尾「完」卡；分鏡第 08 張（太空人迎接）劇本沒有，不用，第 09 張當最後一鏡（PR #144）
 - C7a 第二章→第三章過場：`chapter3.json`，分鏡 c3_01–c3_08 配打字機字幕（只重述劇本鏡頭標題）、結尾章名卡「第三章　總部救人」，`chapters.js` 的 ch3 `opening` 接上；單機過第二章後播，選單選第三章走 `cutscene.html`；c3_07b、c3_09 沒有分鏡先略過（PR #143）

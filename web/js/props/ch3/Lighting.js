@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { DECAL } from '../Ch3Decals.js';
-import { hash01, glowMaterial, warmLight, glowing, seedParts, part, tube, lightOn, onFloor, flicker, stick, DEG, v3 } from './Shared.js';
+import { Palette } from '../../Palette.js';
+import { lightCone } from '../ch1/Weather.js';
+import { hash01, glowSpec, glowMaterial, warmLight, glowing, seedParts, part, tube, lightOn, onFloor, flicker, stick, DEG, v3 } from './Shared.js';
+
+/** How the roof's searchlights are aimed: degrees above level, and the beam's length and end radius in metres. */
+const SEARCHLIGHT = { pitch: 34, reach: 15.5, spread: 2.1 };
 
 /** Lamps of the chapter: ceiling tubes, emergency lights, the exit sign and the work lamp. */
 export class Lighting {
@@ -80,6 +85,40 @@ export class Lighting {
       lamp.add(light);
     }
     return lamp;
+  }
+
+  /**
+   * Searchlight on a low stand, thrown up at the rocket: a drum in a yoke, a lens too bright to
+   * look at, and its beam standing in the haze. The beam is drawn, not cast: no real light.
+   * Front toward -Z, tilted up by SEARCHLIGHT.pitch.
+   */
+  static searchlight(ctx) {
+    const { factory, size } = ctx;
+    const { w, h } = size;
+    const light = new THREE.Group();
+    light.add(part(factory, 'ch3Chair', w, 0.1, w, 0, 0, 0));
+    light.add(part(factory, 'ch3Chair', w * 0.3, h * 0.5, w * 0.3, 0, 0.1, 0));
+    [-1, 1].forEach((side) => light.add(part(factory, 'ch3Chair', 0.05, h * 0.45, 0.12, side * w * 0.42, h * 0.5, 0)));
+    light.add(part(factory, 'ch3Chair', w * 0.89, 0.05, 0.12, 0, h * 0.5, 0));
+
+    const head = new THREE.Group();
+    head.position.y = h * 0.8;
+    head.rotation.x = SEARCHLIGHT.pitch * DEG;
+    const radius = w * 0.36;
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.8, w * 0.7, 10), factory.material('ch3Chair'));
+    drum.rotation.x = -Math.PI / 2;
+    drum.castShadow = true;
+    head.add(drum);
+    const lens = glowing(new THREE.CylinderGeometry(radius * 0.9, radius * 0.9, 0.03, 10), glowMaterial(factory, 'ch3Searchlight'));
+    lens.rotation.x = -Math.PI / 2;
+    lens.position.z = -w * 0.36;
+    head.add(lens);
+    const spec = glowSpec(factory, 'ch3Searchlight');
+    const beam = lightCone(Palette.color(spec.color), SEARCHLIGHT.reach, SEARCHLIGHT.spread, spec.beam ?? 0.5);
+    beam.position.z = -w * 0.36;
+    head.add(beam);
+    light.add(head);
+    return light;
   }
 
   /**
