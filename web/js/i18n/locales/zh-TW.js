@@ -317,6 +317,7 @@ export const zhTW = Object.freeze({
   'action.healedBy': '{name} 正在治療你',
   'action.revive': '正在救起 {name}',
   'health.down': '倒地　等隊友救援',
+  'health.pinned': '被撲倒了！隊友快救你',
   'ammo.reload': 'R　換彈',
   'ammo.reloading': '換彈中',
   'ammo.out': '彈藥用盡',
