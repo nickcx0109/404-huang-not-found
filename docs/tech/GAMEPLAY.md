@@ -445,8 +445,13 @@ stateDiagram-v2
 - 到了下一章（G42）：`ChapterTicket` 加上帶來的 `CarryOverState` 表示是換章而來，第一局用 `play/RunStarts` 的 `ChainStart`（繼承 `ChapterStart`）：不顯示要點的開始畫面，改放 `ui/hud/ChapterTitleCard`（章節名稱和目標，不擋點擊，CSS 動畫 5 秒淡掉，只在 lobby 狀態出現，`blocksStart` 讓「CLICK TO START」層不出現）。瀏覽器規定換頁後要有使用者動作才能鎖滑鼠，所以 `play/FirstInputTrigger` 聽第一次 keydown／mousedown（不算 Esc、單獨的修飾鍵、Ctrl／Alt／Meta 組合和按住的重複鍵）就 `player.requestLock()`，鎖到後走原本的 lock → `mode.start()`；被瀏覽器拒絕就在下一次按鍵再要，鎖到或已開始就自己拆掉。從選單選章節來的（沒有帶東西）仍是 `ChapterStart` 的「點一下開始」。
 - 線上：`SessionRoomGame` 每步看到 `victory` 就呼叫 `nextChapter(room)`，用 `changeLevel(..., { freshFallen: true })` 換到下一章第一關；站著的人帶著東西，倒地或死掉的人在下一章重新開局。各瀏覽器因為房間的 `level` 變了自己重新載入。線上目前不播過場。
 - 要在兩章之間播過場：把腳本放進 `web/assets/cutscenes/<名字>.json`，在 `chapters.js` 下一章的 `opening` 寫那個名字。第二章的是 `chapter2.json`（`docs/story/cutscenes/storyboard/ch2/` 的分鏡轉成 1600×900 webp，緩推加打字機字幕，字幕只重述劇本鏡頭標題，結尾章名卡）；從主選單選第二章仍走 `ChapterLauncher.launch` 的 `cutscene.html`。第三章的是 `chapter3.json`（C7a，分鏡 c3_01–c3_08，做法同上，章名卡「第三章　總部救人」）。
-- Boss 登場過場（C7b）：`web/assets/cutscenes/boss.json`（`storyboard/ch4` 的 8 張圖，檔案編號 02–08 和劇本鏡號錯開，照畫面內容命名為 c4_01、03–07、09、10，結尾「最終戰」標題卡，沒有 `next`）已經有了，可用 `cutscene.html?name=boss` 單獨播；G38 在 Boss 出現時呼叫 `playCutscene('boss')`。
-- 結局過場 `web/assets/cutscenes/ending.json` 已經有了（過場 5，8 鏡加「完」卡，可用 `cutscene.html?name=ending` 看）；還沒接進遊戲：G38 在 Boss 被打倒後、全破畫面前呼叫 `playCutscene('ending')`。
+- Boss 登場過場（C7b）：`web/assets/cutscenes/boss.json`（`storyboard/ch4` 的 8 張圖，檔案編號 02–08 和劇本鏡號錯開，照畫面內容命名為 c4_01、03–07、09、10，結尾「最終戰」標題卡，沒有 `next`）已經有了，可用 `cutscene.html?name=boss` 單獨播；接進遊戲的方式見下面「頂樓的兩段過場（C7d）」。
+- 結局過場 `web/assets/cutscenes/ending.json` 已經有了（過場 5，8 鏡加「完」卡，可用 `cutscene.html?name=ending` 看）；接進遊戲的方式見下面「頂樓的兩段過場（C7d）」。
+- 頂樓的兩段過場（C7d）：
+  - `BossObjective.summon` 在叫出 Boss 時發 `BOSS_APPEARED { id }`（只發一次，在登場秒數之前）。`game/story/StoryCue` 聽一個事件、播一個過場、只播一次；`CutsceneHold` 是「過場正在播」的計數旗標；`StoryCues` 把兩個 cue 組起來：`boss` 聽 `BOSS_APPEARED`，`ending` 聽 `VICTORY` 且 `objective.finale` 為真（第一、二章贏了不會播）。過場播放器（`playCutscene`）是注入的，所以整套能在 Node 用假播放器測。`play/LocalMode` 建立 `StoryCues.inPage`。
+  - 播的時候：cue 在事件那一刻就同步 hold，並放開滑鼠（`exitPointerLock`）；`LocalMode.frame` 看到 hold 就不跑 session（Boss、波次、計時都停），`canRestart` 和暫停選單的離開項也關掉。播完或 Esc 跳過，hold 放開，畫面回到平常「滑鼠沒鎖」的暫停狀態（暫停選單，點一下回到遊戲，音樂也照暫停的規則回來），Boss 的登場秒數從這時才開始走。結局：`VICTORY` 一發就蓋上去，播完才看得到全破畫面。
+  - 每段每次進頁面只播一次：cue 活在 `LocalMode` 裡，死後「重新開始」（同一頁重開）不會再播 Boss 登場；整頁重新載入（換樓層回來、重新整理）才會重來。
+  - 線上：不播。伺服器一出現 Boss 就開打，沒有可以拿來等過場的延遲，所以線上兩段都不播（和 C3b 換章不播一樣），`StoryCues` 只由單機的 `LocalMode` 建立。
 
 ### G5 頁內重開
 
