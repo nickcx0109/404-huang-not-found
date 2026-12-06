@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ZoneRamp } from '../web/js/game/horde/ZoneRamp.js';
 import { HordeRamp } from '../web/js/game/horde/HordeRamp.js';
+import { ZoneSettings, QuietTrickle } from '../web/js/game/horde/ZoneSettings.js';
 
 /** A ramp at a fixed strength that notes the surveys, standing in for the route ramp. */
 class HalfRamp extends HordeRamp {
@@ -68,4 +69,28 @@ test('it follows the zones live: the trickle starts and stops as they say', () =
 test('it refuses a missing ramp or zones', () => {
   assert.throws(() => new ZoneRamp({}, zones(null)), /HordeRamp/);
   assert.throws(() => new ZoneRamp(new HordeRamp(), null), /EncounterZones/);
+});
+
+test('in a cleared zone the cap and the batch grow with the standing players shown to survey', () => {
+  const settings = new ZoneSettings({
+    clearedAlive: 2,
+    trickle: { maxAlive: 8, interval: 6, batch: 4, perExtraPlayer: { batch: 3, maxAlive: 6 } },
+    list: [{ id: 'a', to: 1, groups: ['g'] }],
+  });
+  const ramp = new ZoneRamp(new HordeRamp(), { trickle: settings.trickle });
+  assert.deepEqual([ramp.count(99), ramp.batch()], [8, 4], 'one player before anyone is surveyed');
+  ramp.survey([{}]);
+  assert.deepEqual([ramp.count(99), ramp.batch()], [8, 4]);
+  ramp.survey([{}, {}, {}]);
+  assert.deepEqual([ramp.count(99), ramp.batch()], [20, 10]);
+  ramp.survey([{}, {}]);
+  assert.deepEqual([ramp.count(99), ramp.batch()], [14, 7], 'a downed player no longer counts');
+});
+
+test('during the quiet nothing may be alive and no batch comes, whatever the wrapped ramp says', () => {
+  const ramp = new ZoneRamp(new HordeRamp(), { trickle: new QuietTrickle(6) });
+  ramp.survey([{}, {}, {}]);
+  assert.equal(ramp.count(26), 0);
+  assert.equal(ramp.batch(), 0);
+  assert.equal(ramp.interval(0.8), 6);
 });
