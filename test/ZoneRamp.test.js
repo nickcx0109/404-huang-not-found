@@ -14,7 +14,7 @@ class HalfRamp extends HordeRamp {
 }
 
 const zones = trickle => ({ trickle });
-const TRICKLE = { maxAlive: 2, interval: 6 };
+const TRICKLE = { maxAlive: 20, interval: 6, batch: 10 };
 
 test('outside a cleared zone everything passes through the wrapped ramp untouched', () => {
   const inner = new HalfRamp();
@@ -24,22 +24,34 @@ test('outside a cleared zone everything passes through the wrapped ramp untouche
   assert.equal(ramp.count(12), 6);
   assert.equal(ramp.interval(4), 8);
   assert.equal(ramp.weight('walker', 10), 20);
+  assert.equal(ramp.batch(), 1, 'one at a time outside a cleared zone');
   ramp.survey([{}, {}]);
   assert.equal(inner.surveyed, 2);
 });
 
-test('in a cleared zone the head count is capped at the trickle and the wait is at least its interval', () => {
+test('in a cleared zone the zone sets the head count, the wait and the batch', () => {
   const ramp = new ZoneRamp(new HordeRamp(), zones(TRICKLE));
-  assert.equal(ramp.count(6), 2);
+  assert.equal(ramp.count(6), 20);
   assert.equal(ramp.interval(4), 6);
+  assert.equal(ramp.batch(), 10);
   assert.equal(ramp.weight('runner', 33), 33, 'the mix of kinds is not touched');
 });
 
-test('the trickle only ever lowers what the wrapped ramp allows', () => {
+test('the zone replaces the wrapped ramp in both directions: more and sooner as well as less', () => {
   const thin = new ZoneRamp(new HalfRamp(), zones(TRICKLE));
-  assert.equal(thin.count(2), 1, 'a ramp already thinner than the cap stays thinner');
-  assert.equal(thin.interval(4), 8, 'a wait already longer than the interval stays longer');
-  assert.equal(thin.count(12), 2);
+  assert.equal(thin.count(2), 20, 'a ramp thinner than the cap is raised to it');
+  assert.equal(thin.interval(4), 6, 'a wait longer than the interval is shortened to it');
+  const quiet = new ZoneRamp(new HalfRamp(), zones({ maxAlive: 2, interval: 6, batch: 1 }));
+  assert.equal(quiet.count(12), 2, 'and a cap below the ramp still lowers it');
+});
+
+test('the batch of the wrapped ramp shows through outside a cleared zone', () => {
+  class PairRamp extends HordeRamp { batch() { return 2; } }
+  const state = { trickle: null };
+  const ramp = new ZoneRamp(new PairRamp(), state);
+  assert.equal(ramp.batch(), 2);
+  state.trickle = TRICKLE;
+  assert.equal(ramp.batch(), 10);
 });
 
 test('it follows the zones live: the trickle starts and stops as they say', () => {
@@ -47,7 +59,7 @@ test('it follows the zones live: the trickle starts and stops as they say', () =
   const ramp = new ZoneRamp(new HordeRamp(), state);
   assert.equal(ramp.count(6), 6);
   state.trickle = TRICKLE;
-  assert.equal(ramp.count(6), 2);
+  assert.equal(ramp.count(6), 20);
   state.trickle = null;
   assert.equal(ramp.count(6), 6);
 });

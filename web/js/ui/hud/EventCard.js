@@ -5,7 +5,6 @@ import { I18n } from '../../i18n/I18n.js';
 
 const CLEARED = Symbol('card.clear');
 const DIED = Symbol('card.died');
-const ZONE_SAFE = Symbol('card.zoneSafe');
 
 /**
  * Event card, upper middle: a few words scrawled across the picture ("CLEAR"), held for two seconds,
@@ -24,7 +23,6 @@ export class EventCard extends HudWidget {
 
   bind(events) {
     this.listen(events, EVENTS.WAVE_CLEARED, () => this.queue.push(CLEARED));
-    this.listen(events, EVENTS.ZONE_CLEARED, () => this.queue.push(ZONE_SAFE));
     this.listen(events, EVENTS.GAME_OVER, () => this.queue.push(DIED, { sticky: true }));
     this.listen(events, EVENTS.ANNOUNCED, detail => this.queue.push(String(detail.text)));
   }

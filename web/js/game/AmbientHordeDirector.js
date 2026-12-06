@@ -26,7 +26,9 @@ const FEET_HEIGHT = 0.25;
  * block it also keeps the road ahead thick (FrontDensity) however fast they run; with a `rest` block the ones
  * left behind are put to rest by HordeLod before they are ever handed back. With a `ramp` block it starts thin
  * and grows as the players get along the road (HordeRamp): the head counts, the waits and the mix of kinds
- * are all asked of the ramp, which passes them through untouched when there is no ramp. Whether a player could see
+ * are all asked of the ramp, which passes them through untouched when there is no ramp. When the wait is over the
+ * ramp's `batch()` says how many zombies arrive together (one unless a ZoneRamp asks for more); a batch ends early when
+ * the head count is reached or no spawn point fits, and the wait then starts. Whether a player could see
  * a point is asked of a HordeSight (the camera's view with a `sight` block), and where exactly beside the road the
  * zombie stands of a SpawnPlacement (the edge of the woods with a `woods` block); without them, the original tests.
  *
@@ -60,6 +62,10 @@ export class AmbientHordeDirector extends WaveDirector {
     this._sight = null;
     this._feet = null;
     this._route = null;
+    /** Zombies of the current batch still to come (0 between batches). */
+    this._burst = 0;
+    /** The wait to take when the current batch ends, whichever way it ends. */
+    this._interval = 0;
   }
 
   /** The horde never runs out, so Session does not end the wave or start a break. */
@@ -71,6 +77,7 @@ export class AmbientHordeDirector extends WaveDirector {
     this.sight.bind(ctx);
     this._route ??= ctx.pathFinder.createRoute();
     this._wait = 0; // The first zombie is due at once, then one every interval.
+    this._burst = 0;
   }
 
   update(dt, ctx) {
@@ -79,11 +86,12 @@ export class AmbientHordeDirector extends WaveDirector {
   }
 
   nextSpawn(ctx, result) {
-    if (!this._sight || this._wait > 1e-9) return false;
+    const bursting = this._burst > 0;
+    if (!this._sight || (!bursting && this._wait > 1e-9)) return false;
     const standing = this._standing;
     standing.length = 0;
     for (const player of ctx.players) if (player.damageable.alive && !player.downed) standing.push(player);
-    if (standing.length === 0) return false;
+    if (standing.length === 0) return this._endBurst();
     this.sight.watchers(ctx.players, standing, this._watchers);
     const ramp = this.ramp;
     ramp.survey(standing);
@@ -92,7 +100,7 @@ export class AmbientHordeDirector extends WaveDirector {
     // A thin road ahead is filled up to the awake cap, whatever `maxAlive` says; otherwise the ordinary limit holds.
     this._topUp = this.front !== null && this.front.survey(ctx, standing, this.guide, ramp.count(this.front.target)) &&
       alive < ramp.count(this.settings.maxAwakeFor(ctx.players.length));
-    if (!this._topUp && alive >= ramp.count(this.settings.maxAliveFor(ctx.players.length))) return false;
+    if (!this._topUp && alive >= ramp.count(this.settings.maxAliveFor(ctx.players.length))) return this._endBurst();
 
     let pathChecks = PATH_CHECKS;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -105,11 +113,24 @@ export class AmbientHordeDirector extends WaveDirector {
       result.x = this._to.position.x;
       result.y = 0;
       result.z = this._to.position.z;
-      this._wait = ramp.interval(this._topUp ? this.front.interval : this.settings.spawnInterval);
+      this._interval = ramp.interval(this._topUp ? this.front.interval : this.settings.spawnInterval);
+      // A top-up of the road ahead stays one at a time; the others come in the ramp's batch.
+      this._burst = (bursting ? this._burst : this._topUp ? 1 : Math.max(1, ramp.batch())) - 1;
+      if (this._burst === 0) this._wait = this._interval;
       return true;
     }
-    // Nothing fit this time (walls, eyes on every point): try again shortly, keep the interval.
+    // Nothing fit this time (walls, eyes on every point): a batch under way ends here, otherwise try again shortly.
+    if (bursting) return this._endBurst();
     this._wait = HORDE_RETRY_SECONDS;
+    return false;
+  }
+
+  /** Ends a batch that cannot go on (the head count is reached, nobody to spawn for, no point fits): the wait starts now. */
+  _endBurst() {
+    if (this._burst > 0) {
+      this._burst = 0;
+      this._wait = this._interval;
+    }
     return false;
   }
 
