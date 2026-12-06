@@ -16,7 +16,7 @@ test('PlayerStatus copies plain numbers out of the session', () => {
     action: null, actionKey: null, actionName: null, actionProgress: 0, slots: [], selected: -1,
     state: 'wave-break', wave: 2, enemies: 2, breakSeconds: 4, canMove: true,
     canRestart: false, kills: 17, goal: 'SURVIVE THE WAVES', objective: null, statusLine: null, target: null, tally: null, carrying: null, gauge: null, access: null, finale: false,
-    x: 3, z: -4, yaw: 0.5, threats: [{ id: 'z1', x: 1, z: 2 }, { id: 'z2', x: -5, z: 0 }], mates: [] });
+    x: 3, z: -4, yaw: 0.5, threats: [{ id: 'z1', x: 1, z: 2 }, { id: 'z2', x: -5, z: 0 }], mates: [], results: [] });
 
   player.weapons.current = null;
   session.state = 'playing';
@@ -83,4 +83,31 @@ test('PlayerStatus copies the access status of the objective, null without one',
   assert.equal(status.read(session, 'p1').access, null);
   session.objective = { accessStatus: { keycard: true, open: false } };
   assert.deepEqual(status.read(session, 'p1').access, { keycard: true, open: false });
+});
+
+test('PlayerStatus.results is empty while playing and lists every player once the run has ended', () => {
+  const mine = { id: 'p1', name: undefined, position: { x: 0, z: 0 }, damageable: { health: 1, maxHealth: 1 }, weapons: {} };
+  const mate = { id: 'p2', name: 'Bo', position: { x: 0, z: 0 }, damageable: { health: 1, maxHealth: 1 }, weapons: {} };
+  const rows = [
+    { id: 'p1', kills: 4, revives: 1, downs: 0, weapon: 'rifle' },
+    { id: 'p2', kills: 2, revives: 0, downs: 3, weapon: null },
+  ];
+  const session = { state: 'playing', wave: 1, kills: 6, results: rows, context: { time: 0, players: [mine, mate], enemies: [] } };
+  const status = new PlayerStatus();
+  status.read(session, 'p1');
+  assert.deepEqual(status.results, []);
+  session.state = 'victory';
+  status.read(session, 'p1');
+  assert.deepEqual(status.results, [
+    { id: 'p1', kills: 4, revives: 1, downs: 0, weapon: 'rifle', name: '', hero: null, you: true },
+    { id: 'p2', kills: 2, revives: 0, downs: 3, weapon: null, name: 'BO', hero: null, you: false },
+  ]);
+  session.state = 'game-over';
+  session.results = undefined;
+  status.read(session, 'p1');
+  assert.deepEqual(status.results, [], 'a session without stats gives no columns');
+  session.state = 'lobby';
+  session.results = rows;
+  status.read(session, 'p1');
+  assert.deepEqual(status.results, []);
 });
