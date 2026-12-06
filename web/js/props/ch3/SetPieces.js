@@ -30,39 +30,8 @@ function washedMaterial(factory, key) {
   return material;
 }
 
-/** The things the story is about: fuel barrel, server rack, freight elevator, rocket, launch pad and cage. */
+/** The things the story is about: server rack, freight elevator, rocket, launch pad and cage (the fuel barrel is in Barrels.js). */
 export class SetPieces {
-  /**
-   * Rocket fuel barrel, the thing the players are looking for: a dull drum with a band and
-   * a lid in the accent colour, which glow through the haze.
-   */
-  static fuelBarrel(ctx) {
-    const { factory, size } = ctx;
-    const radius = Math.min(size.w, size.d) / 2;
-    const barrel = new THREE.Group();
-    barrel.add(factory.cylinder(size, 'ch3Barrel', 12));
-    [0.22, 0.7].forEach((at) => {
-      const band = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius * 1.04, radius * 1.04, size.h * 0.05, 12),
-        factory.material('ch3BarrelBand')
-      );
-      band.position.y = size.h * at;
-      band.castShadow = true;
-      barrel.add(band);
-    });
-    const accent = factory.emitters.accentMaterial();
-    const stripe = glowing(new THREE.CylinderGeometry(radius * 1.03, radius * 1.03, size.h * 0.14, 12, 1, true), accent);
-    stripe.position.y = size.h * 0.46;
-    barrel.add(stripe);
-    const lid = glowing(new THREE.CylinderGeometry(radius * 0.5, radius * 0.5, 0.02, 10), accent);
-    lid.position.y = size.h + 0.011;
-    barrel.add(lid);
-    // Kept out of the static batch: with gameplay on, a barrel leaves its spot when a player lifts it
-    // (FuelBarrelViews moves or hides this object).
-    barrel.traverse((part) => { part.userData.dynamic = true; });
-    return barrel;
-  }
-
   /** Server rack, dead except for a few status LEDs on its front (-Z). */
   static serverRack(ctx) {
     const { factory, size, prop } = ctx;

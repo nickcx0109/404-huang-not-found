@@ -58,6 +58,8 @@
     "ch3Lift": "#2a2e30",
     "ch3LiftDark": "#0d0e0f",
     "ch3Hazard": "#7d6a25",
+    "ch3BarrelBurnt": "#080807",
+    "ch3Smoke": "#3c3f40",
     "ch3LiftLeaf": "#565c5f",
     "ch3Card": "#c4c8c6",
     "ch3CardHolder": "#3c4246",
@@ -106,6 +108,7 @@
     "ch3Locked": { "color": "#ff4a3a", "intensity": 2.4 },
     "ch3Beacon": { "color": "#ff3a2a", "intensity": 3.4 },
     "ch3Searchlight": { "color": "#cfe4f2", "intensity": 4.2, "beam": 0.13, "wash": 0.42 },
+    "ch3Ember": { "color": "#ff6a1c", "intensity": 1.8 },
     "ch3LiftCar": { "color": "#8f9a94", "intensity": 0.26 },
     "ch3LiftLamp": { "color": "#dfe8e2", "intensity": 2.2 },
 
