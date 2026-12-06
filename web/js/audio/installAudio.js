@@ -97,7 +97,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
     const dt = Math.min(0.25, (now - last) / 1000);
     last = now;
     followLock();
-    gameMusic.update(dt, { state: music.state(), locked: player.locked, down: music.down?.() ?? false });
+    gameMusic.update(dt, { state: music.state(), locked: !pause.paused(player.locked), down: music.down?.() ?? false });
   }, TICK_MS) : null;
   return {
     board,
