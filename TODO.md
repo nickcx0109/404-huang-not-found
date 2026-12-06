@@ -19,7 +19,6 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
-- [~] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。（進行中：@kyle614，分支 fix/roof-no-stream）
 - [~] **G60 權限卡和電梯也用穿牆藍色高光**（等 G48）：G48（權限卡和電梯，kyle614 正在做）完成後，權限卡和要搭的電梯也用 G56 的穿牆外框（`XrayOutlineShell`，改色只要傳 `color`；G56 已完成），顏色用藍色，讓玩家知道下一步去哪。（進行中：@kyle614，分支 feat/ch3-guidance）
 - [~] **G61 頂樓指引**：到頂樓後只有一行「前往火箭發射台和老黃會合」，沒有標記也沒有距離，Boss 要站進發射台中心 2.5 m 內才出現。發射台加穿牆外框和距離／方向提示（和第一章「找到裝甲車」同一套 `TargetHint`），Boss 倒下後改指老黃和火箭；觸發範圍放寬到走上發射台就算。不碰 C7d 的過場觸發點。（進行中：@kyle614，分支 feat/ch3-guidance）
 - [~] **G62 第三章事件回饋**：拿到權限卡、電梯解鎖、Boss 換階段現在沒有音效也沒有提示。各加一個短音效和一行 HUD 提示（中英文）。火箭發射到全破畫面之間的演出留給 C7d 的結局過場，不做。（進行中：@kyle614，分支 feat/ch3-feedback）
@@ -85,6 +84,7 @@
 
 ## 已完成
 
+- G58 頂樓只留 Boss：拿掉 ch3_roof.json 的 stream 區塊（原本被 BossObjective.ownsSpawning 擋住、從沒跑過），測試改成頂樓不湧怪
 - C7b 頂樓 Boss 登場過場：`boss.json`，`storyboard/ch4` 的 8 張圖（檔案編號和劇本鏡號錯開一格，照畫面內容命名為 c4_01、c4_03–c4_07、c4_09、c4_10），英文打字機字幕、結尾「最終戰」；`test/CutsceneScripts.test.js` 檢查所有過場腳本；缺 c4_02、c4_08 見 C7e（PR #145）
 - C7c 結局過場：`ending.json`，8 鏡英文字幕、結尾「完」卡；分鏡第 08 張（太空人迎接）劇本沒有，不用，第 09 張當最後一鏡（PR #144）
 - C7a 第二章→第三章過場：`chapter3.json`，分鏡 c3_01–c3_08 配打字機字幕（只重述劇本鏡頭標題）、結尾章名卡「第三章　總部救人」，`chapters.js` 的 ch3 `opening` 接上；單機過第二章後播，選單選第三章走 `cutscene.html`；c3_07b、c3_09 沒有分鏡先略過（PR #143）
