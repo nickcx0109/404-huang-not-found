@@ -124,6 +124,20 @@ test('a standing player at the rocket brings up exactly one boss, mustered for t
   assert.deepEqual(objective.gauge, { label: 'boss.name', value: 200, max: 200, phase: 1 });
 });
 
+test('BOSS_APPEARED is sent once, when the boss comes up', t => {
+  const { session, objective, go, steps } = run();
+  t.after(() => session.dispose());
+  const heard = [];
+  session.context.events.on(EVENTS.BOSS_APPEARED, detail => heard.push(detail));
+  steps(1);
+  assert.deepEqual(heard, [], 'nobody is at the rocket yet');
+  go('p1', PAD.x, PAD.z);
+  assert.deepEqual(heard, [{ id: objective.boss.id }]);
+  steps(2);
+  go('p2', PAD.x, PAD.z);
+  assert.equal(heard.length, 1, 'it comes only once');
+});
+
 test('the trigger reach rule widens the rocket marker', t => {
   const { session, spawned, go } = run(roof({ triggerReach: 3 }));
   t.after(() => session.dispose());

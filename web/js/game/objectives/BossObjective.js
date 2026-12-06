@@ -1,4 +1,5 @@
 import { Objective } from './Objective.js';
+import { EVENTS } from '../events.js';
 import { BossAdds } from './BossAdds.js';
 import { bossFightRules } from './BossFightRules.js';
 
@@ -106,6 +107,7 @@ export class BossObjective extends Objective {
     const { x, z } = this.spawnMarker;
     this.boss = session.spawnEnemy(BossObjective.BOSS_TYPE, { x, y: 0, z });
     this.boss.muster?.(session.context.players.length);
+    session.context.events.emit(EVENTS.BOSS_APPEARED, { id: this.boss.id });
   }
 
   /**
