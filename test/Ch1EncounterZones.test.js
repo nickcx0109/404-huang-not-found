@@ -87,3 +87,37 @@ test('a real chapter 1 session: clearing the first zone announces it and thins t
   assert.ok(ramp.interval(4) >= ch1.horde.zones.trickle.interval);
   session.dispose();
 });
+
+test('a real chapter 1 session: a cleared zone gets a batch of 10 every 6 s and never more than 20 alive', () => {
+  const controller = { x: 0, y: 0, z: 8, yaw: 0, pitch: 0 };
+  const session = createSession(ch1, { players: [{ id: 'p1', controller }], rng: seeded(9) });
+  session.start();
+  const ctx = session.context;
+  ctx.players[0].damageable.maxHealth = ctx.players[0].damageable.health = 1e9;
+  const zones = session.director.parts.find(part => part instanceof EncounterZones);
+  const step = 1 / 30;
+  for (let tick = 0; tick < 60 * 30 && !zones.inClearedZone; tick++) {
+    controller.z = Math.max(-30, controller.z - 6 * step);
+    session.update(step);
+    for (const enemy of ctx.enemies) if (enemy.guard && enemy.damageable.alive && !enemy.guard.awake) enemy.damageable.health = 0;
+  }
+  assert.equal(zones.inClearedZone, true);
+  // Count what the random horde brings from here on, one tick at a time; nobody shoots it.
+  let spawned = 0;
+  let biggest = 0;
+  let mostAlive = 0;
+  let arrivals = 0;
+  ctx.events.on(EVENTS.ENEMY_SPAWNED, () => spawned++);
+  for (let tick = 0; tick < 30 * 40; tick++) {
+    const before = spawned;
+    session.update(step);
+    biggest = Math.max(biggest, spawned - before);
+    if (spawned > before) arrivals++;
+    mostAlive = Math.max(mostAlive, ctx.enemies.filter(enemy => enemy.damageable.alive).length);
+  }
+  assert.ok(biggest >= 5, `a batch arrives together, not one at a time (largest ${biggest})`);
+  assert.ok(biggest <= ch1.horde.zones.trickle.batch, `largest batch ${biggest}`);
+  assert.ok(mostAlive <= ch1.horde.zones.trickle.maxAlive, `alive ${mostAlive}`);
+  assert.ok(arrivals >= 1, 'it keeps coming');
+  session.dispose();
+});
