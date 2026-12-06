@@ -20,6 +20,13 @@ test('a reach objective points to its marker, others to nothing', () => {
   assert.equal(new EndlessObjective().hintTarget(level), null);
 });
 
+test('an objective\'s focus is the id of the marker it points at', () => {
+  assert.equal(new EndlessObjective().focus, null);
+  assert.equal(new EndlessObjective().hintTarget(level), null);
+  assert.equal(new ReachObjective({ marker: 'car' }).focus, 'car');
+  assert.equal(new ReachObjective().focus, null);
+});
+
 test('PlayerStatus copies the objective\'s target from the session', () => {
   const objective = new BoardObjective({ marker: 'car', line: 'status.findCar' });
   const session = { context: { level, players: [], enemies: [], time: 0 }, objective, state: 'playing' };

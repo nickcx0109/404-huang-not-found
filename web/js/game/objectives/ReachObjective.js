@@ -35,6 +35,9 @@ export class ReachObjective extends Objective {
   /** The marker the top line points to: where the players have to go. */
   hintTarget(level) { return this.targetIn(level); }
 
+  /** The marker's id (what a snapshot sends as `focus`), or null when there is none. */
+  get focus() { return this.marker; }
+
   /** True when `player` is standing (alive, not downed) inside the marker. */
   isInside(player, level) {
     const target = this.targetIn(level);

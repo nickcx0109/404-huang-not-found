@@ -19,9 +19,18 @@ export class Objective {
 
   /**
    * The place `{x, z, r}` the HUD's top line points the local player to (distance and arrow beside the
-   * line), or null when the line is plain text.
+   * line), or null when the line is plain text. It follows focusMarker() unless an objective says otherwise.
    */
-  hintTarget(level) { return null; }
+  hintTarget(level) { return this.focusMarker(); }
+
+  /**
+   * The level marker `{id, x, z, r}` the team should head for now (the next step), or null. The HUD's
+   * distance hint (hintTarget) and the blue find-it outline (snapshot `focus`, FocusOutlineViews) follow it.
+   */
+  focusMarker() { return null; }
+
+  /** Id of focusMarker(), or null: what a snapshot sends as `focus`. */
+  get focus() { return this.focusMarker()?.id ?? null; }
 
   /** A count toward a target for the HUD, { label, count, target } with `label` a language key, or null. */
   get tally() { return null; }
