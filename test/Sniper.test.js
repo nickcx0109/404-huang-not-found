@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { Aabb, CollisionWorld } from '../web/js/CollisionWorld.js';
-import { createSession } from '../web/js/game/createSession.js';
+import { createSession, createWeaponCatalog } from '../web/js/game/createSession.js';
+import { PiercingHitscanFire } from '../web/js/weapons/PiercingHitscanFire.js';
 import { EVENTS } from '../web/js/game/events.js';
 import { Sniper } from '../web/js/weapons/Sniper.js';
 import { VIEWS } from '../web/js/views/weapons/views/standardViewModels.js';
@@ -97,6 +98,13 @@ test('Sniper shoots through zombies: two in a line both take damage from one rou
   assert.equal(gun.fire(ctx), true);
   assert.deepEqual(hits, ['near', 'far']);
   assert.equal(gun.ammo, 4);
+});
+
+test('The sniper from the shared weapon catalog (what the server deals online) pierces, others do not', () => {
+  const catalog = createWeaponCatalog();
+  assert.ok(catalog.create('sniper').fireMode instanceof PiercingHitscanFire);
+  assert.equal(catalog.create('sniper').fireMode.maxTargets, 10);
+  assert.ok(!(catalog.create('revolver').fireMode instanceof PiercingHitscanFire));
 });
 
 test('Production catalog deals a sniper that can be picked up after the controller move is synchronized', t => {
