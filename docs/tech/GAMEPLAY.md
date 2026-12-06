@@ -348,23 +348,23 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ### G47 一區一區清（`EncounterZones`）
 
-G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上「區」的概念：把路切成幾區，清空一區後那一區的隨機細流再壓低，讓玩家可以停下來撿東西、換彈，進下一區才再來一群。關卡檔 `horde.zones`（要有 `horde.route`；沒寫的關卡照舊，第二、三章沒有）：
+G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上「區」的概念：把路切成幾區，清空一區後那一區的隨機生怪改成「每 6 秒一批 10 隻、場上最多 20 隻」（G63，原本是壓成零星一兩隻），讓玩家清完一區後還要面對一波波追上來的殭屍、邊走邊打進下一區。關卡檔 `horde.zones`（要有 `horde.route`；沒寫的關卡照舊，第二、三章沒有）：
 
 ```json
 "zones": {
   "clearedAlive": 2,
-  "trickle": { "maxAlive": 2, "interval": 6 },
+  "trickle": { "maxAlive": 20, "interval": 6, "batch": 10 },
   "list": [ { "id": "camp", "to": 0.32, "groups": ["camp", "truck"] }, ... ]
 }
 ```
 
-- `ZoneSettings`（`game/horde/`，由 `HordeSettings.zones` 讀）：`list` 依序把路切成幾段，`to` 是路線進度（0～1）的終點，起點是上一區的 `to`，最後一區要到 1；`groups` 是這一區的 `ambush.groups` 的 id，一個 id 只能在一區。`clearedAlive`：這一區的固定群都放完後，還活著的（站在這一區崗哨下的）殭屍剩這麼多以下，就算「已清空」。`trickle`：清空的區裡，隨機生怪最多同時活幾隻、兩隻之間至少隔幾秒。欄位錯誤會帶路徑丟錯。
-- `EncounterZones`（`game/`，`WaveDirector` 的子類別、從不生怪）：每一步看最前面那位活著的玩家走到路線的幾成（只增不減，回頭不會讓清掉的區重來），算出目前在哪一區；每一區的所有群都 `done`、而且屬於這些群的殭屍（用 `GuardPost` 辨認）活著的不超過 `clearedAlive`，就標成已清空並發一次 `EVENTS.ZONE_CLEARED { zoneId, index }`。清空是永久的。`trickle` 屬性：玩家所在的區已清空才有值，否則是 `null`。
-- `ZoneRamp`（`game/horde/`，`HordeRamp` 的 Decorator）：包住原本的 `RouteHordeRamp`，`count()` 取原本和 `trickle.maxAlive` 的較小者，`interval()` 取原本和 `trickle.interval` 的較大者，只會更少、更慢，不會更多；種類比例照舊。`AmbientHordeDirector` 沒有加任何判斷，它本來就問 ramp。所以每一區的強度還是照 `HordeRamp`（越後面越強），清空後只是再壓低。
+- `ZoneSettings`（`game/horde/`，由 `HordeSettings.zones` 讀）：`list` 依序把路切成幾段，`to` 是路線進度（0～1）的終點，起點是上一區的 `to`，最後一區要到 1；`groups` 是這一區的 `ambush.groups` 的 id，一個 id 只能在一區。`clearedAlive`：這一區的固定群都放完後，還活著的（站在這一區崗哨下的）殭屍剩這麼多以下，就算「已清空」。`trickle`：清空的區裡，隨機生怪最多同時活幾隻（`maxAlive`）、幾秒來一次（`interval`）、一次來幾隻（`batch`，整數 1 以上，沒寫就是 1）。欄位錯誤會帶路徑丟錯。
+- `EncounterZones`（`game/`，`WaveDirector` 的子類別、從不生怪）：每一步看最前面那位活著的玩家走到路線的幾成（只增不減，回頭不會讓清掉的區重來），算出目前在哪一區；每一區的所有群都 `done`、而且屬於這些群的殭屍（用 `GuardPost` 辨認）活著的不超過 `clearedAlive`，就標成已清空並發一次 `EVENTS.ZONE_CLEARED { zoneId, index }`。清空是永久的。`trickle` 屬性：玩家所在的區已清空才有值，否則是 `null`。`EVENTS.ZONE_CLEARED` 還是會發、也還是轉給線上玩家（別的程式可以聽），只是 HUD 不再顯示提示。
+- `ZoneRamp`（`game/horde/`，`HordeRamp` 的 Decorator）：包住原本的 `RouteHordeRamp`，清空的區裡 `count()` 直接是 `trickle.maxAlive`、`interval()` 直接是 `trickle.interval`、`batch()` 是 `trickle.batch`（取代原本的，不是只往下壓；所以可以比原本的 6 隻、4 秒更多更快）；沒清空的區原樣穿過去。種類比例照舊，照 `HordeRamp`（越後面越強）。`HordeRamp.batch()`（基底回 1）是一次生幾隻的多型方法，`AmbientHordeDirector` 等間隔時間到，就生到 `ramp.batch()` 隻為止，每隻都照原本的規則（不在玩家後方、不在視線內、從樹林邊緣、`DirectionMix`／`HordeSight`／`FoliageCover`），場上活的到了 `count()` 或找不到合適的點就提早收，然後才開始算下一個間隔；導演裡沒有任何關卡判斷。沒清空的區和第二、三章 `batch()` 都是 1，行為和以前一樣。
 - 接法：`directors.js` 的 `ambush` 那一列，`horde.zones` 有寫才建 `EncounterZones`，把 `ambient.ramp` 換成 `ZoneRamp`，並把 `EncounterZones` 放進 `LayeredDirector` 的最後一個部分（`spawned[2]` 恆為 0）。zones 裡寫了 `ambush.groups` 沒有的 id 會在建導演時丟錯。單機和 server 都經過 `createSession()`，規則一樣；`ZONE_CLEARED` 由 `EventRelay` 轉給線上玩家，`NetEventTranslator` 照名稱再發一次。
-- HUD：`EventCard` 聽 `ZONE_CLEARED`，上方顯示「這一區安全了，往前走」／`AREA CLEAR - MOVE UP`（`card.zoneSafe`）。
-- 第一章五區（路線進度）：`camp` 0～0.32（`camp`、`truck`，11 隻）、`bend` ～0.53（`bend`、`mid`，14 隻）、`cabin` ～0.70（`cabin`，8 隻）、`corner` ～0.88（`corner`、`wrecks`，17 隻）、`finale` ～1（`last_leg`、`car`，16 隻）。清空後隨機細流最多 2 隻、每 6 秒一隻（原本最多 6 隻、每 4 秒）。
-- 驗收：`test/ZoneSettings.test.js`、`test/EncounterZones.test.js`、`test/ZoneRamp.test.js`、`test/Ch1EncounterZones.test.js`（資料涵蓋所有群、真的 `createSession` 走到第一區清空）、`test/ZoneClearedRelay.test.js`、`test/HudSurvivalHud.test.js`。
+- HUD：沒有提示（G63 拿掉了「這一區安全了」，`EventCard` 不再聽 `ZONE_CLEARED`）。
+- 第一章五區（路線進度）：`camp` 0～0.32（`camp`、`truck`，11 隻）、`bend` ～0.53（`bend`、`mid`，14 隻）、`cabin` ～0.70（`cabin`，8 隻）、`corner` ～0.88（`corner`、`wrecks`，17 隻）、`finale` ～1（`last_leg`、`car`，16 隻）。清空後隨機生怪每 6 秒一批 10 隻、場上最多 20 隻（原本最多 6 隻、每 4 秒一隻）。
+- 驗收：`test/ZoneSettings.test.js`、`test/EncounterZones.test.js`、`test/ZoneRamp.test.js`、`test/Ch1EncounterZones.test.js`（資料涵蓋所有群、真的 `createSession` 走到第一區清空、之後每 6 秒一批 10 隻、不超過 20 隻）、`test/AmbientHordeBatch.test.js`（導演一次生一批）、`test/HordeRamp.test.js`、`test/ZoneClearedRelay.test.js`。
 - 調整：改 `ch1.json` 的 `horde.zones`（邊界、哪些群算同一區、門檻、細流），不用改程式。
 
 ## 新增武器
