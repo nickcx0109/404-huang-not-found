@@ -7,6 +7,8 @@ import { PlayerSounds } from './PlayerSounds.js';
 import { PickupSounds } from './PickupSounds.js';
 import { ZombieSounds } from './ZombieSounds.js';
 import { WorldSounds } from './WorldSounds.js';
+import { StoryBeatSounds } from './StoryBeatSounds.js';
+import { STORY_BEAT_CUES } from './storyBeatCues.js';
 import { PausePolicy } from './PausePolicy.js';
 import { GameMusic } from './music/GameMusic.js';
 import { Enemy } from '../enemies/Enemy.js';
@@ -80,6 +82,9 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
     .register(Runner, { spawn: 'zombie_scream', groan: 'zombie_groan', death: 'zombie_death' })
     .register(Tank, { spawn: 'zombie_windup', groan: 'zombie_windup', death: 'zombie_death' }));
   board.install(new WorldSounds(events));
+  const beatSounds = new StoryBeatSounds(events);
+  for (const [beat, cue] of STORY_BEAT_CUES) beatSounds.register(beat, cue);
+  board.install(beatSounds);
 
   const unlock = () => output.unlock();
   const followLock = () => (pause.paused(player.locked) ? output.pause() : output.resume());
