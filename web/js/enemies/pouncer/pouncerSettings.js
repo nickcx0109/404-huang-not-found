@@ -10,11 +10,14 @@ export const POUNCER_SETTINGS = Object.freeze({
   pinDamage: 4,
   /** Seconds between two claws on a pinned player: 8 damage per second. */
   pinInterval: 0.5,
-  /** A leap starts only from this far away (metres): not closer than `leapMin`, not further than `leapMax`. */
-  leapMin: 5,
+  /**
+   * A leap starts only from this far away (metres): not closer than `leapMin`, not further than `leapMax`.
+   * Closer than `leapMin` it backs off to keep its distance; cornered (it cannot back off) it leaps from
+   * `corneredMin` on.
+   */
+  leapMin: 6,
   leapMax: 14,
-  /** Closer than this and it backs off to keep its distance before it jumps. */
-  retreatBelow: 4,
+  corneredMin: 2,
   /** The crouch before a leap: the readable warning. */
   crouchSeconds: 0.8,
   /** Speed in the air (m/s) and how high the arc rises at its top, for the picture. */
