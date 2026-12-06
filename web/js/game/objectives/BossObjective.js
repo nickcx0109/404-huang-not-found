@@ -5,7 +5,7 @@ import { bossFightRules } from './BossFightRules.js';
 /**
  * Chapter 3, the roof (docs/story/final-boss.md): beat the final boss. It is not there at first;
  * the first time a standing player (alive, not downed) comes within reach of the trigger marker
- * (the rocket's launch pad) it climbs up at the spawn marker, sized for the number of players. From
+ * (the rocket's launch pad; on the shipped roof a marker covering the whole pad) it climbs up at the spawn marker, sized for the number of players. From
  * then on the HUD shows its health (`gauge`). In its second phase small zombies come from the level's
  * zombie spawn areas now and then (BossAdds). The boss dead wins the level at once (bossDown; RescueObjective does more first).
  *
@@ -120,4 +120,7 @@ export class BossObjective extends Objective {
     this.boss = null;
     this.adds.clear();
   }
+
+  /** Before the boss: the trigger (the launch pad). During the fight: nothing to walk to. */
+  focusMarker() { return this.boss ? null : this.triggerMarker; }
 }

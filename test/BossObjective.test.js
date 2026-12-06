@@ -105,6 +105,17 @@ test('before anyone reaches the rocket nothing spawns and there is no gauge', t 
   assert.equal(objective.boss, null);
   assert.equal(objective.gauge, null);
   assert.equal(objective.statusLine, 'status.boss.approach');
+  assert.equal(objective.focus, 'launch_pad');
+  assert.equal(objective.hintTarget(session.context.level), objective.triggerMarker);
+});
+
+test('once the boss is up there is nothing to head for', t => {
+  const { session, objective, go } = run();
+  t.after(() => session.dispose());
+  go('p1', PAD.x, PAD.z);
+  assert.ok(objective.boss);
+  assert.equal(objective.focus, null);
+  assert.equal(objective.hintTarget(session.context.level), null);
 });
 
 test('a standing player at the rocket brings up exactly one boss, mustered for the players', t => {

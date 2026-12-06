@@ -117,6 +117,7 @@ test('before and during the fight Huang is hidden and the launch spot offers not
   session.update(STEP);
   assert.equal(objective.huangStatus.state, 'hidden');
   assert.equal(objective.statusLine, 'status.boss.fight');
+  assert.equal(objective.focus, null);
 });
 
 test('the boss dead brings Huang out at its spot instead of winning', () => {
@@ -127,6 +128,7 @@ test('the boss dead brings Huang out at its spot instead of winning', () => {
   assert.equal(objective.complete, false);
   assert.equal(objective.gauge, null);
   assert.equal(objective.statusLine, 'status.rescue.escort');
+  assert.equal(objective.focus, 'huang_launch');
   assert.equal(objective.huangStatus.state, 'rising');
   assert.equal(objective.huangStatus.x, r.boss.position.x);
   assert.equal(objective.huangStatus.z, r.boss.position.z);
@@ -157,6 +159,7 @@ test('Huang arrives at the marker facing it, and the launch is offered', () => {
   assert.ok(Math.abs(objective.huangStatus.z - HUANG_SPOT.z) < 1e-6);
   assert.equal(objective.huangStatus.yaw, 0);
   assert.equal(objective.statusLine, 'status.rescue.launch');
+  assert.equal(objective.focus, 'launch_pad');
   assert.equal(r.offer('p1').verb, 'prompt.launch.go');
 });
 
@@ -172,6 +175,7 @@ test('E at the launch spot launches, and the game is won on the next step, once'
   assert.equal(r.session.state, 'victory');
   assert.equal(r.objective.complete, true);
   assert.equal(r.victories.length, 1);
+  assert.equal(r.objective.focus, null);
   r.session.update(STEP);
   r.steps(1);
   assert.equal(r.victories.length, 1);
