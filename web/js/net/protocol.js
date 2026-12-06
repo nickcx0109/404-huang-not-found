@@ -65,10 +65,21 @@ const isSnapshotPlayer = (p) => isString(p.id) && allFinite(p, ['x', 'y', 'z', '
   && isBoolean(p.downed) && isBoolean(p.alive) && isString(p.weapon)
   && isNumberOrNull(p.ammo) && isNumberOrNull(p.reserve);
 
-/** Snapshot zombie: `{ id, type, x, z, yaw, health, state, fusing? }`. */
+/**
+ * An attack winding up (a boss's warning on the ground): `{ kind, x, z, radius, progress, toX?, toZ? }`;
+ * `toX` and `toZ` come together, only for an attack that travels.
+ */
+const isSnapshotCast = (c) => isObject(c) && isString(c.kind) && allFinite(c, ['x', 'z', 'radius', 'progress'])
+  && ((c.toX === undefined && c.toZ === undefined) || allFinite(c, ['toX', 'toZ']));
+
+/**
+ * Snapshot zombie: `{ id, type, x, z, yaw, health, state, fusing?, cast? }`; `cast` only while an attack
+ * winds up.
+ */
 const isSnapshotEnemy = (e) => (isString(e.id) || isFiniteNumber(e.id)) && isString(e.type)
   && allFinite(e, ['x', 'z', 'yaw', 'health']) && isString(e.state)
-  && (e.fusing === undefined || isBoolean(e.fusing));
+  && (e.fusing === undefined || isBoolean(e.fusing))
+  && (e.cast === undefined || isSnapshotCast(e.cast));
 
 /** Snapshot ammo crate: `{ id, ready }`. */
 const isSnapshotCrate = (c) => isString(c.id) && isBoolean(c.ready);

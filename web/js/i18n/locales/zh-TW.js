@@ -64,6 +64,38 @@ export const zhTW = Object.freeze({
   'settings.quality.low': '低',
   'settings.qualityOverrideNote': '目前畫質由網址的 quality 參數指定。',
   'settings.back': '返回',
+  'settings.controlsSheet': '按鍵一覽',
+
+  // Controls reference
+  'controls.key.wasd': 'W A S D',
+  'controls.key.arrows': '↑ ↓ ← →',
+  'controls.key.mouse': '滑鼠',
+  'controls.key.shift': 'Shift',
+  'controls.key.space': '空白鍵',
+  'controls.key.leftClick': '左鍵',
+  'controls.key.rightClick': '右鍵',
+  'controls.key.r': 'R',
+  'controls.key.e': 'E',
+  'controls.key.holdE': '按住 E',
+  'controls.key.digits': '1–7',
+  'controls.key.wheel': '滾輪',
+  'controls.key.throwCombo': '5 → 左鍵',
+  'controls.key.f': 'F',
+  'controls.key.esc': 'Esc',
+  'controls.move': '移動',
+  'controls.look': '轉動視角',
+  'controls.sprint': '衝刺（按住，消耗體力）',
+  'controls.jump': '跳',
+  'controls.fire': '開火、揮砍、投擲、使用手上的物品（按住連發）',
+  'controls.secondary': '拿著繃帶時治療前方的隊友',
+  'controls.reload': '換彈',
+  'controls.interact': '撿起武器或彈藥、執行任務目標（例如上車）',
+  'controls.holdInteract': '扶起倒地的隊友、搬開障礙物、前往下一區',
+  'controls.slots': '換武器：1 槍、2 手槍、3 球棒、4 撿到的近戰武器、5 投擲物、6 治療、7 腎上腺素',
+  'controls.cycle': '換到上一個／下一個武器',
+  'controls.throw': '丟手榴彈或燃燒瓶',
+  'controls.flashlight': '手電筒開關',
+  'controls.menu': '放開滑鼠、打開選單；在選單裡返回',
 
   // Pause
   'pause.title': '暫停',
@@ -71,6 +103,12 @@ export const zhTW = Object.freeze({
   'pause.settings': '設定',
   'pause.readyTitle': '遊戲開始',
   'pause.enter': '進入遊戲',
+  'pause.restart': '重新開始',
+  'pause.mainMenu': '回到主畫面',
+  'pause.leaveTeam': '離開隊伍',
+  'pause.onlineTitle': '選單（線上進行中）',
+  'pause.onlineResume': '回到遊戲',
+  'pause.onlineNote': '線上遊戲不會暫停：隊友和殭屍都還在行動。',
 
   // Multiplayer Lobby
   'online.title': '多人模式',
@@ -120,6 +158,16 @@ export const zhTW = Object.freeze({
   'team.down': '倒地',
   'team.carriesHealing': '持有治療用品',
 
+  // Chapter choice and invite link (G8q)
+  'online.chapter.label': '章節',
+  'online.chapter.note': '房主選要玩哪一章，隊友加入後一起玩這一章。',
+  'online.chapter.option': '{number}　{title}',
+  'team.chapter': '章節：{chapter}',
+  'team.invite': '複製邀請連結',
+  'team.inviteCopied': '已複製邀請連結',
+  'team.inviteFailed': '按 {keys} 複製連結',
+  'team.inviteNote': '隊友打開這個連結就會直接進這一隊。',
+
   // Hero select (online, after the host pressed start)
   'heroes.title': '選擇角色',
   'heroes.summary': '每人選一位，不能重複。全員選好就開始。',
@@ -143,6 +191,10 @@ export const zhTW = Object.freeze({
   'hero.weapon.bat': '鐵絲網球棒',
   'hero.weapon.rifle': '突擊步槍',
   'hero.weapon.pistol': '手槍',
+
+  // Start countdown (online, G8r)
+  'grace.label': '殭屍出現倒數',
+  'grace.aria': '殭屍 {seconds} 秒後出現',
 
   // Connection Screen
   'connection.reconnectingTitle': '連線中斷',
@@ -190,6 +242,9 @@ export const zhTW = Object.freeze({
   'result.hint': '↑↓ 選擇，Enter 確認',
   'result.restart': '重新開始',
   'result.menu': '回到主畫面',
+  'result.gameClear': '全破',
+  'result.gameClearStory': '老黃得救了，四人搭上火箭前往火星。',
+  'result.killSummary': '擊殺 {kills}',
 
   // Status Line
   'status.restart': '點擊重新開始或按 Enter',
@@ -199,11 +254,25 @@ export const zhTW = Object.freeze({
   'status.hint': '{line}：{metres} 公尺 {arrow}',
   'status.fuel.collect': '把燃料桶背到貨梯',
   'status.fuel.done': '燃料已送滿：去拿權限卡，搭電梯上頂樓',
+  'status.keycard.find': '到二樓辦公室找權限卡',
+  'status.elevator.take': '搭電梯上頂樓',
   'tally.fuel': '燃料',
   'carry.fuel': '背著燃料桶',
   'prompt.fuel.lift': '背起燃料桶',
   'prompt.fuel.load': '放進貨梯',
   'prompt.fuel.oneAtATime': '燃料桶　一次只能背一桶',
+  'prompt.keycard.take': '拿起權限卡',
+  'prompt.keycard.fuelFirst': '權限卡　燃料送滿後才能拿',
+  'prompt.elevator.ride': '搭電梯上頂樓',
+  'prompt.elevator.needFuel': '電梯　要先把燃料送滿',
+  'prompt.elevator.needKeycard': '電梯　需要權限卡',
+  'status.boss.approach': '前往火箭發射台和老黃會合',
+  'status.boss.fight': '打倒巨型殭屍',
+  'boss.name': '巨型殭屍',
+  'status.rescue.escort': '和老黃一起走到火箭旁',
+  'status.rescue.launch': '讓老黃按指紋發射火箭',
+  'prompt.launch.go': '發射火箭',
+  'prompt.launch.waitHuang': '火箭　等老黃走過來',
   'marker.fuel.lift': '貨梯：把燃料桶送到這裡',
   'marker.distance': '{metres} 公尺',
 

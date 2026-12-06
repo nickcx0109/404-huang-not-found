@@ -1,6 +1,7 @@
 import { MenuScreen } from './MenuScreen.js';
 import { SENSITIVITY } from '../../core/Settings.js';
 import { TabStrip } from './menu/TabStrip.js';
+import { ControlsSheet } from './menu/ControlsSheet.js';
 import { SensitivityScale } from './logic/SensitivityScale.js';
 import { I18n } from '../../i18n/I18n.js';
 
@@ -80,6 +81,8 @@ export class SettingsScreen extends MenuScreen {
     invert.type = 'checkbox';
     bind('invertY', invert, 'change', control => control.checked,
       (control, value) => { control.checked = value; });
+    this.controlsSheet = new ControlsSheet(doc, undefined, { i18n });
+    page.appendChild(this.controlsSheet.el);
 
     page = this.tabs.panel('audio');
     const volume = { min: 0, max: 1, step: 0.01 };
@@ -114,6 +117,7 @@ export class SettingsScreen extends MenuScreen {
   retranslate() {
     this.setTitle(this.i18n.t('settings.title'));
     this.tabs.retranslate();
+    this.controlsSheet.retranslate();
     for (const { span, key } of this._labels) {
       span.textContent = this.i18n.t(key);
     }
@@ -133,6 +137,7 @@ export class SettingsScreen extends MenuScreen {
 
   dispose() {
     this.tabs.dispose();
+    this.controlsSheet.dispose();
     super.dispose();
   }
 }

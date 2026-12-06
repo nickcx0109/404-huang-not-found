@@ -27,6 +27,27 @@ export class Objective {
   get tally() { return null; }
 
   /**
+   * A bar for the HUD while there is something to show, otherwise null:
+   * `{ label, value, max, phase }` with `label` a language key, `value` from 0 to `max`, and
+   * `phase` a small whole number (1, 2, ...) the bar may show. None by default.
+   */
+  get gauge() { return null; }
+
+  /**
+   * True when this objective brings every enemy itself: the session then starts no waves, asks its
+   * director for nothing, and never ends a wave or takes a break, so the run stays in 'playing' until
+   * it is won or lost. The objective spawns through session.spawnEnemy. False by default (the
+   * director's waves run as always). Read every step; meant to stay the same for the whole run.
+   */
+  get ownsSpawning() { return false; }
+
+  /**
+   * True when winning this objective finishes the whole story (the last level of the last chapter), so
+   * the victory reads as the game cleared rather than a level won. False by default.
+   */
+  get finale() { return false; }
+
+  /**
    * Language key of what that player carries for this objective right now (the HUD keeps it on screen
    * while they do, e.g. a fuel barrel on their back), or null when they carry nothing for it.
    * @param {string} playerId
@@ -52,6 +73,14 @@ export class Objective {
 
   /** A player pressed E (EVENTS.OBJECTIVE_REQUESTED) while the game can be played. */
   request(playerId, session) {}
+
+  /**
+   * A level of the chapter this objective sends the whole team to now ({ target: level name }), handed
+   * out once; null when none. Single player loads it like a level exit (LocalMode), online the room
+   * moves everyone (SessionRoomGame).
+   */
+  takeDeparture() { return null; }
+
   /**
    * What must survive a change of level within the chapter, as plain JSON, or null for nothing.
    * The next level's objective gets it through restoreCarry and ignores what it does not know.

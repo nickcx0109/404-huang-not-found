@@ -21,15 +21,11 @@
 
 - [ ] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。
 - [ ] **G60 權限卡和電梯也用穿牆藍色高光**（等 G48）：G48（權限卡和電梯，kyle614 正在做）完成後，權限卡和要搭的電梯也用 G56 的穿牆外框（`XrayOutlineShell`，改色只要傳 `color`；G56 已完成），顏色用藍色，讓玩家知道下一步去哪。
-- [~] **G38 第三章過關目標與頂樓 Boss 戰（精簡版）**（P1）：讓第三章可完整通關並對應故事承諾。在 `ch3_roof.json` 實作 `Boss` 子類（繼承 `Enemy`，配獨立 `BossBrain` 與頂部血條）及 `BossObjective`（打倒 Boss 即救出老黃勝利）；`ch3`／`ch3_2f` 補上簡化目標提示（一路打通至頂樓或收集少量燃料開鎖）。起點：`web/js/enemies/`、`web/js/game/objectives/`、`web/levels/ch3*.json`。完成：第三章單機與線上皆有明確可贏的結算流程，新增類別具單元測試。第二章贏了已經會自動換到第三章（PR #123 的 `ChapterAdvance`、`SessionRoomGame.nextChapter`），不用另外接；最後一章打完目前停在一般的勝利畫面，全破畫面也一起做。（進行中：@kyle614，分支 feat/ch3-boss）
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
-  - [~] **G8q 多人開房選章節與一鍵複製邀請連結**（P0）：`OnlineLobbyScreen` 建立隊伍時可選第 1／2／3 章（不再綁死目前網址 `?level=`）；`TeamRoomScreen` 顯示目前房間章節，並補上「複製邀請連結」（直接帶 `?join=CODE`）按鈕。起點：`web/js/ui/hud/OnlineLobbyScreen.js`、`web/js/ui/hud/TeamRoomScreen.js`、`web/js/play/OnlineHost.js`。完成：任一網址進入都能開指定章節房間，隊友開邀請連結可直接進房。（進行中：@kyle614，分支 feat/online-chapter-invite）
-  - [~] **G8r 多人開局準備安全期與暫停畫面提示修正**（P0）：選角結束進入遊戲後，server 給 3～5 秒開局倒數／暫緩出怪（或等全員就緒），避免玩家還沒點「進入遊戲」取得滑鼠鎖定就被貼臉打死；多人模式按 Esc 時 `PauseHud` 標題改為「選單（線上進行中）」提示不會暫停。起點：`server/game/SessionRoomGame.js`、`web/js/ui/hud/PauseHud.js`。完成：實測雙開選角後有緩衝時間不挨打、附單元測試。（進行中：@kyle614，分支 feat/online-start-grace）
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **G48 第三章權限卡和電梯**（G49 收集燃料已完成，可以開工）：燃料送滿後（`FuelProgress.complete`）到辦公室拿權限卡，用權限卡搭電梯上頂樓；沒送滿或沒有卡時電梯不能用。現在上頂樓走的是樓梯出口（`ch3_2f.json` 的 `to_ch3_roof`），故事設定樓梯被堵死，要改成電梯。規則見 `docs/story/chapter-3.md`。（進行中：@kyle614，分支 feat/ch3-keycard-elevator）
 - [ ] **G47 第一章改成「一區一區清」的推進節奏**（P0，Nick 12/5 試玩要求）：現在第一章沿路一直生怪，`FrontDensity` 會把玩家前方 15～50 m 隨時補到 14 隻（`ch1.json` 的 `horde.front`），生怪速度從頭到尾差不多，清掉也馬上補，玩家只能一直往前衝。改成：
   - **每一區開頭有一大群**：沿 `horde.route` 把第一章切成幾區（建議用現有地標分：營地、卡車、小木屋、彎道、最後一段，邊界寫在關卡檔），玩家走近一區時，那一區的殭屍已經在前方（從樹林走出來或原本就在路上），數量明顯比現在多。
   - **清完這區，後面變零星**：這一區的那一群死到剩幾隻（門檻放設定檔，例如剩 ≤ 2 隻）就算「已清空」，之後在這一區只零星生怪（例如同時最多 2～3 隻、間隔 5～8 秒），讓玩家可以停下來撿東西、換彈、慢慢往前推。
@@ -46,7 +42,6 @@
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [~] **M10 暫停選單補「回到主選單／離開隊伍」與操作按鍵速查表**（P0）：在 `PauseHud` 加入單人「重新開始／回到主選單」與多人「離開隊伍」按鈕，並在 `SettingsScreen`「操作」分頁（或暫停側欄）列出完整按鍵對照（WASD、Shift、Space、左鍵、右鍵治療隊友、R、E、F、1–7／滾輪、Esc）。起點：`web/js/ui/hud/PauseHud.js`、`web/js/ui/hud/SettingsScreen.js`、`web/js/i18n/locales/`。完成：單機與線上皆可從暫停畫面乾淨退出，中英雙語完整，無殘留監聽或舊房間座位。（進行中：@kyle614，分支 feat/pause-menu）
 - [ ] **M9c 介面美術素材（kyle 畫）**：正式的漫畫主視覺（1920×1080，換掉 `web/assets/ui/menu-gate.jpg`，程式不用改）、三位主角的頭像（正方形 512 px、透明背景，畫好後讓 `web/js/ui/hud/menu/HeroPortrait.js` 改讀圖片，選角卡片和 HUD 隊友頭像會一起換）。規格見 MODEL_WISHLIST.md「介面美術」和「主角頭像」。
 
 ## 場景與美術
@@ -59,13 +54,14 @@
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
-- [~] **S10 角色模型**：Boss、老黃（主角是 M7）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。（進行中：@kyle614，分支 feat/boss-huang-models）
-- [~] **S12 第三章權限卡模型和電梯門**：`ch3_2f` 的 `keycard_east_office` 桌上放權限卡模型、`elevator_core` 牆上畫電梯門和按鈕面板（現在只有 `play=1` 的光點）。G48 已經把邏輯和 marker 做好，這一項只做畫面。（進行中：@kyle614，分支 feat/ch3-access-models）
+- [~] **S10 角色模型**：Boss（主角是 M7；老黃已完成，見已完成的 S10）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。（進行中：@kyle614，分支 feat/boss-huang-models）
+- [~] **S15 三位主角模型重做**：照 [characters.md](docs/story/cutscenes/characters.md) 和分鏡圖重做 A（黑色短鮑伯頭、長風衣、球棒）、B（高馬尾、軍綠外套、步槍）、C（側剃加辮子、黑皮衣灰帽兜、手槍），遊戲裡的隊友和選角畫面用同一份。用程式產生（和 Boss、老黃一樣放 `web/js/play/bodies/`，這台電腦沒有 Blender，所以不做 GLB），每位 1,500 面以內、一個 mesh 一個材質、頂點色，沿用現有七個關節和走路持槍動作；新外觀用註冊的方式接進去，建不出來就退回現在的人形。參考圖：正面 `drafts/draft_07.webp`、`ch2/09_c2_09.png`，背面 `drafts/draft_03.webp`、`ch1/10_c1_10.png`，側面 `ch1/09_c1_09.png`。完成要附面數、draw call、`?perf=1` 改前改後 FPS。（進行中：@kyle614，分支 feat/hero-models）
 
 ## 修 bug 與效能
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
+- [ ] **B34 線上模式按 Esc 時聲音不應整個暫停**：`PausePolicy` 只看狀態和滑鼠有沒有鎖定，所以線上按 Esc 也會把聲音停掉，但線上遊戲其實沒有暫停。`PausePolicy` 對 `OnlineMode` 改用永不暫停的策略。起點：`web/js/audio/PausePolicy.js`、`web/js/play/OnlineMode.js`。完成：線上按 Esc 音樂與音效照常，單人暫停行為不變，附單元測試。
 - [ ] **B31 第二章 `gate.png` 截圖比對不穩定**：同一份程式拍兩次也會 `DIFF`（`node tools/art/compare-branch.mjs --level ch2 --shots gate`，main 對 main 連跑三次都是 DIFF，約 100–300 px、最大差 14–24，在畫面中間 509,257–791,484 一帶），每次改第二章都要重拍確認。找出那一帶在動的東西（警示燈、招牌閃爍、霧或粒子的時間沒固定），讓截圖模式下固定住，改完 main 對 main 連拍幾次都要 `same`。
 
 ## 其他
@@ -75,7 +71,6 @@
   - 腳本寫成 `web/assets/cutscenes/<名字>.json`，照 `chapter2.json`：每鏡 `{ "type": "image", "image": ..., "duration": 秒數, "move": { "from": { "scale": 1 }, "to": { "scale": 1.08 } } }`（緩推 1.08、固定 1.03），字幕用 `captions`（`delaySeconds`、`charSeconds`、`lines`）跑打字機效果，最後一鏡用 `title` 標題卡。字幕只能改寫劇本裡寫好的字幕或每鏡標題，不要自己編劇情；沒有分鏡圖的鏡頭先跳過。
   - 換章時播放：在 `web/js/level/chapters.js` 下一章的 `opening` 寫腳本名字，`ChapterAdvance` 過關後會用 `ChapterIntermission`（`playCutscene`）在同一頁播完再換章；從選單選章節則走 `cutscene.html`。不在換章時播的過場（Boss 登場、結局）要在觸發的地方呼叫 `playCutscene(名字)`。
   - 檢查：`npm test`；無頭瀏覽器播一次截 2–3 張圖；Esc 可以跳過。詳細見 `docs/tech/GAMEPLAY.md`「章節串接」。
-  - [~] **C7a 過場 3：第二章 → 第三章**（9 鏡、約 28 秒，分鏡 `storyboard/ch3/` 有 c3_01–c3_08）：第二章破解完成後播，接第三章一樓。（進行中：@big0527，分支 feat/cutscene-ch3）
   - [~] **C7b 過場 4：頂樓 Boss 登場**（10 鏡、約 32 秒，分鏡 `storyboard/ch4/` 有 c4_01–c4_07；等 G38 的 Boss）：玩家到頂樓、Boss 出現時播。（進行中：@big0527，分支 feat/cutscene-boss；先做圖和腳本，觸發點等 G38）
   - [~] **C7c 過場 5：結局**（8 鏡、約 32 秒，分鏡 `storyboard/ch5/` 有 c5_01–c5_09；等 G38 的打倒 Boss／全破）：打倒 Boss 後播，播完進全破畫面。（進行中：@big0527，分支 feat/cutscene-ending；先做圖和腳本，觸發點等 G38）
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
@@ -88,6 +83,14 @@
 
 ## 已完成
 
+- C7a 第二章→第三章過場：`chapter3.json`，分鏡 c3_01–c3_08 配打字機字幕（只重述劇本鏡頭標題）、結尾章名卡「第三章　總部救人」，`chapters.js` 的 ch3 `opening` 接上；單機過第二章後播，選單選第三章走 `cutscene.html`；c3_07b、c3_09 沒有分鏡先略過（PR #143）
+- G38 第三章頂樓 Boss 戰（精簡版）：`ch3_roof` 的巨型殭屍 `Boss`（`BossBrain`、兩階段、重擊與衝撞的地面警示 `telegraph`／快照 `cast`、`BossAdds` 叫小怪）、`BossObjective`（`boss`）、頂部血條（快照 `gauge`）、全破畫面（快照 `finale`），單機和線上（PR 待開）
+- S12 第三章權限卡模型和電梯門：`ch3_2f` 的 `keycard_east_office` 桌上放權限卡（`ch3_keycard`）、`elevator_core` 牆上放電梯門和按鈕面板（`ch3_elevator_door`），`Ch3AccessProps`，`AccessPropViews` 讓卡被拿走時消失、門的燈號跟著鎖的狀態變（PR 待開）
+- S10 角色模型（老黃部分）：頂樓結局的老黃身體（`bodies/huangBody.js`）與 `HuangFigure`／`HuangView`（躺著、站起來、走路）；Boss 被打倒後老黃跟著走到火箭旁、按指紋發射（`RescueObjective`、`boss_rescue`、快照 `huang`）（PR 待開）
+- G48 第三章權限卡和電梯：`ch3_2f` 東邊辦公室的權限卡（全隊共用的旗標）加二樓樓梯間的電梯，燃料送滿且拿到卡才能搭，上頂樓；通往頂樓的樓梯永遠封死。新增 `game/access/`、`FuelKeycardObjective`（`fuel_keycard`）、`Objective.takeDeparture()`、`level/travelTo`、快照 `access`、`AccessViews`（`play=1` 光點）（PR 待開）
+- G8q 多人開房選章節與一鍵複製邀請連結（ChapterChoice／ChapterPicker、CreateIntent、TeamLinks、InviteButton／ClipboardWriter）（PR #<n>）
+- G8r 多人開局準備安全期（StartGrace／HeldDirector、快照 grace、StartCountdownWidget；暫停標題由 M10 OnlinePauseMenu 完成）（PR #<n>）
+- M10 暫停選單補「回到主畫面／離開隊伍」與按鍵一覽（`PauseMenu`／`PauseEntry`／`PauseExits`、`ControlsSheet`）（PR 待開）
 - B33 拆解 `Ch3Props.js`：`Ch3Props` 只剩名字對照，builder 依類別搬到 `web/js/props/ch3/`（`Building`、`OfficeFurniture`、`OfficeFixtures`、`Wreckage`、`Stains`、`Lighting`、`Camp`、`TorchAir`、`SetPieces`，共用小工具在 `Shared.js`）；第三章三層改前改後截圖都是 `same`，`npm test` 通過。（PR #142）
 - B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼：新類別 `AttackReach`（數字在 `attackReachSettings.js`，`Enemy.canAttack` 先比腳底高度，高於或低於 1 公尺就打不到；低箱和跳起來還是打得到，高箱打不到，單機和 server 共用），`RoomServer` 加 `maxRooms`（預設 100），超過回 `server-busy`（zh-TW／en 都有訊息），修好 `tools/playtest/README.md` 的亂碼（PR #141）
 - G40 狙擊槍右鍵開鏡與穿透：新類別 `ScopeState`（純邏輯，右鍵切換、切槍／換彈／不能行動自動退鏡）、`ScopeView`（FOV 變窄、轉動變慢、圓形鏡框、藏槍模和準星）、`Weapon.scopeZoom`（預設 `null`，`Sniper` 3.5 倍，`WeaponSpecs` 線上也帶著）；右鍵仍是手上物品的第二動作（繃帶治療，狙擊槍開鏡）。新 fire mode `PiercingHitscanFire`（`maxTargets` 10）：一發穿過最多 10 隻殭屍、由近到遠各發傷害、碰到牆或燃料桶就停，只有 `Sniper` 預設使用，伺服器同規則（PR #140）。

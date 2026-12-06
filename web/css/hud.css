@@ -52,6 +52,9 @@
 }
 .hud-game-over-screen .hud-screen-title { color: var(--fresh); }
 .hud-screen-summary { font: 1.5em var(--num); letter-spacing: 0.08em; }
+/* 全破: how the story ends, above the kills. */
+.hud-screen-story { font: 1.25em/1.6 var(--type); margin: 0 0 1em; }
+.hud-game-clear-screen .hud-screen-title { color: var(--amber); }
 .hud-screen-hint { font: 1em/1.8 var(--type); margin: 2em 0; }
 .hud-screen-action {
   cursor: pointer;
@@ -117,6 +120,9 @@
   width: min(18em, 100%);
   margin: 1.75em auto 0;
 }
+.hud-pause-exits { margin-top: 1em; }
+.hud-pause-exit { border-color: rgba(216, 210, 196, 0.45); background: transparent; }
+.hud-pause-note { margin: 0.6em 0 0; }
 .hud-menu-profile {
   margin: 0.6em 0 0;
   font: 1em var(--type);
@@ -562,6 +568,62 @@
 .hud-tally.is-up .hud-tally__count { transform: scale(1.25); }
 .hud-tally.is-done .hud-tally__count { color: var(--amber); }
 
+/* ---- boss bar, top centre: a name over a long thin bar (BossBarWidget.js) ----
+   Alone it takes the top line and the status line moves under it. When a countdown or a tally
+   is up too, the bar sits where the status line was and the status line moves down once more. */
+
+.hud:has(> .hud-boss:not([hidden])) > .hud-status { top: 4.8em; }
+.hud:has(> .hud-objective:not([hidden])) > .hud-boss,
+.hud:has(> .hud-tally:not([hidden])) > .hud-boss { top: 6.3em; }
+.hud:has(> .hud-boss:not([hidden])):has(> .hud-objective:not([hidden])) > .hud-status,
+.hud:has(> .hud-boss:not([hidden])):has(> .hud-tally:not([hidden])) > .hud-status { top: 9.6em; }
+
+.hud-boss {
+  top: 1.5em;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+  gap: 0.35em;
+}
+.hud-boss[hidden] { display: none; }
+.hud-boss__name {
+  font: 0.95em var(--type);
+  letter-spacing: 0.2em;
+}
+.hud-boss__track {
+  position: relative;
+  width: min(26em, 70vw);
+  height: 0.55em;
+  background: rgba(8, 6, 5, 0.55);
+  border: 1px solid rgba(216, 210, 196, 0.25);
+  filter: var(--mark-shadow);
+  transform-origin: center;
+  transition: transform 0.2s ease-out;
+}
+.hud-boss__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--dried);
+  transform: scaleX(1);
+  transform-origin: left center;
+  transition: transform 0.25s ease-out;
+}
+/* A hit: the bar jolts a little taller for a moment. */
+.hud-boss.is-hit .hud-boss__track {
+  transform: scaleY(1.6);
+  transition: none;
+}
+/* The second phase: the danger is now, so the bar and the name turn fresh red. */
+.hud-boss.is-enraged .hud-boss__name { color: var(--fresh); }
+.hud-boss.is-enraged .hud-boss__fill { background: var(--fresh); }
+.hud-boss.is-enraged .hud-boss__track { border-color: var(--fresh); }
+
 /* ---- carry line, top centre: under the tally and the status line while something is on the back ---- */
 
 .hud-carry {
@@ -607,11 +669,12 @@
   right: 0;
   display: grid;
   justify-items: center;
-  gap: 0.3em;
   text-align: center;
   -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
   paint-order: stroke fill;
   text-shadow: var(--edge);
+}
+  gap: 0.3em;
 }
 .hud-objective-bar[hidden] { display: none; }
 .hud-objective-bar__label {
@@ -1134,9 +1197,14 @@
   .hud-health.is-hit .hud-health__num,
   .hud-ammo.is-firing .hud-ammo__mag,
   .hud-tally.is-up .hud-tally__count,
+  .hud-boss.is-hit .hud-boss__track,
   .hud-carry.is-in .hud-carry__icon,
   .hud-carry.is-in .hud-carry__text {
     transform: none;
+  }
+
+  .hud-boss__fill {
+    transition: none;
   }
 
   .hud-ammo__rounds i.is-spent {
@@ -1184,6 +1252,25 @@
   }
 }
 
+/* ---- start countdown (online, G8r): zombies held back for the first seconds of a run ---- */
+.hud-start-countdown {
+  top: 9%;
+  left: 0;
+  right: 0;
+  z-index: 25; /* above .hud-screen (20), the 「進入遊戲」 panel; below the connection screen (30) */
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: var(--edge);
+}
+.hud-start-countdown[hidden] { display: none; }
+/* Stays visible while a screen (the 「進入遊戲」 panel) hides the other widgets (rule at the top of this file). */
+.hud:has(> .hud-screen:not([hidden])) > .hud-widget.hud-start-countdown { visibility: visible; }
+.hud-start-countdown__label { font: 0.95em var(--type); letter-spacing: 0.2em; }
+.hud-start-countdown__count { font-size: 3.4em; line-height: 1; color: var(--amber); transition: transform 0.2s ease-out; }
+.hud-start-countdown.is-tick .hud-start-countdown__count { transform: scale(1.18); }
 /* ---- sniper scope (ScopeView) ---------------------------------------------- */
 
 .scope-overlay {

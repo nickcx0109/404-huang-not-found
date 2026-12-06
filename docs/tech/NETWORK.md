@@ -54,22 +54,27 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,ready?}]`, `level`, `state`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`picking` 時另有 `pickSeconds`（選角最多等幾秒） |
 | `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`server-busy`、`not-host`、`hero-taken`、`not-picking`、`not-over`、`not-regrouping`、`regrouping`、`start-failed`、`server-error` | 被拒絕的原因；`regrouping` 是房主在 `regroup` 時按了開始（要大家按準備，不能替大家開始）；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`server-busy` 是 `create` 時房間數已到 `RoomServer` 的 `maxRooms`（預設 100），不會開新房，人留在原本的房間；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
 | `pong` | `c`, `s`（server 時間 ms） | 對時 |
-| `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`，以及 HUD 用的 `goal`, `objective`, `breakSeconds` | 每秒 20 次 |
+| `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`, `fuel?`, `access?`, `huang?`，以及 HUD 用的 `goal`, `objective`, `line`, `tally`, `gauge`, `finale`, `breakSeconds` | 每秒 20 次 |
 | `event` | `name`（`game/events.js` 的事件名）, `detail` | 需要立刻反應的事件：開槍、命中、死亡、倒地、波次開始、撿到東西。只送畫面和音效需要的欄位 |
 
-快照裡的玩家：`{id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve}`；殭屍：`{id, type, x, z, yaw, health, state, fusing?}`。
+快照裡的玩家：`{id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve}`；殭屍：`{id, type, x, z, yaw, health, state, fusing?, cast?}`。
 
 - 快照：`tick` 是 server 的模擬步數，`time` 是那一步的 server 時間（和 `pong.s` 同一個時鐘）。`health` 也四捨五入到小數點後 2 位。
 - 玩家的 `ammo`、`reserve`：`ammo` 是 `null` 表示這把武器沒有子彈（近戰、道具）；`ammo` 是數字而 `reserve` 是 `null` 表示備彈無限（開局手槍；JSON 沒有 Infinity）。`event` 裡武器事件的 `ammo`、`reserve` 也一樣。
-- 殭屍的 `type` 是註冊名稱（`walker`、`runner`、`tank`、`exploder`）；`state` 是 `chase`（有追的對象）、`idle`、`dead`（這一步剛死，下一步就不在快照裡）；`yaw` 是面向它追的玩家，沒有對象時維持上一次的方向。`fusing: true` 只在 Exploder 的引信燒著時才送（其他時候沒有這個欄位），每個瀏覽器據此讓它閃紅；`protocol.js` 只接受布林值。
+- 殭屍的 `type` 是註冊名稱（`walker`、`runner`、`tank`、`exploder`，第三章頂樓的 `boss`）；`state` 是 `chase`（有追的對象）、`idle`、`dead`（這一步剛死，下一步就不在快照裡）；`yaw` 是面向它追的玩家，沒有對象時維持上一次的方向。`fusing: true` 只在 Exploder 的引信燒著時才送（其他時候沒有這個欄位），每個瀏覽器據此讓它閃紅；`protocol.js` 只接受布林值。
+- 殭屍的 `cast` 是 `{kind, x, z, radius, progress, toX?, toZ?}`：正在蓄力的攻擊警示（敵人的 `telegraph`，第三章 boss 的 `slam`／`charge`），座標和半徑取到小數點後 2 位，`progress` 0→1 取 3 位，`toX`／`toZ` 只有會移動的攻擊才有（一起出現）。只在蓄力時才有這個鍵，普通殭屍永遠沒有。`protocol.js` 檢查：有的話形狀要對，不然整張快照丟掉。
 - HUD 欄位（瀏覽器的 `SnapshotStatus` 讀，`protocol.js` 不檢查，舊 client 會忽略）：每個玩家多了 `maxHealth`、`magazine`（彈匣容量，沒有子彈的武器是 `null`）、`reloading`、`slots`（`[{id, count, charge}]`，空格 `id` 是 `null`，和單機 `PlayerStatus.slots` 同格式）、`slot`（手上那格的 index）、`healing`（身上有治療道具）、`offer`（腳下能撿的東西 `{name, nameKey, swap, full, verb, note}` 或 `null`；`nameKey` 是地上物品名稱的語系鍵，例如 `item.rifle`，彈藥箱、救人這類不是物品的提示是 `null`；`name` 照舊是英文顯示名，舊 client 直接顯示它，新 client 有 `nameKey` 而且查得到翻譯時改顯示翻譯）、`action`（正在治療／被治療／救人 `{text, fraction, key?, name?}` 或 `null`）、`carrying`（這個玩家為過關條件背著的東西的語系鍵，例如第三章背著燃料桶是 `carry.fuel`，沒有就 `null`，即 `PlayerStatus.carrying`）、`rooted`（server 不會移動這個玩家：倒地、死亡或正在包紮，即 `session.isRooted(id)`）、`speed`（移動速度倍率，例如腎上腺素時是 1.3）；最上層多了 `goal`（開始畫面的目標文字）、`objective`（關卡倒數 `{label, seconds}`、破解進度 `{label, progress}`（0 到 1）或 `null`）、`line`（HUD 最上面的語系鍵，例如第一章的 `status.findCar`，沒有就 `null`，client 在戰鬥中顯示它，沒有就留白）、`breakSeconds`（波次間休息剩幾秒）。`action` 的 `key` 與 `name` 供瀏覽器依語系顯示，舊訊息或缺翻譯時使用 `text`。
 - `pickups` 是 `[{id, item}]`：關卡上每個武器點和上面現在放的東西（`WeaponCatalog` 的 id），被拿走沒留東西時 `item` 是 `null`。
 - `crates` 是 `[{id, ready}]`：關卡上每個彈藥箱（`ammo` marker 的 id）現在能不能用（`ready: false` 是冷卻中）。為了省流量不是每張都送：第一張、有任何一個箱子變了、或距離上次送滿 20 張（約 1 秒，中途錯過的 client 也會跟上）才有這個欄位；沒有這個欄位表示「和上次一樣」，關卡沒有彈藥箱就永遠不送。
 - `tally` 是 `{label, count, target}` 或 `null`：過關條件要數的東西（第三章「燃料 3 / 10」），每張都送，HUD 的 `TallyWidget` 直接用。
+- `gauge` 是 `{label, value, max, phase}` 或 `null`：boss 的血條（`label` 是語系鍵，`value`／`max` 取到小數點後 2 位，`phase` 是 1 或 2），每張都送，HUD 的 `BossBarWidget` 直接用；`protocol.js` 和 `tally` 一樣不檢查它。
+- `finale` 是 `true`／`false`：贏了這一關就是全破（過關條件的 `Objective.finale`，只有第三章頂樓的 `BossObjective` 是 `true`），每張都送。瀏覽器的 `SnapshotStatus` 抄進 `PlayerStatus.finale`，`victory` 時由 `GameClearScreen`（全破）代替 `VictoryScreen`；舊 server 沒送就當 `false`。`protocol.js` 不檢查它。
 - `fuel` 是 `[{id, state, by?}]`：這一層每個燃料桶的狀態（`ground`／`carried`／`delivered`／`destroyed`），`by` 是背著它的玩家 id。和 `crates` 一樣只在第一張、有變化、或滿 20 張時才送；過關條件不是燃料就永遠不送。瀏覽器用 `net/FuelMirror` 接，交給 `FuelBarrelViews`。`protocol.js` 目前不檢查這兩個欄位的形狀。
+- `access` 是 `{keycard, open}`：全隊有沒有拿到第三章的權限卡、電梯開了沒（燃料送滿而且有卡）。過關條件有 `accessStatus`（`fuel_keycard`，第三章一樓和二樓）時每張快照都送，否則不送；舊 client 會忽略。瀏覽器用 `net/AccessMirror` 接，交給 `AccessViews`；`AccessMirror.apply` 不是兩個 boolean 的資料就不理，`protocol.js` 不檢查。拿卡和搭電梯沒有新的 action：就是既有的 `pickup`，server 交給過關條件的 interactions；搭電梯時 server 用 `changeLevel` 換層，廣播 `level.changed`。
+- `huang` 是 `{state, x, z, yaw, rise}`：第三章頂樓老黃的狀態（`state` 是 `hidden`／`rising`／`walking`／`waiting`，`x`／`z` 小數點後 2 位，`yaw`（弧度）和 `rise`（0..1）小數點後 3 位）。過關條件有 `huangStatus`（`boss_rescue`）時每張快照都送，否則不送；舊 client 會忽略。瀏覽器用 `net/HuangMirror` 接，交給 `HuangView`；`HuangMirror.apply` 不是這五個欄位就不理，`protocol.js` 不檢查。HUD 那一行和 E 的提示照舊來自 `line` 和每位玩家的 `offer`；發射就是既有的 `pickup` action，沒有新的 action；`HUANG_RESCUED`／`ROCKET_LAUNCHED` 不轉送。
 - `effects` 是 `[{id, kind, x, y, z, radius?}]`：自己在世界裡活一段時間的東西（`ctx.effects`）。`kind` 是 `grenade`（飛行中的手榴彈）、`molotov`（飛行中的汽油彈）、`fire`（燃燒的地面）；`id` 是 server 給的數字，同一個效果每張都一樣、不會重用；座標照協定取到小數點後 2 位；`radius` 只有效果本身有半徑時才送（燃燒範圍、手榴彈的爆炸半徑）。沒有任何效果時不送這個欄位，表示清單是空的。
 - `protocol.js` 檢查：`crates`、`effects` 可以沒有；有的話每一筆都要符合上面的形狀，不然整張快照丟掉。
-- `event` 轉送的事件和 `detail`（都是純資料，不送 entity）：`weapon.fired` `{ownerId, weaponId, ammo, reserve, count?, hit: {targetId, hitPart}|null}`、`weapon.reload-started`（多 `duration`）、`weapon.reloaded`、`weapon.changed`、`entity.damaged` `{targetId, sourceId, amount, health, hitPart, kind, weaponId, downed}`（玩家被打到 0 血就是 `downed: true`，玩家沒有 `entity.died`）、`entity.died` `{targetId, sourceId, kind}`、`entity.healed` `{targetId, sourceId, amount, health}`（救起來也是這個）、`enemy.spawned` `{id, type, x, z, wave}`、`enemy.fuse-lit` `{x, z}`（Exploder 點燃引信，瀏覽器在那裡播嘶嘶聲）、`weapon.picked-up` `{ownerId, pickupId, weaponId, droppedId}`、`ammo.refilled` `{ownerId, crateId}`、`item.thrown` `{ownerId, itemId}`、`effect.exploded` `{kind, x, y, z, radius, ownerId}`（`kind` 是 `grenade`、`fuel` 或 `exploder`；Exploder 自爆時 `ownerId` 是那隻殭屍的 id）、`wave.started` `{wave, count}`、`wave.cleared` `{wave, kills}`、`game.state-changed` `{state, wave}`、`game.over`、`game.victory` `{wave, kills}`。
+- `event` 轉送的事件和 `detail`（都是純資料，不送 entity）：`weapon.fired` `{ownerId, weaponId, ammo, reserve, count?, hit: {targetId, hitPart}|null}`、`weapon.reload-started`（多 `duration`）、`weapon.reloaded`、`weapon.round-loaded`、`weapon.changed`、`entity.damaged` `{targetId, sourceId, amount, health, hitPart, kind, weaponId, downed}`（玩家被打到 0 血就是 `downed: true`，玩家沒有 `entity.died`）、`entity.died` `{targetId, sourceId, kind}`、`entity.healed` `{targetId, sourceId, amount, health}`（救起來也是這個）、`enemy.spawned` `{id, type, x, z, wave}`、`enemy.fuse-lit` `{x, z}`（Exploder 點燃引信，瀏覽器在那裡播嘶嘶聲）、`weapon.picked-up` `{ownerId, pickupId, weaponId, droppedId}`、`ammo.refilled` `{ownerId, crateId}`、`item.thrown` `{ownerId, itemId}`、`effect.exploded` `{kind, x, y, z, radius, ownerId}`（`kind` 是 `grenade`、`fuel` 或 `exploder`；Exploder 自爆時 `ownerId` 是那隻殭屍的 id）、`wave.started` `{wave, count}`、`wave.cleared` `{wave, kills}`、`game.state-changed` `{state, wave}`、`game.over`、`game.victory` `{wave, kills}`。`boss.phase-changed` 不轉送：瀏覽器沒有東西聽它，血條第二階段的顏色看快照 `gauge.phase`。
 
 ## 選角（M8）
 
@@ -88,6 +93,15 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張 `HeroCard`（人像由 `HeroPortrait` 用 3D 模型的同一組零件畫出正面），只回報點擊，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。
 - **相容。** 沒有 `HeroSelectGate` 的 server 不會送 `picking`，瀏覽器端就照舊：按開始直接進遊戲，隊友模型照座位順序分配。
 - **滑鼠。** 按開始不再鎖滑鼠（要留著點角色卡）。遊戲開始時滑鼠還沒鎖的人會看到「遊戲開始／進入遊戲」，點一下就進去。
+
+## 開局安全期（G8r）
+
+選角結束、遊戲開始時，玩家還停在「遊戲開始／進入遊戲」，要點一下才拿到滑鼠。以前 server 第一步就出怪（實測 0.03 秒），還沒點進去就被打。
+
+- **server。** `server/main.mjs` 給每個 `SessionRoomGame` `startGraceSeconds: START_GRACE_SECONDS`（5 秒，`server/game/StartGrace.js`；測試預設 0）。每次 `start()`（第一次開打、全滅後重來）和每次 `changeLevel`（換樓層、換下一章，網頁會重新載入）都裝一個 `StartGrace`：它把 session 的 director 包成 `HeldDirector`（`web/js/game/HeldDirector.js`，Decorator），session 時間到第 5 秒前不推進 director、也不問它要怪，其餘照常（狀態是 `playing`，玩家能走、撿東西、開槍）。時間到了 director 從頭開始，跟剛開局一樣。
+- **快照。** 安全期間每張快照多一個 `grace`（剩幾秒，整數 5…1），結束後就不送。`protocol.js` 不檢查，舊瀏覽器會忽略。
+- **瀏覽器。** `SnapshotStatus.graceSeconds` 讀它，`StartCountdownWidget`（`OnlineMode` 加進 HUD）在畫面上方顯示「殭屍出現倒數　5」，連「進入遊戲」的畫面上也看得到。
+- **沒擋的。** 關卡目標的計時照走（第二章 180 秒的破解，安全期算在裡面）；目標自己生的敵人（第三章頂樓 boss 的 `ownsSpawning`）不經過 director，不受影響，但它們要玩家走到定點才出現。不等「全員都點進去」：固定 5 秒，server 不知道誰鎖了滑鼠。
 
 ## 全滅後重來
 
@@ -140,7 +154,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 ## 瀏覽器端（G8e）
 
 - **開關。** `?play=1&server=ws://host:port` 才有連線功能；`web/js/net/ServerConfig.js` 的 `DEFAULT_SERVER_URL` 是空字串，部署後可以填上預設 server（網址參數優先）；由 game server 自己送出的網頁不用參數（見「部署」）。只收 `ws:`／`wss:`。沒設定 server 時連線程式完全不載入，單機和以前一樣。
-- **開始畫面。** 有 server 時單機的開始按鈕不變，下面多一區：名字（存在 localStorage `net:player-name`，讀不到就不記）、「建立隊伍」、4 碼編號和「輸入編號加入」（只收 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`，小寫自動轉大寫）。錯誤碼都有中文說明（`teamErrors.js`）。網址加 `&join=CODE` 會自動加入；隊伍玩的關卡和網頁不同時，網頁換到那個關卡再加入一次。
+- **開始畫面。** 有 server 時單機的開始按鈕不變，下面多一區：名字（存在 localStorage `net:player-name`，讀不到就不記）、「建立隊伍」、4 碼編號和「輸入編號加入」（只收 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`，小寫自動轉大寫）。錯誤碼都有中文說明（`teamErrors.js`）。網址加 `&join=CODE` 會自動加入；隊伍玩的關卡和網頁不同時，網頁換到那個關卡再加入一次。建立隊伍前可選第 1／2／3 章（預設是目前網頁所屬的章；網頁不在任何一章時用網頁的關卡）；選的章和網頁不同時，網頁先換到那一章的第一關（`CreateIntent` 存在 sessionStorage），載好後才送 `create`，因為 lobby 裡的房主一斷線房間就會被刪掉。組隊房間顯示章節，「複製邀請連結」複製 `?play=1&level=<關卡>&join=<編號>`（`TeamLinks.invite`），剪貼簿不能用時改用 `execCommand('copy')`，再不行就把連結顯示在欄位裡選起來。
 - **隊伍房間。** 大字顯示編號（可複製）、名單（p1～p3 的顏色和遠端玩家膠囊一樣，房主後面標「（房主）」）、開始和離開。開始按鈕只有房主看得到（`NetworkedSession.isHost`、`SnapshotStatus.isHost`），其他人的提示是「等房主開始」；房主離開後新房主收到 `room` 就會出現按鈕。`start-failed`、`not-host` 顯示在房間裡，可以再按。斷線時 `ConnectionScreen` 顯示「正在重新連線」；重連後帶 token 回到原本的位置（見「斷線重連」），server 拒絕（保留期已過、房間不見）就顯示原因，按鈕回開始畫面。重新加入後 `room.you` 可能換了編號（例如 p2 斷線、p1 離開，p2 回來變成 p1），這時 `OnlineHost` 用同一條連線重建 `OnlineMode`，HUD、音效和開火都換成新編號。
 - **模式。** `installGameplay` 用 `ModeSwitch` 在 `LocalMode`（瀏覽器裡跑 `GameSession`）和 `OnlineMode` 之間切換（Strategy，`GameMode`）。`OnlineMode` 不建 `GameSession`：
   - `PlayerController` 照舊每格算移動，`InputSender` 每秒送 30 次姿勢；`PoseReconciler` 拿 snapshot 的位置和同一個 `ack` 送出的姿勢比，差超過 1 m 才直接拉回（第一張 snapshot 把玩家放到 server 的出生點）。動作送出前先補送一次姿勢，因為 server 用最後收到的姿勢瞄準。自己的 `rooted`（倒地、死亡、正在包紮）和 `speed`（腎上腺素等速度倍率）照 snapshot 套到 `PlayerController`，所以本機走法和 server 的檢查一致，包紮時不會一直被拉回。

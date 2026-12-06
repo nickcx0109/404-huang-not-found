@@ -2,9 +2,11 @@ import { createLocalSession, createWeaponCatalog } from '../game/createSession.j
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { ObjectiveCarryStore } from '../level/ObjectiveCarryStore.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
+import { HuangFigure } from './HuangFigure.js';
 import { ObjectiveMarkers } from './ObjectiveMarkers.js';
 import { standardObjectiveOutlines } from '../views/outline/standardOutlines.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
+import { LocalPauseMenu } from '../ui/hud/pause/LocalPauseMenu.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { IntroGate } from '../ui/hud/logic/IntroGate.js';
@@ -87,7 +89,7 @@ export async function installGameplay(app) {
   // not on a page that continues a level, starts a chosen chapter or is about to join a team.
   app.intro = new IntroGate(IntroGate.tabStore(), {
     param: app.options.intro,
-    quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.joinCode()),
+    quiet: app.options.debug || app.options.autoplay || Boolean(arrival) || Boolean(chosen) || Boolean(host?.startsOnline()),
   });
   const playAlone = () => modes.use(() => {
     const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival, objectiveCarry);
@@ -192,6 +194,7 @@ export function createGameplayRun(app, {
   // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
   const objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
     root: app.built.root, objective: app.game.objective, localId: player.id,
+    huang: () => new HuangFigure(app.scene),
     locate: id => {
       const mate = ctx.players.find(candidate => candidate.id === id);
       return mate ? { x: mate.position.x, z: mate.position.z, yaw: mate.controller.yaw ?? 0 } : null;
@@ -218,7 +221,7 @@ export function createGameplayRun(app, {
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
     i18n: app.i18n,
     lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions()),
-    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n })],
+    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n, menu: new LocalPauseMenu() })],
   });
   app.hud.onStartClick(() => app.player.requestLock());
   app.hud.updateGame(0, app.game, true);

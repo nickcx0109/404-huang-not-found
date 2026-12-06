@@ -50,6 +50,8 @@ export class SnapshotWriter {
       objective: this.objective(session),
       line: session.objective?.statusLine ?? null,
       tally: this.tally(session),
+      gauge: this.gauge(session),
+      finale: session.objective?.finale === true,
       breakSeconds: session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - ctx.time)) : 0,
     };
     const pickups = this.pickups(session);
@@ -58,6 +60,10 @@ export class SnapshotWriter {
     if (crates) message.crates = crates;
     const fuel = this.fuel(session);
     if (fuel) message.fuel = fuel;
+    const access = this.access(session);
+    if (access) message.access = access;
+    const huang = this.huang(session);
+    if (huang) message.huang = huang;
     const effects = this.effects(session);
     if (effects) message.effects = effects;
     return message;
@@ -124,6 +130,12 @@ export class SnapshotWriter {
     return tally ? { label: tally.label, count: tally.count, target: tally.target } : null;
   }
 
+  /** A boss's health bar { label, value, max, phase } while the objective has one, otherwise null. */
+  gauge(session) {
+    const gauge = session.objective?.gauge ?? null;
+    return gauge ? { label: gauge.label, value: coord(gauge.value), max: coord(gauge.max), phase: gauge.phase } : null;
+  }
+
   enemy(enemy) {
     const record = {
       id: enemy.id, type: enemy.type ?? 'enemy',
@@ -133,6 +145,25 @@ export class SnapshotWriter {
       state: !enemy.damageable.alive ? 'dead' : enemy.chaseTarget ? 'chase' : 'idle',
     };
     if (enemy.fusing) record.fusing = true;
+    if (enemy.telegraph) record.cast = this.cast(enemy.telegraph);
+    return record;
+  }
+
+  /**
+   * The warning of an attack winding up, from an enemy that has one (`enemy.telegraph`):
+   * { kind, x, z, radius, progress, toX?, toZ? }, metres, progress 0..1; toX/toZ only for an attack
+   * that travels (a charge).
+   */
+  cast(telegraph) {
+    const record = {
+      kind: telegraph.kind,
+      x: coord(telegraph.x), z: coord(telegraph.z),
+      radius: coord(telegraph.radius), progress: angle(telegraph.progress),
+    };
+    if (Number.isFinite(telegraph.toX) && Number.isFinite(telegraph.toZ)) {
+      record.toX = coord(telegraph.toX);
+      record.toZ = coord(telegraph.toZ);
+    }
     return record;
   }
 
@@ -178,6 +209,18 @@ export class SnapshotWriter {
     this._crateKey = key;
     this._crateFrames = 0;
     return list;
+  }
+
+  /** The team's key card and whether the elevator is open, { keycard, open }; undefined when the objective has no such state. */
+  access(session) {
+    const status = session.objective?.accessStatus;
+    return status ? { keycard: status.keycard, open: status.open } : undefined;
+  }
+
+  /** Huang on the roof after the boss, { state, x, z, yaw, rise }; undefined when the objective has no Huang. */
+  huang(session) {
+    const status = session.objective?.huangStatus;
+    return status ? { state: status.state, x: coord(status.x), z: coord(status.z), yaw: angle(status.yaw), rise: angle(status.rise) } : undefined;
   }
 
   /**

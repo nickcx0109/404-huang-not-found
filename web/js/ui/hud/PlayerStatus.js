@@ -70,6 +70,10 @@ export class PlayerStatus {
     this.target = null;
     /** The level's count toward a target { label, count, target } (label is a language key), or null. */
     this.tally = null;
+    /** A boss's health bar { label, value, max, phase } (label is a language key, phase 1 or 2), or null. */
+    this.gauge = null;
+    /** True when winning this level finishes the whole story (Objective.finale): the victory is the game cleared. */
+    this.finale = false;
     /** Language key of what this player carries for the objective (Objective.carriedBy), e.g. a fuel barrel, or null. */
     this.carrying = null;
     this.canMove = false;
@@ -185,6 +189,8 @@ export class PlayerStatus {
     this.statusLine = session.objective?.statusLine ?? null;
     this.target = session.objective?.hintTarget?.(context.level) ?? null;
     this.tally = session.objective?.tally ?? null;
+    this.gauge = session.objective?.gauge ?? null;
+    this.finale = session.objective?.finale === true;
     this.carrying = player ? session.objective?.carriedBy?.(player.id) ?? null : null;
     this.x = player ? player.position.x : 0;
     this.z = player ? player.position.z : 0;

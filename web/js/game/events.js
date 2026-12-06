@@ -13,12 +13,20 @@
  * AMMO_REFILLED remains the per-crate notification { ownerId, crateId }.
  * FUEL_LIFTED { ownerId, barrelId }: a fuel barrel went onto a player's back. FUEL_DELIVERED adds
  * { delivered, required } (it is in the lift); FUEL_DESTROYED adds { usable, required } (it blew up).
+ * KEYCARD_TAKEN { ownerId, keycardId }: a player took the team's chapter 3 key card. ELEVATOR_CALLED
+ * { ownerId, target }: a player rode the elevator (target is the level it goes to). HUANG_RESCUED { x, z }: the
+ * roof boss died and Huang came out there. ROCKET_LAUNCHED { ownerId }: a player launched the rocket with Huang.
+ * Local only, like the fuel events.
  */
 export const EVENTS = Object.freeze({
   START_REQUESTED: 'game.start-requested',
   RESTART_REQUESTED: 'game.restart-requested',
   /** The result screen's 「回到主畫面」: leave this run for the main menu (online: leave the team). */
   MENU_REQUESTED: 'game.menu-requested',
+  /** The pause menu's 「重新開始」 (single player): the same level again at once, while the run is still going. */
+  PAUSE_RESTART_REQUESTED: 'game.pause-restart-requested',
+  /** The pause menu's 「回到主畫面」 (single player): drop the running run for the main menu. */
+  PAUSE_MENU_REQUESTED: 'game.pause-menu-requested',
   FIRE_REQUESTED: 'player.fire-requested',
   RELOAD_REQUESTED: 'player.reload-requested',
   SWITCH_REQUESTED: 'player.switch-requested',
@@ -35,6 +43,8 @@ export const EVENTS = Object.freeze({
   ITEM_THROWN: 'item.thrown',
   EXPLODED: 'effect.exploded',
   ENEMY_SPAWNED: 'enemy.spawned',
+  /** { id, phase }: the final boss entered a new phase (sent once, when phase 2 starts). */
+  BOSS_PHASE_CHANGED: 'boss.phase-changed',
   ENEMY_FUSE_LIT: 'enemy.fuse-lit',
   WEAPON_FIRED: 'weapon.fired',
   WEAPON_RELOAD_STARTED: 'weapon.reload-started',
@@ -47,6 +57,10 @@ export const EVENTS = Object.freeze({
   FUEL_LIFTED: 'fuel.lifted',
   FUEL_DELIVERED: 'fuel.delivered',
   FUEL_DESTROYED: 'fuel.destroyed',
+  KEYCARD_TAKEN: 'keycard.taken',
+  ELEVATOR_CALLED: 'elevator.called',
+  HUANG_RESCUED: 'huang.rescued',
+  ROCKET_LAUNCHED: 'rocket.launched',
   STATE_CHANGED: 'game.state-changed',
   WAVE_STARTED: 'wave.started',
   WAVE_CLEARED: 'wave.cleared',

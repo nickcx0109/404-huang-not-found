@@ -101,3 +101,16 @@ test('i18n binds to Settings and updates on language preference change', () => {
   settings.set('language', 'en');
   assert.equal(i18n.locale, 'zh-TW');
 });
+
+test('both string tables have the same keys, the boss fight and game-clear lines included', async () => {
+  const { en } = await import('../web/js/i18n/locales/en.js');
+  const { zhTW } = await import('../web/js/i18n/locales/zh-TW.js');
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(zhTW).sort());
+  const i18n = new I18n({ locale: 'zh-TW' });
+  assert.equal(i18n.t('boss.name'), '巨型殭屍');
+  assert.equal(i18n.t('status.boss.approach'), '前往火箭發射台和老黃會合');
+  assert.equal(i18n.t('status.boss.fight'), '打倒巨型殭屍');
+  assert.equal(i18n.t('result.gameClear'), '全破');
+  assert.equal(i18n.t('result.gameClearStory'), '老黃得救了，四人搭上火箭前往火星。');
+  assert.equal(i18n.t('result.killSummary', { kills: 7 }), '擊殺 7');
+});

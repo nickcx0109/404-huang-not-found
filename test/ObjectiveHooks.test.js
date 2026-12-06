@@ -15,6 +15,7 @@ test('the Objective base has no tally, no interactions and nothing to carry', ()
   assert.equal(plain.tally, null);
   assert.deepEqual(plain.interactions, []);
   assert.equal(plain.carryState(), null);
+  assert.equal(plain.takeDeparture(), null);
   assert.equal(plain.begin({}), undefined);
   assert.equal(plain.restoreCarry({}, {}), undefined);
   assert.equal(plain.dispose(), undefined);

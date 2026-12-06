@@ -1,7 +1,11 @@
 import { buildHumanoidGeometry, createHumanoid, rigidSkinMaterial } from './HumanoidRig.js';
-import { advanceZombiePhase, zombieAppearance, zombiePose, ZOMBIE_TIMING } from './zombieMotion.js';
+import { zombieBody } from './bodies/zombieBodies.js';
+import { advanceZombiePhase, zombieAppearance, zombiePose, zombieStride, ZOMBIE_TIMING } from './zombieMotion.js';
 
 function addZombieParts(look, part) {
+  // Long arms hang lower: each arm part keeps its place relative to the shoulder (1.38 m), stretched by `reach`.
+  const reach = look.reach ?? 1;
+  const armY = y => y - (1.38 - y) * (reach - 1);
   part('hips', look.trousers, 0, 0.85, 0, 0.38, 0.19, 0.24, 1.1);
   part('chest', look.coat, 0, 1.19, 0, 0.43, 0.54, 0.27, 1.25);
   part('chest', look.coat, 0, 1.05, -0.04, 0.36 * (look.abdomen ?? 1), 0.25,
@@ -15,9 +19,10 @@ function addZombieParts(look, part) {
     const leg = side < 0 ? 'leftLeg' : 'rightLeg';
     part('head', 0x322e2d, side * 0.052, 1.625, -0.171, 0.068, 0.056, 0.04);
     part('head', 0x9e967d, side * 0.052, 1.622, -0.188, 0.023, 0.019, 0.016);
-    part(arm, look.coat, side * 0.255, 1.275, 0, 0.155, 0.31, 0.18, 1.15, side * 0.15);
-    part(arm, look.skin, side * 0.287, 1.01, -0.034, 0.105, 0.35, 0.118, 1.2, side * 0.09);
-    part(arm, look.skin, side * 0.304, 0.834, -0.075, 0.113, 0.12, 0.12, 0.95);
+    part(arm, look.coat, side * 0.255, armY(1.275), 0, 0.155, 0.31 * reach, 0.18, 1.15, side * 0.15);
+    part(arm, look.skin, side * 0.287, armY(1.01), -0.034, 0.105, 0.35 * reach, 0.118, 1.2, side * 0.09);
+    part(arm, look.skin, side * 0.304, armY(0.834), -0.075, 0.113 * Math.sqrt(reach), 0.12 * Math.sqrt(reach),
+      0.12 * Math.sqrt(reach), 0.95);
     part(leg, look.trousers, side * 0.106, 0.601, 0, 0.182, 0.46, 0.205, 1.08);
     part(leg, side < 0 ? look.skin : look.trousers, side * 0.11, 0.255, 0.01, 0.141, 0.39, 0.154, 1.25);
     part(leg, 0x303032, side * 0.11, 0.068, -0.053, 0.166, 0.136, 0.28, 0.84);
@@ -36,7 +41,8 @@ export class ZombieMeshes {
     const look = zombieAppearance(type);
     if (!look) return null;
     if (!this.geometries.has(type)) {
-      this.geometries.set(type, buildHumanoidGeometry(look.width, part => addZombieParts(look, part)));
+      const addParts = zombieBody(type) ?? addZombieParts;
+      this.geometries.set(type, buildHumanoidGeometry(look.width, part => addParts(look, part)));
     }
     const { mesh, bones } = createHumanoid(this.geometries.get(type), this.material, look.width);
     const scale = height / 1.8;
@@ -62,11 +68,13 @@ class ZombieView {
     this.assets = assets;
     this.phase = 0;
     this.gait = 0;
+    this.stride = zombieStride(look);
   }
 
   /** @param {{seconds: number, lean: number, head: number}|null} [hit]  see zombiePose */
   update(dt, distance, attackAge, hitAge, deathAge, hit = null, fuseFlash = false) {
-    this.phase = advanceZombiePhase(this.phase, distance, this.look.stride);
+    // look.stride, stretched by the body's scale (zombieStride): the same as look.stride for every life-size zombie.
+    this.phase = advanceZombiePhase(this.phase, distance, this.stride);
     const speed = dt > 0 ? Math.min(1, distance / dt * 2) : 0;
     this.gait += (speed - this.gait) * Math.min(1, dt * 12);
     const pose = zombiePose(this.phase, this.gait, attackAge, deathAge, hitAge, hit);
