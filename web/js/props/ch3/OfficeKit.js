@@ -91,7 +91,7 @@ export class OfficeKit {
 
   /**
    * The opening of a corridor, `size.w` wide: a pilaster on each side, a bulkhead across the top
-   * down to door height and under it a hanging sign box, dead. Stands across the passage.
+   * down to door height (the level hangs its exit sign under it). Stands across the passage.
    */
   static corridor(ctx) {
     const { factory, size, prop } = ctx;
@@ -105,10 +105,6 @@ export class OfficeKit {
     });
     portal.add(part(factory, 'ch3KitTrim', w, h - head, d, 0, head, 0));
     portal.add(part(factory, 'ch3KitRail', w, 0.05, d + 0.03, 0, head, 0));
-    const sign = part(factory, 'ch3KitRail', Math.min(1.1, w * 0.4), 0.2, 0.06, 0, head - 0.3, 0);
-    if (hash01(prop, 1) < 0.5) sign.rotation.z = 6 * DEG;
-    portal.add(sign);
-    [-1, 1].forEach((side) => portal.add(part(factory, 'ch3KitRail', 0.012, 0.1, 0.012, side * Math.min(0.45, w * 0.16), head - 0.1, 0)));
     return portal;
   }
 }
