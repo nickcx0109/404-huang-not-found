@@ -33,6 +33,8 @@ function addBraids(part) {
     if (strand % 2 === 0) part('head', BEAD, x + 0.031, 1.15 + drop, 0.166, 0.04, 0.025, 0.04, 1);
   });
   part('head', BEAD, -0.108, 1.585, -0.06, 0.012, 0.035, 0.03, 0.8);
+  // One braid has come forward over the shoulder.
+  part('head', BRAID, -0.125, 1.4, -0.03, 0.036, 0.36, 0.04, 1.1, -0.05);
 }
 
 function addBikerJacket(part) {
