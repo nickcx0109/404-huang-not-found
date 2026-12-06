@@ -1,4 +1,4 @@
-import { addHeroParts } from '../../../play/heroParts.js';
+import { addHeroBody } from '../../../play/bodies/heroBodies.js';
 
 /** The part of the figure each crop shows, in metres: [left, bottom, width, height]. */
 const CROPS = Object.freeze({
@@ -21,7 +21,7 @@ export class HeroPortrait {
    */
   static shapes(look) {
     const shapes = [];
-    addHeroParts(look, (joint, colour, x, y, z, width, height, depth, taper = 0.8, tilt = 0) => {
+    addHeroBody(look, (joint, colour, x, y, z, width, height, depth, taper = 0.8, tilt = 0) => {
       const half = width / 2 * look.width;
       const corners = [[-half, -height / 2], [half, -height / 2], [half * taper, height / 2], [-half * taper, height / 2]];
       const cos = Math.cos(tilt);

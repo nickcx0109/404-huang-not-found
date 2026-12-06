@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HeroPortrait } from '../web/js/ui/hud/menu/HeroPortrait.js';
-import { addHeroParts } from '../web/js/play/heroParts.js';
+import { addHeroBody } from '../web/js/play/bodies/heroBodies.js';
 import { HERO_APPEARANCES } from '../web/js/play/heroAppearances.js';
 
 test('a portrait is drawn from the same parts as the 3D model, far parts first', () => {
   for (const look of HERO_APPEARANCES) {
     let parts = 0;
-    addHeroParts(look, () => { parts++; });
+    addHeroBody(look, () => { parts++; });
     const shapes = HeroPortrait.shapes(look);
     assert.equal(shapes.length, parts, look.id + ': one shape per part of the model');
     assert.ok(shapes.every(shape => shape.points.length === 4 && /^#[0-9a-f]{6}$/.test(shape.fill)));
