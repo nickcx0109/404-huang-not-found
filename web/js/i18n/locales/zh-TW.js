@@ -256,6 +256,8 @@ export const zhTW = Object.freeze({
   'status.fuel.done': '燃料已送滿：去拿權限卡，搭電梯上頂樓',
   'status.keycard.find': '到二樓辦公室找權限卡',
   'status.elevator.take': '搭電梯上頂樓',
+  'status.keycard.upstairs': '上二樓找權限卡',
+  'status.elevator.upstairs': '上二樓搭電梯',
   'tally.fuel': '燃料',
   'carry.fuel': '背著燃料桶',
   'prompt.fuel.lift': '背起燃料桶',

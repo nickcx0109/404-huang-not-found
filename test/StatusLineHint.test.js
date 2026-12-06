@@ -43,6 +43,12 @@ test('the status line adds distance and direction while the car is away', () => 
   assert.equal(StatusLine.describe(play({ yaw: Math.PI / 2 }), new I18n({ locale: 'en' })), 'FIND THE ARMORED CAR: 100 m →');
 });
 
+test('the go-upstairs line gets a distance and direction like the others', () => {
+  const stairs = { id: 'to_ch3_2f', x: 0, z: -12, r: 0.8 };
+  assert.equal(StatusLine.describe(play({ statusLine: 'status.keycard.upstairs', target: stairs }), zh()), '上二樓找權限卡：12 公尺 ↑');
+  assert.ok(StatusLine.describe(play({ statusLine: 'status.elevator.upstairs', target: stairs }), zh()).startsWith('上二樓搭電梯：'));
+});
+
 test('the status line stays plain with no target or standing at the car', () => {
   assert.equal(StatusLine.describe(play({ target: null }), zh()), '找到裝甲車');
   assert.equal(StatusLine.describe(play({ z: -99 }), zh()), '找到裝甲車');
