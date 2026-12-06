@@ -320,6 +320,7 @@ export const en = Object.freeze({
   'card.keycard': 'GOT THE KEY CARD',
   'card.liftOpen': 'ELEVATOR UNLOCKED',
   'card.bossPhase': 'IT\'S ENRAGED',
+  'card.zoneSafe': 'AREA CLEAR - MOVE UP',
 
   // Survival HUD instructions
   'hud.instructions': 'Mouse: Look / Left click: Fire, Use  Right click: Heal teammate  WASD: Move  Space: Jump  R: Reload  E: Pick up  1-7, Wheel: Switch weapon',

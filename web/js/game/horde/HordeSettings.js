@@ -1,4 +1,5 @@
 import { ENEMY_TYPES } from '../WaveTable.js';
+import { ZoneSettings } from './ZoneSettings.js';
 
 /** Zombies alive at once never go above this (PERFORMANCE_PLAN allows 40). */
 export const HORDE_MAX_ALIVE_LIMIT = 40;
@@ -111,6 +112,8 @@ export class HordeSettings {
     }
     /** How the horde grows along the route (RouteHordeRamp), or null for full strength from the start. */
     this.ramp = data.ramp === undefined ? null : HordeSettings.readRamp(section(data, 'ramp'), this);
+    /** How the road is cut into zones that count as cleared (EncounterZones), or null for one unbroken horde. Needs `route`. */
+    this.zones = data.zones === undefined ? null : HordeSettings.readZones(data.zones, this);
     /**
      * How the players' camera sees (CameraSight), or null for the original rough test. With it, `fogDistance`
      * is a view depth (how the renderer fogs) and resting and waking also wait until nobody looks.
@@ -119,6 +122,12 @@ export class HordeSettings {
     /** Where beside the road new zombies stand (WoodsEdgePlacement), or null to use the ring point itself. */
     this.woods = data.woods === undefined ? null : HordeSettings.readWoods(section(data, 'woods'), this);
     Object.freeze(this);
+  }
+
+  /** `zones` are shares of `route`, so a level that has them needs a route; the numbers are checked by ZoneSettings. */
+  static readZones(zones, settings) {
+    if (!settings.route) throw new TypeError('horde.zones needs horde.route to measure progress along');
+    return new ZoneSettings(zones);
   }
 
   static readFront(front, settings) {

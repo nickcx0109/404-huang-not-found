@@ -346,6 +346,27 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 驗收：`test/Ambush.test.js`（設定檢查、群的狀態、導演放出的位置／不被看到／不在後方／上限／只放一次、疊加導演、director 表、第一章資料、真的 `createSession` 跑一段：站著不動、走近才醒、打光不再生）、`test/GuardPost.test.js`。舊的第一章隨機生怪設定原封不動放在 `test/support/ch1AmbientHorde.js`，`HordeLod`、`HordeRamp`、`HordeLegacyPin`、`StreamDirector` 的測試用它當「滿強度的隨機生怪」。
 - 新增另一批固定群：在關卡檔的 `ambush.groups` 加一列，不用改程式。
 
+### G47 一區一區清（`EncounterZones`）
+
+G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上「區」的概念：把路切成幾區，清空一區後那一區的隨機細流再壓低，讓玩家可以停下來撿東西、換彈，進下一區才再來一群。關卡檔 `horde.zones`（要有 `horde.route`；沒寫的關卡照舊，第二、三章沒有）：
+
+```json
+"zones": {
+  "clearedAlive": 2,
+  "trickle": { "maxAlive": 2, "interval": 6 },
+  "list": [ { "id": "camp", "to": 0.32, "groups": ["camp", "truck"] }, ... ]
+}
+```
+
+- `ZoneSettings`（`game/horde/`，由 `HordeSettings.zones` 讀）：`list` 依序把路切成幾段，`to` 是路線進度（0～1）的終點，起點是上一區的 `to`，最後一區要到 1；`groups` 是這一區的 `ambush.groups` 的 id，一個 id 只能在一區。`clearedAlive`：這一區的固定群都放完後，還活著的（站在這一區崗哨下的）殭屍剩這麼多以下，就算「已清空」。`trickle`：清空的區裡，隨機生怪最多同時活幾隻、兩隻之間至少隔幾秒。欄位錯誤會帶路徑丟錯。
+- `EncounterZones`（`game/`，`WaveDirector` 的子類別、從不生怪）：每一步看最前面那位活著的玩家走到路線的幾成（只增不減，回頭不會讓清掉的區重來），算出目前在哪一區；每一區的所有群都 `done`、而且屬於這些群的殭屍（用 `GuardPost` 辨認）活著的不超過 `clearedAlive`，就標成已清空並發一次 `EVENTS.ZONE_CLEARED { zoneId, index }`。清空是永久的。`trickle` 屬性：玩家所在的區已清空才有值，否則是 `null`。
+- `ZoneRamp`（`game/horde/`，`HordeRamp` 的 Decorator）：包住原本的 `RouteHordeRamp`，`count()` 取原本和 `trickle.maxAlive` 的較小者，`interval()` 取原本和 `trickle.interval` 的較大者，只會更少、更慢，不會更多；種類比例照舊。`AmbientHordeDirector` 沒有加任何判斷，它本來就問 ramp。所以每一區的強度還是照 `HordeRamp`（越後面越強），清空後只是再壓低。
+- 接法：`directors.js` 的 `ambush` 那一列，`horde.zones` 有寫才建 `EncounterZones`，把 `ambient.ramp` 換成 `ZoneRamp`，並把 `EncounterZones` 放進 `LayeredDirector` 的最後一個部分（`spawned[2]` 恆為 0）。zones 裡寫了 `ambush.groups` 沒有的 id 會在建導演時丟錯。單機和 server 都經過 `createSession()`，規則一樣；`ZONE_CLEARED` 由 `EventRelay` 轉給線上玩家，`NetEventTranslator` 照名稱再發一次。
+- HUD：`EventCard` 聽 `ZONE_CLEARED`，上方顯示「這一區安全了，往前走」／`AREA CLEAR - MOVE UP`（`card.zoneSafe`）。
+- 第一章五區（路線進度）：`camp` 0～0.32（`camp`、`truck`，11 隻）、`bend` ～0.53（`bend`、`mid`，14 隻）、`cabin` ～0.70（`cabin`，8 隻）、`corner` ～0.88（`corner`、`wrecks`，17 隻）、`finale` ～1（`last_leg`、`car`，16 隻）。清空後隨機細流最多 2 隻、每 6 秒一隻（原本最多 6 隻、每 4 秒）。
+- 驗收：`test/ZoneSettings.test.js`、`test/EncounterZones.test.js`、`test/ZoneRamp.test.js`、`test/Ch1EncounterZones.test.js`（資料涵蓋所有群、真的 `createSession` 走到第一區清空）、`test/ZoneClearedRelay.test.js`、`test/HudSurvivalHud.test.js`。
+- 調整：改 `ch1.json` 的 `horde.zones`（邊界、哪些群算同一區、門檻、細流），不用改程式。
+
 ## 新增武器
 
 1. 從 `weapons/Weapon.js`、`weapons/Pistol.js`、`test/Weapon.test.js` 開始，新增自己的檔案與具名 export，不更動 Pistol 範例來冒充新武器。
@@ -510,6 +531,7 @@ stateDiagram-v2
 - `game/objectives/`：`BossObjective`（`Objectives.standard()` 註冊 `boss`）一開始沒有 Boss；第一次有站著的玩家走進 `trigger` 標記的 `r`（頂樓用 `pad_deck`：發射台中心 (2, -18)、r 6.5，踩上台就算），就在 `spawn` 標記叫出 Boss 並 `muster` 全隊人數。HUD 那一行之前是 `status.boss.approach`，之後是 `status.boss.fight`；Boss 死了呼叫 `bossDown(session)` 這個 hook，預設是 `session.win()`（`boss` 型別不變）；第三章頂樓改用下面的 `boss_rescue`，Boss 死了不會直接全破。`BossAdds`：第二階段每 `addInterval` 秒從關卡的殭屍出生區補 `addsPerWave` 隻小殭屍，場上最多 `maxAdds` 隻。輸還是 Session 的事（全滅）。
 - 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`gauge`（HUD 血條 `{label, value, max, phase}`，預設 `null`）、`ownsSpawning`（`true` 時 Session 不開波次、不跟 director 要殭屍，局面一直是 `playing`，預設 `false`）、`finale`（贏了這一關就是全破，預設 `false`）。`GameSession.spawnEnemy(type, spot)`：director 和過關條件都從這裡放殭屍並發 `ENEMY_SPAWNED`。
 - HUD：`ui/hud/BossBarWidget`（上方中間的名字和血條，資料是 `PlayerStatus.gauge`，判斷在 `logic/GaugeMeter`）。`PlayerStatus.finale` 為 `true` 且 `victory` 時，`ui/hud/GameClearScreen`（繼承 `ResultScreen`，在 `SurvivalHud.compose` 註冊在 `VictoryScreen` 旁邊）顯示「全破」、結局一句和擊殺數（這關沒有波次，所以用 `result.killSummary`，不寫第幾波），`VictoryScreen.describe` 遇到 `finale` 就回 `null`。
+- 血條的位置（`web/css/hud.css`，`test/HudLayout.test.js` 釘住）：單獨出現時在 `top: 1.5em`，狀態列往下讓到 4.8em；同時有倒數或擊殺計數（`.hud-objective`、`.hud-tally`）時，血條下移到 6.3em，狀態列再讓到 9.6em。版面都用 `:has()` 依「哪些元件沒 `hidden`」切換，新增上方中間的元件時要一起算進去。`HudLayout.test.js` 讀 CSS 時先把 CRLF 換成 LF，因為 Windows 的 checkout 是 CRLF，而樣式清單是跨行比對的。
 - 線上：快照帶 `gauge`、`finale`，Boss 的殭屍紀錄 `type: 'boss'`，蓄力時多 `cast`（見 NETWORK.md）。頂樓是最後一章的最後一關，`SessionRoomGame.nextChapter` 找不到下一章，房間停在 `victory`；單機的 `ChapterAdvance` 一樣什麼都不做。從二樓帶上來的燃料進度 `BossObjective` 不讀也不改（`carryState()` 是 `null`，`restoreCarry` 沿用基底什麼都不做），換回二樓時照樣交回去。
 - 畫面（只在 `play=1` 安裝）：`play/zombieMotion.js` 的外觀表 `boss` 一項：`scale` 直接取 `BOSS_RULES.scale`（畫的大小和子彈打的大小是同一個數字），`reach` 讓手臂從肩膀拉長；`play/EnemyViewSet` 依 `scale` 放大模型。地上的警示是 `views/casts/CastViews`：每筆殭屍紀錄的 `cast`（單機由 `play/localEnemyRecords` 從 `telegraph` 抄，線上來自快照）交給該 `kind` 註冊的畫法，`castDrawers.js` 的 `SlamCastDrawer`（慢慢填滿的圓）和 `ChargeCastDrawer`（衝刺路線的長條）。
 - **新增一招**：寫一個 `BossMove` 子類（建構時給 `kind`、`windup`、`recover`、`cooldown`，實作 `reaches` 和 `strike`，或出手要持續好幾步就覆寫 `act`；要地上警示就覆寫 `telegraph`），數字加進 `BOSS_RULES`，再在 `Boss` 建構子的 `moves` 清單加一項（清單順序就是優先順序）。`BossBrain` 不用改。

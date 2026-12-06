@@ -48,6 +48,8 @@ export const EVENTS = Object.freeze({
   /** { id }: the final boss came up on the roof (sent once, when a player first reaches the trigger, before its entrance). */
   BOSS_APPEARED: 'boss.appeared',
   ENEMY_FUSE_LIT: 'enemy.fuse-lit',
+  /** { zoneId, index }: a stretch of the road (EncounterZones) was cleared of its fixed groups; sent once per zone. */
+  ZONE_CLEARED: 'zone.cleared',
   WEAPON_FIRED: 'weapon.fired',
   WEAPON_RELOAD_STARTED: 'weapon.reload-started',
   WEAPON_REFILLED: 'weapon.refilled',
