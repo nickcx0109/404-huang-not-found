@@ -1009,6 +1009,28 @@
   filter: var(--hud-rough, none);
 }
 
+/* ---- a teammate is pinned, upper middle under the event card ----------------- */
+
+.hud-pinned-alert {
+  left: 0;
+  right: 0;
+  top: 31%;
+  text-align: center;
+  pointer-events: none;
+}
+.hud-pinned-alert[hidden] { display: none; }
+.hud-pinned-alert__line {
+  margin-bottom: 0.35em;
+  font: 1.15em var(--type);
+  letter-spacing: 0.14em;
+  color: var(--fresh);
+  white-space: pre;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-pinned-alert__line[hidden] { display: none; }
+
 /* ---- teammates, bottom left above the player's health ---------------------- */
 
 .hud-team {
