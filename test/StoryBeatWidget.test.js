@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { StoryBeatWidget } from '../web/js/ui/hud/StoryBeatWidget.js';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { EVENTS } from '../web/js/game/events.js';
+import { SurvivalHud } from '../web/js/ui/hud/SurvivalHud.js';
+import { BossBarWidget } from '../web/js/ui/hud/BossBarWidget.js';
+import { EventCard } from '../web/js/ui/hud/EventCard.js';
 import { I18n } from '../web/js/i18n/I18n.js';
 import { zhTW } from '../web/js/i18n/locales/zh-TW.js';
 import { en } from '../web/js/i18n/locales/en.js';
@@ -87,4 +90,29 @@ test('both language tables have the three chapter 3 cards', () => {
       assert.notEqual(table[key], '');
     }
   }
+});
+
+test('SurvivalHud.standard puts a StoryBeatWidget after the boss bar and shows the cards one after the other', () => {
+  const elements = { '#start': fakeNode('div'), '#error': fakeNode('div'), '#info': fakeNode('div') };
+  const root = { querySelector: selector => elements[selector], ownerDocument: { createElement: fakeNode, head: fakeNode('head') },
+    appendChild() {} };
+  const player = { id: 'me', position: { x: 0, y: 0, z: 0 }, controller: { yaw: 0 },
+    damageable: { health: 100, maxHealth: 100, alive: true }, weapons: { current: null } };
+  const access = { keycard: false, open: false };
+  const session = { state: 'playing', wave: 1, canMove: false, objective: { accessStatus: access },
+    context: { time: 0, enemies: [], players: [player] } };
+  const hud = SurvivalHud.standard(root, new EventBus(), 'me', { i18n: new I18n() });
+  const index = hud.widgets.findIndex(widget => widget instanceof StoryBeatWidget);
+  assert.ok(index > 0);
+  assert.ok(hud.widgets[index - 1] instanceof BossBarWidget);
+  const card = hud.widgets.find(widget => widget instanceof EventCard);
+  hud.updateGame(1 / 60, session);
+  access.keycard = true;
+  access.open = true;
+  hud.updateGame(1 / 60, session);
+  hud.updateGame(1 / 60, session);
+  assert.equal(card.text.textContent, '拿到權限卡');
+  for (let i = 0; i < 60; i++) hud.updateGame(0.05, session);
+  assert.equal(card.text.textContent, '電梯解鎖了');
+  hud.dispose();
 });
