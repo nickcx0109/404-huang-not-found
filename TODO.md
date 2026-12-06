@@ -63,8 +63,7 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [~] **B34 線上模式按 Esc 時聲音不應整個暫停**（進行中：@big0527，分支 fix/online-esc-audio）：`PausePolicy` 只看狀態和滑鼠有沒有鎖定，所以線上按 Esc 也會把聲音停掉，但線上遊戲其實沒有暫停。`PausePolicy` 對 `OnlineMode` 改用永不暫停的策略。起點：`web/js/audio/PausePolicy.js`、`web/js/play/OnlineMode.js`。完成：線上按 Esc 音樂與音效照常，單人暫停行為不變，附單元測試。
-- [~] **B35 `test/HudLayout.test.js` 的 Boss 血條測試失敗**（進行中：@big0527，分支 fix/boss-bar-layout-test）：G38 合併後 `main` 上「the boss bar sits top centre and never on the status line, the countdown or the tally」失敗（with a countdown or a tally the bar moves down），`npm test` 不是全綠。先確認是測試過時還是血條位置真的錯，再修。
+- [ ] **B36 第二章破解進度條和 Boss 血條位置重疊**：`.hud-objective-bar`（第二章破解進度）和 `.hud-boss` 都在畫面上方 1.5em，沒有規則把它們錯開。現在不會同時出現（一個在第二章、一個在第三章），但之後如果有關卡同時用到就會疊在一起。在 `web/css/hud.css` 加錯開規則，`test/HudLayout.test.js` 補一項測試。
 
 ## 其他
 
@@ -83,6 +82,8 @@
 
 ## 已完成
 
+- B34 線上模式按 Esc 時聲音不再整個暫停：新增 `NeverPausePolicy`（永不暫停），`installAudio` 可注入 `pausePolicy`，`OnlineMode` 傳入它，音樂降音量也跟著同一個策略；單人暫停行為不變（PR #148）
+- B35 `test/HudLayout.test.js` 的 Boss 血條測試失敗：不是血條位置錯，是 Windows 的 CRLF checkout 讓測試用 `\n` 比對跨行選擇器對不上；測試讀 CSS 時先換成 LF，斷言沒放寬，GAMEPLAY.md 補上血條位置規則（PR #149）
 - B31 第二章 `gate` 截圖不穩定：原因是 GLB 按網路順序解析、材質編號每次不同，改成同時下載、按 id 順序解析（`core/inFixedOrder.js`），同一份程式連拍都是 `same`（PR #150）
 - C7e 過場 4 補兩張分鏡：c4_02 火箭全景（5 秒，由左往右搖）、c4_08 老黃被抓（3 秒），`storyboard/ch4` 的舊檔照畫面內容改名成 01–10 對上劇本鏡號；`boss.json` 十鏡齊全，約 32 秒（PR #147）
 - C7d 接上 Boss 登場和結局過場的觸發點：Boss 出現時（新事件 `BOSS_APPEARED`）播 `boss.json`、全破前播 `ending.json`；單機才播，線上不播，每段每次進頁面只播一次，播的時候遊戲停住（PR #146）

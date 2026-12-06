@@ -45,6 +45,7 @@ import { OnlinePauseMenu } from '../ui/hud/pause/OnlinePauseMenu.js';
 import { ConnectionScreen } from '../ui/hud/ConnectionScreen.js';
 import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
 import { installAudio } from '../audio/installAudio.js';
+import { NeverPausePolicy } from '../audio/NeverPausePolicy.js';
 import { RemoteEnemyViews } from './RemoteEnemyViews.js';
 import { RemotePlayerViews } from './RemotePlayerViews.js';
 
@@ -183,6 +184,7 @@ export class OnlineMode extends GameMode {
     this.enemyViews = new RemoteEnemyViews(app.scene, app.style, { events });
     this.playerViews = new RemotePlayerViews(app.scene, events, id, playerId => this.view.nameOf(playerId), { players: room.players });
     this.audio = installAudio({ events, player, enemies: () => this.standIns.living, playerId: id, settings: app.settings,
+      pausePolicy: new NeverPausePolicy(), // online never pauses, so Esc must not silence it
       teammatePosition: ownerId => this.view.connection === 'open'
         && this.view.room?.players.some(p => p.id === ownerId && !p.away)
         ? this.view.sampled?.players.find(p => p.id === ownerId) ?? null : null,
