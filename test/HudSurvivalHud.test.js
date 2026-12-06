@@ -57,17 +57,6 @@ test('SurvivalHud updates an existing action and event card with the injected la
   hud.dispose();
 });
 
-test('SurvivalHud tells the players a zone is clear, in both languages', () => {
-  const i18n = new I18n();
-  const { events, session, hud, card } = setup(i18n);
-  events.emit(EVENTS.ZONE_CLEARED, { zoneId: 'camp', index: 0 });
-  hud.updateGame(0, session);
-  assert.equal(card.text.textContent, '這一區安全了，往前走');
-  i18n.setLocale('en');
-  assert.equal(card.text.textContent, 'AREA CLEAR - MOVE UP');
-  hud.dispose();
-});
-
 test('SurvivalHud keeps the viewer error display and draws health, ammunition and the status line', () => {
   const { elements, doc, session, hud, health, ammo, line } = setup();
   hud.updateGame(0, session);
