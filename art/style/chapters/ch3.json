@@ -93,6 +93,8 @@
     "ch3BloodFresh": "#ffd9cf",
     "ch3Tube": { "color": "#bcd3dc", "intensity": 1.5 },
     "ch3TubeFaint": { "color": "#bcd3dc", "intensity": 0.5 },
+    "ch3TubeFaintB": { "color": "#bcd3dc", "intensity": 0.5 },
+    "ch3TubeHaze": 0.014,
     "ch3Moon": { "color": "#6f93ab", "intensity": 1.0 },
     "ch3Candle": { "color": "#ffb060", "intensity": 3.2, "light": { "intensity": 1.3, "distance": 5.5, "decay": 2 } },
     "ch3Torch": { "color": "#cfd8d2", "intensity": 1 },

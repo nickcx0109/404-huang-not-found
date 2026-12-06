@@ -48,6 +48,8 @@ export class Ch3Props extends PropSet {
     office_kit_stairs: Building.stairs,
     ch3_ceiling: Building.ceiling,
     ch3_ceiling_lamp: Lighting.ceilingLamp,
+    ch3_ceiling_lamp_on: Lighting.ceilingLampOn,
+    ch3_ceiling_lamp_flicker: Lighting.ceilingLampFlicker,
     ch3_desk: OfficeFurniture.desk,
     ch3_chair: OfficeFurniture.chair,
     ch3_partition: OfficeFurniture.partition,
