@@ -72,6 +72,10 @@ export class ObjectiveViews {
       .register('fuel_keycard', parts => new ObjectiveViewGroup([
         fuelViews({ ...parts, outline: outlines.fuel?.() ?? null }), ...accessViews(parts),
         focusViews({ ...parts, makeOutline: outlines.focus ?? null })]))
-      .register('boss_rescue', rescueViews);
+      .register('boss_rescue', parts => {
+        const huang = rescueViews(parts);
+        const focus = focusViews({ ...parts, makeOutline: outlines.focus ?? null });
+        return focus ? new ObjectiveViewGroup([huang, focus]) : huang;
+      });
   }
 }
