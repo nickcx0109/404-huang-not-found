@@ -54,7 +54,7 @@
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 
-- [ ] **S14 第三章加回火光道具（不像桶子）**：G57 把 `ch3_fire_bin`（燃燒的鐵桶）刪掉了，因為它長得像燃料桶，玩家會誤認，而且辦公室房間裡不該有。之後第三章要補回一個火光或光源，但不能像桶子，例如地上的小營火、燃燒的雜物堆，位置放在辦公室房間外面（走廊、大廳、碎裂的窗邊之類）。可以沿用 `art/style/chapters/ch3.json` 現成的 `greybox.ch3Fire`（顏色、燈光、閃爍），新道具寫成 `Ch3Props.js` 裡的新靜態方法並註冊，再放進 `ch3.json` / `ch3_2f.json`；火光要在畫面中看得出來是火，但不會被當成可互動的東西。
+- [~] **S14 第三章加回火光道具（不像桶子）**：G57 把 `ch3_fire_bin`（燃燒的鐵桶）刪掉了，因為它長得像燃料桶，玩家會誤認，而且辦公室房間裡不該有。之後第三章要補回一個火光或光源，但不能像桶子，例如地上的小營火、燃燒的雜物堆，位置放在辦公室房間外面（走廊、大廳、碎裂的窗邊之類）。可以沿用 `art/style/chapters/ch3.json` 現成的 `greybox.ch3Fire`（顏色、燈光、閃爍），新道具寫成 `Ch3Props.js` 裡的新靜態方法並註冊，再放進 `ch3.json` / `ch3_2f.json`；火光要在畫面中看得出來是火，但不會被當成可互動的東西。
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
