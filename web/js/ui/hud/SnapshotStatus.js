@@ -11,11 +11,17 @@ export class SnapshotStatus extends PlayerStatus {
   /**
    * @param {{x: number, z: number, yaw: number}} controller  the local PlayerController
    * @param {{predictedAmmo(ammo: number|null): number|null, reloading: boolean, specOf(id: string): object}} weapons
-   * @param {{x: number, z: number, r: number}|null} [target]  where the top line points (the level's own copy of the objective knows it; snapshots do not carry it)
+   * @param {{x: number, z: number, r: number}|null} [target]  where the top line points when the snapshot
+   *   names none: the snapshot's `focus` (a marker id) wins when present, so this is the fallback for older servers
+   * @param {{markers?: {id: string, x: number, z: number, r: number}[]}|null} [level]  the level that `focus` ids are looked up in
    */
-  constructor(controller, weapons, target = null) {
+  constructor(controller, weapons, target = null, level = null) {
     super();
+    this._fixedTarget = target;
     this.target = target;
+    this._level = level;
+    this._focusId = undefined;
+    this._focusMarker = null;
     this.controller = controller;
     this.weapons = weapons;
     /**
@@ -32,6 +38,16 @@ export class SnapshotStatus extends PlayerStatus {
     this.isHost = true;
     this.connection = 'open';
     this.notice = null;
+  }
+
+  /** The level marker named by the snapshot's `focus` (cached), or the constructor's target when the snapshot has none. */
+  _targetFor(latest) {
+    if (!latest || latest.focus === undefined) return this._fixedTarget;
+    if (latest.focus !== this._focusId) {
+      this._focusId = latest.focus;
+      this._focusMarker = latest.focus === null ? null : this._level?.markers?.find(m => m.id === latest.focus) ?? null;
+    }
+    return this._focusMarker;
   }
 
   /** @param {NetworkedSession} view */
@@ -73,6 +89,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.goal = latest?.goal ?? 'SURVIVE THE WAVES';
     this.objective = latest?.objective ?? null;
     this.statusLine = latest?.line ?? null;
+    this.target = this._targetFor(latest);
     this.tally = latest?.tally ?? null;
     this.gauge = latest?.gauge ?? null;
     this.access = latest?.access ?? null;

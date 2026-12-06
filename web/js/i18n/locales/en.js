@@ -256,6 +256,8 @@ export const en = Object.freeze({
   'status.fuel.done': 'Fuel loaded: get the key card and take the lift to the roof',
   'status.keycard.find': 'Find the key card in the second-floor office',
   'status.elevator.take': 'Take the elevator to the roof',
+  'status.keycard.upstairs': 'Go up to the second floor for the key card',
+  'status.elevator.upstairs': 'Go up to the second floor and take the elevator',
   'tally.fuel': 'FUEL',
   'carry.fuel': 'CARRYING A FUEL BARREL',
   'prompt.fuel.lift': 'LIFT THE FUEL BARREL',

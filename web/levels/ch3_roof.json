@@ -107,10 +107,12 @@
     ]
   },
 
-  "objective": { "type": "boss_rescue", "spawn": "boss", "trigger": "launch_pad", "launch": "launch_pad", "huang": "huang_launch" },
+  "objective": { "type": "boss_rescue", "spawn": "boss", "trigger": "pad_deck", "launch": "launch_pad", "huang": "huang_launch",
+    "focusProps": { "pad_deck": { "prop": "launch_pad", "strength": 0.4 }, "huang_launch": { "prop": "launch_pad" }, "launch_pad": { "prop": "launch_pad" } } },
   "markers": [
     {"id": "lift_top", "type": "objective", "x": 8.4, "z": -44.2, "r": 1.6, "yaw": -90},
     {"id": "launch_pad", "type": "objective", "x": 2, "z": -11.6, "r": 2.5, "yaw": 0},
+    {"id": "pad_deck", "type": "boss_trigger", "x": 2, "z": -18, "r": 6.5},
     {"id": "huang_launch", "type": "huang_launch", "x": 2, "z": -14.4, "r": 0.6, "yaw": 0},
     {"id": "hostage", "type": "hostage", "x": 10.6, "z": -25.6, "r": 1.2, "yaw": 180},
     {"id": "boss", "type": "boss_spawn", "x": 1, "z": -1.5, "r": 2.5, "yaw": 0},

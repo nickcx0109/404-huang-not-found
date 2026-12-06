@@ -75,4 +75,11 @@ export class RescueObjective extends BossObjective {
     this.launched = true;
     ctx.events.emit(EVENTS.ROCKET_LAUNCHED, { ownerId: playerId });
   }
+
+  /** After the boss: where Huang is heading beside the rocket, then the launch spot once he waits there. */
+  focusMarker() {
+    if (!this.defeated) return super.focusMarker();
+    if (this.launched) return null;
+    return this.huang.arrived ? this.launchMarker : this.huangMarker;
+  }
 }

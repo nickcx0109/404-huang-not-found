@@ -311,7 +311,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `openEnded`：開放式的 director 沒有「這一波結束」，`GameSession` 不會進入波次休息。
 - `Difficulty.horde(data)` 照 `hordeScale` 放大 `maxAlive`、`perExtraPlayer`、縮短 `spawnInterval`，預設倍率 1，資料不變。
 - 任務列：`Objective.statusLine`（預設 `null`）有值時，HUD 最上面的 `StatusLine` 在戰鬥中顯示這行字；沒有值就留白。所有關卡都不再顯示「剩餘 N 隻」（波次休息、等待開始、結算的字照舊）。第一章用 `ReachObjective`（關卡檔 `"objective": {"type": "reach", ...}`）顯示「找到裝甲車」。線上時 `SnapshotWriter` 在 snapshot 加 `line`，client 的 `SnapshotStatus.statusLine` 讀它。
-  - 距離和方向（G37b）：`Objective.hintTarget(level)`（預設 `null`）回傳狀態列要指向的地點 `{x, z, r}`，`ReachObjective` 回傳它的 marker（第一章的裝甲車）。`PlayerStatus.target` 抄這個值；`StatusLine` 有 `target` 且玩家還在 `r` 以外時，用純類別 `TargetHint`（`game/objectives/`，公尺和八方向箭頭 ↑↖←↙↓↘→↗，相對玩家面向的方向）把這行補成「找到裝甲車：94 公尺 ↗」（語言鍵 `status.hint`）。線上 snapshot 不帶地點：`OnlineMode` 用關卡檔自己建一份 objective，把 `hintTarget` 傳給 `SnapshotStatus` 建構子，所以線上也有同樣的提示。
+  - 距離和方向（G37b）：`Objective.hintTarget(level)` 回傳狀態列要指向的地點 `{x, z, r}`；它預設跟著 `Objective.focusMarker()`（G60，「現在全隊該去的 marker」，預設 `null`；`focus` 是它的 id），`ReachObjective` 回傳它的 marker（第一章的裝甲車）。`PlayerStatus.target` 抄這個值；`StatusLine` 有 `target` 且玩家還在 `r` 以外時，用純類別 `TargetHint`（`game/objectives/`，公尺和八方向箭頭 ↑↖←↙↓↘→↗，相對玩家面向的方向）把這行補成「找到裝甲車：94 公尺 ↗」（語言鍵 `status.hint`）。線上 snapshot 帶 `focus`（marker 的 id，每張都送）：`SnapshotStatus` 在自己手上的關卡裡找這個 marker 當 `target`；只有 snapshot 沒有 `focus`（舊 server）時才退回 `OnlineMode` 傳給建構子的那個 `hintTarget`，所以線上也有同樣的提示。
 - 前方補怪（`front` 區塊，`FrontDensity`）：一直往前衝時，前方 `minDistance`～`maxDistance`（第一章 15～50 m）、左右各 `halfAngle`（45°）內的活殭屍少於 `target`（第一章 14）就用 `front.interval`（1.5 s）的節奏補，補的點從霧外開始（看不到出現），**不受 `maxAlive` 限制**，只受 `maxAwake`（40，三人最多 48）限制。被一般殭屍碰到一次扣 6 血（Tank 18；Exploder 貼身點燃 0.7 秒引信後爆炸，40 爆炸傷害），所以 `interval` 是強度旋鈕：越小，衝刺不開槍越快死。
 - 休眠（`rest` 區塊，`HordeLod`、`DormantHorde`）：離所有玩家超過 `sleepDistance`（第一章 40 m，要 ≥ 霧距離，沒人看到它消失）、又不在玩家前方 `aheadAngle`（75°）內的殭屍，變成只剩 `{type, x, z, health, speed}` 五個數字的紀錄（`GameSession.despawn()`：沒有模型、沒有 AI、不找路、不進 snapshot），不算在 `maxAlive` / `maxAwake`，前方的名額照樣補。休眠的紀錄每 `rest.interval`（0.25 s）以自己速度 × `drift`（1）朝最近的玩家直線走一點（沿牆滑，不穿牆）；玩家回頭到 `wakeDistance`（24 m，小於 `sleepDistance`，不會在邊界閃爍）內，最近的先醒，每次最多 `wakePerCheck`（3）隻，醒來帶著原本的種類和血量，不發 `ENEMY_SPAWNED`（不會有生怪音效）。休眠總數最多 `maxDormant`（120，上限 400），滿了就忘掉離玩家最遠的那筆。每筆紀錄是固定的小物件重複使用，滿 120 筆也只有幾 KB，休眠期間不配置新物件。判定在 server 上做，client 只看到醒著的殭屍，snapshot 不變。沒有 `rest` 的關卡不受影響。
 - 找路預算（`pathSearchesPerStep`，`PathBudget`）：BFS 找路是伺服器一步裡最貴的事（40 隻時佔 94%），而且很多隻同一步一起找會卡一下。現在殭屍和玩家之間直線走得通（`PathFinder.lineFree`）就不找路，直走；要找路的每步最多 `pathSearchesPerStep`（3）個，沒輪到的下一步再找；`PathFinder.warm()` 在開局先把格子快取算好，第一次找路不會卡。沒設這個數字（其他關卡）就不限。
@@ -437,7 +437,7 @@ stateDiagram-v2
 
 - `OutlineShell`（用到 Three，不能在 Node 測）：一個實例一份材質（一個顏色、一種脈動），可以有很多份複本，一起變化。`around(source)` 回傳放在同一個空間的複本（吉普車、彈藥箱用，呼叫端自己加進場景）；`on(source)` 把複本直接掛成 source 的子物件（武器模型、燃料桶用，source 移動、轉向、隱藏時外框跟著）。`setLit(false)` 讓外框變成 `restColor`、停止脈動（休息中的彈藥箱）。脈動靠每個 mesh 的 `onBeforeRender` 用 `clock` 更新，view 不用每幀呼叫。
 - `OutlinePulse`（純邏輯，有測試）：`opacity(time, lit, phase)`，亮時在 `min`～`max` 之間呼吸，不亮時固定 `rest`。
-- 外框會不會被牆擋由選項 `depthTest`／`renderOrder` 決定（預設被牆擋、`renderOrder` 0）。要讓某種東西穿牆就用 `XrayOutlineShell`（`OutlineShell` 子類，固定 `depthTest: false`、`renderOrder` 1000，最後才畫，G56）：`standardOutlines.js` 的 `fuel` 用它，第三章燃料桶的外框隔著牆也看得到；其他都是一般 `OutlineShell`。view 裡不用判斷種類，要新增穿牆的東西（G60 的權限卡和電梯）在表裡換成 `XrayOutlineShell` 即可。被隊友背著的燃料桶，外框是桶子的子物件，跟著桶子走（也穿牆）；自己背著、進電梯或爆掉時桶子本身隱藏，外框一起不見。
+- 外框會不會被牆擋由選項 `depthTest`／`renderOrder` 決定（預設被牆擋、`renderOrder` 0）。要讓某種東西穿牆就用 `XrayOutlineShell`（`OutlineShell` 子類，固定 `depthTest: false`、`renderOrder` 1000，最後才畫，G56）：`standardOutlines.js` 的 `fuel` 用它，第三章燃料桶的外框隔著牆也看得到；其他都是一般 `OutlineShell`。view 裡不用判斷種類，表裡的 `focus` 是一個工廠（收選項、不依過關條件種類），G60 的 `FocusOutlineViews` 對每個道具呼叫一次、可以帶自己的 `scale`：藍色（`FOCUS_COLOR`）穿牆，畫「下一步」的東西（權限卡、電梯門、樓梯、發射台）。被隊友背著的燃料桶，外框是桶子的子物件，跟著桶子走（也穿牆）；自己背著、進電梯或爆掉時桶子本身隱藏，外框一起不見。
 - 各 view 的顏色／脈動寫在自己的資料裡：`WeaponPickupViews` 的 `OUTLINE_COLORS`（依道具的第一個池）、`AmmoCrateViews`、`ObjectiveBeacon`（藍）、`views/outline/standardOutlines.js`（依關卡 objective `type` 做一個 OutlineShell，由 `ObjectiveViews.standard(outlines)` 交給對應的 view，現在只有 `fuel`）。
 - 全部只在 `play=1` 才建立，沒有 `play=1` 的畫面不變。
 
@@ -494,27 +494,27 @@ stateDiagram-v2
 ### G48 第三章權限卡和電梯
 
 - 規則：權限卡放在 `ch3_2f` 東邊辦公室（x 6..16、z -12..8）的桌子旁，marker `keycard_east_office`；HUD 最上面那一行在燃料送滿前是燃料那行加「燃料 n / 10」，送滿後變 `status.keycard.find`（找權限卡），拿到卡後變 `status.elevator.take`（搭電梯上頂樓），一樓和二樓都一樣。拿卡是全隊的旗標（單機、線上都是一個人拿全隊有），不放進任何人的背包。通往頂樓的樓梯永遠封死，只有電梯能上去，電梯要「燃料送滿」且「拿到權限卡」。線上由按 E 的那個人用既有的 `SessionRoomGame.changeLevel` 帶全隊上去。
-- 決定：卡要燃料送滿後才拿得到（之前只顯示 `prompt.keycard.fuelFirst`）；電梯在二樓樓梯間 `elevator_core`，取代原本的 `to_ch3_roof` 出口；頂樓的 `to_ch3_2f` 也拿掉（樓梯毀了，下不去），到頂樓站在原本的玩家出生點；卡和電梯目前只有 `play=1` 的光點，模型和電梯門是美術項目。
+- 決定：卡要燃料送滿後才拿得到（之前只顯示 `prompt.keycard.fuelFirst`）；電梯在二樓樓梯間 `elevator_core`，取代原本的 `to_ch3_roof` 出口；頂樓的 `to_ch3_2f` 也拿掉（樓梯毀了，下不去），到頂樓站在原本的玩家出生點；卡和電梯門的模型是 S12，找路靠 G60 的穿牆藍框和距離提示。
 - 關卡檔：`ch3`、`ch3_2f` 的 `objective` 是 `"type": "fuel_keycard"`，`ch3_2f` 多一個 `"to": "ch3_roof"`（電梯去的那一層，樓層有電梯 marker 就必須寫）；marker 種類 `keycard`（一層最多一個）、`elevator`（一層最多一個，`r` 是按電梯的距離）。二樓的 `block_to_ch3_roof` 碰撞盒和 `ch3_barricade` 道具留著，沒有 `to_ch3_roof` 出口，`LevelFlow` 就不會把它當成可以搬開的障礙，變成一面牆。卡的 marker 不能放在桌子的碰撞盒裡（`ColliderFootprint` 測試會擋），所以放在桌子前緣外面。
 - `game/access/`（純邏輯）：`ReachSpot`（有距離的一個點，從玩家身體邊緣算）、`KeycardPickup`（卡，一個 Interaction）、`ElevatorCall`（電梯按鈕，一個 Interaction；鎖著時 `take` 回 `false`，E 交給後面的武器和彈藥）、`ElevatorLock`（有順序的需求清單，Strategy，`missing` 是第一個還沒滿足的語系鍵）、`AccessProgress`（純資料：有沒有卡、誰先拿；`toJSON`／`fromJSON`）。`game/objectives/FuelKeycardObjective` 繼承 `FuelObjective`（不覆寫 `begin`／`update`），把它們組起來，`interactions` 是燃料場、卡、電梯，`accessStatus` 是 `{ keycard, open }`。事件 `KEYCARD_TAKEN`、`ELEVATOR_CALLED`（只在本機，不轉送）；拿卡和電梯解鎖的字卡、音效見 G62。
 - 換層：`takeDeparture()` 由共用迴圈輪詢，不看種類：單機 `play/LocalMode.frame` 呼叫 `level/travelTo`（原本 `installLevelFlow` 的換頁流程，出口和電梯共用）；線上 `SessionRoomGame.step` 設 `pendingLevel`，有人倒下時 `changeLevel` 拒絕，再按一次 E 重試。
 - 跨樓層：卡的狀態放在燃料的 carry 裡，多一個 `access: { version: 1, keycard, by }`；`FuelProgress.fromJSON` 讀這份資料仍然有效（多的欄位忽略），所以上頂樓時 `objectiveCarry` 照舊。
 - 畫面（S12）：`props/Ch3AccessProps`（PropSet `ch3_access`）畫 `ch3_keycard`（桌上的識別證和掛繩）和 `ch3_elevator_door`（電梯門、樓層顯示、讀卡機）。關卡蓋出來就是「卡在桌上、門關著、紅燈」，沒有 `play=1` 也看得到。道具把會動的零件列在 `userData.access`（`leaves`、`locked`、`open`），`views/objectives/AccessPropViews` 只照 `accessStatus` 去動它們：卡被拿走就不畫，電梯解鎖時燈換成藍色、門在 0.9 秒內滑開並露出車廂。它和 `AccessViews`（光點）讀同一個來源，在 `ObjectiveViews.standard()` 的 `fuel_keycard` 一起註冊。顏色在 `art/style/chapters/ch3.json` 的 `ch3Access`、`ch3Locked`、`ch3LiftCar`、`ch3LiftLamp`、`ch3LiftLeaf`、`ch3Card*`、`ch3Lanyard`。
-- 畫面：`views/objectives/AccessViews`（不 import `three`，光點由 `parts.beacons` 工廠給）：卡上方藍色光，拿走就熄；電梯紅色，開了變藍。main 的 G55 刪掉了 `PickupBeacons`（浮動光球改成高光外框），所以現在單機和線上都不傳 `beacons`，這兩個光點不畫；`AccessViews` 仍負責把線上快照的 `access` 交給 `AccessMirror`。之後由 G60 改用穿牆外框。燃料那一半（`fuel_keycard`）和 `fuel` 一樣拿 `standardObjectiveOutlines().fuel` 的外框，貨梯告示（`ObjectiveMarkers`）也一樣掛。`play/ObjectiveViewGroup` 把燃料桶和這個合成一個外觀。線上用 `net/AccessMirror` 接快照的 `access`。沒有 `play=1` 什麼都不裝，畫面不變。
+- 畫面：`AccessViews`（沒人傳 `beacons` 的光點）已刪；只剩 `AccessPropViews`，它把線上快照的 `access` 交給 `AccessMirror`。藍色穿牆外框由 `FocusOutlineViews` 畫（見下面 G60／G61 小節；關卡 objective 區塊的 `focusProps` 表，一樓另有 `upstairs`）。燃料那一半（`fuel_keycard`）和 `fuel` 一樣拿 `standardObjectiveOutlines().fuel` 的外框，貨梯告示（`ObjectiveMarkers`）也一樣掛。`play/ObjectiveViewGroup` 把燃料桶和這個合成一個外觀。線上用 `net/AccessMirror` 接快照的 `access`。沒有 `play=1` 什麼都不裝，畫面不變。
 - 測試：`test/Access*.test.js`、`ReachSpot`、`KeycardPickup`、`ElevatorCall`、`ElevatorLock`、`FuelKeycardObjective`、`Ch3Access`（真的關卡檔）、`KeycardRoomGame`（線上，含真的 `ch3_2f`）。手動：單機要跳過燃料時，在 `localhost` 的頁面 DevTools 跑 `sessionStorage.setItem('level-flow:objective', JSON.stringify({ level: 'ch3_2f', state: { type: 'fuel', version: 1, delivered: ['fuel_01', …, 'fuel_10'], destroyed: [], carried: {}, required: 10, total: 20 } }))`（`fuel_01` 到 `fuel_10` 照寫，讀一次就刪），再開 `?level=ch3_2f&play=1`。
 
 ### G38 最終 Boss
 
 - 故事在 `docs/story/final-boss.md`。數字分兩處：Boss 自己的（血量、每多一人加幾成、兩階段的速度、第二階段從幾成血開始、冷卻倍數、體型 `scale`、三招的傷害／距離／蓄力／收招／冷卻）全部在 `enemies/boss/BossRules.js` 的 `BOSS_RULES`（還有出現後的登場秒數 `entrance`）；戰鬥流程的（站多近叫出 Boss、第二階段小殭屍每次幾隻、間隔、同時最多幾隻、種類）在 `game/objectives/BossFightRules.js` 的 `BOSS_FIGHT_RULES`。關卡檔只寫 `"objective": { "type": "boss", "spawn": "boss", "trigger": "launch_pad" }`：`spawn` 是 Boss 爬上來的 marker、`trigger` 是叫出 Boss 的 marker（火箭發射台），`BOSS_FIGHT_RULES` 的鍵也可以寫在這裡覆寫。
 - `enemies/boss/`：`Boss`（繼承 `Enemy`，`createSession` 註冊成 `boss`；`phase` 1／2、`muster(人數)` 依人數設血量（1 人 2400、3 人 5280）、`maxHealth`、`telegraph`（正在蓄力那一招的警示，給畫面和快照的 `cast`）；走路和尋路用一般殭屍的柱體，子彈打的 `hitVolume`、`hitRadius`／`hitHeight`／`headHeight` 是 `scale` 倍）、`BossBrain`（招式進行中只讓那一招跑；沒有招式時追最近的站著的玩家，照清單順序開第一個 `canStart` 的招式，走到身體碰到玩家就停）、`BossMove`（抽象：蓄力 → 出手 → 收招 → 冷卻，第二階段冷卻乘 `cooldownScale`，傷害乘 `damageScale`，都走 `DAMAGE_REQUESTED`）、`SwipeMove`（揮擊，沒有地上警示）、`SlamMove`（目標在 `slamTrigger` 內才蓄力，砸地打 `slamRadius` 內看得到的所有人）、`ChargeMove`（目標在 `chargeMinRange`～`chargeMaxRange` 且中間沒牆才蓄力，朝目標當時的位置直線衝過去，撞牆就停）。
-- `game/objectives/`：`BossObjective`（`Objectives.standard()` 註冊 `boss`）一開始沒有 Boss；第一次有站著的玩家走進 `trigger` 標記的 `r`，就在 `spawn` 標記叫出 Boss 並 `muster` 全隊人數。HUD 那一行之前是 `status.boss.approach`，之後是 `status.boss.fight`；Boss 死了呼叫 `bossDown(session)` 這個 hook，預設是 `session.win()`（`boss` 型別不變）；第三章頂樓改用下面的 `boss_rescue`，Boss 死了不會直接全破。`BossAdds`：第二階段每 `addInterval` 秒從關卡的殭屍出生區補 `addsPerWave` 隻小殭屍，場上最多 `maxAdds` 隻。輸還是 Session 的事（全滅）。
+- `game/objectives/`：`BossObjective`（`Objectives.standard()` 註冊 `boss`）一開始沒有 Boss；第一次有站著的玩家走進 `trigger` 標記的 `r`（頂樓用 `pad_deck`：發射台中心 (2, -18)、r 6.5，踩上台就算），就在 `spawn` 標記叫出 Boss 並 `muster` 全隊人數。HUD 那一行之前是 `status.boss.approach`，之後是 `status.boss.fight`；Boss 死了呼叫 `bossDown(session)` 這個 hook，預設是 `session.win()`（`boss` 型別不變）；第三章頂樓改用下面的 `boss_rescue`，Boss 死了不會直接全破。`BossAdds`：第二階段每 `addInterval` 秒從關卡的殭屍出生區補 `addsPerWave` 隻小殭屍，場上最多 `maxAdds` 隻。輸還是 Session 的事（全滅）。
 - 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`gauge`（HUD 血條 `{label, value, max, phase}`，預設 `null`）、`ownsSpawning`（`true` 時 Session 不開波次、不跟 director 要殭屍，局面一直是 `playing`，預設 `false`）、`finale`（贏了這一關就是全破，預設 `false`）。`GameSession.spawnEnemy(type, spot)`：director 和過關條件都從這裡放殭屍並發 `ENEMY_SPAWNED`。
 - HUD：`ui/hud/BossBarWidget`（上方中間的名字和血條，資料是 `PlayerStatus.gauge`，判斷在 `logic/GaugeMeter`）。`PlayerStatus.finale` 為 `true` 且 `victory` 時，`ui/hud/GameClearScreen`（繼承 `ResultScreen`，在 `SurvivalHud.compose` 註冊在 `VictoryScreen` 旁邊）顯示「全破」、結局一句和擊殺數（這關沒有波次，所以用 `result.killSummary`，不寫第幾波），`VictoryScreen.describe` 遇到 `finale` 就回 `null`。
 - 線上：快照帶 `gauge`、`finale`，Boss 的殭屍紀錄 `type: 'boss'`，蓄力時多 `cast`（見 NETWORK.md）。頂樓是最後一章的最後一關，`SessionRoomGame.nextChapter` 找不到下一章，房間停在 `victory`；單機的 `ChapterAdvance` 一樣什麼都不做。從二樓帶上來的燃料進度 `BossObjective` 不讀也不改（`carryState()` 是 `null`，`restoreCarry` 沿用基底什麼都不做），換回二樓時照樣交回去。
 - 畫面（只在 `play=1` 安裝）：`play/zombieMotion.js` 的外觀表 `boss` 一項：`scale` 直接取 `BOSS_RULES.scale`（畫的大小和子彈打的大小是同一個數字），`reach` 讓手臂從肩膀拉長；`play/EnemyViewSet` 依 `scale` 放大模型。地上的警示是 `views/casts/CastViews`：每筆殭屍紀錄的 `cast`（單機由 `play/localEnemyRecords` 從 `telegraph` 抄，線上來自快照）交給該 `kind` 註冊的畫法，`castDrawers.js` 的 `SlamCastDrawer`（慢慢填滿的圓）和 `ChargeCastDrawer`（衝刺路線的長條）。
 - **新增一招**：寫一個 `BossMove` 子類（建構時給 `kind`、`windup`、`recover`、`cooldown`，實作 `reaches` 和 `strike`，或出手要持續好幾步就覆寫 `act`；要地上警示就覆寫 `telegraph`），數字加進 `BOSS_RULES`，再在 `Boss` 建構子的 `moves` 清單加一項（清單順序就是優先順序）。`BossBrain` 不用改。
 - **新增一種警示**：在 `castDrawers.js` 寫一個 `CastDrawer` 子類，在 `CastViews.standard` 加一行 `register('你的 kind', new 你的畫法(THREE))`；`kind` 要和那一招 `telegraph` 寫的一樣。
-- 在真的頂樓上（`test/BossRoof.test.js`、`test/BossRoomGame.test.js`）：Boss 在 `boss` 標記（1, -1.5），發射台標記在（2, -11.6），相距約 10 m，在衝刺範圍內。Boss 出現後先有 `entrance`（2.5 秒，`BOSS_RULES`）的登場時間：`Boss.activate` 叫 `BossBrain.rest(時間)`，這段時間只面向最近的玩家，不走路、不出招、沒有警示（物件池重用時重來，`muster` 不影響）；之後第一招通常是衝刺；靠近後會砸地；玩家躲到火箭後面它也找得到路繞過去。
+- 在真的頂樓上（`test/BossRoof.test.js`、`test/BossRoomGame.test.js`）：Boss 在 `boss` 標記（1, -1.5），發射台標記在（2, -11.6），相距約 10 m，在衝刺範圍內（觸發標記是 `pad_deck`）。Boss 出現後先有 `entrance`（2.5 秒，`BOSS_RULES`）的登場時間：`Boss.activate` 叫 `BossBrain.rest(時間)`，這段時間只面向最近的玩家，不走路、不出招、沒有警示（物件池重用時重來，`muster` 不影響）；之後第一招通常是衝刺；靠近後會砸地；玩家躲到火箭後面它也找得到路繞過去。
 - A8 結局：頂樓的關卡檔改成 `"objective": { "type": "boss_rescue", "spawn": "boss", "trigger": "launch_pad", "launch": "launch_pad", "huang": "huang_launch" }`，並新增 marker `huang_launch`（2, -14.4，火箭南側，朝火箭 `yaw` 0）。`RescueObjective`（繼承 `BossObjective`，覆寫 `bossDown`）：Boss 打贏前和原本一樣；Boss 死的那一步，老黃在 Boss 倒下的 x/z 臉朝下趴著出現（`HUANG_RESCUED { x, z }`），趴 0.5 秒（右手舉一下）、再 2.0 秒站起來（`riseSeconds` 2.5），然後以 1.8 m/s 沿 `HuangRoute`（用 session 的 `PathFinder.findPath` 找路，再用 `lineFree` 拉直成幾段）走到 `huang_launch`、面向火箭等著。他不是 entity：沒有碰撞、不會受傷、殭屍不理他、玩家可以穿過。Boss 死前看不到老黃（也不在籠子裡，`hostage` 標記和 `cage` 不用）。`game/rescue/`：`Huang`（純狀態機 hidden → rising → walking → waiting，`status` 給畫面和快照）、`HuangRoute`、`LaunchCall`（繼承 `access/ReachSpot`，`ElevatorLock` 當條件清單）。發射點是 `launch_pad` 標記（`r` 2.5，從身體邊緣算）：Boss 死前什麼都不給（E 照常撿槍彈）；Boss 死後老黃到之前站在圈內看到 `prompt.launch.waitHuang`，按 E 沒反應；他到了之後出現 `prompt.launch.go`，任何一個站著的玩家按 E 就 `launch`（`ROCKET_LAUNCHED { ownerId }`），下一步 `session.win()`，單機是全破畫面、線上房間 `victory`。HUD 那一行：`status.boss.fight` → `status.rescue.escort`（Boss 死到老黃走到）→ `status.rescue.launch`。畫面：`net/HuangMirror`（線上接 `snapshot.huang`）、`views/objectives/HuangView`（平滑、向 `huangMotion` 要姿勢）、`play/huangMotion`（`HuangMotion` 繼承 `HeroMotion`，趴、起身、走路）、`play/HuangFigure`（唯一 import three 的檔案，只由 `installGameplay` 和 `OnlineMode` 引入，經 `ObjectiveViews` 的 `huang` part 傳入）。測試：`Huang`、`HuangRoute`、`LaunchCall`、`RescueObjective`、`RescueRoof`（真的頂樓）、`HuangMirror`、`RescueRoomGame`（線上）、`huangMotion`、`HuangView`。
 - 還沒做：老黃被吞下、按指紋發射的**過場**（老黃現在直接在 Boss 倒下處出現）；（Boss 第二階段的字卡和音效是 G62；Boss 專屬的其他音效還沒有）；Boss 沒有專屬的受擊和招式動作（蓄力時只有地上的警示）；老黃站著等的地方沒有光圈；地上沒有標出發射台在哪裡（`launch_pad` 不是 `beacon`）。
 
@@ -533,6 +533,27 @@ stateDiagram-v2
 - 2F 的卡和電梯解鎖同一刻發生，兩張字卡由 `CardQueue` 排隊，兩個音效由 `StoryBeatSounds` 隔 0.6 秒。
 - 新增一個時刻：`BeatWatch.standard()` 加一行 `register(new StoryBeat({...}))`、兩個語系加 `card.*`、`storyBeatCues.js` 加一行、`SynthSounds` 加配方。
 - 不做：火箭發射到全破畫面之間、過場，留給 C7d。
+
+### G60／G61 第三章指引
+
+一個通用的 hook：`Objective.focusMarker()` 回傳全隊「現在」該去的 level marker（`{id, x, z, r}`）或 `null`，`focus` 是它的 id。狀態列的距離提示（`hintTarget`）和藍色外框都跟著它；線上由 snapshot 的 `focus` 帶（`FocusMirror`、`SnapshotStatus`）。
+
+| 樓層 | 狀態 | `focus` | 外框 |
+|---|---|---|---|
+| 一樓 `ch3` | 燃料沒滿 | `null` | 無 |
+| 一樓 | 燃料滿了（卡沒拿或已拿） | `to_ch3_2f`（`upstairs`；「上二樓找權限卡」／「上二樓搭電梯」） | 樓梯 `ch3_stairs` |
+| 二樓 `ch3_2f` | 燃料沒滿 | `null` | 無 |
+| 二樓 | 燃料滿了、卡沒拿 | `keycard_east_office` | 權限卡（`scale: 3`） |
+| 二樓 | 卡拿了、還沒搭 | `elevator_core` | 電梯門 |
+| 頂樓 | Boss 還沒出現 | `pad_deck` | 發射台 `launch_pad` |
+| 頂樓 | 打 Boss | `null` | 無 |
+| 頂樓 | Boss 死了、老黃在走 | `huang_launch` | 發射台 |
+| 頂樓 | 老黃在等 | `launch_pad` | 發射台 |
+| 頂樓 | 發射後 | `null` | 無 |
+
+- 外框：`views/objectives/FocusOutlineViews`（不 import `three`）依關卡 objective 的 `focusProps: { markerId: { prop, scale? } }` 建立，用 `PropFactory` 另做一份道具副本再 `OutlineShell.around`（因為 `StaticBatcher` 已經把關卡自己的 mesh 合併掉了），只顯示 `source.focus` 對應的道具；每筆可選 `scale`（外框放大倍數）、`strength`（0..1，外框不透明度倍率，預設 1，發射台用 0.4 讓台面像一層色調；同一個道具以第一筆為準，和 `scale` 一樣）、`beacon: true`（道具上方 0.3～2.6 m 的藍色穿牆細柱 `FocusBeaconMesh`，用同一個 `focus` 工廠畫，跟著外框一起出現和消失；給又扁又小、遠看不到的權限卡用）；view 不判斷過關條件種類或關卡名。單機 `source` 是 objective，線上是 `net/FocusMirror`。
+- 頂樓的觸發標記 `pad_deck`（type `boss_trigger`，中心 (2, -18)、r 6.5）蓋住整個發射台，`triggerReach` 仍是 0。它的中心在 `rocket` 碰撞盒裡，所以 `LevelData` 的「marker 不能在碰撞盒裡」檢查和除錯畫面的 unreachable 檢查（`level/findUnreachable.js`）都跳過 `boss_trigger`。
+- 新增一個有指引的步驟：在過關條件裡實作 `focusMarker()`，再在關卡的 `focusProps` 加一筆（marker id → 道具名）。
 
 ## 新增 HUD 元件
 

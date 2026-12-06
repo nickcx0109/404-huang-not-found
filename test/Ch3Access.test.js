@@ -77,12 +77,45 @@ test('shipped 2F end to end: full fuel, the card, then the elevator asks for the
   const pressE = () => session.context.events.emit(EVENTS.PICKUP_REQUESTED, { ownerId: 'p1' });
   const go = at => { Object.assign(controller, at); session.update(1 / 30); };
   assert.equal(session.objective.statusLine, 'status.keycard.find');
+  assert.equal(session.objective.focus, 'keycard_east_office');
   go(LIFT_STAND);
   assert.equal(session.pickups.offerFor(session.playerById('p1'), {}).note, 'prompt.elevator.needKeycard');
   go(CARD_STAND);
   pressE();
   assert.equal(session.objective.statusLine, 'status.elevator.take');
+  assert.equal(session.objective.focus, 'elevator_core');
   go(LIFT_STAND);
   pressE();
   assert.deepEqual(session.objective.takeDeparture(), { target: 'ch3_roof' });
+});
+
+test('shipped 1F: once the fuel is in, the stairs are the next step', t => {
+  const data = new LevelData(ground, 'ch3');
+  const session = createSession(data, { players: [{ id: 'p1', controller: { x: 0, z: 0, yaw: 0 } }] });
+  t.after(() => session.dispose());
+  session.start();
+  session.update(1 / 30);
+  assert.equal(session.objective.focus, null);
+  assert.equal(session.objective.statusLine, 'status.fuel.collect');
+  session.objective.restoreCarry(FULL_FUEL, session);
+  assert.equal(session.objective.focus, 'to_ch3_2f');
+  assert.equal(session.objective.statusLine, 'status.keycard.upstairs');
+});
+
+test('every focusProps entry names a marker and a prop of its level', () => {
+  for (const [name, level] of [['ch3', ground], ['ch3_2f', upper], ['ch3_roof', roof]]) {
+    const table = level.objective.focusProps;
+    if (name !== 'ch3_roof') assert.ok(table && Object.keys(table).length > 0, name + ' has a focusProps table');
+    for (const [markerId, entry] of Object.entries(table ?? {})) {
+      assert.ok(level.markers.some(marker => marker.id === markerId), name + ': marker ' + markerId);
+      assert.ok(level.props.some(prop => prop.name === entry.prop), name + ': prop ' + entry.prop);
+    }
+    assert.deepEqual(new LevelData(level, name).objective.focusProps, table, name + ': LevelData keeps the table');
+  }
+});
+
+test('the key card has a beacon and the launch pad a lowered strength; nothing else does', () => {
+  assert.deepEqual(Object.entries(upper.objective.focusProps).filter(([, e]) => e.beacon).map(([id]) => id), ['keycard_east_office']);
+  assert.ok(roof.objective.focusProps.pad_deck.strength > 0 && roof.objective.focusProps.pad_deck.strength < 1);
+  assert.equal(ground.objective.focusProps.to_ch3_2f.beacon, undefined);
 });

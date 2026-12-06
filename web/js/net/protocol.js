@@ -94,7 +94,7 @@ const isOptionalList = (value, isItem) => value === undefined || isList(value, i
 /**
  * Required fields per server message type (NETWORK.md, Server → Client); anything failing
  * these is ignored. Error codes are any string so new server codes need no client change.
- * `pickups`, `crates` and `effects` are the optional snapshot fields; `room.host` and `room.token` are optional for older servers.
+ * `pickups`, `crates`, `effects` and `focus` (a marker id or null) are the optional snapshot fields; `room.host` and `room.token` are optional for older servers.
  */
 const SERVER_SHAPES = Object.freeze({
   [SERVER_MESSAGES.ROOM]: (m) => isString(m.code) && isString(m.you) && isList(m.players, isRosterEntry)
@@ -110,6 +110,7 @@ const SERVER_SHAPES = Object.freeze({
     && (m.level === undefined || isString(m.level))
     && (m.cleared === undefined || (isArray(m.cleared) && m.cleared.every(isString)))
     && (m.flow === undefined || m.flow === null || (isObject(m.flow) && isFiniteNumber(m.flow.progress)))
+    && (m.focus === undefined || m.focus === null || isString(m.focus))
     && isOptionalList(m.crates, isSnapshotCrate) && isOptionalList(m.effects, isSnapshotEffect),
   [SERVER_MESSAGES.EVENT]: (m) => isString(m.name) && isObject(m.detail),
 });

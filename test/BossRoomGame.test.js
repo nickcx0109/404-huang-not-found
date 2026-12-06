@@ -31,6 +31,7 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
   step(3);
   assert.equal(last('p1').gauge, null, 'no bar before the boss is up');
   assert.equal(last('p1').line, 'status.boss.approach');
+  for (const id of ['p1', 'p2']) assert.equal(last(id).focus, 'pad_deck');
   go('p1', 2, -11.6);
   step(2);
   for (const id of ['p1', 'p2']) {
@@ -38,6 +39,7 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
     assert.equal(bossRecord(id).type, 'boss');
   }
   assert.equal(last('p1').line, 'status.boss.fight');
+  for (const id of ['p1', 'p2']) assert.equal(last(id).focus, null, 'nothing to walk to during the fight');
   // Its entrance: for the first 2 seconds no warning reaches any browser and nobody is hurt.
   const hurt = [];
   const bossId = bossRecord('p1').id;
@@ -63,6 +65,7 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
   assert.equal(last('p2').state, 'playing');
   assert.equal(last('p2').gauge, null);
   assert.equal(last('p2').line, 'status.rescue.escort');
+  assert.equal(last('p2').focus, 'huang_launch');
   assert.equal(last('p2').huang.state, 'rising');
   assert.equal(last('p2').finale, true, 'the roof still ends the story');
 });

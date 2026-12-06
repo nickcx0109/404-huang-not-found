@@ -39,6 +39,7 @@ test('online roof ending: Huang comes out, walks to the rocket, and E ends the r
   step(2);
   for (const id of ['p1', 'p2']) {
     assert.equal(last(id).line, 'status.rescue.escort');
+    assert.equal(last(id).focus, 'huang_launch');
     assert.equal(last(id).huang.state, 'rising');
     assert.ok(Math.abs(last(id).huang.x - boss.position.x) < 0.05);
     assert.ok(Math.abs(last(id).huang.z - boss.position.z) < 0.05);
@@ -57,6 +58,7 @@ test('online roof ending: Huang comes out, walks to the rocket, and E ends the r
   assert.ok(Math.abs(huang.x - 2) < 0.01 && Math.abs(huang.z + 14.4) < 0.01);
   assert.equal(huang.yaw, 0);
   assert.equal(last('p1').line, 'status.rescue.launch');
+  for (const id of ['p1', 'p2']) assert.equal(last(id).focus, 'launch_pad');
   assert.equal(me('p2').offer.verb, 'prompt.launch.go');
   assert.equal(new HuangMirror().apply(last('p2').huang), true);
   assert.ok(parseServerMessage(JSON.stringify(last('p1'))), 'the browser accepts the snapshot');

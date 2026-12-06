@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { HuangView, HUANG_FOLLOW } from '../web/js/views/objectives/HuangView.js';
 import { HuangMirror } from '../web/js/net/HuangMirror.js';
 import { ObjectiveViews } from '../web/js/play/ObjectiveViews.js';
+import { ObjectiveViewGroup } from '../web/js/play/ObjectiveViewGroup.js';
+import { FocusOutlineViews } from '../web/js/views/objectives/FocusOutlineViews.js';
 
 const near = (actual, expected, message) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, (message || '') + ' expected ' + expected + ', got ' + actual);
@@ -110,4 +112,17 @@ test('ObjectiveViews builds a HuangView for boss_rescue: a mirror online, the ob
   const objective = { huangStatus: { state: 'hidden', x: 0, z: 0, yaw: 0, rise: 0 } };
   const local = ObjectiveViews.standard().create(level, { ...parts, objective });
   assert.equal(local.source, objective);
+});
+
+test('a boss_rescue level with focusProps, a scene, props and an outline factory also gets the focus outline', () => {
+  const level = { objective: { type: 'boss_rescue', focusProps: { launch_pad: { prop: 'launch_pad' } } }, markers: [],
+    props: [{ name: 'launch_pad' }], collider() {}, collisionBox() {} };
+  const parts = { root: { children: [] }, localId: 'p1', locate: () => null, scene: { add() {}, remove() {} },
+    props: { create: prop => ({ of: prop.name }) } };
+  const registry = ObjectiveViews.standard({ focus: () => ({ around: copy => ({ copy }), dispose() {} }) });
+  const group = registry.create(level, { ...parts, objective: null });
+  assert.ok(group instanceof ObjectiveViewGroup);
+  assert.equal(group.views.length, 2);
+  assert.ok(group.views[0] instanceof HuangView && group.views[1] instanceof FocusOutlineViews);
+  assert.ok(ObjectiveViews.standard().create(level, { ...parts, objective: null }) instanceof HuangView, 'no outline factory: just Huang');
 });

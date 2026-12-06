@@ -515,13 +515,15 @@ export class LevelData {
       const dz = Math.max(0, Math.abs(spawn.z - collider.z) - collider.d / 2);
       return dx * dx + dz * dz < PLAYER_BODY.radius * PLAYER_BODY.radius;
     };
-    const check = (list, path) =>
+    const check = (list, path, skip = () => false) =>
       list.forEach((s, i) => {
+        if (skip(s)) return;
         const hit = this.collisionBoxes.find((c) => inside(s, c));
         if (hit) v.warn(path + '[' + i + ']', 'is inside collider "' + hit.id + '"');
       });
     check(this.spawns.players, 'spawns.players');
     check(this.spawns.zombies, 'spawns.zombies');
-    check(this.markers, 'markers');
+    // A trigger area (the roof's launch pad) may cover a collider on purpose; nobody stands at its centre.
+    check(this.markers, 'markers', (m) => m.type === 'boss_trigger');
   }
 }

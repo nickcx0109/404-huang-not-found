@@ -5,6 +5,7 @@ import { EVENTS } from '../web/js/game/events.js';
 import { Objectives } from '../web/js/game/objectives/Objectives.js';
 import { FuelObjective } from '../web/js/game/objectives/FuelObjective.js';
 import { FuelKeycardObjective } from '../web/js/game/objectives/FuelKeycardObjective.js';
+import { AccessProgress } from '../web/js/game/access/AccessProgress.js';
 import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
 
 const STEP = 1 / 30;
@@ -153,6 +154,57 @@ test('a plain fuel state or another kind leaves the card not taken', t => {
   assert.equal(objective.accessProgress.keycard, false);
 });
 
+test('focus: nothing before the fuel, then the card, then the lift (the same marker objects)', t => {
+  const { session, go, pressE, deliver, objective } = run();
+  t.after(() => session.dispose());
+  const [card, elev] = ['card', 'elev'].map(id => session.context.level.markers.find(m => m.id === id));
+  assert.equal(objective.focus, null);
+  assert.equal(objective.hintTarget(session.context.level), null);
+  deliver('p1');
+  assert.equal(objective.focus, 'card');
+  assert.equal(objective.hintTarget(session.context.level), card);
+  go('p1', 19, 0);
+  pressE('p1');
+  assert.equal(objective.focus, 'elev');
+  assert.equal(objective.hintTarget(session.context.level), elev);
+});
+
+const upFloor = () => floor({
+  markers: [
+    { id: 'fuel_01', type: 'fuel', x: 5, z: 0, r: 0.8 },
+    { id: 'fuel_02', type: 'fuel', x: 10, z: 0, r: 0.8 },
+    { id: 'lift', type: 'objective', x: 0, z: -10, r: 1.6 },
+    { id: 'up', type: 'exit', x: -20, z: 0, r: 0.8 },
+  ],
+});
+
+test('a floor with no card or lift but an upstairs sends the team to the stairs', t => {
+  const { session, objective } = run(upFloor());
+  t.after(() => session.dispose());
+  const up = session.context.level.markers.find(m => m.id === 'up');
+  const upObjective = new FuelKeycardObjective({ ...OBJECTIVE, upstairs: 'up' }, session.context.level);
+  assert.equal(upObjective.statusLine, 'status.fuel.collect');
+  assert.equal(upObjective.focus, null);
+  upObjective.restoreCarry(COMPLETE_FUEL, session);
+  assert.equal(upObjective.focus, 'up');
+  assert.equal(upObjective.hintTarget(session.context.level), up);
+  assert.equal(upObjective.statusLine, 'status.keycard.upstairs');
+  upObjective.restoreCarry({ ...COMPLETE_FUEL, access: AccessProgress.NONE.withKeycard('p1').toJSON() }, session);
+  assert.equal(upObjective.statusLine, 'status.elevator.upstairs');
+  assert.equal(upObjective.focus, 'up');
+  assert.equal(objective.statusLine, 'status.fuel.collect');
+});
+
+test('a floor with no upstairs keeps the find and take lines', t => {
+  const { session, deliver, go, pressE, objective } = run();
+  t.after(() => session.dispose());
+  deliver('p1');
+  assert.equal(objective.statusLine, 'status.keycard.find');
+  go('p1', 19, 0);
+  pressE('p1');
+  assert.equal(objective.statusLine, 'status.elevator.take');
+});
+
 test('a bad level throws', () => {
   const level = floor();
   const noTo = { ...level, objective: { ...OBJECTIVE, to: undefined } };
@@ -161,6 +213,7 @@ test('a bad level throws', () => {
   assert.throws(() => new FuelKeycardObjective(OBJECTIVE, two), TypeError);
   const lifts = { markers: [...level.markers, { id: 'elev2', type: 'elevator', x: 1, z: 1, r: 1 }] };
   assert.throws(() => new FuelKeycardObjective(OBJECTIVE, lifts), TypeError);
+  assert.throws(() => new FuelKeycardObjective({ ...OBJECTIVE, upstairs: 'nowhere' }, level), /Upstairs marker "nowhere"/);
 });
 
 test('accessStatus is open only after the fuel and the card', t => {

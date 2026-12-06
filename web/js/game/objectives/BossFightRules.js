@@ -4,7 +4,7 @@
  * with the boss. A level file may override any of them in its `objective` block.
  */
 export const BOSS_FIGHT_RULES = Object.freeze({
-  /** Metres added to the trigger marker's radius: a standing player this close to the rocket calls the boss up. */
+  /** Metres added to the trigger marker's radius (the shipped roof's trigger, `pad_deck`, already covers the whole pad). */
   triggerReach: 0,
   /** Small zombies that arrive together in phase 2. */
   addsPerWave: 3,

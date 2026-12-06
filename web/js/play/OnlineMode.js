@@ -160,7 +160,7 @@ export class OnlineMode extends GameMode {
     this.bloodViews = new BloodSprayViews(app.scene, events, { locate: shooter => this.standIns.player(shooter).position });
     // What the level's objective shows in the world (chapter 3: the fuel barrels); the snapshots say what happened to it.
     this.objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
-      root: app.built.root, objective: null, localId: id,
+      root: app.built.root, objective: null, localId: id, scene: app.scene, props: app.propFactory,
       huang: () => new HuangFigure(app.scene),
       locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
     });
@@ -197,7 +197,7 @@ export class OnlineMode extends GameMode {
       predictedAmmo: ammo => this.cadence.predictedAmmo(ammo, now()),
       get reloading() { return Boolean(mode.loadout.current?.reloading); },
       specOf: weaponId => this.specs.get(weaponId),
-    }, guide.hintTarget(app.level));
+    }, guide.hintTarget(app.level), app.level);
     this.teamScreen = new TeamRoomScreen(document, { i18n: app.i18n });
     this.heroScreen = new HeroSelectScreen(document, { i18n: app.i18n });
     this.readyScreen = new ReadyRoomScreen(document, { i18n: app.i18n });
