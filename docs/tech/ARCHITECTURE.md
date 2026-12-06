@@ -101,7 +101,7 @@ PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then run
 
 - 聲音的路：音效（`Synth`）和音樂各走一條匯流排 → `master` → 限幅器（`DynamicsCompressorNode`，threshold -4 dB、ratio 20、attack 2 ms）→ 喇叭。`WebAudioOutput` 在第一次點擊或按鍵時才建立 `AudioContext`（瀏覽器的自動播放限制）。瀏覽器沒有 `createDynamicsCompressor` 時直接接喇叭。
 - 音量：`master = 1 ×` 主音量滑桿，音效／音樂匯流排各乘自己的滑桿。滑桿位置經 `VolumeCurve` 轉成增益（預設平方），所以 50% 聽起來大約是一半大聲，不是幾乎沒差。基準音量是 1（以前是 0.45），大聲時由限幅器壓住，不會破音。
-- 暫停：`PausePolicy` 決定什麼時候整個 `AudioContext` 暫停：只有遊戲正在進行（`playing`、`wave-break`）而滑鼠沒有鎖定時（按了 Esc）。主選單、結算畫面、線上組隊房間都照常有聲音。
+- 暫停：`PausePolicy` 決定什麼時候整個 `AudioContext` 暫停：只有遊戲正在進行（`playing`、`wave-break`）而滑鼠沒有鎖定時（按了 Esc）。主選單、結算畫面、線上組隊房間都照常有聲音。線上遊戲按 Esc 並不會暫停，所以 `OnlineMode` 對 `installAudio` 傳入 `NeverPausePolicy`（同樣的 `paused(locked)` 介面，永遠回 `false`），Esc 時音樂與音效照常；音樂降音量也跟著同一個策略。
 - 遊戲音樂：`music/GameMusic` 把音樂檔解碼成 `AudioBuffer`，用 `loop = true` 無縫重播，每首一個 gain node 接到 `music` 匯流排（音樂滑桿只控制匯流排，淡入淡出只動每首自己的 gain node）。`installAudio` 每 100 ms 呼叫一次 `update`（用計時器而不是遊戲迴圈，因為選單和暫停時遊戲迴圈不更新）。純邏輯在 `music/logic/`（有 `test/`）：
   - `MusicPlaylist`：讀 `web/assets/music/tracks.json`（主選單一首、每關一首、`fallback` 給沒列到的關卡、每首音量、淡入淡出秒數）。**換歌只要改這個檔的一行**；檔案來源與授權在 `web/assets/music/CREDITS.md`，轉檔用 `node tools/audio/make_music.mjs`。
   - `MusicDirector`：依遊戲狀態決定放哪首、多大聲。主選單放選單曲；開打後放關卡曲；暫停 0.35、倒地或死亡 0.45、Game Over 0.35、勝利 0.6（`MUSIC_LEVELS`）。
