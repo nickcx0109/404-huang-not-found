@@ -135,6 +135,14 @@ test('a leap at a player who stepped aside misses, and it lands in recover', () 
   assert.equal(pouncer.lift, 0);
 });
 
+test('low cover (sandbags) is flown over, so a leap across it still catches the player', () => {
+  const world = pouncerWorld();
+  const pouncer = world.spawn(10, 0);
+  world.ctx.collision.add(new Aabb(4, 0, -3, 5, 0.8, 3));
+  assert.ok(world.until(() => phase(pouncer) === 'pin', 6) !== null, 'pinned across the low box');
+  assert.equal(world.player.pinned, true);
+});
+
 test('a wall in the way stops the leap: a miss', () => {
   const world = pouncerWorld();
   const pouncer = world.spawn(10, 0);

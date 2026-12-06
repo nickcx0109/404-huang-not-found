@@ -11,14 +11,21 @@ import { SnapshotWriter } from '../server/game/SnapshotWriter.js';
 import { parseServerMessage } from '../web/js/net/protocol.js';
 
 const STEP = 1 / 30;
+/** A small seeded generator, so the stream always spawns the Pouncer at the same places. */
+const seeded = seed => () => {
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 /** Chapter 2 with a stream of nothing but Pouncers, so the shared session (the one the server runs) meets one. */
 const pouncerStream = { ...ch2, stream: { ...ch2.stream, maxAlive: 1, perExtraPlayer: 0, types: { pouncer: 1 } } };
 
-function session(t, ids = ['p1']) {
+function session(t, ids = ['p1'], seed = 3) {
   const spots = ch2.spawns.players;
   const players = ids.map((id, index) => ({ id, name: id, controller: { x: spots[index % spots.length].x, y: 0, z: spots[index % spots.length].z, yaw: 0, pitch: 0 } }));
-  const game = createSession(pouncerStream, { players, difficulty: new Difficulty({ count: 10 }) });
+  const game = createSession(pouncerStream, { players, difficulty: new Difficulty({ count: 10 }), rng: seeded(seed) });
   t.after(() => game.dispose());
   game.start();
   return game;
@@ -98,4 +105,12 @@ test('a downed player is let go of, and the snapshot the server would send is va
   assert.equal(pinnedSeen, true);
   assert.equal(player.downed, true);
   assert.equal(player.pinned, false, 'downed: the Pouncer let go');
+});
+
+test('wherever the stream puts it, a Pouncer works its way to a player standing still and pins them', t => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const game = session(t, ['p1'], seed);
+    assert.ok(run(game, () => game.playerById('p1').pinned, 60), 'seed ' + seed + ' pinned');
+    game.dispose();
+  }
 });
