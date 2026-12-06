@@ -7,6 +7,7 @@ import { Difficulty } from '../web/js/game/Difficulty.js';
 import { LayeredDirector } from '../web/js/game/LayeredDirector.js';
 import { AmbientHordeDirector } from '../web/js/game/AmbientHordeDirector.js';
 import { EncounterZones } from '../web/js/game/EncounterZones.js';
+import { ZoneSettings } from '../web/js/game/horde/ZoneSettings.js';
 import { ZoneRamp } from '../web/js/game/horde/ZoneRamp.js';
 import { RouteHordeRamp } from '../web/js/game/horde/HordeRamp.js';
 import { EVENTS } from '../web/js/game/events.js';
@@ -28,7 +29,11 @@ function seeded(seed) {
 test('chapter 1 asks for zones whose groups all exist and cover the fixed groups exactly once', () => {
   const zoned = ch1.horde.zones.list.flatMap(zone => zone.groups).sort();
   assert.deepEqual(zoned, ch1.ambush.groups.map(group => group.id).sort());
-  assert.deepEqual({ ...ch1.horde.zones.trickle }, { maxAlive: 20, interval: 6, batch: 10 }, 'a cleared zone brings 10 every 6 s, 20 at most');
+  const trickle = new ZoneSettings(ch1.horde.zones).trickle;
+  assert.equal(trickle.quietSeconds, 18, 'a breather before the batches start');
+  assert.equal(trickle.interval, 6);
+  assert.deepEqual([1, 2, 3].map(n => trickle.batchFor(n)), [4, 7, 10], 'a batch of 4, plus 3 for each extra player');
+  assert.deepEqual([1, 2, 3].map(n => trickle.maxAliveFor(n)), [8, 14, 20], 'up to 8 alive, plus 6 for each extra player');
   assert.ok(ch1.horde.zones.trickle.interval > ch1.horde.spawnInterval, 'a cleared zone is quieter than the open road');
 });
 
@@ -83,12 +88,12 @@ test('a real chapter 1 session: clearing the first zone announces it and thins t
   assert.deepEqual(cleared, ['camp'], 'the first zone was announced, and only that one');
   assert.equal(zones.current, 0);
   assert.equal(zones.inClearedZone, true);
-  assert.ok(ramp.count(6) <= ch1.horde.zones.trickle.maxAlive);
+  assert.ok(ramp.count(6) <= ch1.horde.zones.trickle.maxAlive, 'with one player it is the single-player cap');
   assert.ok(ramp.interval(4) >= ch1.horde.zones.trickle.interval);
   session.dispose();
 });
 
-test('a real chapter 1 session: a cleared zone gets a batch of 10 every 6 s and never more than 20 alive', () => {
+test('a real chapter 1 session: a cleared zone gets a batch of 4 every 6 s and never more than 8 alive for one player', () => {
   const controller = { x: 0, y: 0, z: 8, yaw: 0, pitch: 0 };
   const session = createSession(ch1, { players: [{ id: 'p1', controller }], rng: seeded(9) });
   session.start();
@@ -115,7 +120,7 @@ test('a real chapter 1 session: a cleared zone gets a batch of 10 every 6 s and 
     if (spawned > before) arrivals++;
     mostAlive = Math.max(mostAlive, ctx.enemies.filter(enemy => enemy.damageable.alive).length);
   }
-  assert.ok(biggest >= 5, `a batch arrives together, not one at a time (largest ${biggest})`);
+  assert.ok(biggest >= 3, `a batch arrives together, not one at a time (largest ${biggest})`);
   assert.ok(biggest <= ch1.horde.zones.trickle.batch, `largest batch ${biggest}`);
   assert.ok(mostAlive <= ch1.horde.zones.trickle.maxAlive, `alive ${mostAlive}`);
   assert.ok(arrivals >= 1, 'it keeps coming');
