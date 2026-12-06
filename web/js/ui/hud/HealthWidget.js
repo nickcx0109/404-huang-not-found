@@ -12,7 +12,8 @@ const HIT_FLASH_SECONDS = 0.22;
  * Your health, bottom left under your teammates: a number and one brush stroke.
  * When hurt the stroke drops at once and leaves a dark red piece behind that drains away;
  * below the low-health threshold the number turns red and throbs.
- * While you are down a line above it says so in words, next to the same mark teammates get.
+ * While you are down a line above it says so in words, next to the same mark teammates get; while a zombie
+ * holds you to the ground a line says that, and a teammate has to shoot it off.
  * Online, the face of the hero you picked stands beside the number, as it does for teammates.
  */
 export class HealthWidget extends HudWidget {
@@ -24,11 +25,19 @@ export class HealthWidget extends HudWidget {
     this.downLine.hidden = true;
     this.downLine.textContent = i18n.t('health.down');
     this._down = false;
+    // While a zombie holds you to the ground: the other line the widget can show above the number.
+    this.pinLine = this.part('div', 'hud-health__pin hud-down');
+    this.pinLine.hidden = true;
+    this.pinLine.textContent = i18n.t('health.pinned');
+    this._pinned = false;
     this.face = this.part('span', 'hud-health__face');
     this.face.setAttribute('aria-hidden', 'true');
     this.face.hidden = true;
     this._hero = null;
-    this._unsubscribe.push(i18n.onChange(() => { this.downLine.textContent = this.i18n.t('health.down'); }));
+    this._unsubscribe.push(i18n.onChange(() => {
+      this.downLine.textContent = this.i18n.t('health.down');
+      this.pinLine.textContent = this.i18n.t('health.pinned');
+    }));
     this.number = this.part('div', 'hud-health__num hud-num');
     const shadow = this.part('div', 'hud-health__stroke');
     this.bar = this.part('div', 'hud-health__bar', shadow);
@@ -54,8 +63,15 @@ export class HealthWidget extends HudWidget {
       this.el.classList.toggle('is-down', down);
       this.attention.poke();
     }
-    // Being down must stay on screen; low health pins the widget as well (show()).
-    if (down) this.attention.pin(true);
+    const pinned = Boolean(status.pinned) && !down;
+    if (pinned !== this._pinned) {
+      this._pinned = pinned;
+      this.pinLine.hidden = !pinned;
+      this.el.classList.toggle('is-pinned', pinned);
+      this.attention.poke();
+    }
+    // Being down or pinned must stay on screen; low health pins the widget as well (show()).
+    if (down || pinned) this.attention.pin(true);
     const hero = status.hero ?? null;
     if (hero !== this._hero) {
       this._hero = hero;
