@@ -245,6 +245,11 @@ export const en = Object.freeze({
   'result.gameClear': 'GAME CLEARED',
   'result.gameClearStory': 'Lao Huang is saved. The four of them board the rocket for Mars.',
   'result.killSummary': 'KILLS  {kills}',
+  'result.col.kills': 'KILLS',
+  'result.col.revives': 'REVIVES',
+  'result.col.downs': 'DOWNED',
+  'result.col.weapon': 'MAIN WEAPON',
+  'result.noWeapon': '-',
 
   // Status Line
   'status.restart': 'CLICK RESTART OR PRESS ENTER',
