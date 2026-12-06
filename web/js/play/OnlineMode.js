@@ -162,8 +162,9 @@ export class OnlineMode extends GameMode {
     });
     // The server's objective decides; this copy only knows where its beacon is and when to offer E.
     const standing = { position: { x: 0, z: 0 }, damageable: { alive: true }, downed: false };
+    const guide = Objectives.standard().create(app.level.objective, app.level);
     this.beacon = ObjectiveBeacon.create(app.scene, {
-      events, objective: Objectives.standard().create(app.level.objective, app.level), level: app.level, props: app.propFactory,
+      events, objective: guide, level: app.level, props: app.propFactory,
       locate: () => {
         if (!this.view.canAct) return null;
         standing.position.x = app.player.x;
@@ -188,7 +189,7 @@ export class OnlineMode extends GameMode {
       predictedAmmo: ammo => this.cadence.predictedAmmo(ammo, now()),
       get reloading() { return Boolean(mode.loadout.current?.reloading); },
       specOf: weaponId => this.specs.get(weaponId),
-    });
+    }, guide.hintTarget(app.level));
     this.teamScreen = new TeamRoomScreen(document, { i18n: app.i18n });
     this.heroScreen = new HeroSelectScreen(document, { i18n: app.i18n });
     this.readyScreen = new ReadyRoomScreen(document, { i18n: app.i18n });
