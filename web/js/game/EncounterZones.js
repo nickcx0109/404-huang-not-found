@@ -1,6 +1,6 @@
 import { WaveDirector } from './WaveDirector.js';
 import { AMBUSH_STATES } from './horde/AmbushGroup.js';
-import { ZoneSettings } from './horde/ZoneSettings.js';
+import { ZoneSettings, QuietTrickle } from './horde/ZoneSettings.js';
 import { EVENTS } from './events.js';
 
 /**
@@ -12,8 +12,10 @@ import { EVENTS } from './events.js';
  * - A zone is cleared once all its fixed groups are `done` (every zombie put out or dropped) and at most
  *   `clearedAlive` of their zombies are still alive (told apart by the GuardPost they stand under). Cleared is for good,
  *   and announced once (EVENTS.ZONE_CLEARED).
- * - `trickle` is what the random horde may do now: `null` while the players are in a zone that is not cleared, else
- *   the thin `{ maxAlive, interval }` of the level file. ZoneRamp turns that into the ambient horde's limits.
+ * - `trickle` is what the random horde may do now: `null` while the players are in a zone that is not cleared; a
+ *   QuietTrickle (nothing comes) for the first `quietSeconds` after the zone was cleared, counted in simulated time
+ *   (the sum of the update steps, never the wall clock); then the level file's ZoneTrickle. ZoneRamp turns that into
+ *   the ambient horde's limits.
  *
  * Pure logic: no Three.js, no DOM. The level numbers come from ZoneSettings, none are here.
  */
@@ -35,6 +37,11 @@ export class EncounterZones extends WaveDirector {
     this.reached = 0;
     /** True per zone, in the order of the level file, once it is cleared. */
     this.cleared = this.settings.list.map(() => false);
+    /** Simulated seconds since the run started. */
+    this.elapsed = 0;
+    /** Per zone, the `elapsed` at which it was cleared (null while it is not). */
+    this.clearedAt = this.settings.list.map(() => null);
+    this._quiet = new QuietTrickle(this.settings.trickle.interval);
     this._standing = [];
   }
 
@@ -52,7 +59,11 @@ export class EncounterZones extends WaveDirector {
   get inClearedZone() { return this.cleared[this.current]; }
 
   /** The thin trickle the random horde is held to right now, or null when it should run as usual. */
-  get trickle() { return this.inClearedZone ? this.settings.trickle : null; }
+  get trickle() {
+    if (!this.inClearedZone) return null;
+    const trickle = this.settings.trickle;
+    return this.elapsed - this.clearedAt[this.current] < trickle.quietSeconds ? this._quiet : trickle;
+  }
 
   /** The zones never spawn; Session must not end the wave on their account either. */
   get openEnded() { return true; }
@@ -60,10 +71,13 @@ export class EncounterZones extends WaveDirector {
   start(wave, ctx) {
     this.reached = 0;
     this.cleared.fill(false);
+    this.clearedAt.fill(null);
+    this.elapsed = 0;
   }
 
   update(dt, ctx) {
     if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Zones update dt must be non-negative and finite');
+    this.elapsed += dt;
     const standing = this._standing;
     standing.length = 0;
     for (const player of ctx.players) if (player.damageable.alive && !player.downed) standing.push(player);
@@ -75,6 +89,7 @@ export class EncounterZones extends WaveDirector {
     for (let index = 0; index < list.length; index++) {
       if (this.cleared[index] || !this._isCleared(list[index], ctx)) continue;
       this.cleared[index] = true;
+      this.clearedAt[index] = this.elapsed;
       ctx.events.emit(EVENTS.ZONE_CLEARED, { zoneId: list[index].id, index });
     }
   }
