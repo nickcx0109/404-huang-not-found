@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PropSet } from './PropSet.js';
+import { Atmosphere } from './ch2/Atmosphere.js';
 
 // Ch2Props: greybox stand-ins for chapter 2 (the plaza in front of the MVIDIA gate).
 // Same contract as CommonProps.js: each builder gets { prop, size, factory } and returns an
@@ -57,6 +58,9 @@ export class Ch2Props extends PropSet {
     barricade: Ch2Props.barricade,
     warning_light: Ch2Props.warningLight,
     warning_beacon: Ch2Props.warningLight,
+    street_lamp_lit: Atmosphere.litStreetLamp,
+    ch2_far_glow: Atmosphere.farGlow,
+    ch2_ground_mist: Atmosphere.groundMist,
   };
 
   static get extras() {
