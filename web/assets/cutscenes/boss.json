@@ -1,0 +1,171 @@
+{
+  "name": "boss",
+  "note": "Cutscene 4, rooftop boss appears: the eight storyboard frames in docs/story/cutscenes/storyboard/ch4 (their file numbers 02-08 are shifted; each frame is named here after the script shot it shows), resized to 1600x900 webp, with slow push-ins and typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. Shots c4_02 (rocket panorama) and c4_08 have no frame and are left out. No `next`: the boss fight (G38) calls playCutscene('boss').",
+  "shots": [
+    {
+      "id": "c4_01",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_01.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "ARRIVED AT THE ROOFTOP"
+        ]
+      }
+    },
+    {
+      "id": "c4_03",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_03.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "AT LAST"
+        ]
+      }
+    },
+    {
+      "id": "c4_04",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_04.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      }
+    },
+    {
+      "id": "c4_05",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_05.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      }
+    },
+    {
+      "id": "c4_06",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_06.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "SOMETHING'S COMING"
+        ]
+      }
+    },
+    {
+      "id": "c4_07",
+      "type": "image",
+      "duration": 4,
+      "image": "c4_07.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.08
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "THE BOSS APPEARS"
+        ]
+      }
+    },
+    {
+      "id": "c4_09",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_09.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.08
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "ABOUT TO BE EATEN"
+        ]
+      }
+    },
+    {
+      "id": "c4_10",
+      "type": "image",
+      "duration": 2,
+      "image": "c4_10.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.1
+        }
+      }
+    },
+    {
+      "id": "title",
+      "type": "title",
+      "captions": {
+        "delaySeconds": 0.5,
+        "charSeconds": 0.18,
+        "holdSeconds": 1.4,
+        "position": "center",
+        "lines": [
+          "最終戰"
+        ]
+      }
+    }
+  ]
+}
