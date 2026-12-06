@@ -50,16 +50,21 @@ function beamTexture() {
   });
 }
 
+/** How wide each nested shell of a light cone is, as a share of the cone's radius. */
+const SHELLS = [1, 0.89, 0.78, 0.67, 0.56, 0.45, 0.34, 0.23];
+
 /**
  * A cone of lit fog in front of a lamp. It opens along -Z from the origin; `reach` and `radius`
  * in metres. Purely additive: it never darkens anything and costs no real light.
  */
 export function lightCone(color, reach, radius, strength) {
-  // Four cones inside one another, each very faint: where they overlap the fog is brighter,
-  // so the beam is densest along its axis and has no hard rim.
+  // Eight cones inside one another, each very faint: where they overlap the fog is brighter,
+  // so the beam is densest along its axis and has no hard rim. Four were enough for a beam seen
+  // from far off, but from beside a street lamp they showed as four separate wedges; eight steps of
+  // half the brightness add up to the same beam and read as one gradient.
   const positions = [];
   const uvs = [];
-  [1, 0.78, 0.56, 0.34].forEach((share) => {
+  SHELLS.forEach((share) => {
     const shell = new THREE.ConeGeometry(radius * share, reach, 24, 1, true).toNonIndexed();
     shell.translate(0, -reach / 2, 0); // tip at the origin
     shell.rotateX(Math.PI / 2);        // opening toward -Z
@@ -72,7 +77,7 @@ export function lightCone(color, reach, radius, strength) {
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.computeBoundingSphere();
   const material = new THREE.MeshBasicMaterial({
-    map: beamTexture(), color: color.clone().multiplyScalar(strength), transparent: true,
+    map: beamTexture(), color: color.clone().multiplyScalar(strength * 4 / SHELLS.length), transparent: true,
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
   });
   material.name = 'ch1:beam';
