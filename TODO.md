@@ -47,6 +47,7 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
+- [~] **G67 隊友被撲倒時提示其他人**（使用者 12/7 要求）：G65 撲擊者壓住玩家時，只有被壓的人看到「被撲倒了！隊友快救你」。其他隊友的畫面要顯示「（名字）被撲倒了！快支援他」（英文 `{name} IS PINNED - HELP THEM`），同時有好幾人被壓就各一行或合併顯示；脫困後消失。被壓的人自己的提示不變。（進行中：@big0527，分支 feat/pinned-teammate-alert）
 - [ ] **B36 第二章破解進度條和 Boss 血條位置重疊**：`.hud-objective-bar`（第二章破解進度）和 `.hud-boss` 都在畫面上方 1.5em，沒有規則把它們錯開。現在不會同時出現（一個在第二章、一個在第三章），但之後如果有關卡同時用到就會疊在一起。在 `web/css/hud.css` 加錯開規則，`test/HudLayout.test.js` 補一項測試。
 
 ## 其他
