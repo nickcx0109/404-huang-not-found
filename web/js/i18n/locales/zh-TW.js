@@ -195,6 +195,7 @@ export const zhTW = Object.freeze({
   'status.lobby': '點一下開始',
   'status.waveBreak': '下一波倒數 {seconds} 秒',
   'status.findCar': '找到裝甲車',
+  'status.hint': '{line}：{metres} 公尺 {arrow}',
   'status.fuel.collect': '把燃料桶背到貨梯',
   'status.fuel.done': '燃料已送滿：去拿權限卡，搭電梯上頂樓',
   'tally.fuel': '燃料',
