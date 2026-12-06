@@ -8,6 +8,8 @@ import { BossObjective } from '../web/js/game/objectives/BossObjective.js';
 import { RescueObjective } from '../web/js/game/objectives/RescueObjective.js';
 import { Boss } from '../web/js/enemies/boss/Boss.js';
 import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
+import { I18n } from '../web/js/i18n/I18n.js';
+import { StatusLine } from '../web/js/ui/hud/StatusLine.js';
 import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
 
 // The final boss on the shipped chapter 3 roof (web/levels/ch3_roof.json), with the real Boss and session.
@@ -53,6 +55,28 @@ test('the shipped roof is a boss fight: nothing comes until a player reaches the
   assert.equal(session.state, 'playing');
   assert.equal(objective.statusLine, 'status.boss.approach');
   assert.equal(objective.gauge, null);
+});
+
+test('the trigger is a marker over the whole pad: its far edge brings the boss, just off the pad does not', t => {
+  const far = run();
+  t.after(() => far.session.dispose());
+  assert.equal(far.objective.triggerMarker.id, 'pad_deck');
+  assert.deepEqual([far.objective.triggerMarker.x, far.objective.triggerMarker.z, far.objective.triggerMarker.r], [2, -18, 6.5]);
+  far.go('p1', 2, -24.4);
+  assert.equal(far.spawned.length, 1, 'a foot on the north edge of the pad');
+  const off = run();
+  t.after(() => off.session.dispose());
+  off.go('p1', 2, -10.9);
+  assert.equal(off.spawned.length, 0, '7.1 m from the middle of the pad');
+});
+
+test('before the boss the roof points at the pad: focus and the distance line', t => {
+  const { session, objective } = run();
+  t.after(() => session.dispose());
+  assert.equal(objective.focus, 'pad_deck');
+  const line = StatusLine.describe({ state: 'playing', statusLine: objective.statusLine, target: objective.hintTarget(session.context.level),
+    x: -12.5, z: -41.2, yaw: 0 }, new I18n({ locale: 'zh-TW' }));
+  assert.ok(line.startsWith('前往火箭發射台和老黃會合：'), line);
 });
 
 test('a player on the launch pad brings up one real Boss at the boss marker, sized for the team', t => {
