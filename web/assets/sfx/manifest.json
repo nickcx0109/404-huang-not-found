@@ -115,5 +115,11 @@
     "real/shell_insert_3.ogg"
   ],
   "revolver_close": "real/revolver_close.ogg",
-  "shotgun_pump": "real/shotgun_pump.ogg"
+  "shotgun_pump": "real/shotgun_pump.ogg",
+  "pouncer_laugh": [
+    "real/pouncer_laugh_1.ogg",
+    "real/pouncer_laugh_2.ogg",
+    "real/pouncer_laugh_3.ogg",
+    "real/pouncer_laugh_4.ogg"
+  ]
 }

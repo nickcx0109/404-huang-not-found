@@ -48,7 +48,6 @@
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
 - [~] **G67 隊友被撲倒時提示其他人**（使用者 12/7 要求）：G65 撲擊者壓住玩家時，只有被壓的人看到「被撲倒了！隊友快救你」。其他隊友的畫面要顯示「（名字）被撲倒了！快支援他」（英文 `{name} IS PINNED - HELP THEM`），同時有好幾人被壓就各一行或合併顯示；脫困後消失。被壓的人自己的提示不變。（進行中：@big0527，分支 feat/pinned-teammate-alert）
-- [~] **G68 撲擊者的小丑狂笑聲**（使用者 12/7 要求）：撲擊者平常走動時偶爾發出像小丑的瘋狂笑聲，讓玩家知道附近有牠（蹲下、壓住時不另外加）。用 CC0 授權的真實錄音（BigSoundBank／OpenGameArt／Freesound 等），剪成幾段隨機挑，來源寫進 `CREDITS.md`；用 `ZombieSounds.register('pouncer', …)` 接上，不在既有規則裡判斷種類。（進行中：@big0527，分支 feat/pouncer-laugh）
 - [ ] **B36 第二章破解進度條和 Boss 血條位置重疊**：`.hud-objective-bar`（第二章破解進度）和 `.hud-boss` 都在畫面上方 1.5em，沒有規則把它們錯開。現在不會同時出現（一個在第二章、一個在第三章），但之後如果有關卡同時用到就會疊在一起。在 `web/css/hud.css` 加錯開規則，`test/HudLayout.test.js` 補一項測試。
 
 ## 其他
@@ -68,6 +67,7 @@
 
 ## 已完成
 
+- G68 撲擊者的小丑狂笑聲：撲擊者走動時偶爾發出小丑般的瘋狂笑聲（OpenGameArt 的 CC0 錄音，`tools/audio/cut_sfx.py` 切成 4 段 `real/pouncer_laugh_*.ogg`，來源在 `CREDITS.md`，`SynthSounds` 有後備）。新 hook `Enemy.canGroan()`，`Pouncer` 只在走動時回 true；`ZombieSounds` 的 `groanEvery: [5, 9]` 讓每隻自己計時，聲音表搬到 `audio/zombieVoices.js`；線上替身記快照的 `pose`（`snapshotPose`），一樣只在走動時笑（PR #156）
 - G65 撲擊者殭屍（Pouncer）：新的原創特殊殭屍，保持距離、蹲 0.8 秒預警、6～14 m 直線撲過來壓住玩家（不能走、不能開槍、每秒 8 傷害）；隊友打死或累積 20 傷害打下來，一個人玩 4 秒後自己掙脫，倒地也會放開。`enemies/Pouncer.js`（`extends Enemy`）、`enemies/pouncer/`（`PouncerBrain` 和五個 `PouncerState`，跑在 `core/StateMachine`），玩家這邊是 `player/PinnedState` 狀態效果、`GameSession.canAct`；快照多 `pinned`、`pose`、`lift`，HUD 多「被撲倒了！隊友快救你」，身體在 `play/bodies/pouncerBody.js`；`SPAWN_TYPES` 加權出怪：第一章約 3%（開頭沒有）、第二章約 3.8%、第三章沒有（PR #155）
 - G66 結算畫面每人一欄：過關、輸了和全破畫面在總擊殺下多一排，每位玩家一欄（單機一欄「你」，線上房間有幾人幾欄），四列：擊殺、救起隊友、倒地、最常用武器（開槍／揮／丟次數最多的）。純邏輯 `game/stats/`（`PlayerStats`、事件匯流排 Observer 的 `MatchStats`），新增 `KILL_RECORDED`、`PLAYER_DOWNED`、`PLAYER_REVIVED` 事件；線上 `SnapshotWriter` 在 `game-over`／`victory` 時送 `stats`，`SnapshotStatus.results` 接；`ResultScreen` 的 `hud-result-table`（文字在 `ResultColumns`）；數字只算這一層，和擊殺總數一樣不跨章（PR #154）
 - S15 三位主角模型重做：A 黑色短鮑伯頭、長風衣、帶刺鐵絲球棒；B 高馬尾、軍綠外套、彈袋、步槍；C 側剃加辮子、黑皮衣灰帽兜、腿掛槍套、手槍。程式產生（`web/js/play/bodies/heroBody{A,B,C}.js`，共用 `heroBase.js`），用 `heroBodies.js` 註冊，建不出來會退回原本的方塊人；各一個 mesh，1440／1480／1500 個三角面；遊戲裡的隊友和選角卡片共用。線上多人沒有實測

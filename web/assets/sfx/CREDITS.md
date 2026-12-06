@@ -35,6 +35,8 @@
 | `real/wave_clear`、`real/game_over` | Small bell #1（GameOver 調低音調） | 同上 | CC0 | https://bigsoundbank.com/small-bell-1-s0292.html |
 | `zombie/z*.wav` | `zombie-<編號>.wav` | artisticdude | CC0 | https://opengameart.org/content/zombies-sound-pack |
 | `zombie/m*.wav` | `Monster-<編號>.wav` | Ogrebane | CC0 | https://opengameart.org/content/monster-sound-pack-volume-1 |
+| `real/pouncer_laugh_1~3` | `eviljest.flac`（evil laughter，小丑般的狂笑；三段不同切法，降音調 0.78～0.88 倍）（G68，2026-12-07 在頁面確認授權為 CC0） | VennStone | CC0 | https://opengameart.org/content/evil-laughter-0 |
+| `real/pouncer_laugh_4` | `evil_laugh3-filtered.ogg`（Sinister Laugh，降音調 0.85 倍）（G68，同上確認 CC0） | WeaponGuy | CC0 | https://opengameart.org/content/sinister-laugh |
 
 **槍聲（`gun/`）**處理方式：ffmpeg 切掉開頭空白、剪成一發（0.35～1.1 秒）、尾巴淡出、轉單聲道 44.1 kHz ogg、音量壓到 -1 dB 左右。
 
