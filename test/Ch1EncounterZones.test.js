@@ -126,3 +126,51 @@ test('a real chapter 1 session: a cleared zone gets a batch of 4 every 6 s and n
   assert.ok(arrivals >= 1, 'it keeps coming');
   session.dispose();
 });
+
+/** Starts a chapter 1 session with this many players, walks to 30 m killing the sleepers until the first zone is cleared. */
+function clearFirstZone(playerCount) {
+  const controllers = Array.from({ length: playerCount }, (_, i) => ({ x: i, y: 0, z: 8, yaw: 0, pitch: 0 }));
+  const session = createSession(ch1, { players: controllers.map((controller, i) => ({ id: `p${i}`, controller })), rng: seeded(9) });
+  session.start();
+  const ctx = session.context;
+  for (const player of ctx.players) player.damageable.maxHealth = player.damageable.health = 1e9;
+  const zones = session.director.parts.find(part => part instanceof EncounterZones);
+  const step = 1 / 30;
+  for (let tick = 0; tick < 60 * 30 && !zones.inClearedZone; tick++) {
+    for (const controller of controllers) controller.z = Math.max(-30, controller.z - 6 * step);
+    session.update(step);
+    for (const enemy of ctx.enemies) if (enemy.guard && enemy.damageable.alive && !enemy.guard.awake) enemy.damageable.health = 0;
+  }
+  assert.equal(zones.inClearedZone, true);
+  return { session, ctx, zones, step };
+}
+
+test('a real chapter 1 session: nothing new spawns for 18 s after a clear, then the first batch comes', () => {
+  const { session, ctx, step } = clearFirstZone(1);
+  const quiet = ch1.horde.zones.trickle.quietSeconds;
+  const spawnedAt = [];
+  let elapsed = 0;
+  ctx.events.on(EVENTS.ENEMY_SPAWNED, () => spawnedAt.push(elapsed));
+  for (; elapsed < quiet + 15; elapsed += step) session.update(step);
+  assert.ok(spawnedAt.length >= 1, 'the batches do start');
+  assert.ok(spawnedAt[0] >= quiet - 0.2, `first spawn at ${spawnedAt[0].toFixed(1)} s, after the quiet`);
+  session.dispose();
+});
+
+test('a real chapter 1 session: three players get batches of up to 10 and up to 20 alive', () => {
+  const { session, ctx, step } = clearFirstZone(3);
+  let spawned = 0;
+  let biggest = 0;
+  let mostAlive = 0;
+  ctx.events.on(EVENTS.ENEMY_SPAWNED, () => spawned++);
+  for (let tick = 0; tick < 30 * 60; tick++) {
+    const before = spawned;
+    session.update(step);
+    biggest = Math.max(biggest, spawned - before);
+    mostAlive = Math.max(mostAlive, ctx.enemies.filter(enemy => enemy.damageable.alive).length);
+  }
+  assert.ok(biggest > 4, `a bigger batch than one player gets (largest ${biggest})`);
+  assert.ok(biggest <= 10, `largest batch ${biggest}`);
+  assert.ok(mostAlive <= 20, `alive ${mostAlive}`);
+  session.dispose();
+});
