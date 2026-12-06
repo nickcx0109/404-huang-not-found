@@ -58,7 +58,8 @@ const isRosterEntry = (p) => isString(p.id) && isString(p.name)
   && (p.ready === undefined || isBoolean(p.ready));
 
 /**
- * Snapshot player: `{ id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve }`.
+ * Snapshot player: `{ id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve }`; `pinned: true`
+ * (not checked here) only while a zombie holds the player down.
  * `ammo` and `reserve` are null for weapons without rounds (see game/events.js).
  */
 const isSnapshotPlayer = (p) => isString(p.id) && allFinite(p, ['x', 'y', 'z', 'yaw', 'pitch', 'health'])
@@ -73,12 +74,14 @@ const isSnapshotCast = (c) => isObject(c) && isString(c.kind) && allFinite(c, ['
   && ((c.toX === undefined && c.toZ === undefined) || allFinite(c, ['toX', 'toZ']));
 
 /**
- * Snapshot zombie: `{ id, type, x, z, yaw, health, state, fusing?, cast? }`; `cast` only while an attack
- * winds up.
+ * Snapshot zombie: `{ id, type, x, z, yaw, health, state, fusing?, pose?, lift?, cast? }`; `cast` only while an attack
+ * winds up; `pose` and `lift` (metres in the air) only while a Pouncer crouches, leaps, pins or recovers.
  */
 const isSnapshotEnemy = (e) => (isString(e.id) || isFiniteNumber(e.id)) && isString(e.type)
   && allFinite(e, ['x', 'z', 'yaw', 'health']) && isString(e.state)
   && (e.fusing === undefined || isBoolean(e.fusing))
+  && (e.pose === undefined || isString(e.pose))
+  && (e.lift === undefined || isFiniteNumber(e.lift))
   && (e.cast === undefined || isSnapshotCast(e.cast));
 
 /** Snapshot ammo crate: `{ id, ready }`. */
