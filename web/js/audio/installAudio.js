@@ -48,12 +48,14 @@ const withWeaponCues = rule => {
  * `down()` whether the local player is down or dead. A timer, not `update`, drives it and the pause
  * rule, since single player stops calling `update` while the mouse is free.
  *
+ * `pausePolicy` replaces the default PausePolicy (online passes NeverPausePolicy: Esc does not stop the game).
+ *
  * Online, `teammatePosition(ownerId)` (where a teammate stands, or null) adds TeammateWeaponSounds so
  * teammates' shots are heard from where they are; single player leaves it out.
  */
-export function installAudio({ events, player, enemies, playerId, teammatePosition = null, teammates = () => [], settings = null, music = null }) {
+export function installAudio({ events, player, enemies, playerId, teammatePosition = null, teammates = () => [], settings = null, music = null, pausePolicy = null }) {
   const output = new WebAudioOutput({ manifestUrl: MANIFEST_URL, settings });
-  const pause = new PausePolicy(music?.state ?? null);
+  const pause = pausePolicy ?? new PausePolicy(music?.state ?? null);
   const gameMusic = music ? new GameMusic(output, { tracksUrl: TRACKS_URL, level: music.level, menuInLobby: music.menuInLobby }) : null;
   const board = new SoundBoard(output, () => player)
     .cooldown('hurt', 0.35)
