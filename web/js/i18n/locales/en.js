@@ -317,6 +317,7 @@ export const en = Object.freeze({
   'action.healedBy': '{name} IS HEALING YOU',
   'action.revive': 'REVIVING {name}',
   'health.down': 'DOWN  WAIT FOR A TEAMMATE',
+  'health.pinned': 'PINNED - TEAMMATES HELP',
   'ammo.reload': 'R  RELOAD',
   'ammo.reloading': 'RELOADING',
   'ammo.out': 'NO AMMO',

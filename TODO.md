@@ -47,7 +47,6 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [~] **G65 撲擊者殭屍（Pouncer）**（使用者 12/7 決定）：新的特殊殭屍，從遠處撲向玩家、把人壓在地上，被壓住的人不能移動也不能開槍，要隊友打它（或推開）才能脫困；單人時被壓住要能自己掙脫或受持續傷害後放開，不能卡死。新增敵人類別接進 `EnemyFactory`，不在既有類別加判斷；單機和線上都要。名字和外觀是原創，不沿用其他遊戲的角色。（進行中：@big0527，分支 feat/pouncer）
 - [ ] **B36 第二章破解進度條和 Boss 血條位置重疊**：`.hud-objective-bar`（第二章破解進度）和 `.hud-boss` 都在畫面上方 1.5em，沒有規則把它們錯開。現在不會同時出現（一個在第二章、一個在第三章），但之後如果有關卡同時用到就會疊在一起。在 `web/css/hud.css` 加錯開規則，`test/HudLayout.test.js` 補一項測試。
 
 ## 其他
@@ -67,6 +66,7 @@
 
 ## 已完成
 
+- G65 撲擊者殭屍（Pouncer）：新的原創特殊殭屍，保持距離、蹲 0.8 秒預警、6～14 m 直線撲過來壓住玩家（不能走、不能開槍、每秒 8 傷害）；隊友打死或累積 20 傷害打下來，一個人玩 4 秒後自己掙脫，倒地也會放開。`enemies/Pouncer.js`（`extends Enemy`）、`enemies/pouncer/`（`PouncerBrain` 和五個 `PouncerState`，跑在 `core/StateMachine`），玩家這邊是 `player/PinnedState` 狀態效果、`GameSession.canAct`；快照多 `pinned`、`pose`、`lift`，HUD 多「被撲倒了！隊友快救你」，身體在 `play/bodies/pouncerBody.js`；`SPAWN_TYPES` 加權出怪：第一章約 3%（開頭沒有）、第二章約 3.8%、第三章沒有（PR #155）
 - G66 結算畫面每人一欄：過關、輸了和全破畫面在總擊殺下多一排，每位玩家一欄（單機一欄「你」，線上房間有幾人幾欄），四列：擊殺、救起隊友、倒地、最常用武器（開槍／揮／丟次數最多的）。純邏輯 `game/stats/`（`PlayerStats`、事件匯流排 Observer 的 `MatchStats`），新增 `KILL_RECORDED`、`PLAYER_DOWNED`、`PLAYER_REVIVED` 事件；線上 `SnapshotWriter` 在 `game-over`／`victory` 時送 `stats`，`SnapshotStatus.results` 接；`ResultScreen` 的 `hud-result-table`（文字在 `ResultColumns`）；數字只算這一層，和擊殺總數一樣不跨章（PR #154）
 - S15 三位主角模型重做：A 黑色短鮑伯頭、長風衣、帶刺鐵絲球棒；B 高馬尾、軍綠外套、彈袋、步槍；C 側剃加辮子、黑皮衣灰帽兜、腿掛槍套、手槍。程式產生（`web/js/play/bodies/heroBody{A,B,C}.js`，共用 `heroBase.js`），用 `heroBodies.js` 註冊，建不出來會退回原本的方塊人；各一個 mesh，1440／1480／1500 個三角面；遊戲裡的隊友和選角卡片共用。線上多人沒有實測
 - S5 第二章打光：四盞路燈亮起（鈉燈色光錐和地面光斑，角落兩盞會閃）、三條街尾各有一片遠處火光讓 20 m 外的殭屍變成看得見的剪影、整個廣場有三層會飄的低霧（`props/ch2/Atmosphere.js`）；全部是畫的，真的燈還是三盞警示燈；招牌閃爍和警示燈本來就有；碰撞沒動（PR 待開）

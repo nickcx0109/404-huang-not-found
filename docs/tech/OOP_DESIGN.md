@@ -44,6 +44,16 @@ classDiagram
     Enemy <|-- Runner
     Enemy <|-- Tank
     Enemy <|-- Exploder
+    Enemy <|-- Pouncer
+    Brain <|-- PouncerBrain
+    Pouncer --> StateMachine : machine
+    StateMachine --> PouncerState : current
+    PouncerState <|-- StalkState
+    PouncerState <|-- CrouchState
+    PouncerState <|-- LeapState
+    PouncerState <|-- PinState
+    PouncerState <|-- RecoverState
+    Pouncer ..> PinnedState : pins a player with
     Enemy --> Brain : update
     Brain <|-- ChaseBrain
     ChaseBrain --> Node : root
@@ -55,7 +65,7 @@ classDiagram
     Selector *-- Node : children
 ```
 
-`ChaseBrain` 選擇目標後更新根節點，能攻擊時呼叫敵人的 `attack()`，否則追向目標。`Exploder` 覆寫 `attack()`，同一棵樹就能驅動爆炸行為。 [Enemy](../../web/js/enemies/Enemy.js) · [Brain](../../web/js/enemies/Brain.js) · [Nodes](../../web/js/enemies/behaviour/Nodes.js) · [Exploder](../../web/js/enemies/Exploder.js)
+`ChaseBrain` 選擇目標後更新根節點，能攻擊時呼叫敵人的 `attack()`，否則追向目標。`Exploder` 覆寫 `attack()`，同一棵樹就能驅動爆炸行為。`Pouncer` 換掉整個 `Brain`（`PouncerBrain`），攻擊流程是核心 `StateMachine` 驅動的五個 `PouncerState`（保持距離、蹲下預警、撲、壓住、硬直），被壓住的玩家身上是一個 `PinnedState`（狀態效果），遊戲規則只問 `player.pinned`，不認識撲擊者。 [Pouncer](../../web/js/enemies/Pouncer.js) · [pouncer/](../../web/js/enemies/pouncer/) · [PinnedState](../../web/js/player/PinnedState.js) [Enemy](../../web/js/enemies/Enemy.js) · [Brain](../../web/js/enemies/Brain.js) · [Nodes](../../web/js/enemies/behaviour/Nodes.js) · [Exploder](../../web/js/enemies/Exploder.js)
 
 ### 第一人稱武器 View 與動畫 State
 

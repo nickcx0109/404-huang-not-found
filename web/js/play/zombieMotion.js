@@ -15,6 +15,9 @@ const appearances = new Map(Object.entries({
   runner: { width: 0.8, stature: 0.98, hunch: 0.42, coat: 0x866e4f, trousers: 0x4f403e, skin: 0x9b8f7f, stride: 0.95, recoil: 1.2 },
   tank: { width: 1.38, stature: 1.05, hunch: 0.13, coat: 0x536878, trousers: 0x384556, skin: 0x82938d, stride: 0.75, recoil: 0.3 },
   exploder: { width: 1.08, stature: 0.89, hunch: 0.31, coat: 0x784f4c, trousers: 0x514047, skin: 0x9b8175, stride: 0.9, recoil: 1, abdomen: 1.5 },
+  // The Pouncer: starved and stooped, the longest arms of any zombie, drawn by its own body (bodies/pouncerBody.js).
+  pouncer: { width: 0.78, stature: 1.03, hunch: 0.5, coat: 0x46575c, trousers: 0x2e3338, skin: 0xa5ad98, stride: 0.95,
+    recoil: 1.1 },
   // The final boss on the chapter 3 roof: a hunched giant with long arms, bruised purple rags, bile-green skin and
   // the belly it swallowed Huang into.
   boss: { width: 1.5, stature: 0.96, hunch: 0.38, coat: 0x4a2340, trousers: 0x261d2b, skin: 0x9fae6a, stride: 0.65,
@@ -28,6 +31,47 @@ export const zombieScale = type => appearances.get(type)?.scale ?? 1;
 
 /** Metres the body travels per half step in the world: the look's stride at the size it is drawn. */
 export const zombieStride = look => look.stride * (look.scale ?? 1);
+
+/**
+ * How a body holds itself in a phase of a special attack (the `pose` a Pouncer's record carries): joint angles in
+ * radians plus `drop` (metres the hips sink) and `pitch` (the whole body tipping forward when negative). A zombie
+ * easing into one swaps its walking swing for these.
+ */
+const stances = new Map(Object.entries({
+  // Coiled low, arms hanging forward: the warning before it springs.
+  crouch: { drop: 0.34, pitch: -0.1, lean: -0.55, head: -0.25, leftArm: 0.5, rightArm: 0.5, leftLeg: 0.95, rightLeg: 0.95 },
+  // Stretched out in the air, arms reaching ahead, legs trailing.
+  leap: { drop: 0, pitch: -1.15, lean: -0.1, head: 0.5, leftArm: 2.7, rightArm: 2.7, leftLeg: -0.5, rightLeg: -0.8 },
+  // Sprawled over its victim, the claws going.
+  pin: { drop: 0.5, pitch: -0.55, lean: -0.6, head: -0.1, leftArm: 1.2, rightArm: 1.0, leftLeg: 1.1, rightLeg: 0.8 },
+  // Knocked to its knees after a miss, shaking itself.
+  recover: { drop: 0.52, pitch: -0.2, lean: -0.45, head: -0.4, leftArm: 0.1, rightArm: 0.25, leftLeg: 1.2, rightLeg: 1.1 },
+}).map(([name, stance]) => [name, Object.freeze(stance)]));
+
+export const zombieStance = name => stances.get(name) ?? null;
+
+/**
+ * Mixes a walking pose toward a stance: `weight` 0 is the pose as it is, 1 the stance (plus what a swing of the
+ * claws or a hit adds on top). Returns the same object with `drop` and `pitch` set.
+ */
+export function blendStance(pose, stance, weight) {
+  if (!stance || weight <= 0) {
+    pose.drop = 0;
+    pose.pitch = 0;
+    return pose;
+  }
+  const mix = (walk, held, extra = 0) => walk + (held + extra - walk) * weight;
+  pose.leftLeg = mix(pose.leftLeg, stance.leftLeg);
+  pose.rightLeg = mix(pose.rightLeg, stance.rightLeg);
+  // A swing of the claws (a pin's every scratch) still lifts the arms on top of the held pose.
+  pose.leftArm = mix(pose.leftArm, stance.leftArm, pose.strike * 1.1);
+  pose.rightArm = mix(pose.rightArm, stance.rightArm, pose.strike * 1.0);
+  pose.lean = mix(pose.lean, stance.lean);
+  pose.head = mix(pose.head, stance.head);
+  pose.drop = stance.drop * weight;
+  pose.pitch = stance.pitch * weight;
+  return pose;
+}
 
 export const ZOMBIE_TIMING = Object.freeze({ attack: 0.32, hit: 0.14, fall: 0.38, corpse: 0.85 });
 
@@ -65,6 +109,7 @@ export function zombiePose(phase, gait, attackAge, deathAge, hitAge = Infinity, 
     rightArm: 0.52 + swing * 0.48 + strike * 1.05 + (hit ? rock * hit.lean * 1.1 : 0),
     lean: -strike * 0.21 + (hit ? rock * hit.lean : 0),
     head: hit ? rock * hit.head : 0,
+    strike,
     fall: fall * fall * (3 - 2 * fall) * Math.PI / 2,
   };
 }

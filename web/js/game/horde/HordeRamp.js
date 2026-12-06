@@ -1,4 +1,4 @@
-import { ENEMY_TYPES } from '../WaveTable.js';
+import { SPAWN_TYPES } from '../WaveTable.js';
 
 /**
  * How strong the ambient horde is right now (Strategy, like ForwardGuide): the director asks it to scale
@@ -85,7 +85,7 @@ export class RouteHordeRamp extends HordeRamp {
     const b = points[Math.min(points.length - 1, index)];
     const t = b.at > a.at ? (this.reached - a.at) / (b.at - a.at) : 0;
     this._strength = a.strength + (b.strength - a.strength) * t;
-    for (const type of ENEMY_TYPES) this._types[type] = a.types[type] + (b.types[type] - a.types[type]) * t;
+    for (const type of SPAWN_TYPES) this._types[type] = a.types[type] + (b.types[type] - a.types[type]) * t;
   }
 }
 

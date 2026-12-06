@@ -17,7 +17,7 @@ export class ReviveInteraction {
   }
 
   targetFor(player) {
-    if (!player?.damageable.alive || player.downed) return null;
+    if (!player?.damageable.alive || player.downed || player.pinned) return null;
     let target = null, distance = this.radius;
     for (const mate of this.players) {
       if (mate === player || !mate.downed) continue;

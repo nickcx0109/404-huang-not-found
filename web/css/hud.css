@@ -243,6 +243,18 @@
   text-shadow: var(--edge);
 }
 .hud-health__down[hidden] { display: none; }
+/* Pinned under a zombie: the same line as being down, in the warning colour. */
+.hud-health__pin {
+  margin-bottom: 0.5em;
+  font: 1.05em var(--type);
+  letter-spacing: 0.14em;
+  color: var(--fresh);
+  white-space: pre;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-health__pin[hidden] { display: none; }
 /* Your hero's face (HeroPortrait) beside the number, round like a teammate's. */
 .hud-health.has-hero { padding-left: 4em; }
 .hud-health__face {
@@ -261,7 +273,8 @@
 .hud-health.is-low .hud-health__face,
 .hud-health.is-down .hud-health__face { border-color: var(--fresh); }
 /* The line makes your own block taller, so the teammates move up by as much. */
-.hud:has(> .hud-health.is-down) > .hud-team { bottom: 10.6em; }
+.hud:has(> .hud-health.is-down) > .hud-team,
+.hud:has(> .hud-health.is-pinned) > .hud-team { bottom: 10.6em; }
 
 .hud-health__num {
   transition: transform 0.3s ease-out;

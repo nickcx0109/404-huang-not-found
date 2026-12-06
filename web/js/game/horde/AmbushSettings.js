@@ -1,4 +1,4 @@
-import { ENEMY_TYPES } from '../WaveTable.js';
+import { SPAWN_TYPES } from '../WaveTable.js';
 
 /** No group is bigger than this: a group is a handful of zombies, and the awake cap is 48. */
 export const AMBUSH_MAX_GROUP_SIZE = 24;
@@ -51,11 +51,11 @@ export class AmbushGroupSpec {
       const given = data.types;
       if (!given || typeof given !== 'object' || Array.isArray(given)) throw new TypeError(path + '.types must be an object');
       for (const type of Object.keys(given)) {
-        if (!ENEMY_TYPES.includes(type)) throw new TypeError(`${path}.types.${type}: unknown enemy type`);
+        if (!SPAWN_TYPES.includes(type)) throw new TypeError(`${path}.types.${type}: unknown enemy type`);
       }
       const weights = {};
       let total = 0;
-      for (const type of ENEMY_TYPES) {
+      for (const type of SPAWN_TYPES) {
         weights[type] = given[type] === undefined ? 0 : nonNegative(given, type, path + '.types');
         total += weights[type];
       }

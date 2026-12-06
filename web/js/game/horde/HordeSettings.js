@@ -1,4 +1,4 @@
-import { ENEMY_TYPES } from '../WaveTable.js';
+import { SPAWN_TYPES } from '../WaveTable.js';
 import { ZoneSettings } from './ZoneSettings.js';
 
 /** Zombies alive at once never go above this (PERFORMANCE_PLAN allows 40). */
@@ -82,11 +82,11 @@ export class HordeSettings {
 
     const types = section(data, 'types');
     for (const type of Object.keys(types)) {
-      if (!ENEMY_TYPES.includes(type)) throw new TypeError(`horde.types.${type}: unknown enemy type`);
+      if (!SPAWN_TYPES.includes(type)) throw new TypeError(`horde.types.${type}: unknown enemy type`);
     }
     const weights = {};
     let total = 0;
-    for (const type of ENEMY_TYPES) {
+    for (const type of SPAWN_TYPES) {
       weights[type] = types[type] === undefined ? 0 : nonNegative(types, type, 'horde.types');
       total += weights[type];
     }
@@ -182,11 +182,11 @@ export class HordeSettings {
       const given = point.types === undefined ? {} : point.types;
       if (!given || typeof given !== 'object' || Array.isArray(given)) throw new TypeError(path + '.types must be an object');
       for (const type of Object.keys(given)) {
-        if (!ENEMY_TYPES.includes(type)) throw new TypeError(`${path}.types.${type}: unknown enemy type`);
+        if (!SPAWN_TYPES.includes(type)) throw new TypeError(`${path}.types.${type}: unknown enemy type`);
       }
       const types = {};
       let total = 0;
-      for (const type of ENEMY_TYPES) {
+      for (const type of SPAWN_TYPES) {
         types[type] = given[type] === undefined ? 1 : nonNegative(given, type, path + '.types');
         total += types[type] * settings.types[type];
       }

@@ -1,4 +1,4 @@
-import { ENEMY_TYPES } from './WaveTable.js';
+import { SPAWN_TYPES } from './WaveTable.js';
 import { HORDE_MAX_ALIVE_LIMIT } from './horde/HordeSettings.js';
 
 /**
@@ -26,11 +26,11 @@ export class StreamSettings {
     const types = data.types;
     if (!types || typeof types !== 'object' || Array.isArray(types)) throw new TypeError('stream.types must be an object');
     for (const type of Object.keys(types)) {
-      if (!ENEMY_TYPES.includes(type)) throw new TypeError(`stream.types.${type}: unknown enemy type`);
+      if (!SPAWN_TYPES.includes(type)) throw new TypeError(`stream.types.${type}: unknown enemy type`);
     }
     const weights = {};
     let total = 0;
-    for (const type of ENEMY_TYPES) {
+    for (const type of SPAWN_TYPES) {
       const weight = types[type] === undefined ? 0 : types[type];
       if (!Number.isFinite(weight) || weight < 0) throw new RangeError(`stream.types.${type} must be a non-negative number`);
       weights[type] = weight;

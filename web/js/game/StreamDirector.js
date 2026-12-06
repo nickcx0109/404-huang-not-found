@@ -1,5 +1,5 @@
 import { WaveDirector } from './WaveDirector.js';
-import { ENEMY_TYPES } from './WaveTable.js';
+import { SPAWN_TYPES } from './WaveTable.js';
 import { StreamSettings } from './StreamSettings.js';
 
 /** Seconds to wait before looking for a free spot again after every sample was blocked. */
@@ -65,8 +65,8 @@ export class StreamDirector extends WaveDirector {
 
   _pickType(rng) {
     let roll = rng() * this.settings.totalWeight;
-    let last = ENEMY_TYPES[0];
-    for (const type of ENEMY_TYPES) {
+    let last = SPAWN_TYPES[0];
+    for (const type of SPAWN_TYPES) {
       const weight = this.settings.types[type];
       if (weight === 0) continue;
       last = type;

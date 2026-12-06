@@ -53,23 +53,23 @@ export class GameSession {
       ctx.events.on(EVENTS.START_REQUESTED, () => { if (this.state === 'lobby') this.startRequested = true; }),
       ctx.events.on(EVENTS.FIRE_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canMove && player?.damageable.alive) player.weapons.current?.fire(ctx);
+        if (this.canAct(player)) player.weapons.current?.fire(ctx);
       }),
       ctx.events.on(EVENTS.RELOAD_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canMove && player?.damageable.alive) player.weapons.current?.reload(ctx);
+        if (this.canAct(player)) player.weapons.current?.reload(ctx);
       }),
       ctx.events.on(EVENTS.SECONDARY_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canMove && player?.damageable.alive) player.weapons.current?.secondary(ctx);
+        if (this.canAct(player)) player.weapons.current?.secondary(ctx);
       }),
       ctx.events.on(EVENTS.SWITCH_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canMove && player?.damageable.alive) player.weapons.switchTo(request.index);
+        if (this.canAct(player)) player.weapons.switchTo(request.index);
       }),
       ctx.events.on(EVENTS.CYCLE_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canMove && player?.damageable.alive) player.weapons.cycle?.(request.step);
+        if (this.canAct(player)) player.weapons.cycle?.(request.step);
       }),
       ctx.events.on(EVENTS.PICKUP_REQUESTED, request => this.pickUp(request.ownerId)),
       ctx.events.on(EVENTS.OBJECTIVE_REQUESTED, request => {
@@ -113,10 +113,15 @@ export class GameSession {
     return true;
   }
 
-  /** True when this player may not walk: the item in their hand keeps them still. */
+  /** True when this player may not walk: the item in their hand keeps them still, or a zombie holds them down. */
   isRooted(playerId) {
     const player = this.playerById(playerId);
-    return Boolean(player && (player.downed || !player.damageable.alive || player.weapons.current?.holdsOwnerStill));
+    return Boolean(player && (player.downed || player.pinned || !player.damageable.alive || player.weapons.current?.holdsOwnerStill));
+  }
+
+  /** Whether this player may use what they hold now: the game runs, and they are alive and not pinned down. */
+  canAct(player) {
+    return this.canMove && Boolean(player?.damageable.alive) && !player.pinned;
   }
 
   playerById(id) {
@@ -274,7 +279,7 @@ export class GameSession {
   /** Takes the nearest weapon on the ground, swapping it with the one in that slot. Allowed whenever players can move. */
   pickUp(ownerId) {
     const player = this.playerById(ownerId);
-    if (!this.canMove || !player?.damageable.alive) return false;
+    if (!this.canAct(player)) return false;
     if (this.revives.take(player)) return true;
     if (!this.pickups) return false;
     return this.pickups.take(player, this.context);

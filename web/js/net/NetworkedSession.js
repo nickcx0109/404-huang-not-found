@@ -130,10 +130,10 @@ export class NetworkedSession {
     return MOVING_STATES.has(this.state);
   }
 
-  /** May this client's player act now (alive and standing, game running)? */
+  /** May this client's player act now (alive and standing, not pinned down, game running)? */
   get canAct() {
     const me = this.local;
-    return this.canMove && Boolean(me?.alive) && !me.downed;
+    return this.canMove && Boolean(me?.alive) && !me.downed && !me.pinned;
   }
 
   /**
