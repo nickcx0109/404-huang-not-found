@@ -94,3 +94,23 @@ test('finishing a revive is announced with who did it and who got up; an abandon
   assert.equal(a.downed, false);
   session.dispose();
 });
+
+test('a session keeps a row per player and the rows add up to the kill total', () => {
+  const { ctx, a, b, session } = fixture();
+  assert.deepEqual(session.results.map(row => row.id), ['a', 'b']);
+  ctx.events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'a', weaponId: 'pistol', ammo: 1, reserve: 1, hit: null });
+  ctx.events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'z-9', weaponId: 'claw', ammo: null, reserve: null, hit: null });
+  const enemy = ctx.enemies[0];
+  ctx.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({ amount: 999, targetId: enemy.id, sourceId: 'b', weaponId: 'bat' }));
+  b.damageable.takeDamage(new DamageInfo({ amount: 999, targetId: 'b', sourceId: 'z' }));
+  session.revives.hold('a', true);
+  session.revives.update(3);
+  assert.deepEqual(session.results, [
+    { id: 'a', kills: 0, revives: 1, downs: 0, weapon: 'pistol' },
+    { id: 'b', kills: 1, revives: 0, downs: 1, weapon: null },
+  ]);
+  assert.equal(session.results.reduce((sum, row) => sum + row.kills, 0), session.kills);
+  assert.equal(a.downed, false);
+  session.dispose();
+  assert.equal(session.stats.players.size, 0, 'dispose lets go of the bus');
+});
