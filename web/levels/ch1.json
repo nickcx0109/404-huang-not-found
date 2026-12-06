@@ -1288,7 +1288,7 @@
     "woods": { "inner": 6.6, "outer": 8.1 },
     "zones": {
       "clearedAlive": 2,
-      "trickle": { "maxAlive": 20, "interval": 6, "batch": 10 },
+      "trickle": { "quietSeconds": 18, "interval": 6, "batch": 4, "maxAlive": 8, "perExtraPlayer": { "batch": 3, "maxAlive": 6 } },
       "list": [
         { "id": "camp", "to": 0.32, "groups": ["camp", "truck"] },
         { "id": "bend", "to": 0.53, "groups": ["bend", "mid"] },
