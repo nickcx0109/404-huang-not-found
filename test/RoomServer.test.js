@@ -371,3 +371,27 @@ test('input and action reach the room game only while playing', () => {
   send(server, stray, input);
   assert.deepEqual(stray.sent, [], 'input outside a room is silently ignored');
 });
+
+test('create past maxRooms gets server-busy and opens nothing', () => {
+  const server = makeServer({ maxRooms: 2 });
+  createRoom(server, 'Ann');
+  createRoom(server, 'Bo');
+  const late = connect(server, 'Cy');
+  send(server, late, { t: 'create', name: 'Cy', level: 'ch2' });
+  assert.equal(late.last.t, 'error');
+  assert.equal(late.last.code, 'server-busy');
+  assert.equal(server.rooms.size, 2);
+});
+
+test('a room that empties frees its place under maxRooms', () => {
+  const server = makeServer({ maxRooms: 1 });
+  const first = createRoom(server, 'Ann');
+  server.disconnect(first.host);
+  assert.equal(server.rooms.size, 0);
+  assert.equal(createRoom(server, 'Bo').host.last.t, 'room');
+});
+
+test('maxRooms must be a whole number of 1 or more', () => {
+  assert.throws(() => makeServer({ maxRooms: 0 }), RangeError);
+  assert.throws(() => makeServer({ maxRooms: 1.5 }), RangeError);
+});
