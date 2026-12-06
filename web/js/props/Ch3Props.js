@@ -8,6 +8,7 @@ import { Camp } from './ch3/Camp.js';
 import { Building } from './ch3/Building.js';
 import { SetPieces } from './ch3/SetPieces.js';
 import { Barrels } from './ch3/Barrels.js';
+import { OfficeKit } from './ch3/OfficeKit.js';
 
 // Ch3Props: greybox stand-ins for chapter 3 (the blacked-out office tower, server room and
 // rooftop launch pad).
@@ -23,7 +24,7 @@ import { Barrels } from './ch3/Barrels.js';
 // Chapter 3 files only; shared stand-ins belong in CommonProps.js.
 //
 // This file only registers the names. The builders live in props/ch3/, one class per group of
-// props (Building, OfficeFurniture, OfficeFixtures, Wreckage, Stains, Lighting, Camp, SetPieces, Barrels),
+// props (Building, OfficeKit, OfficeFurniture, OfficeFixtures, Wreckage, Stains, Lighting, Camp, SetPieces, Barrels),
 // with the helpers they share in ch3/Shared.js.
 
 export class Ch3Props extends PropSet {
@@ -38,6 +39,13 @@ export class Ch3Props extends PropSet {
     rocket: SetPieces.rocket,
     launch_pad: SetPieces.launchPad,
     cage: SetPieces.cage,
+
+    office_kit_wall: OfficeKit.wall,
+    office_kit_door: OfficeKit.door,
+    office_kit_corner: OfficeKit.corner,
+    office_kit_corridor: OfficeKit.corridor,
+    office_kit_window: Building.window,
+    office_kit_stairs: Building.stairs,
     ch3_ceiling: Building.ceiling,
     ch3_ceiling_lamp: Lighting.ceilingLamp,
     ch3_desk: OfficeFurniture.desk,
