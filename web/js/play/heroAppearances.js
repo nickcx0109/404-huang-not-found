@@ -4,7 +4,7 @@ const metal = 0x353f46;
 
 export const HERO_APPEARANCES = [
   {
-    id: 'A', width: 0.92, skin: 0xa7725d, coat: 0x4e4950, trousers: 0x3d414a,
+    id: 'A', width: 0.92, skin: 0xb98a72, coat: 0x54463a, trousers: 0x2f3034,
     arms: [0.3, 0.73],
     parts: [
       ['head', black, 0, 1.72, -0.06, 0.27, 0.13, 0.24, 0.84],
