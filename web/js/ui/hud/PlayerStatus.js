@@ -72,6 +72,8 @@ export class PlayerStatus {
     this.tally = null;
     /** A boss's health bar { label, value, max, phase } (label is a language key, phase 1 or 2), or null. */
     this.gauge = null;
+    /** The chapter 3 key card and elevator { keycard, open } (Objective.accessStatus), or null on levels without them. */
+    this.access = null;
     /** True when winning this level finishes the whole story (Objective.finale): the victory is the game cleared. */
     this.finale = false;
     /** Language key of what this player carries for the objective (Objective.carriedBy), e.g. a fuel barrel, or null. */
@@ -190,6 +192,7 @@ export class PlayerStatus {
     this.target = session.objective?.hintTarget?.(context.level) ?? null;
     this.tally = session.objective?.tally ?? null;
     this.gauge = session.objective?.gauge ?? null;
+    this.access = session.objective?.accessStatus ?? null;
     this.finale = session.objective?.finale === true;
     this.carrying = player ? session.objective?.carriedBy?.(player.id) ?? null : null;
     this.x = player ? player.position.x : 0;
