@@ -22,7 +22,6 @@
 - [~] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。（進行中：@kyle614，分支 fix/roof-no-stream）
 - [~] **G60 權限卡和電梯也用穿牆藍色高光**（等 G48）：G48（權限卡和電梯，kyle614 正在做）完成後，權限卡和要搭的電梯也用 G56 的穿牆外框（`XrayOutlineShell`，改色只要傳 `color`；G56 已完成），顏色用藍色，讓玩家知道下一步去哪。（進行中：@kyle614，分支 feat/ch3-guidance）
 - [~] **G61 頂樓指引**：到頂樓後只有一行「前往火箭發射台和老黃會合」，沒有標記也沒有距離，Boss 要站進發射台中心 2.5 m 內才出現。發射台加穿牆外框和距離／方向提示（和第一章「找到裝甲車」同一套 `TargetHint`），Boss 倒下後改指老黃和火箭；觸發範圍放寬到走上發射台就算。不碰 C7d 的過場觸發點。（進行中：@kyle614，分支 feat/ch3-guidance）
-- [~] **G62 第三章事件回饋**：拿到權限卡、電梯解鎖、Boss 換階段現在沒有音效也沒有提示。各加一個短音效和一行 HUD 提示（中英文）。火箭發射到全破畫面之間的演出留給 C7d 的結局過場，不做。（進行中：@kyle614，分支 feat/ch3-feedback）
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
@@ -85,6 +84,7 @@
 
 ## 已完成
 
+- G62 第三章事件回饋：拿到權限卡、電梯解鎖、Boss 進第二階段各有一張字卡（「拿到權限卡」「電梯解鎖了」「巨型殭屍暴怒了」，中英文）和一個合成短音效（keycard_take／lift_unlock／boss_phase）；HUD 從 PlayerStatus 看值變化（StoryBeat、BeatWatch、StoryBeatWidget、StoryBeatSounds），單機和線上同一條路，不改伺服器。火箭發射到全破之間留給 C7d（PR #<n>）
 - C7b 頂樓 Boss 登場過場：`boss.json`，`storyboard/ch4` 的 8 張圖（檔案編號和劇本鏡號錯開一格，照畫面內容命名為 c4_01、c4_03–c4_07、c4_09、c4_10），英文打字機字幕、結尾「最終戰」；`test/CutsceneScripts.test.js` 檢查所有過場腳本；缺 c4_02、c4_08 見 C7e（PR #145）
 - C7c 結局過場：`ending.json`，8 鏡英文字幕、結尾「完」卡；分鏡第 08 張（太空人迎接）劇本沒有，不用，第 09 張當最後一鏡（PR #144）
 - C7a 第二章→第三章過場：`chapter3.json`，分鏡 c3_01–c3_08 配打字機字幕（只重述劇本鏡頭標題）、結尾章名卡「第三章　總部救人」，`chapters.js` 的 ch3 `opening` 接上；單機過第二章後播，選單選第三章走 `cutscene.html`；c3_07b、c3_09 沒有分鏡先略過（PR #143）
