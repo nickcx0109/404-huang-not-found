@@ -13,6 +13,7 @@ export class CreateCommand extends Command {
 
   execute(server, client, { name, level, displayId }) {
     if (!server.levels.has(level)) return server.fail(client, ErrorCode.BAD_LEVEL);
+    if (server.atCapacity) return server.fail(client, ErrorCode.SERVER_BUSY);
     const room = server.openRoom(level);
     server.leaveRoom(client);
     server.seat(client, room, name, displayId);

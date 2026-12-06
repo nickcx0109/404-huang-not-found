@@ -1,6 +1,6 @@
 import { Objective } from './Objective.js';
-import { EVENTS } from '../events.js';
 import { FuelField } from '../fuel/FuelField.js';
+import { FuelBarrelTargets } from '../fuel/FuelBarrelTargets.js';
 import { FuelProgress } from '../fuel/FuelProgress.js';
 
 /**
@@ -33,6 +33,7 @@ export class FuelObjective extends Objective {
     this._tally = { label: String(label), count: 0, target: 0 };
     this._carry = String(carry);
     this.field = FuelField.fromLevel(level, { depot, required, total });
+    this._targets = new FuelBarrelTargets(this.field);
     this._unsubscribe = null;
   }
 
@@ -57,8 +58,8 @@ export class FuelObjective extends Objective {
   get interactions() { return [this.field]; }
 
   begin(session) {
-    const ctx = session.context;
-    this._unsubscribe = ctx.events.on(EVENTS.ENTITY_DAMAGED, ({ entity }) => this.field.carrierHit(entity, ctx));
+    // Bullets set a barrel off; a zombie hurting its carrier does not.
+    this._unsubscribe = session.context.shotTargets?.add(this._targets) ?? null;
   }
 
   update(dt, session) {

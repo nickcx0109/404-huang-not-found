@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createSession } from '../web/js/game/createSession.js';
 
 // Chapter 1 as it was before the `sight` and `woods` blocks: a horde without them must spawn, rest and wake
-// exactly as the original code did. The fingerprint below was taken from that code (commit 82eb5d3).
+// exactly as the original code did. The fingerprint below was taken from that code (commit 82eb5d3), and taken
+// again when Exploders got a fuse (G39): from the first lit fuse on, the zombies' fates and so the later spawns differ.
 const ch1 = JSON.parse(readFileSync(new URL('../web/levels/ch1.json', import.meta.url), 'utf8'));
 const ORIGINAL_HORDE = {
   maxAlive: 26, perExtraPlayer: 4, spawnInterval: 0.8, minDistance: 18, maxDistance: 35, reclaimDistance: 60,
@@ -31,7 +32,7 @@ function seeded(seed) {
 /** Runs down the first leg and back, turning round now and then; returns every appearance as one string. */
 function fingerprint() {
   const controller = { x: 0, y: 0, z: 8, yaw: 0, pitch: 0 };
-  const session = createSession({ ...ch1, horde: ORIGINAL_HORDE }, { players: [{ id: 'p1', controller }], rng: seeded(71) });
+  const session = createSession({ ...ch1, ambush: undefined, horde: ORIGINAL_HORDE }, { players: [{ id: 'p1', controller }], rng: seeded(71) });
   session.start();
   const player = session.context.players[0];
   player.damageable.maxHealth = player.damageable.health = 1e6;
@@ -75,9 +76,9 @@ test('a horde without sight or woods blocks spawns, rests and wakes exactly as b
 });
 
 const PINNED = {
-  count: 52,
+  count: 53,
   head: '0:walker:-6.7781:-19.6702 137:walker:3.2016:-57.8919 266:walker:12.0170:-91.8610',
   rested: 8,
-  tail: '2232:exploder:92.8162:-101.1749 2277:walker:91.7305:-92.1151',
+  tail: '2316:runner:87.9663:-95.7999 2361:runner:92.0301:-97.3414',
   woken: 8,
 };

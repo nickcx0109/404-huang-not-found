@@ -110,6 +110,7 @@ classDiagram
 | `entities/Damageable.js` | 組合而非多重繼承：`health`、`maxHealth`、`alive`、`takeDamage(info)`、`reset()`；傷害限於剩餘生命，每條生命只發一次死亡事件 |
 | `entities/DamagePipeline.js` | 按順序串接 `DamageRule.handle/modify`，每個 rule instance 只屬於一條鏈；範例 `HeadshotRule` 為 2 倍 |
 | `weapons/Weapon.js` | `fire(ctx)` 固定檢查／扣彈／策略／通知流程，子類實作 `createShot(ctx)`，可覆寫 `onFired(ctx, hit)`；冷卻與換彈都用 `ctx.time` deadline |
+| `weapons/ShotTargets.js` | 子彈除了殭屍還能打到的東西的登記處（`ctx.shotTargets`）：每個提供者有 `nearestShot(origin, direction, range, shooterId)`，回傳 null 或 `{distance, targetId, shoot(ownerId, ctx)}`；`HitscanFire` 只問這個登記處，不認識任何一種東西 |
 | `weapons/HitscanFire.js` | Fire-mode Strategy：`fire(shot, ctx, ownerId)`，輸出命中摘要或 null；只讀敵人 `hitVolume`／`headHeight` 契約，牆比敵人近就擋住子彈 |
 | `weapons/WeaponHolder.js` | `add`、`switchTo`、`current`、`update`。切走的槍仍會完成換彈，切槍不重設冷卻 |
 | `player/CombatPlayer.js`、`player/PlayerCombat.js` | 前者接合走動控制器、Damageable、WeaponHolder；後者是瀏覽器輸入與重用瞄準向量，不決定命中結果 |
@@ -244,7 +245,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `MeleeWeapon` 是近戰基底：`usesAmmo` 為 false，`fire` 不扣子彈、`reload` 不做事，冷卻照舊。`Bat`：傷害 45、距離 2.2 m（算到敵人身體邊緣）、前方 90 度、冷卻 0.6 秒。命中用 `MeleeSwing` Strategy：最近、在前方扇形內、沒被牆擋的活敵人，送 `kind: 'melee'` 的 `DAMAGE_REQUESTED`，打的是身體，不算爆頭。
 - 地上的槍是關卡 `type: "weapon"` marker。位置固定；`item` 寫了就放那一把，**不寫就每局用 `ctx.rng` 從 `WeaponCatalog` 發一把**（`installGameplay` 註冊 `rifle`、`shotgun`、`smg`、`revolver`）。發法是 `ItemDeck`：每個 pool 像洗好的一副牌，每種都先出現一次才會重複，所以點數夠的話每種武器地上都有一把，只是每局位置不同。**規則：所有撿得到的武器（槍和撿來的近戰）都要在這份名單裡**，新武器在 `WeaponCatalog` 註冊就會自動加入。開局就有、不會丟的手槍和球棒不在名單裡。**投擲物和治療物不放進這份名單**：之後各有自己的清單和 marker 種類（`throwable`、`healing`），三種分開抽。**每個場景（每個關卡檔）至少 8 個 `weapon`、4 個 `healing`、4 個 `throwable`、2 個 `melee` marker 和 3 個 `ammo` 彈藥箱**，`test/LevelPickupSpots.test.js` 會檢查；`healing`、`throwable` 的點從各自的 pool 抽（見下一節）。`PickupField.fromLevel` 每個 marker 建一個 `WeaponPickup`，裡面放的是真的 Weapon 物件。
 - E 送 `PICKUP_REQUESTED`；Session 在玩家能移動時（Playing、WaveBreak）呼叫 `PickupField.take`：撿最近、搆得到的那把，用 `LoadoutHolder.equip` 放進主武器格並拿在手上，原本那把留在同一個位置，子彈數不變。撿到同款的槍也是交換，**不會補子彈**。成功發 `WEAPON_PICKED_UP`。
-- 畫面：`WeaponPickupViews` 讓本機與線上的槍、近戰武器、治療物和投擲物共用第一人稱的 3D 模型。每種道具的靜態模型快取一份，依關卡擺放點旋轉，地面用一圈共用材質的脈動光環標示，上方再浮一顆柔和的光點（`PickupBeacons`：每個 view 一個 `THREE.Points`，一次 draw call，加色混合、不受霧影響、會被牆擋；`BeaconPulse` 管上下浮動和明暗呼吸，每個點的相位依位置固定），槍和近戰橘色、治療物紅色、投擲物黃色，黑暗場景 10～15 m 外看得到。空掉的點不發光。不加燈。交換後會顯示留在原地的道具。HUD 的提示從 `PlayerStatus.pickup` 來（`E  PICK UP RIFLE` 或 `E  SWAP FOR RIFLE`）；撿到時不跳字卡。拿球棒時 `PlayerStatus.armed` 為 false，彈藥欄不顯示。
+- 畫面：`WeaponPickupViews` 讓本機與線上的槍、近戰武器、治療物和投擲物共用第一人稱的 3D 模型。每種道具的靜態模型快取一份，依關卡擺放點旋轉，地面用一圈共用材質的脈動光環標示，模型外面再套一層高光外框（共用的 `OutlineShell`，見下一條；每種顏色一個：槍和近戰橘色、治療物紅色、投擲物黃色），黑暗場景 10～15 m 外看得到。空掉的點連模型帶外框一起隱藏。不加燈。交換後會顯示留在原地的道具。HUD 的提示從 `PlayerStatus.pickup` 來（`E  PICK UP RIFLE` 或 `E  SWAP FOR RIFLE`）；撿到時不跳字卡。拿球棒時 `PlayerStatus.armed` 為 false，彈藥欄不顯示。
 
 ## 治療物、投擲物、跳躍、後座力（G16、G20）
 
@@ -260,7 +261,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `Katana`（`MeleeWeapon` 子類，第 4 格 `special`）：用 `MeleeSweep` Strategy（`MeleeSwing` 子類），範圍內、前方 150 度、沒被牆擋的殭屍**全部**砍到，各 70，間隔 0.5 秒，距離 2.6 m。
 - `Chainsaw`（第 4 格）：`automatic`，按住每 0.1 秒對前方 60 度、3 m 內最近的殭屍打 20（每秒 200）。每次砍扣電，電量 100 約 30 秒用完，沒電 `fire` 回傳 false。換電就是撿另一把鏈鋸（交換）。`Weapon.charge` 讓道具欄顯示剩餘百分比。
 - 兩者註冊在 `pool: ['weapon', 'melee']`：一般武器點也可能抽到，`melee` 點只抽這兩把。球棒（第 3 格）不會丟。
-- 彈藥箱：關卡 `type: "ammo"` marker → `AmmoCrateField` 裡的 `AmmoCrate`。按 E 把身上所有槍的彈匣和備彈補滿，之後這個箱子休息 60 秒（大家共用）。槍都滿的時候不會用掉。提示：`E  REFILL AMMO`、`AMMO  READY IN 42s`、`AMMO  FULL`。發 `AMMO_REFILLED`。畫面是 `AmmoCrateViews`：橄欖色箱子加綠色脈動邊框，上方浮一顆綠色光點（`PickupBeacons`）；休息時邊框變暗、光點熄掉。
+- 彈藥箱：關卡 `type: "ammo"` marker → `AmmoCrateField` 裡的 `AmmoCrate`。按 E 把身上所有槍的彈匣和備彈補滿，之後這個箱子休息 60 秒（大家共用）。槍都滿的時候不會用掉。提示：`E  REFILL AMMO`、`AMMO  READY IN 42s`、`AMMO  FULL`。發 `AMMO_REFILLED`。畫面是 `AmmoCrateViews`：橄欖色箱子加綠色脈動外框（`OutlineShell`，每個箱子一個）；休息時外框變成暗綠、不再脈動。
 - E 現在交給 `InteractionList`（Composite）：`[PickupField, AmmoCrateField]`，誰在這裡有東西誰回應。兩者都實作 `take(player, ctx)` 和 `offerFor(player, out, time)`；offer 帶 `verb`（PICK UP／SWAP FOR／REFILL）和 `note`（FULL、READY IN …），`PromptWidget` 只照著拼字。
 
 - 跳躍：空白鍵，`PlayerController` 裡組合一個 `Footing`（內含 `JumpMotion`：起跳 4.6 m/s、重力 13，頂點約 0.81 m、約 0.7 秒）。高度是腳的絕對高度：箱頂 ≤ 0.45 m 直接走上去，≤ 0.85 m 要跳上去，更高的擋住；可以站在箱子上、走出邊緣掉下去。`CollisionWorld.move` 多了 `lift` 參數（可踏上的高度），`supportAt`／`ceilingAt` 查腳下的面和頭上的天花板。
@@ -294,6 +295,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 第二章：`maxAlive` 14（每多一人 +3）、每 1.4 秒一隻、Walker 60 / Runner 28 / Tank 4 / Exploder 8；第一章是 26 隻、每 0.8 秒。
 - 挑 director 的順序在 `game/directors.js` 的 `DIRECTOR_CHOICES`（`horde`、`stream`，都沒有就用波次表），要加新的 director 就加一列。
 - 欄位說明見 `web/levels/README.md` 的 `stream`。
+- **第三章（G53）**：`ch3`、`ch3_2f`、`ch3_roof` 也各有 `stream` 區塊，數字比第二章輕：`{ maxAlive: 8, perExtraPlayer: 2, spawnInterval: 2.2, types: walker 72／runner 18／tank 4／exploder 6 }`（第二章是 14／3／1.4）。以前沒有區塊，走波次表（每波乘 10，第一波 40 隻、同時最多 30 隻）；現在同時最多 8 隻（四人 14 隻）、每 2.2 秒最多補一隻，一分鐘最多約 27 隻，背桶走得慢也有喘息的空間。只改關卡檔，第一、二章不變。
 
 ## G32 持續生怪（第一章）
 
@@ -306,7 +308,8 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - `openEnded`：開放式的 director 沒有「這一波結束」，`GameSession` 不會進入波次休息。
 - `Difficulty.horde(data)` 照 `hordeScale` 放大 `maxAlive`、`perExtraPlayer`、縮短 `spawnInterval`，預設倍率 1，資料不變。
 - 任務列：`Objective.statusLine`（預設 `null`）有值時，HUD 最上面的 `StatusLine` 在戰鬥中顯示這行字；沒有值就留白。所有關卡都不再顯示「剩餘 N 隻」（波次休息、等待開始、結算的字照舊）。第一章用 `ReachObjective`（關卡檔 `"objective": {"type": "reach", ...}`）顯示「找到裝甲車」。線上時 `SnapshotWriter` 在 snapshot 加 `line`，client 的 `SnapshotStatus.statusLine` 讀它。
-- 前方補怪（`front` 區塊，`FrontDensity`）：一直往前衝時，前方 `minDistance`～`maxDistance`（第一章 15～50 m）、左右各 `halfAngle`（45°）內的活殭屍少於 `target`（第一章 14）就用 `front.interval`（1.5 s）的節奏補，補的點從霧外開始（看不到出現），**不受 `maxAlive` 限制**，只受 `maxAwake`（40，三人最多 48）限制。被一般殭屍碰到一次扣 6 血（Tank 18；Exploder 自爆照舊是 40 爆炸傷害），所以 `interval` 是強度旋鈕：越小，衝刺不開槍越快死。
+  - 距離和方向（G37b）：`Objective.hintTarget(level)`（預設 `null`）回傳狀態列要指向的地點 `{x, z, r}`，`ReachObjective` 回傳它的 marker（第一章的裝甲車）。`PlayerStatus.target` 抄這個值；`StatusLine` 有 `target` 且玩家還在 `r` 以外時，用純類別 `TargetHint`（`game/objectives/`，公尺和八方向箭頭 ↑↖←↙↓↘→↗，相對玩家面向的方向）把這行補成「找到裝甲車：94 公尺 ↗」（語言鍵 `status.hint`）。線上 snapshot 不帶地點：`OnlineMode` 用關卡檔自己建一份 objective，把 `hintTarget` 傳給 `SnapshotStatus` 建構子，所以線上也有同樣的提示。
+- 前方補怪（`front` 區塊，`FrontDensity`）：一直往前衝時，前方 `minDistance`～`maxDistance`（第一章 15～50 m）、左右各 `halfAngle`（45°）內的活殭屍少於 `target`（第一章 14）就用 `front.interval`（1.5 s）的節奏補，補的點從霧外開始（看不到出現），**不受 `maxAlive` 限制**，只受 `maxAwake`（40，三人最多 48）限制。被一般殭屍碰到一次扣 6 血（Tank 18；Exploder 貼身點燃 0.7 秒引信後爆炸，40 爆炸傷害），所以 `interval` 是強度旋鈕：越小，衝刺不開槍越快死。
 - 休眠（`rest` 區塊，`HordeLod`、`DormantHorde`）：離所有玩家超過 `sleepDistance`（第一章 40 m，要 ≥ 霧距離，沒人看到它消失）、又不在玩家前方 `aheadAngle`（75°）內的殭屍，變成只剩 `{type, x, z, health, speed}` 五個數字的紀錄（`GameSession.despawn()`：沒有模型、沒有 AI、不找路、不進 snapshot），不算在 `maxAlive` / `maxAwake`，前方的名額照樣補。休眠的紀錄每 `rest.interval`（0.25 s）以自己速度 × `drift`（1）朝最近的玩家直線走一點（沿牆滑，不穿牆）；玩家回頭到 `wakeDistance`（24 m，小於 `sleepDistance`，不會在邊界閃爍）內，最近的先醒，每次最多 `wakePerCheck`（3）隻，醒來帶著原本的種類和血量，不發 `ENEMY_SPAWNED`（不會有生怪音效）。休眠總數最多 `maxDormant`（120，上限 400），滿了就忘掉離玩家最遠的那筆。每筆紀錄是固定的小物件重複使用，滿 120 筆也只有幾 KB，休眠期間不配置新物件。判定在 server 上做，client 只看到醒著的殭屍，snapshot 不變。沒有 `rest` 的關卡不受影響。
 - 找路預算（`pathSearchesPerStep`，`PathBudget`）：BFS 找路是伺服器一步裡最貴的事（40 隻時佔 94%），而且很多隻同一步一起找會卡一下。現在殭屍和玩家之間直線走得通（`PathFinder.lineFree`）就不找路，直走；要找路的每步最多 `pathSearchesPerStep`（3）個，沒輪到的下一步再找；`PathFinder.warm()` 在開局先把格子快取算好，第一次找路不會卡。沒設這個數字（其他關卡）就不限。
 - 難度漸進（`ramp` 區塊，`HordeRamp`／`RouteHordeRamp`，Strategy＋Null Object）：`ramp.points` 是沿 `route` 的幾個點，`at` 是路線的比例（0～1，要遞增），`strength` 是那裡的屍潮強度（0 以上、最多 1），`types` 是各種殭屍權重的倍率（沒寫就是 1）。點和點之間線性內插，第一個點之前、最後一個點之後維持端點的值。進度看**最前面的玩家**在路線上的位置（`RouteGuide.progress / length`），只會前進不會後退：回頭走不會讓屍潮變少；和時間無關，站著不動屍潮不會變強。director 每次要生怪前問一次 ramp（`survey`），所以進度變化最晚在下一隻該生的時候生效。強度 `s` 套在：`maxAlive`（含多人加成）和前方補怪用的 `maxAwake` 都變成 `max(1, round(原值 × s))`，`front.target` 同樣縮；`spawnInterval` 和 `front.interval` 都除以 `s`；種類權重乘 `types` 倍率。休眠醒來（`HordeLod`）不經過 ramp：它們是已經生過的殭屍。沒有 `ramp` 的關卡用 `HordeRamp`（永遠滿強度，數字原封不動），行為完全不變（`test/HordeRamp.test.js` 用同一個種子比對過整串生怪）。`ramp` 必須搭配 `route`，否則 `HordeSettings` 直接報錯。單機和 server 都經過 `createSession()`，所以兩邊一樣。
@@ -325,6 +328,21 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 - 量測：`node tools/perf/horde.mjs --zombies 40 --players 3`（server 一步的耗時，不開瀏覽器）、`node tools/perf/bench.mjs --level ch1 --zombies 60`（畫面）。
 - 新增另一種生怪方式：繼承 `WaveDirector`，在 `createSession()` 之外的地方註冊或換上去，不要在 `GameSession` 加判斷。
 
+## G54 第一章固定生怪（約 80% 固定、約 20% 隨機）
+
+第一章原本整條路都靠 `AmbientHordeDirector` 一直隨機生，清掉也馬上補，玩家沒機會停下來撿武器。G54 改成：大部分殭屍擺成幾群固定在路上，走近才放出來、站著不動、有人靠近才醒，打完就不再補；隨機生怪只剩一小股細流，讓路不會完全空掉。關卡檔有 `ambush` 區塊（還要有 `horde` 區塊）時，`directors.js` 的第一列（`block: 'ambush'`）用 `LayeredDirector` 把 `AmbushDirector`（固定的）和 `AmbientHordeDirector`（隨機的）疊起來；沒有 `ambush` 的關卡照舊。單機和 server 都經過 `createSession()`，兩邊一樣。
+
+- `AmbushSettings`（`game/horde/`）：檢查 `ambush` 區塊，欄位名稱寫在錯誤訊息裡。`spawnDistance`（玩家進到這個距離，這群才放出來）、`wakeDistance`（群裡任何一隻離玩家這麼近就整群醒）、`patience`（一群放不出去的最長等待秒數）、`perExtraPlayer`（每多一位玩家，每群多這個比例）、`groups`。每一群 `AmbushGroupSpec`：`id`、`marker`（關卡標記的 id）或 `at: [x, z]` 擇一、`radius`（殭屍站在中心這個半徑內）、`count`、`wakeDistance`（選填，蓋過預設）、`types`（選填，這群的種類權重，沒寫用 `horde.types`）。數量另外乘 `Difficulty.hordeScale`。
+- `AmbushGroup`：一群在一局裡的狀態，`waiting` → `placing` → `done`。`done` 是終點：打死或放不出去的都不會再放。
+- `AmbushDirector`（`WaveDirector` 的子類別）：每次被問就看每一群。玩家（活著、沒倒地）進到 `spawnDistance` 就開始放，每次放一隻，點從群中心 `radius` 內抽：在地圖內、不卡碰撞、離每個玩家 ≥ `horde.minDistance`、**沒有人看得到**（和隨機生怪同一個 `HordeSight`）、**不在所有玩家的後方**（同一個 `ForwardGuide`；玩家跑過頭的群不會在他背後冒出來）。`spawnDistance` 必須大於 `horde.fogDistance`（所以放出來時在霧外、沒人看到）也小於 `reclaimDistance`。同時醒著的數量照 `horde.maxAwakeFor()` 的上限，滿了就等。`patience` 秒內沒放完的就丟掉（`dropped`）。
+- `GuardPost`（`enemies/`）＋ `Enemy.guard`：群裡的殭屍共用一個站崗點。還沒醒時 `Enemy.update` 直接跳過腦（不動、不找路、不攻擊）；有玩家進到 `wakeDistance` 或群裡任何一隻受傷，整群同時醒，之後和一般殭屍一樣追人。導演在 `nextSpawn` 的 `result.guard` 放站崗點，`GameSession.spawnDue` 套到剛生出來的那一隻（只套這一隻）；池裡的殭屍重用時 `guard` 會清掉。其他導演不寫 `result.guard`，行為不變。
+- `LayeredDirector`（Composite）：依序問每個部分有沒有下一隻，先有先贏；`main` 部分（第一章是隨機的那個）的 `settings` 當整體的 `settings`，`createSession()` 因此照舊讀到 `rest`、`pathSearchesPerStep`。`spawned[i]` 記每個部分放了幾隻（除錯和量測用）。
+- 隨機的那約 20%：`ch1.json` 的 `horde` 改成 `maxAlive 6`、`perExtraPlayer 2`、`spawnInterval 4`，**拿掉 `front`**（不再把前方補到 14 隻）。`ramp` 還在，所以前 20% 路更稀。休眠（`rest`）照舊：被丟在後面的殭屍（包括固定群醒了之後沒打死的）會休眠、玩家回頭再醒。
+- 第一章九群（沿 `horde.route`，由開頭往終點）：`camp`（0, -46）5 隻、`truck`（0, -72）6、`bend`（-1, -98）7、`mid`（30, -100）7、`cabin`（62, -99）8、`corner`（90, -118）8、`wrecks`（90, -146）9、`last_leg`（90, -170）9、`car`（90, -184）7，共 66 隻（單人）；前三群沒有 Tank，越後面越接近 `horde.types` 的原比例。群中心離武器和補給點很近，所以是「先清群、再安心撿」。數字都在 `ch1.json` 的 `ambush`，改檔就好。
+- 量測（`tools/sim/run.mjs` 的模擬玩家，單人 normal 20 局，種子 1～20）：每局遇到的殭屍 77 隻（固定 66、隨機約 12），固定佔約 84%；舊的是 81 隻全部隨機。身邊 30 m 內沒有任何殭屍的時間 21%（舊 7%），過關 19/20（舊 3/20），平均每局死 0.1 次（舊 0.8）。隨機那份是照時間算的，玩家停越久遇到越多，所以實際比例會隨玩的速度在 80/20 附近浮動。
+- 驗收：`test/Ambush.test.js`（設定檢查、群的狀態、導演放出的位置／不被看到／不在後方／上限／只放一次、疊加導演、director 表、第一章資料、真的 `createSession` 跑一段：站著不動、走近才醒、打光不再生）、`test/GuardPost.test.js`。舊的第一章隨機生怪設定原封不動放在 `test/support/ch1AmbientHorde.js`，`HordeLod`、`HordeRamp`、`HordeLegacyPin`、`StreamDirector` 的測試用它當「滿強度的隨機生怪」。
+- 新增另一批固定群：在關卡檔的 `ambush.groups` 加一列，不用改程式。
+
 ## 新增武器
 
 1. 從 `weapons/Weapon.js`、`weapons/Pistol.js`、`test/Weapon.test.js` 開始，新增自己的檔案與具名 export，不更動 Pistol 範例來冒充新武器。
@@ -337,8 +355,16 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 ### G17 狙擊槍
 
 - `Sniper`：傷害 150、射程 120 m、5 發彈匣／25 備彈、每發間隔 1.2 秒，換彈 2.8 秒。沿用 `Weapon` 與 `HitscanFire`，地上撿到後放主武器格。
-- 在 `installGameplay` 的 `WeaponCatalog` 註冊，加入 `weapon` 牌堆；沿用共用拾取輪廓及 HUD 彈藥，另有側欄圖示、第一人稱模型與動畫。不提供瞄準鏡或縮放。
+- 在 `installGameplay` 的 `WeaponCatalog` 註冊，加入 `weapon` 牌堆；沿用共用拾取輪廓及 HUD 彈藥，另有側欄圖示、第一人稱模型與動畫。右鍵開鏡見下面「G40」。
 - `?play=1&debug=1` 的 `__gameDebug.giveSniper()` 可直接裝備並更新 HUD，供煙霧測試。
+
+### G40 狙擊槍開鏡與穿透
+
+- **穿透**：`Sniper` 預設的 `fireMode` 改成 `PiercingHitscanFire`（Strategy，和 `HitscanFire`、`SpreadFire` 並列，`maxTargets` 預設 10）。一發子彈沿射線打中所有活著的殭屍，**由近到遠**，最多 10 隻（超過的取最近的 10 隻）；每隻各發一個 `DAMAGE_REQUESTED`，爆頭／身體照該殭屍的命中點高度各自判定，傷害不遞減。**碰到第一面牆就停**（`ctx.collision.raycast`），牆後的殭屍不會中。`ctx.shotTargets` 裡的東西（燃料桶）也會擋住子彈：比它近的殭屍照打，桶子被打中（`shoot`）、後面的不再打；但前面已經打滿 10 隻就到不了桶子。死掉的殭屍跳過，不占名額。
+- **回傳值**：和 `HitscanFire` 一樣是最近的一個命中 `{targetId, hitPart, distance}`（沒打中是 `null`），多了一個 `hits`：依距離排好的全部命中，每個 `{targetId, hitPart, distance}`（桶子是 `hitPart: 'object'`）。其他武器的回傳形狀沒變；`WEAPON_FIRED` 的 `hit` 只用到「有沒有命中」和第一個（準星、音效、網路事件的 `hitSummary`），不需要改。
+- **線上**：伺服器的武器目錄用同一個 `new Sniper()`，所以規則一樣；每隻殭屍的傷害由伺服器各發一個 `DAMAGE_REQUESTED`（`entity.damaged` 事件各一個）。
+- **開鏡（ADS）**：持狙擊槍按右鍵切換開鏡。`Weapon.scopeZoom`（預設 `null`；`Sniper` 是 3.5 倍）表示這把武器有沒有鏡；新類別 `ScopeState`（純邏輯，`weapons/`）聽自己的 `SECONDARY_REQUESTED`，手上武器有 `scopeZoom` 才切換，並且在**切槍、開始換彈（含最後一發自動換彈）、死亡／倒地／不能行動**時自動退鏡；換彈中不能開鏡。`ScopeView`（`views/`）負責畫面：鏡頭 FOV 變成 `70 / 倍率`（約 0.12 秒緩動）、滑鼠轉動同比例變慢（`PlayerController.lookScale`）、黑色圓框＋細十字＋紅點（`hud.css` 的 `.scope-overlay`）、藏起第一人稱槍模和一般準星（`FirstPersonWeapon.visible`、`body.is-scoped`）。`PlayerCombat` 帶著它：每幀 `update`，視窗失焦／解除滑鼠鎖定就退鏡。單機（`installGameplay`）與線上（`OnlineMode`，手上武器取自 `RemoteLoadout`，`WeaponSpecs` 帶 `scopeZoom`）都接了，伺服器不需要知道開鏡。
+- **右鍵的優先順序**：右鍵永遠是「手上這件東西的第二個動作」，不是全域的治療鍵。`SECONDARY_REQUESTED` 照舊交給 Session 呼叫 `weapon.secondary(ctx)`（`Weapon` 預設什麼都不做，只有繃帶覆寫成治療前方隊友），同一個事件 `ScopeState` 也聽。拿狙擊槍：開鏡，`Sniper.secondary` 是空的，所以不會治療；拿繃帶：治療前方隊友，繃帶沒有 `scopeZoom`，所以不會開鏡；其他武器：兩邊都不做事。也就是說要治療隊友必須先切到繃帶（第 6 格），沒有衝突，也沒有任何地方判斷武器種類。
 
 ### G23 衝鋒槍和左輪
 
@@ -365,7 +391,8 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ## 新增敵人類型
 
-已註冊 `walker`、`runner`、`tank`、`exploder`，以及第三章頂樓的 `boss`（見下面「G38 最終 Boss」）。Runner：40 HP、速度 5.4、近戰 6（共用 `Enemy` 預設）；Tank：240 HP、速度 2.5、近戰 18；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家且視線無遮擋時立即自爆；半徑 3 公尺（含玩家身體半徑）內、無牆壁遮擋的存活玩家各受 40 爆炸傷害，再向自己送出致死傷害，全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline。自爆不計入玩家擊殺數，每次池重生只可自爆一次；被射殺不引爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
+殭屍近戰的高低差規則（`enemies/AttackReach.js`，數字在 `enemies/attackReachSettings.js`）：`Enemy.canAttack` 先比雙方腳底高度，目標比殭屍高超過 `up`（1 公尺）或低超過 `down`（1 公尺）就打不到，單機和 server 共用同一份 `Enemy`，所以兩邊一樣。殭屍不會爬箱子，玩家站地面、起跳（最高約 0.81 公尺）、站在 1 公尺以下的矮箱上都還是打得到；站在 1.1 公尺以上的高箱（第二章有 1.1、1.15、1.4）或殭屍所在樓層差超過 1 公尺的地方，近戰碰不到。這是刻意只擋高箱：低箱殭屍還是打得到，所以矮箱不是安全點；高箱要玩家先跳上去（一次最多爬 0.85 公尺，見 `Footing`），能站上去的地方本來就有限，站上去也只是躲近戰，仍然會被爆炸和遠程效果影響。`Exploder` 沿用同一個判定，所以也不會在高箱下點燃引信。
+已註冊 `walker`、`runner`、`tank`、`exploder`，以及第三章頂樓的 `boss`（見下面「G38 最終 Boss」）。Runner：40 HP、速度 5.4、近戰 6（共用 `Enemy` 預設）；Tank：240 HP、速度 2.5、近戰 18；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家（高度差在 `AttackReach` 範圍內、視線無遮擋）時點燃引信（`FuseState`，秒數在 `enemies/exploderSettings.js`，目前 0.7 秒），引信燒著時原地不動、身體閃紅、發出 `ENEMY_FUSE_LIT`（播嘶嘶聲）；時間到，或引信期間被打死，就立刻爆炸：以身體中心為球心、半徑 3 公尺（含目標身體半徑）內、無牆壁遮擋的存活玩家**和其他殭屍**各受 40 爆炸傷害（`effects/AreaDamage.js` 的 `damageInRadius`，`spherical`），再向自己送出致死傷害，並發出 `EXPLODED`（`kind: 'exploder'`，和手榴彈同一套火光與爆炸聲）。全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline；Session 只讓標了 `friendlyFire` 的殭屍範圍傷害打到別的殭屍。自己引爆不算玩家擊殺，引信期間被玩家打死算擊殺；爆炸打死的殭屍不算擊殺；被炸死的另一隻 Exploder 若引信正燒著也會跟著爆。每次池重生只可自爆一次；引信還沒點燃就被打死不會爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
 
 1. 從 `enemies/Enemy.js`、`enemies/Walker.js`、`enemies/Brain.js`、`test/Enemy.test.js` 開始，新增自己的 Enemy 子類。
 2. constructor 接收 Factory 傳入的 dependencies，呼叫 `super(dependencies,{health,speed,brain})`。所有新生命狀態在 activate 重設；有自訂狀態時覆寫 activate 並先呼叫 super。
@@ -401,6 +428,16 @@ stateDiagram-v2
 - `ReachObjective`（`reach`）：有 `marker` 時，站著（活著、沒倒地）的玩家走進那個 `objective` 標記的 `r` 就 `win()`。`BoardObjective`（`board`，繼承它）：走到不算，要在標記裡按 E。E 在 `PlayerCombat` 先送 `PICKUP_REQUESTED`、再送 `OBJECTIVE_REQUESTED`，Session 在可行動時轉給 `objective.request(playerId, session)`（`Objective` 預設什麼都不做）；線上是 `board` action。E 不是結算畫面的按鍵，不會和「重新開始」的 Enter 衝突；吉普車旁若剛好也有可撿的東西，同一下 E 也會撿起來。
 - `Objective.beacon`：要玩家走過去互動的標記 id（`BoardObjective` 才有）。有的話 `views/objectives/ObjectiveBeacon.js` 在 `outline` 指定的道具外面套一層放大 5%、只畫背面的藍色外殼，和地上武器一樣脈動；`ObjectivePrompt` 在本地玩家站進標記時顯示「按 E 上車」。只有 `play=1` 才建立。
 
+### 高光外框 OutlineShell（`web/js/views/outline/`）
+
+可以互動的東西（地上的武器／治療物／投擲物、彈藥箱、第一章吉普車、第三章燃料桶）都用同一個類別畫外框，不再有浮動光球。做法是反向外殼：複製一份模型、放大一點（預設 1.05 倍）、所有 mesh 換成同一個只畫背面的 `MeshBasicMaterial`，所以只有一圈邊露在真模型外面；單色、不受霧影響、不投影、不複製燈。
+
+- `OutlineShell`（用到 Three，不能在 Node 測）：一個實例一份材質（一個顏色、一種脈動），可以有很多份複本，一起變化。`around(source)` 回傳放在同一個空間的複本（吉普車、彈藥箱用，呼叫端自己加進場景）；`on(source)` 把複本直接掛成 source 的子物件（武器模型、燃料桶用，source 移動、轉向、隱藏時外框跟著）。`setLit(false)` 讓外框變成 `restColor`、停止脈動（休息中的彈藥箱）。脈動靠每個 mesh 的 `onBeforeRender` 用 `clock` 更新，view 不用每幀呼叫。
+- `OutlinePulse`（純邏輯，有測試）：`opacity(time, lit, phase)`，亮時在 `min`～`max` 之間呼吸，不亮時固定 `rest`。
+- 外框會不會被牆擋由選項 `depthTest`／`renderOrder` 決定（預設被牆擋、`renderOrder` 0）。要讓某種東西穿牆就用 `XrayOutlineShell`（`OutlineShell` 子類，固定 `depthTest: false`、`renderOrder` 1000，最後才畫，G56）：`standardOutlines.js` 的 `fuel` 用它，第三章燃料桶的外框隔著牆也看得到；其他都是一般 `OutlineShell`。view 裡不用判斷種類，要新增穿牆的東西（G60 的權限卡和電梯）在表裡換成 `XrayOutlineShell` 即可。被隊友背著的燃料桶，外框是桶子的子物件，跟著桶子走（也穿牆）；自己背著、進電梯或爆掉時桶子本身隱藏，外框一起不見。
+- 各 view 的顏色／脈動寫在自己的資料裡：`WeaponPickupViews` 的 `OUTLINE_COLORS`（依道具的第一個池）、`AmmoCrateViews`、`ObjectiveBeacon`（藍）、`views/outline/standardOutlines.js`（依關卡 objective `type` 做一個 OutlineShell，由 `ObjectiveViews.standard(outlines)` 交給對應的 view，現在只有 `fuel`）。
+- 全部只在 `play=1` 才建立，沒有 `play=1` 的畫面不變。
+
 ### 章節串接（G37）
 
 - `level/ChapterProgression`：照 `chapters.js` 的順序回答某個關卡所屬章節的下一章（最後一章和故事外的關卡是 null）。
@@ -434,12 +471,14 @@ stateDiagram-v2
 ### G49 第三章收集燃料
 
 - 規則在 `docs/story/chapter-3.md`；數值全部在 `game/fuel/FuelRules.js`（要送幾桶、場上幾桶、背著的速度倍數、撿得到的距離、爆炸傷害和半徑）。關卡檔只寫 `"objective": { "type": "fuel", "required": 10, "total": 20, "depot": "lift" }`：燃料桶是 `type: "fuel"` 的 marker，`depot` 是貨梯那個 marker 的 id（二樓沒有貨梯就不寫）。撿得到的距離只看 `FuelRules.barrelReach`（1.3 m，從玩家身體邊緣算，中心距離約 1.65 m）：`FuelField.fromLevel` 不讀燃料 marker 的 `r`（`LevelData` 會給每個 marker 補 `r`，那個數字只決定除錯圓圈大小）；貨梯仍用自己 marker 的 `r`（1.6）。
-- `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`carrierHit` 讓被打到的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
-- `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）見下一節 G48。
+- `game/fuel/`：`FuelBarrel`（一桶；狀態 ground／carried／delivered／destroyed）、`FuelDepot`（貨梯旁的收貨點）、`FuelField`（這一層所有的桶子加收貨點，是一個 Interaction：`take` 背起或放進貨梯，`offerFor` 給 HUD 的提示，`update` 讓桶子跟著人並用 `effects.refresh('fuel-carry')` 放慢，`shoot` 讓被子彈打中的那一桶爆炸）、`FuelProgress`（純資料：送達、作廢、誰背著哪一桶；`complete`、`failed`；`toJSON`／`fromJSON`）。
+- `game/objectives/FuelObjective`（`Objectives.standard()` 註冊 `fuel`）擁有 `FuelField`：HUD 那一行送滿前是 `status.fuel.collect`，送滿後換成 `status.fuel.done`；`tally` 是 `{label, count, target}`；剩下的桶子不夠送滿就 `session.lose()`。送滿不會過關，下一步（權限卡、電梯）是 G48。
 - 這次給 `Objective` 加的 hook（其他種類都有預設值，不用改）：`interactions`（交給 `PickupInteraction` 的 `extras`，排在武器和彈藥箱前面）、`tally`、`carriedBy(playerId)`（這個玩家現在為過關條件背著東西時回語系鍵，`FuelObjective` 背著桶子時回 `carry.fuel`，否則 `null`）、`begin(session)`、`dispose()`、`carryState()`／`restoreCarry(state, session)`、`takeDeparture()`（G48：這個過關條件要全隊換到另一層時回 `{ target }`，只交出一次，否則 `null`）。
+- **燃料桶要被子彈打到才爆（G52）**：`game/fuel/FuelBarrelTargets` 把這一層的桶子登記進 `ctx.shotTargets`（`FuelObjective.begin` 登記、`dispose` 取消）。子彈（`HitscanFire`，所以步槍、散彈每顆彈丸、狙擊等都算）先找最近的牆和殭屍，比它們更近的燃料桶就被打中並爆炸（`FuelField.shoot` → `explode`：爆炸傷害、`FUEL_DESTROYED`、`EXPLODED`）；牆擋住就打不到。地上的桶和背著的桶都算，判定盒在 `FuelRules`（`shotRadius`、`shotHeight`、`backLow`、`backHigh`）。**殭屍打到背桶的人不會爆。**隊友的子彈可以打爆你背上的桶（桶是場景裡的東西，不算「打隊友」，爆炸會傷到附近所有人，這是這一章要小心的地方）；背桶的人自己的子彈不會打到自己背上的桶。散彈的彈丸一桶只爆一次（桶爆了就不再是目標）。線上由伺服器跑同一個 session，`FuelMirror` 照快照顯示作廢的桶。
 - **給後面的流程讀**：`session.objective.complete` 是「這一局送滿了沒」；換樓層或換頁之後讀 `FuelProgress.fromJSON(objective.carryState()).complete`（不是燃料的資料 `fromJSON` 回 `null`）。
 - 換樓層：單機是 `level/ObjectiveCarryStore`（sessionStorage，取一次就刪），`installLevelFlow` 存、`installGameplay` 取；線上是 `SessionRoomGame.changeLevel` 直接交給下一層的 session，全隊重來（`start()`）時清掉。背著桶子換樓層，桶子跟著過去（`visiting`）；背的人離開，桶子回原位。
 - 畫面：`views/FuelBarrelViews` 不新增模型，直接移動、隱藏關卡裡原本的 `fuel_barrel` 道具（自己背的不畫，隊友背的畫在背後）；`play/ObjectiveViews` 依過關條件的種類註冊外觀。HUD 是 `ui/hud/TallyWidget`（「燃料 3 / 10」）和 `ui/hud/CarryWidget`（背著桶子時在上方中間多一行「背著燃料桶」加桶子圖示，背起時跳一下，送進貨梯、爆炸或桶子回原位就消失；判斷在 `ui/hud/logic/CarryNotice`；資料只從 `PlayerStatus.carrying` 來，單機由 `Objective.carriedBy` 填，線上由快照每個玩家的 `carrying` 欄位經 `SnapshotStatus` 填）。沒有 `play=1` 時這些都不安裝。
+- 貨梯的穿牆標記（G59）：`game/fuel/LiftMarker`（純邏輯：貨梯 `depot` marker 上方 3.4 m；還沒送滿才顯示；離本地玩家幾公尺；本地玩家背著桶子時 `emphasis` 為 1）加上 `views/FuelLiftMarkerView`（Sprite，`depthTest: false`、`renderOrder` 1000，隔牆也看得到；字樣是「貨梯：把燃料桶送到這裡」加距離，字串在 i18n 的 `marker.fuel.lift`、`marker.distance`；越遠畫得越大，背著桶子時變金色、放大並脈動，送滿就消失）。`play/ObjectiveMarkers` 依過關條件種類註冊，單機（`installGameplay`）和線上（`OnlineMode`，用 `FuelMirror` 跟著伺服器的桶子）都從這個註冊表建立。`ch3_roof` 沒有燃料條件，所以只有 `ch3` 有。沒有 `play=1` 時不建立。
 - 還沒做：不能主動放下、背著時沒有禁止衝刺（整體速度乘 0.55）、沒有專屬音效；`FUEL_LIFTED`／`FUEL_DELIVERED`／`FUEL_DESTROYED` 事件線上不轉送（狀態走快照）。
 
 ### G48 第三章權限卡和電梯
@@ -451,7 +490,7 @@ stateDiagram-v2
 - 換層：`takeDeparture()` 由共用迴圈輪詢，不看種類：單機 `play/LocalMode.frame` 呼叫 `level/travelTo`（原本 `installLevelFlow` 的換頁流程，出口和電梯共用）；線上 `SessionRoomGame.step` 設 `pendingLevel`，有人倒下時 `changeLevel` 拒絕，再按一次 E 重試。
 - 跨樓層：卡的狀態放在燃料的 carry 裡，多一個 `access: { version: 1, keycard, by }`；`FuelProgress.fromJSON` 讀這份資料仍然有效（多的欄位忽略），所以上頂樓時 `objectiveCarry` 照舊。
 - 畫面（S12）：`props/Ch3AccessProps`（PropSet `ch3_access`）畫 `ch3_keycard`（桌上的識別證和掛繩）和 `ch3_elevator_door`（電梯門、樓層顯示、讀卡機）。關卡蓋出來就是「卡在桌上、門關著、紅燈」，沒有 `play=1` 也看得到。道具把會動的零件列在 `userData.access`（`leaves`、`locked`、`open`），`views/objectives/AccessPropViews` 只照 `accessStatus` 去動它們：卡被拿走就不畫，電梯解鎖時燈換成藍色、門在 0.9 秒內滑開並露出車廂。它和 `AccessViews`（光點）讀同一個來源，在 `ObjectiveViews.standard()` 的 `fuel_keycard` 一起註冊。顏色在 `art/style/chapters/ch3.json` 的 `ch3Access`、`ch3Locked`、`ch3LiftCar`、`ch3LiftLamp`、`ch3LiftLeaf`、`ch3Card*`、`ch3Lanyard`。
-- 畫面：`views/objectives/AccessViews`（不 import `three`，光點由 `parts.beacons` 工廠給，瀏覽器傳 `PickupBeacons`）：卡上方藍色光，拿走就熄；電梯紅色，開了變藍。`play/ObjectiveViewGroup` 把燃料桶和這個合成一個外觀。線上用 `net/AccessMirror` 接快照的 `access`。沒有 `play=1` 什麼都不裝，畫面不變。
+- 畫面：`views/objectives/AccessViews`（不 import `three`，光點由 `parts.beacons` 工廠給）：卡上方藍色光，拿走就熄；電梯紅色，開了變藍。main 的 G55 刪掉了 `PickupBeacons`（浮動光球改成高光外框），所以現在單機和線上都不傳 `beacons`，這兩個光點不畫；`AccessViews` 仍負責把線上快照的 `access` 交給 `AccessMirror`。之後由 G60 改用穿牆外框。燃料那一半（`fuel_keycard`）和 `fuel` 一樣拿 `standardObjectiveOutlines().fuel` 的外框，貨梯告示（`ObjectiveMarkers`）也一樣掛。`play/ObjectiveViewGroup` 把燃料桶和這個合成一個外觀。線上用 `net/AccessMirror` 接快照的 `access`。沒有 `play=1` 什麼都不裝，畫面不變。
 - 測試：`test/Access*.test.js`、`ReachSpot`、`KeycardPickup`、`ElevatorCall`、`ElevatorLock`、`FuelKeycardObjective`、`Ch3Access`（真的關卡檔）、`KeycardRoomGame`（線上，含真的 `ch3_2f`）。手動：單機要跳過燃料時，在 `localhost` 的頁面 DevTools 跑 `sessionStorage.setItem('level-flow:objective', JSON.stringify({ level: 'ch3_2f', state: { type: 'fuel', version: 1, delivered: ['fuel_01', …, 'fuel_10'], destroyed: [], carried: {}, required: 10, total: 20 } }))`（`fuel_01` 到 `fuel_10` 照寫，讀一次就刪），再開 `?level=ch3_2f&play=1`。
 
 ### G38 最終 Boss

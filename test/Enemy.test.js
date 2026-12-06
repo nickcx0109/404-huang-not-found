@@ -80,6 +80,22 @@ test('Walker follows buffered routes and melee cannot pass through cover', () =>
   assert.equal(walker.canAttack(target, ctx), false);
 });
 
+test('Walker only hits a target whose feet are within reach in height', () => {
+  const ctx = context();
+  const target = { id: 'player-1', position: { x: 1.1, y: 0, z: 0 }, body: { radius: 0.35 }, damageable: { alive: true } };
+  const walker = new EnemyFactory(ctx).register('walker', Walker).create('walker', { x: 0, z: 0 });
+  assert.equal(walker.canAttack(target, ctx), true, 'same ground');
+  target.position.y = 0.81;
+  assert.equal(walker.canAttack(target, ctx), true, 'jumping');
+  target.position.y = 0.9;
+  assert.equal(walker.canAttack(target, ctx), true, 'low box');
+  target.position.y = 1.4;
+  assert.equal(walker.canAttack(target, ctx), false, 'tall box');
+  target.position.y = 0;
+  walker.position.y = 3;
+  assert.equal(walker.canAttack(target, ctx), false, 'player far below an upper floor');
+});
+
 test('Walker clears a tangent low-wall corner without floating-point navigation stalls', () => {
   const ctx = context();
   ctx.collision.bounds = { minX: -10, maxX: 10, minZ: 0, maxZ: 20 };

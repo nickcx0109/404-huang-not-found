@@ -8,14 +8,16 @@ export const OPEN_COLOR = '#4fa8ff';
 /**
  * Shows where the key card and the elevator are (play mode only): a blue glow over the card until it
  * is taken, and a glow at the elevator that is red while it is locked and blue once it opens. The
- * glows come from an injected factory (PickupBeacons in the browser), so this file has no `three`.
+ * glows come from an injected factory, so this file has no `three`. The browser passes none since the
+ * pickup glow orbs (PickupBeacons) were removed: then it draws nothing and only hands the snapshot's
+ * `access` to its source.
  */
 export class AccessViews {
   /**
    * @param {{markers?: object[]}} level  where the `keycard` and `elevator` markers are
    * @param {{accessStatus: {keycard: boolean, open: boolean}, apply?: (record: object) => boolean}} source
    *   the objective in single player, an AccessMirror online
-   * @param {{beacons?: (capacity: number) => object}} [parts]  factory of a PickupBeacons-like set
+   * @param {{beacons?: (capacity: number) => object}} [parts]  factory of a set of glows (`add`, `setLit`, `setColor`, `dispose`)
    */
   constructor(level, source, { beacons } = {}) {
     this.source = source;

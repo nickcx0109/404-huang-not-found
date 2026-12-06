@@ -3,7 +3,8 @@ import { CarryOverStore } from '../level/CarryOverStore.js';
 import { ObjectiveCarryStore } from '../level/ObjectiveCarryStore.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
 import { HuangFigure } from './HuangFigure.js';
-import { PickupBeacons } from '../views/pickups/PickupBeacons.js';
+import { ObjectiveMarkers } from './ObjectiveMarkers.js';
+import { standardObjectiveOutlines } from '../views/outline/standardOutlines.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { LocalPauseMenu } from '../ui/hud/pause/LocalPauseMenu.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
@@ -30,6 +31,8 @@ import { PlayerCombat } from '../player/PlayerCombat.js';
 import { MovementLock } from '../player/MovementLock.js';
 import { StaminaCues } from '../player/StaminaCues.js';
 import { Sniper } from '../weapons/Sniper.js';
+import { ScopeState } from '../weapons/ScopeState.js';
+import { ScopeView } from '../views/ScopeView.js';
 import { Adrenaline } from '../weapons/Adrenaline.js';
 import { Bandage } from '../weapons/Bandage.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
@@ -173,7 +176,11 @@ export function createGameplayRun(app, {
   const { weaponPickups, ammoCrates } = app.game.pickups;
   const pickupViews = new WeaponPickupViews(app.scene, weaponPickups, ctx.events);
   const recoil = new ViewKicks(RecoilKick.standard(ctx.events, player.id, { rng: ctx.rng }), new HitShake(ctx.events, player.id, { rng: ctx.rng }));
-  app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil);
+  // Right click on a weapon with a scope (the sniper) zooms the view in; the weapon in hand decides.
+  const scope = new ScopeState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
+    canAct: () => app.game.canMove && player.damageable.alive && !player.downed });
+  const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
+  app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil, scopeView);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
   const session = app.game;
@@ -185,9 +192,8 @@ export function createGameplayRun(app, {
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
     new StaminaCues(app.player, ctx.events, player.id), app.audio];
   // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
-  const objectiveView = ObjectiveViews.standard().create(app.level, {
+  const objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
     root: app.built.root, objective: app.game.objective, localId: player.id,
-    beacons: capacity => new PickupBeacons(app.scene, capacity),
     huang: () => new HuangFigure(app.scene),
     locate: id => {
       const mate = ctx.players.find(candidate => candidate.id === id);
@@ -195,6 +201,12 @@ export function createGameplayRun(app, {
     },
   });
   if (objectiveView) app.gameViews.push(objectiveView);
+  // Chapter 3: a sign over the freight lift that shows through walls.
+  const objectiveMarker = ObjectiveMarkers.standard().create(app.level, {
+    scene: app.scene, objective: app.game.objective, localId: player.id, i18n: app.i18n,
+    position: () => app.player,
+  });
+  if (objectiveMarker) app.gameViews.push(objectiveMarker);
   // Chapter 1's jeep: a pulsing blue edge like a weapon on the ground, and 「按 E 上車」 beside it.
   const beacon = ObjectiveBeacon.create(app.scene, {
     events: ctx.events, objective: session.objective, level: ctx.level, props: app.propFactory,

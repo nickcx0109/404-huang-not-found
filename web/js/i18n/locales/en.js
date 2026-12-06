@@ -206,6 +206,7 @@ export const en = Object.freeze({
 
   // Network Errors
   'error.no-room': 'Team code not found. Please check and try again.',
+  'error.server-busy': 'The server has too many teams right now. Please try again in a moment.',
   'error.full': 'This team is full (maximum 3 players).',
   'error.started': 'This team has already started the game and cannot be joined.',
   'error.bad-level': 'Server does not have this level.',
@@ -250,6 +251,7 @@ export const en = Object.freeze({
   'status.lobby': 'CLICK TO START',
   'status.waveBreak': 'NEXT WAVE IN {seconds}',
   'status.findCar': 'FIND THE ARMORED CAR',
+  'status.hint': '{line}: {metres} m {arrow}',
   'status.fuel.collect': 'Carry fuel barrels to the freight lift',
   'status.fuel.done': 'Fuel loaded: get the key card and take the lift to the roof',
   'status.keycard.find': 'Find the key card in the second-floor office',
@@ -271,6 +273,23 @@ export const en = Object.freeze({
   'status.rescue.launch': 'Launch the rocket with Lao Huang\'s fingerprint',
   'prompt.launch.go': 'LAUNCH THE ROCKET',
   'prompt.launch.waitHuang': 'ROCKET  WAIT FOR LAO HUANG',
+  'marker.fuel.lift': 'Freight lift: bring fuel barrels here',
+  'marker.distance': '{metres} m',
+
+  // Ground weapon and item names
+  'item.rifle': 'RIFLE',
+  'item.shotgun': 'SHOTGUN',
+  'item.smg': 'SMG',
+  'item.revolver': 'REVOLVER',
+  'item.sniper': 'SNIPER',
+  'item.katana': 'KATANA',
+  'item.chainsaw': 'CHAINSAW',
+  'item.grenade': 'GRENADE',
+  'item.molotov': 'MOLOTOV',
+  'item.bandage': 'BANDAGE',
+  'item.adrenaline': 'ADRENALINE',
+  'item.pistol': 'PISTOL',
+  'item.bat': 'BAT',
 
   // Prompts
   'prompt.swap': 'E  SWAP FOR {name}',

@@ -19,14 +19,8 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
-- [~] **G52 第三章燃料桶改成被子彈打到才爆炸**：現在背著燃料桶的人被打到（殭屍抓到也算）桶子就爆（`FuelField.carrierHit`），改成子彈打中燃料桶才爆（地上或背著的都算）；殭屍打到背桶的人不爆。（進行中：@big0527，分支 feat/ch3-barrel-shots）
-- [~] **G53 第三章殭屍減量**：三層樓的殭屍太多，減少同時在場和總數（照第一、二章的作法放在關卡資料，不改其他章）。（進行中：@big0527，分支 feat/ch3-fewer-zombies）
-- [~] **G54 第一章殭屍改成固定生成 80%＋隨機生成 20%**：現在沿路一直隨機生，很難停下來撿武器。大部分殭屍改成固定擺在路上的位置（玩家走近才醒），少部分照現在隨機補。和 G47「一區一區清」方向相同，做的時候一起看。（進行中：@big0527，分支 feat/ch1-fixed-spawns）
-- [~] **G37b 第一章過關判定、距離指引與接續第二章**（P0）：`ReachObjective` 補上到達 `ch1.json` 終點 `car` marker 的過關判定（單人到達觸發過關或切進 `ch2`；多人全員靠近或按 E 啟動逃生車），HUD 上方狀態列補上剩餘距離或方向提示。起點：`web/js/game/objectives/ReachObjective.js`、`web/levels/ch1.json`、`web/js/ui/hud/StatusLine.js`。完成：單機與線上走到裝甲車皆可正常通關、單元測試覆蓋。（進行中：@big0527，分支 feat/chapter-chain，PR #123 已做過關判定和接續第二章：站在車旁按鍵上車過關、單機和線上都會換到第二章；剩下「距離或方向提示」還沒做）
-- [~] **G38 第三章過關目標與頂樓 Boss 戰（精簡版）**（P1）：讓第三章可完整通關並對應故事承諾。在 `ch3_roof.json` 實作 `Boss` 子類（繼承 `Enemy`，配獨立 `BossBrain` 與頂部血條）及 `BossObjective`（打倒 Boss 即救出老黃勝利）；`ch3`／`ch3_2f` 補上簡化目標提示（一路打通至頂樓或收集少量燃料開鎖）。起點：`web/js/enemies/`、`web/js/game/objectives/`、`web/levels/ch3*.json`。完成：第三章單機與線上皆有明確可贏的結算流程，新增類別具單元測試。第二章贏了已經會自動換到第三章（PR #123 的 `ChapterAdvance`、`SessionRoomGame.nextChapter`），不用另外接；最後一章打完目前停在一般的勝利畫面，全破畫面也一起做。（進行中：@kyle614，分支 feat/ch3-boss）
-- [ ] **G39 Exploder 自爆引信預警與爆炸聲光**（P1）：`Exploder` 貼近時不再瞬間靜音扣 40 血，改為 0.6～0.8 秒閃紅＋嘶嘶聲引信後引爆，發送 `EVENTS.EXPLODED` 觸發既有爆炸火光與音效，且爆炸範圍可同時傷害周圍殭屍。起點：`web/js/enemies/Exploder.js`、`web/js/effects/EffectViews.js`。完成：引信可被擊殺打斷或觸發、有視覺與音效預警、附單元測試。
-- [ ] **G40 狙擊槍右鍵開鏡（ADS）與手感調整**（P1）：為 `Sniper` 補上右鍵開鏡／縮放 FOV（或透過武器 `secondary`／FOV 介面實作），讓高單發低射速武器符合關卡視距與操作預期。起點：`web/js/weapons/Sniper.js`、`web/js/player/PlayerCombat.js`、`web/js/App.js`。完成：持狙擊槍右鍵可切換縮放與準星、切槍／換彈自動退鏡、無 `play=1` 畫面不變。
-- [ ] **G41 三位主角選角差異化被動與倒數計時**（P2）：讓 M8 選角不只是外觀，依 `HEROES` 給予輕量差異（例如 A 近戰傷害 +15%、B 換彈速度 +15%、C 體力上限／恢復 +15%，透過 `DamagePipeline` 與既有效果系統注入），並在 `HeroSelectScreen` 顯示 60 秒即時倒數，避免玩家誤以為選 B 會開局拿步槍。起點：`web/js/game/heroes/heroes.js`、`web/js/ui/hud/HeroSelectScreen.js`。完成：單機／線上規則一致、選角畫面顯示倒數與實際被動說明、附單元測試。
+- [ ] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。
+- [ ] **G60 權限卡和電梯也用穿牆藍色高光**（等 G48）：G48（權限卡和電梯，kyle614 正在做）完成後，權限卡和要搭的電梯也用 G56 的穿牆外框（`XrayOutlineShell`，改色只要傳 `color`；G56 已完成），顏色用藍色，讓玩家知道下一步去哪。
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
@@ -38,6 +32,7 @@
   - **走進下一區才再來一大群**，強度照現有 `HordeRamp` 越後面越強（第一區最少，讓玩家適應）。
   - 保留之前定的規則：不從背後生、不在視野裡直接生出來、從樹林走出來（`DirectionMix`、`HordeSight`、`FoliageCover`）。
   - HUD 可選：清空一區時上方提示一下（例如「這一區安全了，往前走」）。
+  - **G54 已經做了的部分**（G47 接著做時不用重做，也不要擋到它）：第一章 `front`（把前方補到 14 隻）已經拿掉，`ch1.json` 的 `horde` 縮成細流（`maxAlive 6`、每 4 秒一隻），大部分殭屍改成 `ambush` 區塊裡九群固定的（走近 46 m 才放出來、站著不動、靠近 18 m 或被打到整群醒、死光不再補，`AmbushDirector`、`GuardPost`，見 GAMEPLAY.md〈G54〉）。所以「每區開頭一大群」「清完後只剩零星」大半已經是這樣；G47 還要補的是：區的邊界和「清空」判定（`EncounterZones`）、清空後把那一區的隨機細流再壓得更低、HUD 提示、每區強度照 `HordeRamp` 調。可以把 `ambush.groups` 依區分組，或讓 `EncounterZones` 讀 `AmbushGroup` 的 `done` 狀態當「這區的群放完了」。
   - **做法**：新類別處理「區」的狀態（例如 `EncounterZones`：目前在哪區、這區的群生了沒、清空了沒），由它決定 `FrontDensity` 的目標和生怪間隔，不在 `AmbientHordeDirector` 裡加 `if`；數值都放 `ch1.json` 的 `horde`，第二、三章不受影響。線上由 server 的 Session 決定，單機和線上規則一樣。
   - **起點**：`web/js/game/AmbientHordeDirector.js`、`web/js/game/horde/FrontDensity.js`、`web/js/game/horde/HordeRamp.js`、`web/js/game/horde/HordeSettings.js`、`web/levels/ch1.json`、`docs/tech/GAMEPLAY.md`。
   - **完成**：單機和線上各實際走一遍第一章：每區進去先遇到一大群，清完後只剩零星幾隻、可以停下來；進下一區再來一群；`npm test` 通過，區的狀態切換有單元測試；規則寫進 GAMEPLAY.md。
@@ -47,34 +42,37 @@
 
 規劃和設計寫在 [docs/tech/MENU_FLOW.md](docs/tech/MENU_FLOW.md)，每一項開工前先讀。順序：M1 先做，M2、M4、M5 等 M1；M3 等 M2；M8 等 M1、M7。
 
-- [ ] **M11 拾取武器與道具名稱走多語系（i18n）**（P1）：修正中文介面下提示顯示 `E 拾取 RIFLE`／`E 換成 SHOTGUN` 的中英混雜問題，將 `WeaponCatalog` 的顯示名稱改由 `I18n` 鍵查詢。起點：`web/js/game/createSession.js`、`web/js/ui/hud/PromptWidget.js`、`web/js/i18n/locales/`。完成：繁中顯示「步槍／霰彈槍／衝鋒槍／左輪／狙擊槍／武士刀／鏈鋸／手榴彈／燃燒瓶／繃帶／腎上腺素」，英文維持原樣，附測試。
 - [ ] **M9c 介面美術素材（kyle 畫）**：正式的漫畫主視覺（1920×1080，換掉 `web/assets/ui/menu-gate.jpg`，程式不用改）、三位主角的頭像（正方形 512 px、透明背景，畫好後讓 `web/js/ui/hud/menu/HeroPortrait.js` 改讀圖片，選角卡片和 HUD 隊友頭像會一起換）。規格見 MODEL_WISHLIST.md「介面美術」和「主角頭像」。
 
 ## 場景與美術
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
+**分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
 
-- [~] **S11 第三章亮度調到和第一章一樣**：第三章（`ch3`、`ch3_2f`、`ch3_roof`）太暗，整體亮度調到和第一章差不多，只改第三章的調色和燈光。（進行中：@big0527，分支 feat/ch3-lighting）
+
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
-- [~] **S10 角色模型**：Boss、老黃（主角是 M7）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。（進行中：@kyle614，分支 feat/boss-huang-models）
-- [~] **S12 第三章權限卡模型和電梯門**：`ch3_2f` 的 `keycard_east_office` 桌上放權限卡模型、`elevator_core` 牆上畫電梯門和按鈕面板（現在只有 `play=1` 的光點）。G48 已經把邏輯和 marker 做好，這一項只做畫面。（進行中：@kyle614，分支 feat/ch3-access-models）
+- [~] **S10 角色模型**：Boss（主角是 M7；老黃已完成，見已完成的 S10）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。（進行中：@kyle614，分支 feat/boss-huang-models）
 
 ## 修 bug 與效能
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [ ] **B33 線上模式按 Esc 時聲音不應整個暫停**：`PausePolicy` 只看狀態和滑鼠有沒有鎖定，所以線上按 Esc 也會把聲音停掉，但線上遊戲其實沒有暫停。`PausePolicy` 對 `OnlineMode` 改用永不暫停的策略。起點：`web/js/audio/PausePolicy.js`、`web/js/play/OnlineMode.js`。完成：線上按 Esc 音樂與音效照常，單人暫停行為不變，附單元測試。
-- [~] **B32 第二章場地很卡**：玩家在第二章移動會卡住（或畫面卡頓），先找出原因（碰撞箱卡腳、通道太窄、還是效能），再調整碰撞箱或場地配置。（進行中：@big0527，分支 feat/ch2-movement）
+- [ ] **B34 線上模式按 Esc 時聲音不應整個暫停**：`PausePolicy` 只看狀態和滑鼠有沒有鎖定，所以線上按 Esc 也會把聲音停掉，但線上遊戲其實沒有暫停。`PausePolicy` 對 `OnlineMode` 改用永不暫停的策略。起點：`web/js/audio/PausePolicy.js`、`web/js/play/OnlineMode.js`。完成：線上按 Esc 音樂與音效照常，單人暫停行為不變，附單元測試。
 - [ ] **B31 第二章 `gate.png` 截圖比對不穩定**：同一份程式拍兩次也會 `DIFF`（`node tools/art/compare-branch.mjs --level ch2 --shots gate`，main 對 main 連跑三次都是 DIFF，約 100–300 px、最大差 14–24，在畫面中間 509,257–791,484 一帶），每次改第二章都要重拍確認。找出那一帶在動的東西（警示燈、招牌閃爍、霧或粒子的時間沒固定），讓截圖模式下固定住，改完 main 對 main 連拍幾次都要 `same`。
-
-- [ ] **B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼**（P2）：`Enemy.canAttack` 加入垂直高度差檢查（避免跳上箱子仍被隔空打或變成無敵安全點）；`RoomServer` 加 `maxRooms` 上限防止記憶體無限增長；修補 `tools/playtest/README.md` 第 16 行亂碼，並視時間拆解 1,877 行的 `Ch3Props.js`。起點：`web/js/enemies/Enemy.js`、`server/RoomServer.js`、`tools/playtest/README.md`。完成：單元測試覆蓋高低差與房間上限。
-
 
 ## 其他
 
+- **C7 其餘章節過場**（照 C6 第一章→第二章的做法，可以三個人分開認領）。做法：
+  - 分鏡在 `docs/story/cutscenes/storyboard/<章>/`（PNG，1672×941），每鏡內容和秒數在 `docs/story/cutscenes/script.md`。用 Python PIL 轉成 1600×900 webp（品質 80，一張約 300 KB）放進 `web/assets/cutscenes/`，檔名用鏡頭代號（例如 `c3_01.webp`）。
+  - 腳本寫成 `web/assets/cutscenes/<名字>.json`，照 `chapter2.json`：每鏡 `{ "type": "image", "image": ..., "duration": 秒數, "move": { "from": { "scale": 1 }, "to": { "scale": 1.08 } } }`（緩推 1.08、固定 1.03），字幕用 `captions`（`delaySeconds`、`charSeconds`、`lines`）跑打字機效果，最後一鏡用 `title` 標題卡。字幕只能改寫劇本裡寫好的字幕或每鏡標題，不要自己編劇情；沒有分鏡圖的鏡頭先跳過。
+  - 換章時播放：在 `web/js/level/chapters.js` 下一章的 `opening` 寫腳本名字，`ChapterAdvance` 過關後會用 `ChapterIntermission`（`playCutscene`）在同一頁播完再換章；從選單選章節則走 `cutscene.html`。不在換章時播的過場（Boss 登場、結局）要在觸發的地方呼叫 `playCutscene(名字)`。
+  - 檢查：`npm test`；無頭瀏覽器播一次截 2–3 張圖；Esc 可以跳過。詳細見 `docs/tech/GAMEPLAY.md`「章節串接」。
+  - [~] **C7a 過場 3：第二章 → 第三章**（9 鏡、約 28 秒，分鏡 `storyboard/ch3/` 有 c3_01–c3_08）：第二章破解完成後播，接第三章一樓。（進行中：@big0527，分支 feat/cutscene-ch3）
+  - [~] **C7b 過場 4：頂樓 Boss 登場**（10 鏡、約 32 秒，分鏡 `storyboard/ch4/` 有 c4_01–c4_07；等 G38 的 Boss）：玩家到頂樓、Boss 出現時播。（進行中：@big0527，分支 feat/cutscene-boss；先做圖和腳本，觸發點等 G38）
+  - [~] **C7c 過場 5：結局**（8 鏡、約 32 秒，分鏡 `storyboard/ch5/` 有 c5_01–c5_09；等 G38 的打倒 Boss／全破）：打倒 Boss 後播，播完進全破畫面。（進行中：@big0527，分支 feat/cutscene-ending；先做圖和腳本，觸發點等 G38）
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
@@ -85,10 +83,30 @@
 
 ## 已完成
 
+- G38 第三章頂樓 Boss 戰（精簡版）：`ch3_roof` 的巨型殭屍 `Boss`（`BossBrain`、兩階段、重擊與衝撞的地面警示 `telegraph`／快照 `cast`、`BossAdds` 叫小怪）、`BossObjective`（`boss`）、頂部血條（快照 `gauge`）、全破畫面（快照 `finale`），單機和線上（PR 待開）
+- S12 第三章權限卡模型和電梯門：`ch3_2f` 的 `keycard_east_office` 桌上放權限卡（`ch3_keycard`）、`elevator_core` 牆上放電梯門和按鈕面板（`ch3_elevator_door`），`Ch3AccessProps`，`AccessPropViews` 讓卡被拿走時消失、門的燈號跟著鎖的狀態變（PR 待開）
+- S10 角色模型（老黃部分）：頂樓結局的老黃身體（`bodies/huangBody.js`）與 `HuangFigure`／`HuangView`（躺著、站起來、走路）；Boss 被打倒後老黃跟著走到火箭旁、按指紋發射（`RescueObjective`、`boss_rescue`、快照 `huang`）（PR 待開）
 - G48 第三章權限卡和電梯：`ch3_2f` 東邊辦公室的權限卡（全隊共用的旗標）加二樓樓梯間的電梯，燃料送滿且拿到卡才能搭，上頂樓；通往頂樓的樓梯永遠封死。新增 `game/access/`、`FuelKeycardObjective`（`fuel_keycard`）、`Objective.takeDeparture()`、`level/travelTo`、快照 `access`、`AccessViews`（`play=1` 光點）（PR 待開）
 - G8q 多人開房選章節與一鍵複製邀請連結（ChapterChoice／ChapterPicker、CreateIntent、TeamLinks、InviteButton／ClipboardWriter）（PR #<n>）
 - G8r 多人開局準備安全期（StartGrace／HeldDirector、快照 grace、StartCountdownWidget；暫停標題由 M10 OnlinePauseMenu 完成）（PR #<n>）
 - M10 暫停選單補「回到主畫面／離開隊伍」與按鍵一覽（`PauseMenu`／`PauseEntry`／`PauseExits`、`ControlsSheet`）（PR 待開）
+- B33 拆解 `Ch3Props.js`：`Ch3Props` 只剩名字對照，builder 依類別搬到 `web/js/props/ch3/`（`Building`、`OfficeFurniture`、`OfficeFixtures`、`Wreckage`、`Stains`、`Lighting`、`Camp`、`TorchAir`、`SetPieces`，共用小工具在 `Shared.js`）；第三章三層改前改後截圖都是 `same`，`npm test` 通過。（PR #142）
+- B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼：新類別 `AttackReach`（數字在 `attackReachSettings.js`，`Enemy.canAttack` 先比腳底高度，高於或低於 1 公尺就打不到；低箱和跳起來還是打得到，高箱打不到，單機和 server 共用），`RoomServer` 加 `maxRooms`（預設 100），超過回 `server-busy`（zh-TW／en 都有訊息），修好 `tools/playtest/README.md` 的亂碼（PR #141）
+- G40 狙擊槍右鍵開鏡與穿透：新類別 `ScopeState`（純邏輯，右鍵切換、切槍／換彈／不能行動自動退鏡）、`ScopeView`（FOV 變窄、轉動變慢、圓形鏡框、藏槍模和準星）、`Weapon.scopeZoom`（預設 `null`，`Sniper` 3.5 倍，`WeaponSpecs` 線上也帶著）；右鍵仍是手上物品的第二動作（繃帶治療，狙擊槍開鏡）。新 fire mode `PiercingHitscanFire`（`maxTargets` 10）：一發穿過最多 10 隻殭屍、由近到遠各發傷害、碰到牆或燃料桶就停，只有 `Sniper` 預設使用，伺服器同規則（PR #140）。
+- S14 第三章加回火光道具（不像桶子）：新靜態方法 `Ch3Props.campfire`（`ch3_campfire`）：地上一圈燒焦的木板、短而寬的火焰和餘燼，沿用 `greybox.ch3Fire` 的顏色、燈光、閃爍；放在 `ch3` 一樓大廳和 `ch3_2f` 前段空地，各配一個低矮碰撞，沒有高光外框（PR #139）
+- G37b 第一章過關判定、距離指引與接續第二章：站在裝甲車旁按 E 上車過關（PR #123），狀態列顯示到車的距離和方向箭頭（`TargetHint`、`Objective.hintTarget`，單機和線上都有）（PR #138）
+- G56 燃料桶的高光穿牆：新類別 `XrayOutlineShell`（`OutlineShell` 子類，`depthTest: false`、`renderOrder` 1000）；`standardOutlines.js` 的 `fuel` 改用它，所以第三章燃料桶的外框隔著牆也看得到，武器、彈藥箱、吉普車的外框照常被牆擋，view 裡沒有判斷種類（PR #137）
+- G59 第三章貨梯的穿牆標記：貨梯上方一個隔牆也看得到的告示「貨梯：把燃料桶送到這裡」加距離（公尺），背著燃料桶時變金色、放大並脈動，燃料送滿就消失。純邏輯 `game/fuel/LiftMarker`，畫面 `views/FuelLiftMarkerView`，`play/ObjectiveMarkers` 註冊，單機和線上都接上。（PR #135）
+- S13 第三章調暗一點：`ch3.json`、`ch3_2f.json`、`ch3_roof.json` 的霧、半球光、曝光往下調，三層平均亮度從 19／17／19 降到 14／13／14，暗處仍看得出桌椅輪廓（PR #136）
+- G57 第三章刪掉燃燒鐵桶 `ch3_fire_bin`（玩家會把它誤認成燃料桶，也不該出現在辦公室房間）：移除 `ch3.json`、`ch3_2f.json` 的擺放和碰撞，並刪掉 `Ch3Props.fireBin` 和註冊項；之後另外用 S14 補回不像桶子的火光道具（PR #133）
+- G55 可互動的東西改成高光外框、拿掉浮動光球：共用類別 `OutlineShell`（複製模型、放大 5%、只畫背面、單色脈動；純邏輯 `OutlinePulse` 有測試），地上的武器／治療物／投擲物、彈藥箱、第一章吉普車、第三章燃料桶都用它，顏色沿用原本光球的顏色（燃料桶原本沒有光球，新加橘色外框）；`PickupBeacons`、`BeaconPulse` 已刪。外框的 `depthTest`／`renderOrder` 可設定，給 G56 穿牆用（PR #134）
+- B32 第二章場地很卡：不是效能，是看不見的牆。四個拒馬的模型和碰撞差 90° 已轉正；四台斜放的廢車碰撞盒改成切片（`collision: "oriented"`、`ObliqueSlices`）；量測工具在 `tools/level/`，原因和數字見 KNOWN_ISSUES 的 B32（PR #130）
+- G54 第一章殭屍改成固定生成約 80%＋隨機約 20%：`ch1.json` 新增 `ambush` 區塊（九群沿路固定放，走近 46 m 才放出來、站著不動、靠近 18 m 或被打到整群醒、死光不再補），`AmbushDirector`＋`LayeredDirector` 疊在 `AmbientHordeDirector` 上（隨機的縮成細流、拿掉 `front`），`GuardPost`／`Enemy.guard`，`AmbushSettings`／`AmbushGroup`，單機和 server 同一套（PR #130）
+- G52 第三章燃料桶改成被子彈打到才爆炸：`ShotTargets`（`ctx.shotTargets`，子彈能打到的非殭屍目標登記處）、`FuelBarrelTargets`，`HitscanFire` 只問登記處；殭屍打到背桶的人不爆，隊友的子彈可以打爆背上的桶（PR #130）
+- G53 第三章殭屍減量：三層樓各加 `stream` 區塊（同時最多 8 隻、每 2.2 秒補一隻，原本是波次表、每波乘 10、同時最多 30 隻以上），只改關卡檔，第一、二章不變（PR #130）
+- S11 第三章亮度調到和第一章一樣：三層截圖的平均亮度和第一章差在 15% 以內（原本只有第一章的三分之一到五成）；調整 `chapters/ch3.json` 的霧、半球光、曝光、暗角，另外加 `ch3_2f.json`（二樓微調）並讓 `ch3_roof.json` 的霧和曝光自己調，只改第三章（PR #130）
+- G39 Exploder 自爆引信：貼近後原地閃紅＋嘶嘶聲 0.7 秒才爆，引信中被打死立刻爆，爆炸傷到範圍內玩家和其他殭屍（可連鎖），線上同步 `fusing`（`FuseState`，PR #132）
+- M11 拾取武器與道具名稱走多語系：中文介面顯示「E 拾取 步槍」，線上快照多送 `nameKey`（舊欄位保留）（PR #131）
 - G50 像真人的模擬試玩員與快轉模擬：`web/js/bots/`（視野／霧／牆擋的感知、反應時間、瞄準誤差、轉身上限，跟真人送一樣的輸入）、`tools/sim/run.mjs` 一次跑多局輸出過關率與各路段受傷統計，說明在 `docs/tech/SIM_PLAYTEST.md`（PR #129）
 - G43 第一章上車改按 E（PR #127）
 - G46 子彈打完自動換彈：`AutoReload` 聽 `WEAPON_FIRED`，彈匣空了且有備彈就送 `RELOAD_REQUESTED`，由 `GameSession` 持有，單機和 server 都生效（PR #127）
@@ -182,6 +200,7 @@
 - O1 README 的 commit 統計表更新到 2026-11-20（PR #39）
 - G3 波次設計（PR #15）
 - G4 商店：取消，改成地上撿（PR #16 關閉不合併）
+- G41 三位主角選角差異化被動與倒數計時：取消（12/6 使用者決定不做，三位主角只差在外觀）
 - G11 地上撿武器和開局裝備：手槍（無限備彈）、球棒、主武器格換槍，地上的槍有高光邊框（PR #18）
 - G14 道具欄 7 格、滾輪切換、右側側邊欄（PR #19）
 - G23 衝鋒槍、左輪，地上的槍位置固定、內容隨機（PR #20）

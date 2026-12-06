@@ -90,7 +90,8 @@ test('the HUD fields carry the pickup offer, a reload, healing items and the obj
   a.x = 3; a.z = 3; // stands on the rifle spot
   session.update(1 / 30);
   let [record] = writer.frame(session, { tick: 1, time: 0 }).players;
-  assert.equal(record.offer?.name, 'RIFLE');
+  assert.equal(record.offer?.name, 'RIFLE', 'old clients still get the English name');
+  assert.equal(record.offer.nameKey, 'item.rifle', 'new clients translate the language key');
   assert.equal(typeof record.offer.swap, 'boolean');
   ann.weapons.current.ammo = 3;
   session.context.events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: 'p1' });
@@ -181,6 +182,17 @@ test('only zombies within 60 m of some player are sent', t => {
   assert.equal(writer.frame(session, { tick: 1, time: 0 }).enemies.length, 0);
   b.x = SNAPSHOT_RANGE;
   assert.equal(writer.frame(session, { tick: 1, time: 0 }).enemies.length, 1, 'close to the other player');
+});
+
+test('a zombie carries fusing: true only while its fuse burns, and the client parser accepts it', t => {
+  const { session } = arena(t);
+  const [zombie] = session.context.enemies;
+  const writer = new SnapshotWriter();
+  assert.equal('fusing' in writer.enemy(zombie), false, 'nothing extra for an ordinary zombie');
+  Object.defineProperty(zombie, 'fusing', { value: true, configurable: true });
+  const message = writer.forViewer(writer.frame(session, { tick: 2, time: 0 }), 0);
+  assert.equal(message.enemies[0].fusing, true);
+  assert.deepEqual(parseServerMessage(JSON.stringify(message)), message);
 });
 
 test('EventRelay forwards the curated events as plain, parseable messages and stops on detach', t => {

@@ -23,6 +23,17 @@
 - 第二章的動態燈已經用滿 4 盞，沒有算其他玩家的手電筒；接多人連線時要把 `alarm.light.count` 降到 1 或 0。
 - 第二章 20 m 外的殭屍只剩很淡的剪影。
 
+## B32：第二章場地「有點卡」（✅ 已修復）
+
+玩家在第二章走動會卡住。查出來不是效能：ch2 預設畫質約 82～84 個 draw call、3.2 萬三角面（預算 300 個 draw call），殭屍也不會擋玩家（玩家只和 `CollisionWorld` 的盒子碰撞，`CrowdSeparation` 只推殭屍和殭屍）。卡的是**看不見的牆**，兩個原因：
+
+1. **四個拒馬的碰撞和模型差 90°。** `barricade.glb` 長邊在 X（3.2 × 1.05 m），但 `barricade_w1`、`w2`、`e1`、`e2` 的 collider 是 0.9 × 3.2（長邊在 Z），道具沒有 `rotY`。畫面上橫著擺的拒馬可以直接穿過去（每個約 2.1 m² 的模型走得進去），旁邊卻有一道 N-S 的空氣牆（每個約 2.0 m² 的空氣，離模型最遠 1.1 m）。修法：四個道具加 `rotY`（西側 90、東側 -90，臉朝街口）和 `footprint`（模型的實際範圍，也記進 `art/manifest/ch2.json`），模型和碰撞方向一致，佈局不變。
+2. **斜放的廢車碰撞盒太大。** 碰撞盒不能旋轉，`car_wreck_a`～`d` 轉了 65°、-20°、40°、-80° 後，包住車的軸對齊盒是 3.1～4.6 m 見方，四個角都是空氣（`car_wreck_c` 約 11 m² 空氣，離車身最遠 1.5 m 以上）。修法：新增 `ObliqueSlices`（`web/js/level/ObliqueSlices.js`），道具寫 `"collision": "oriented"` 時，把轉過的模型切成最多 0.7 m 見方的格子、每格一個盒子（包住的格子會被合併），`LevelData.solidBoxes` 給 `CollisionWorld` 用。`collisionBoxes`（每個 collider 一個盒子，給測試、灰盒替身、出生點檢查）不變。空氣降到每台 0.7～2.1 m²、離車身最遠 0.35 m。
+
+另外：S5 寫「碰撞不要動」，這次是使用者明確要求修碰撞，所以改了 ch2 的碰撞（沒有改場地佈局）。
+
+量測工具在 `tools/level/`：`walkability.mjs`（盒子被道具撐大多少、孤島、太窄的縫）、`propfit.mjs`（模型和盒子的空氣、穿模面積）、`hugwalk.mjs`（用真的玩家物理貼著每個模型繞一圈，繞不過去就是有空氣牆）。
+
 ## B18：第一章車輛替身碰撞（✅ 已修復）
 
 承接 B17（PR #57）量到的凸出：`web/levels/ch1.json` 的十台車補上既有 `{min, max}` 格式的 `footprint`，由 `LevelData.collisionBoxes` 同時供單機與 server 使用。保留原始 collider、size、位置和所有可見幾何，不讓改碰撞反過來改替身大小。沒有改共用引擎或玩法程式。

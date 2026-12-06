@@ -1267,9 +1267,9 @@
   "objective": { "type": "board", "marker": "car", "outline": "escape_car_38", "goal": "chapter.ch1.goal", "line": "status.findCar" },
 
   "horde": {
-    "maxAlive": 26,
-    "perExtraPlayer": 4,
-    "spawnInterval": 0.8,
+    "maxAlive": 6,
+    "perExtraPlayer": 2,
+    "spawnInterval": 4,
     "minDistance": 18,
     "maxDistance": 50,
     "reclaimDistance": 60,
@@ -1279,7 +1279,6 @@
     "lookAhead": 25,
     "maxAwake": 40,
     "pathSearchesPerStep": 3,
-    "front": { "target": 14, "minDistance": 15, "maxDistance": 50, "halfAngle": 45, "interval": 1.5 },
     "rest": { "sleepDistance": 40, "wakeDistance": 24, "aheadAngle": 75, "maxDormant": 120, "drift": 1, "interval": 0.25, "wakePerCheck": 3 },
     "directions": { "front": 0.6, "sides": 0.4, "back": 0 },
     "arcs": { "front": 90, "back": 180 },
@@ -1294,6 +1293,24 @@
         { "at": 0.6, "strength": 1 }
       ]
     }
+  },
+
+  "ambush": {
+    "spawnDistance": 46,
+    "wakeDistance": 18,
+    "patience": 12,
+    "perExtraPlayer": 0.25,
+    "groups": [
+      { "id": "camp", "at": [0, -46], "radius": 6, "count": 5, "types": { "walker": 85, "runner": 15 } },
+      { "id": "truck", "at": [0, -72], "radius": 6, "count": 6, "types": { "walker": 85, "runner": 15 } },
+      { "id": "bend", "at": [-1, -98], "radius": 6, "count": 7, "types": { "walker": 70, "runner": 25, "exploder": 5 } },
+      { "id": "mid", "at": [30, -100], "radius": 6, "count": 7 },
+      { "id": "cabin", "at": [62, -99], "radius": 6, "count": 8 },
+      { "id": "corner", "at": [90, -118], "radius": 6, "count": 8 },
+      { "id": "wrecks", "at": [90, -146], "radius": 6, "count": 9 },
+      { "id": "last_leg", "at": [90, -170], "radius": 6, "count": 9 },
+      { "id": "car", "at": [90, -184], "radius": 5, "count": 7 }
+    ]
   },
 
   "markers": [

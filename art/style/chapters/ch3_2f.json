@@ -1,0 +1,9 @@
+{
+  "_about": [
+    "Chapter 3, the first floor up. Palette block \"ch3_2f\" (web/levels/ch3_2f.json picks it).",
+    "Same look as the ground floor (ch3). The upper floor has no lobby daylight and measured about a quarter darker than the ground floor, so the hemisphere light is raised to bring it back to the same level."
+  ],
+  "extends": "ch3",
+
+  "hemisphere": { "intensity": 1.25 }
+}

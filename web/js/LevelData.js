@@ -3,6 +3,7 @@
 // Format reference: web/levels/README.md
 import { PLAYER_BODY } from './player/PlayerBody.js';
 import { ColliderFootprint } from './level/ColliderFootprint.js';
+import { ObliqueSlices } from './level/ObliqueSlices.js';
 
 const NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 const RAD2DEG = 180 / Math.PI;
@@ -120,6 +121,12 @@ export class LevelData {
      */
     this.collisionBoxes = LevelData._collisionBoxes(this.colliders, this.props);
     this._collisionBoxById = new Map(this.collisionBoxes.map((c) => [c.id, c]));
+    /**
+     * The boxes the bodies really collide with: the collision boxes, except that a prop bound with
+     * `collision: "oriented"` and turned off a quarter turn is followed by several smaller boxes
+     * (same id) instead of one box with empty corners. CollisionWorld is built from these.
+     */
+    this.solidBoxes = LevelData._solidBoxes(this.collisionBoxes, this.props, this._colliderById);
     this.spawns = LevelData._readSpawns(raw, v);
     this.bookmarks = LevelData._readBookmarks(raw, v);
     this._bookmarkByName = new Map(this.bookmarks.map((b) => [b.name, b]));
@@ -129,6 +136,8 @@ export class LevelData {
     /** Settings of the ambient horde that keeps zombies coming (see AmbientHordeDirector), or null for the wave table. */
     this.horde = LevelData._readHorde(raw, v);
     this.stream = LevelData._readStream(raw, v);
+    /** Fixed groups of zombies along the road (AmbushSettings checks them), layered over the `horde`; or null. */
+    this.ambush = LevelData._readAmbush(raw, v);
     this.bounds = LevelData._readBounds(raw, v, this);
 
     this._checkSpawnsAreFree(v);
@@ -221,6 +230,15 @@ export class LevelData {
     return Object.freeze(colliders.map((c) => ColliderFootprint.cover(c, bound.get(c.id) || [])));
   }
 
+  static _solidBoxes(boxes, props, colliderById) {
+    const oriented = new Map(props.filter((p) => p.collider && p.collision === 'oriented').map((p) => [p.collider, p]));
+    if (oriented.size === 0) return boxes;
+    return Object.freeze(boxes.flatMap((box) => {
+      const prop = oriented.get(box.id);
+      return prop ? ObliqueSlices.solids(box, prop, colliderById.get(box.id)) : [box];
+    }));
+  }
+
   static _readProps(raw, v, colliderById) {
     return v.array(raw, 'props', 'level', true).map((p, i) => {
       const path = 'props[' + i + ']';
@@ -244,9 +262,24 @@ export class LevelData {
         scale: v.number(p, 'scale', path, { fallback: 1, positive: true }),
         size: LevelData._readSize(p, v, path),
         footprint: LevelData._readFootprint(p, v, path),
+        collision: LevelData._readCollisionMode(p, v, path),
         collider: collider ? collider.id : null,
       });
     }).filter(Boolean);
+  }
+
+  /** Optional `collision: "oriented"`: box a turned prop in slices instead of one box. Null when absent. */
+  static _readCollisionMode(p, v, path) {
+    if (p.collision === undefined || p.collision === null) return null;
+    if (p.collision !== 'oriented') {
+      v.error(path + '.collision', 'must be "oriented" (or left out)');
+      return null;
+    }
+    if (p.collider === undefined || p.collider === null) {
+      v.error(path + '.collision', 'needs a "collider" to apply to');
+      return null;
+    }
+    return 'oriented';
   }
 
   /** Optional visual size [w, h, d] of a prop; null when the level does not give one. */
@@ -391,6 +424,17 @@ export class LevelData {
     if (raw.horde === undefined || raw.horde === null) return null;
     if (!v.object(raw.horde, 'horde')) return null;
     return Object.freeze({ ...raw.horde });
+  }
+
+  /** Optional `ambush` block: fixed zombie groups; it needs a `horde` block to be layered over. */
+  static _readAmbush(raw, v) {
+    if (raw.ambush === undefined || raw.ambush === null) return null;
+    if (!v.object(raw.ambush, 'ambush')) return null;
+    if (raw.horde === undefined || raw.horde === null) {
+      v.warn('ambush', 'needs a horde block to layer over; ignored');
+      return null;
+    }
+    return Object.freeze({ ...raw.ambush });
   }
 
   /** Optional `stream` block: zombies keep coming out of the spawn areas (StreamSettings checks the numbers). */

@@ -104,7 +104,7 @@ const PLAYER = Object.freeze({ id: 'p1', x: 1, y: 0, z: 2, yaw: 0.5, pitch: 0, h
 const ENEMY = Object.freeze({ id: 7, type: 'walker', x: 3, z: 4, yaw: 1, health: 50, state: 'chase' });
 
 test('parseServerMessage validates snapshot player and zombie records', () => {
-  const ok = { ...COMPLETE.snapshot, players: [PLAYER, { ...PLAYER, id: 'p2', weapon: 'knife', ammo: null, reserve: null }], enemies: [ENEMY, { ...ENEMY, id: 'z8' }] };
+  const ok = { ...COMPLETE.snapshot, players: [PLAYER, { ...PLAYER, id: 'p2', weapon: 'knife', ammo: null, reserve: null }], enemies: [ENEMY, { ...ENEMY, id: 'z8' }, { ...ENEMY, id: 'z9', type: 'exploder', fusing: true }] };
   assert.deepEqual(parseServerMessage(JSON.stringify(ok)), ok);
   const lobby = { ...COMPLETE.snapshot, state: 'lobby', wave: 0, kills: 0 };
   assert.deepEqual(parseServerMessage(JSON.stringify(lobby)), lobby);
@@ -117,7 +117,7 @@ test('parseServerMessage validates snapshot player and zombie records', () => {
   for (const players of badPlayers) {
     assert.equal(parseServerMessage(JSON.stringify({ ...COMPLETE.snapshot, players })), null, JSON.stringify(players));
   }
-  const badEnemies = [[{}], [{ ...ENEMY, id: null }], [{ ...ENEMY, x: '3' }], [{ ...ENEMY, type: 2 }]];
+  const badEnemies = [[{}], [{ ...ENEMY, id: null }], [{ ...ENEMY, x: '3' }], [{ ...ENEMY, type: 2 }], [{ ...ENEMY, fusing: 1 }]];
   for (const field of Object.keys(ENEMY)) {
     const { [field]: _omitted, ...partial } = ENEMY;
     badEnemies.push([partial]);

@@ -39,7 +39,6 @@
     {"id": "desk_0", "x": 0, "z": -3, "w": 6, "d": 1.2, "h": 1.1},
     {"id": "cabinet_0", "x": -3.4, "z": -6.9, "w": 1, "d": 0.6, "h": 1.3},
     {"id": "cabinet_1", "x": 3.2, "z": -6.9, "w": 1, "d": 0.6, "h": 1.3},
-    {"id": "fire_bin", "x": -5.4, "z": 2.4, "w": 0.7, "d": 0.7, "h": 0.9},
     {"id": "crate_2", "x": -6.8, "z": 3.4, "w": 0.9, "d": 0.9, "h": 0.8},
     {"id": "crate_3", "x": -4.6, "z": 4.1, "w": 0.7, "d": 0.7, "h": 0.6},
     {"id": "chair_0", "x": -3.6, "z": 1.2, "w": 0.55, "d": 0.55, "h": 0.95},
@@ -113,7 +112,8 @@
     {"id": "crate_6", "x": -7.4, "z": -46.4, "w": 1.2, "d": 1.2, "h": 1},
     {"id": "crate_7", "x": -7.2, "z": -44.9, "w": 0.9, "d": 0.9, "h": 0.8},
     {"id": "crate_8", "x": 0.4, "z": -47, "w": 1, "d": 1, "h": 0.9},
-    {"id": "cabinet_8", "x": -8.4, "z": -42, "w": 0.6, "d": 1.6, "h": 1.9}
+    {"id": "cabinet_8", "x": -8.4, "z": -42, "w": 0.6, "d": 1.6, "h": 1.9},
+    {"id": "campfire_0", "x": -5.4, "z": 2.2, "w": 1.1, "d": 1.1, "h": 0.3}
   ],
 
   "props": [
@@ -161,7 +161,6 @@
     {"name": "ch3_desk", "collider": "desk_0"},
     {"name": "ch3_cabinet", "collider": "cabinet_0"},
     {"name": "ch3_cabinet", "collider": "cabinet_1"},
-    {"name": "ch3_fire_bin", "collider": "fire_bin"},
     {"name": "crate", "collider": "crate_2"},
     {"name": "crate", "collider": "crate_3"},
     {"name": "ch3_chair", "collider": "chair_0"},
@@ -175,6 +174,7 @@
     {"name": "ch3_debris", "x": -12.5, "y": 0, "z": 5.6, "size": [2.2,0.12,1.8]},
     {"name": "ch3_glass", "x": 1.5, "y": 0, "z": 6.4, "size": [4,0.01,1.8]},
     {"name": "ch3_rubble", "collider": "rubble_0"},
+    {"name": "ch3_campfire", "collider": "campfire_0"},
     {"name": "ch3_ceiling_fallen", "x": 4.5, "y": 3.2, "z": 0.5, "rotY": 90, "size": [2.2,0.97,1.8]},
     {"name": "ch3_cables", "x": -12, "y": 3.2, "z": 0.5, "size": [1.4,1.69,1.2]},
     {"name": "ch3_blood_pool", "x": 0.5, "y": 0, "z": 0.8, "rotY": 105, "size": [2.6,0.01,2.6]},
@@ -389,6 +389,7 @@
     ]
   },
 
+  "stream": { "maxAlive": 8, "perExtraPlayer": 2, "spawnInterval": 2.2, "types": { "walker": 72, "runner": 18, "tank": 4, "exploder": 6 } },
   "objective": { "type": "fuel_keycard", "required": 10, "total": 20, "depot": "lift" },
   "markers": [
     {"id": "fuel_01", "type": "fuel", "x": -13, "z": 5, "r": 0.8},

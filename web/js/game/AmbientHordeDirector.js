@@ -116,7 +116,7 @@ export class AmbientHordeDirector extends WaveDirector {
   nextReclaim(ctx) {
     const limit = this.settings.reclaimDistance * this.settings.reclaimDistance;
     for (const enemy of ctx.enemies) {
-      if (!enemy.active || !enemy.damageable.alive) continue;
+      if (!enemy.active || !enemy.damageable.alive || enemy.fusing) continue;
       let nearest = Infinity;
       for (const player of ctx.players) {
         if (!player.damageable.alive) continue;

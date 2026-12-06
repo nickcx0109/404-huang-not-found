@@ -81,6 +81,7 @@ node tools/serve.mjs
 | `scale` | 否 | 等比例縮放，預設 1 |
 | `size` | 否 | `[寬, 高, 深]`，灰盒替身要畫多大。不寫就用 collider 的大小，也沒有 collider 就是 1 m。沒寫 `footprint` 時，`size` 也會決定碰撞範圍（見下面規則），所以 `size` 比 collider 大時碰撞也會跟著變大 |
 | `footprint` | 否 | 道具還沒轉 `rotY`、還沒乘 `scale` 時實際畫出來占的盒子，座標以道具自己的原點（底部中心，也就是 `rotY` 轉的軸）為準。兩種寫法：`[寬, 高, 深]` 是以原點為中心、從地面往上；`{"min": [x, y, z], "max": [x, y, z]}` 可以偏一邊，給繞底邊翻倒、不對稱的道具用（例如 `ch3_desk_flipped`、`ch1_barrier_fallen`、`mood` 的 `car_wreck`）。只在和 `size` 不同時寫，只影響碰撞，見下面規則 |
+| `collision` | 否 | 只能寫 `"oriented"`，而且要有 `collider`。碰撞盒不能旋轉，轉了斜角（不是 90 的倍數）的道具（例如 ch2 的廢車）用一個盒子包住會多出空氣牆；寫了這個，碰撞改成把道具的模型（`footprint`）切成最多 0.7 m 見方的格子、每格一個盒子（`ObliqueSlices`），貼著車身。要配上道具的 `footprint`（模型實際範圍）才準。`LevelData.collisionBoxes` 不變，實際碰撞用的是 `LevelData.solidBoxes`。檢查貼合程度用 `node tools/level/propfit.mjs --level ch2` |
 
 規則：
 
@@ -184,6 +185,30 @@ node tools/serve.mjs
 ```json
 "stream": { "maxAlive": 14, "perExtraPlayer": 3, "spawnInterval": 1.4,
             "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } }
+```
+
+第三章三層（`ch3`、`ch3_2f`、`ch3_roof`）也用 `stream`，比第二章輕：`maxAlive` 8、`perExtraPlayer` 2、`spawnInterval` 2.2（走位背桶比較慢，要有喘息的空間）。想再調輕或調重，只改這三個關卡檔的這一行。
+
+### `ambush`（選填）
+
+固定的殭屍群（第一章，G54）：幾群站在路上，玩家走近才放出來、站著不動，有人靠近才整群醒來追人，死光就不再補。要和 `horde` 一起寫（疊在隨機生怪上面，由 `LayeredDirector` 處理；沒有 `horde` 會被忽略並出警告）。數字由 `AmbushSettings` 檢查。
+
+| 欄位 | 說明 |
+|---|---|
+| `spawnDistance` | 玩家離這群中心多近就放出來（m）；要大於 `horde.fogDistance`（放出來時在霧外）、小於 `horde.reclaimDistance` |
+| `wakeDistance` | 群裡任何一隻離玩家這麼近，整群就醒（m）；要小於 `spawnDistance` |
+| `patience` | 一群開始放之後，放不出去（被看到、人數滿了）超過幾秒就丟掉剩下的 |
+| `perExtraPlayer` | 每多一位玩家，每群多這個比例的殭屍（0.25＝多 25%） |
+| `groups[].id` | 群的名字，不能重複 |
+| `groups[].marker` 或 `groups[].at` | 群的中心：關卡 `markers` 裡的 id，或 `[x, z]`，擇一 |
+| `groups[].radius` | 殭屍站在中心這個半徑（m）內，最大 20 |
+| `groups[].count` | 單人時幾隻，1～24 |
+| `groups[].wakeDistance` | 選填，這群自己的醒來距離 |
+| `groups[].types` | 選填，這群的種類權重；不寫用 `horde.types` |
+
+```json
+"ambush": { "spawnDistance": 46, "wakeDistance": 18, "patience": 12, "perExtraPlayer": 0.25,
+            "groups": [ { "id": "camp", "at": [0, -46], "radius": 6, "count": 5, "types": { "walker": 85, "runner": 15 } } ] }
 ```
 
 ### `bounds`（選填）

@@ -45,6 +45,7 @@ export const EVENTS = Object.freeze({
   ENEMY_SPAWNED: 'enemy.spawned',
   /** { id, phase }: the final boss entered a new phase (sent once, when phase 2 starts). */
   BOSS_PHASE_CHANGED: 'boss.phase-changed',
+  ENEMY_FUSE_LIT: 'enemy.fuse-lit',
   WEAPON_FIRED: 'weapon.fired',
   WEAPON_RELOAD_STARTED: 'weapon.reload-started',
   WEAPON_REFILLED: 'weapon.refilled',

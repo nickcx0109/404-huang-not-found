@@ -15,6 +15,8 @@ function fakeObject(name, x, z) {
     position: { x, y: 0, z, set(px, py, pz) { this.x = px; this.y = py; this.z = pz; } },
     rotation: { y: 0.5 },
     scale: { x: 1, setScalar(value) { this.x = value; } },
+    remove(child) { this.removed.push(child); },
+    removed: [],
     clone: () => Object.assign(fakeObject(name, object.position.x, object.position.z), { cloned: true }),
   };
   return object;
@@ -123,12 +125,49 @@ test('ObjectiveViews builds the barrels plus the key card and elevator marks for
   const level = { ...LEVEL, objective: { type: 'fuel_keycard' },
     markers: [...LEVEL.markers, { id: 'card', type: 'keycard', x: 1, z: 1, r: 0.5 }] };
   const registry = ObjectiveViews.standard();
-  const online = registry.create(level, { root, objective: null, beacons: () => null, ...options });
+  const online = registry.create(level, { root, objective: null, ...options });
   assert.ok(online instanceof ObjectiveViewGroup);
   assert.equal(online.views.length, 3);
   assert.ok(online.views[0] instanceof FuelBarrelViews && online.views[1] instanceof AccessViews);
   assert.ok(online.views[2] instanceof AccessPropViews);
   assert.equal(online.views[1].source, online.views[2].source, 'the glows and the props read one source');
+  const outline = fakeOutline();
+  const outlined = ObjectiveViews.standard({ fuel: () => outline }).create(level, { root, objective: null, ...options });
+  assert.equal(outlined.views[0].outline, outline, 'the barrels of a key card floor get the fuel outline');
   const local = registry.create(level, { root, objective: { field: FuelField.fromLevel(level), accessStatus: { keycard: false, open: false } }, ...options });
   assert.doesNotThrow(() => { local.update(0.016); local.applySnapshot({}); local.dispose(); });
+});
+
+/** What OutlineShell.on does to an object: hangs a copy on it. */
+function fakeOutline() {
+  return { made: [], disposed: 0, on(object) { const shell = { of: object }; this.made.push(shell); return shell; },
+    dispose() { this.disposed++; } };
+}
+
+test('with an outline every barrel prop gets one copy, taken off again when the view goes', () => {
+  const { first, second, desk, root } = scene();
+  const outline = fakeOutline();
+  const views = new FuelBarrelViews(root, FuelField.fromLevel(LEVEL), { ...options, outline });
+  assert.deepEqual(outline.made.map(shell => shell.of), [first, second]);
+  assert.equal(outline.made.some(shell => shell.of === desk), false);
+  views.dispose();
+  assert.deepEqual(first.removed, [outline.made[0]]);
+  assert.deepEqual(second.removed, [outline.made[1]]);
+  assert.equal(outline.disposed, 1);
+});
+
+test('without an outline the barrels are left exactly as the level drew them', () => {
+  const { first, root } = scene();
+  const views = new FuelBarrelViews(root, FuelField.fromLevel(LEVEL), options);
+  views.dispose();
+  assert.deepEqual(first.removed, []);
+});
+
+test('ObjectiveViews hands the outline made for the objective type to its view', () => {
+  const { root } = scene();
+  const outline = fakeOutline();
+  const registry = ObjectiveViews.standard({ fuel: () => outline });
+  const view = registry.create(LEVEL, { root, objective: { field: FuelField.fromLevel(LEVEL) }, ...options });
+  assert.equal(view.outline, outline);
+  assert.equal(ObjectiveViews.standard().create(LEVEL, { root, objective: null, ...options }).outline, null);
 });

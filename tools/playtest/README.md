@@ -13,7 +13,7 @@ node tools/playtest/run.mjs --level ch2 --seconds 60
 | `--level` | 起始章節 ch1、ch2 或 ch3，預設 ch2 |
 | `--seconds 60` | 牆鐘時間上限。到達結算畫面時提前結束 |
 | `--quality` | 遊戲畫質 default、low、medium 或 high |
-| `--debug` | ????????????????? |
+| `--debug` | 遊戲網址加上 `debug=1`，顯示除錯資訊 |
 | `--headed` | 顯示 Chromium 視窗 |
 | `--out <dir>` | 輸出資料夾，預設在 OS 暫存區建立獨立目錄 |
 | `--port 0` | 本機服務連接埠，0 會選擇可用的連接埠 |

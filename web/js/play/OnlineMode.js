@@ -16,7 +16,8 @@ import { PickupMirror } from '../net/PickupMirror.js';
 import { AmmoCrateMirror } from '../net/AmmoCrateMirror.js';
 import { ObjectiveViews } from './ObjectiveViews.js';
 import { HuangFigure } from './HuangFigure.js';
-import { PickupBeacons } from '../views/pickups/PickupBeacons.js';
+import { ObjectiveMarkers } from './ObjectiveMarkers.js';
+import { standardObjectiveOutlines } from '../views/outline/standardOutlines.js';
 import { EffectMirror } from '../net/EffectMirror.js';
 import { createWeaponCatalog } from '../game/createSession.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
@@ -26,6 +27,8 @@ import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
 import { Objectives } from '../game/objectives/Objectives.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
+import { ScopeState } from '../weapons/ScopeState.js';
+import { ScopeView } from '../views/ScopeView.js';
 import { RecoilKick } from '../player/RecoilKick.js';
 import { StaminaCues } from '../player/StaminaCues.js';
 import { HitShake } from '../player/HitShake.js';
@@ -140,7 +143,9 @@ export class OnlineMode extends GameMode {
     this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
       view: this.view, now, beforeAction: () => this._sendPose(true) });
     const recoil = new ViewKicks(RecoilKick.standard(events, id), new HitShake(events, id));
-    this.combat = new PlayerCombat(player, app.camera, this.ctx, id, recoil);
+    const scope = new ScopeState({ events, ownerId: id, loadout: this.loadout, canAct: () => this.view.canAct });
+    const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: player, weaponView: () => app.overlay });
+    this.combat = new PlayerCombat(player, app.camera, this.ctx, id, recoil, scopeView);
     app.combat = this.combat;
 
     // Views.
@@ -154,16 +159,20 @@ export class OnlineMode extends GameMode {
     // Blood is drawn from the relayed entity.damaged, each browser on its own; shooters are found among the snapshot's players.
     this.bloodViews = new BloodSprayViews(app.scene, events, { locate: shooter => this.standIns.player(shooter).position });
     // What the level's objective shows in the world (chapter 3: the fuel barrels); the snapshots say what happened to it.
-    this.objectiveView = ObjectiveViews.standard().create(app.level, {
+    this.objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
       root: app.built.root, objective: null, localId: id,
-      beacons: capacity => new PickupBeacons(app.scene, capacity),
       huang: () => new HuangFigure(app.scene),
       locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
     });
+    // Chapter 3: a sign over the freight lift that shows through walls, following the server's barrels.
+    this.objectiveMarker = ObjectiveMarkers.standard().create(app.level, {
+      scene: app.scene, objective: null, localId: id, i18n: app.i18n, position: () => app.player,
+    });
     // The server's objective decides; this copy only knows where its beacon is and when to offer E.
     const standing = { position: { x: 0, z: 0 }, damageable: { alive: true }, downed: false };
+    const guide = Objectives.standard().create(app.level.objective, app.level);
     this.beacon = ObjectiveBeacon.create(app.scene, {
-      events, objective: Objectives.standard().create(app.level.objective, app.level), level: app.level, props: app.propFactory,
+      events, objective: guide, level: app.level, props: app.propFactory,
       locate: () => {
         if (!this.view.canAct) return null;
         standing.position.x = app.player.x;
@@ -188,7 +197,7 @@ export class OnlineMode extends GameMode {
       predictedAmmo: ammo => this.cadence.predictedAmmo(ammo, now()),
       get reloading() { return Boolean(mode.loadout.current?.reloading); },
       specOf: weaponId => this.specs.get(weaponId),
-    });
+    }, guide.hintTarget(app.level));
     this.teamScreen = new TeamRoomScreen(document, { i18n: app.i18n });
     this.heroScreen = new HeroSelectScreen(document, { i18n: app.i18n });
     this.readyScreen = new ReadyRoomScreen(document, { i18n: app.i18n });
@@ -308,6 +317,7 @@ export class OnlineMode extends GameMode {
     this.playerViews.update(dt, sample?.players);
     this.crateViews.update(dt);
     this.objectiveView?.update(dt);
+    this.objectiveMarker?.update(dt);
     this.effects.apply(sample?.effects);
     this.effectViews.update(dt);
     this.bloodViews.update(dt);
@@ -365,6 +375,7 @@ export class OnlineMode extends GameMode {
     for (const pickupId of changed) this.pickupViews.refresh(pickupId);
     this.crates.apply(snapshot.crates);
     this.objectiveView?.applySnapshot(snapshot);
+    this.objectiveMarker?.applySnapshot(snapshot);
     const me = this.view.local;
     if (!me) return;
     const player = this.app.player;
@@ -522,6 +533,7 @@ export class OnlineMode extends GameMode {
     this.pickupViews.dispose();
     this.crateViews.dispose();
     this.objectiveView?.dispose();
+    this.objectiveMarker?.dispose();
     this.effectViews.dispose();
     this.bloodViews.dispose();
     this.beacon?.dispose();

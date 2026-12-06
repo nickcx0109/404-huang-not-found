@@ -11,9 +11,11 @@ export class SnapshotStatus extends PlayerStatus {
   /**
    * @param {{x: number, z: number, yaw: number}} controller  the local PlayerController
    * @param {{predictedAmmo(ammo: number|null): number|null, reloading: boolean, specOf(id: string): object}} weapons
+   * @param {{x: number, z: number, r: number}|null} [target]  where the top line points (the level's own copy of the objective knows it; snapshots do not carry it)
    */
-  constructor(controller, weapons) {
+  constructor(controller, weapons, target = null) {
     super();
+    this.target = target;
     this.controller = controller;
     this.weapons = weapons;
     /**
@@ -50,6 +52,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.reloading = Boolean(me?.reloading) || this.weapons.reloading;
     const offer = me && view.canAct ? me.offer ?? null : null;
     this.pickup = offer ? offer.name : null;
+    this.pickupKey = offer ? offer.nameKey ?? null : null;
     this.pickupSwap = offer ? Boolean(offer.swap) : false;
     this.pickupFull = offer ? Boolean(offer.full) : false;
     this.pickupVerb = offer ? offer.verb ?? null : null;

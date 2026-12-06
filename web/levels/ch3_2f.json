@@ -2,7 +2,7 @@
   "version": 1,
   "name": "ch3_2f",
   "title": "Chapter 3: headquarters, first floor up",
-  "palette": "ch3",
+  "palette": "ch3_2f",
   "manifests": ["common","ch3"],
 
   "bounds": {"x":0,"z":-20,"w":33,"d":57},
@@ -46,7 +46,6 @@
     {"id": "chair_3", "x": 10.2, "z": -4.6, "w": 0.55, "d": 0.55, "h": 0.95},
     {"id": "chair_4", "x": 13.2, "z": -4.8, "w": 0.55, "d": 0.55, "h": 0.95},
     {"id": "chair_5", "x": 14.6, "z": -9.6, "w": 0.55, "d": 0.55, "h": 0.95},
-    {"id": "fire_bin", "x": -11.6, "z": 1.8, "w": 0.7, "d": 0.7, "h": 0.9},
     {"id": "crate_1", "x": -13.6, "z": 2.6, "w": 1.6, "d": 0.8, "h": 0.5},
     {"id": "crate_2", "x": -9.6, "z": 3, "w": 0.8, "d": 1.6, "h": 0.5},
     {"id": "cabinet_1", "x": -15.4, "z": -3, "w": 0.6, "d": 2.4, "h": 1.9},
@@ -58,7 +57,8 @@
     {"id": "desk_2", "x": 1.6, "z": -7, "w": 1.6, "d": 0.8, "h": 0.74},
     {"id": "cabinet_3", "x": 0, "z": 7.4, "w": 2.4, "d": 0.6, "h": 1.9},
     {"id": "rubble_1", "x": -4.2, "z": -9.6, "w": 2.2, "d": 1.6, "h": 0.7},
-    {"id": "rubble_2", "x": 3.4, "z": 4.6, "w": 1.8, "d": 1.5, "h": 0.6}
+    {"id": "rubble_2", "x": 3.4, "z": 4.6, "w": 1.8, "d": 1.5, "h": 0.6},
+    {"id": "campfire_0", "x": -11.6, "z": 1.8, "w": 1.1, "d": 1.1, "h": 0.3}
   ],
 
   "props": [
@@ -260,7 +260,6 @@
     {"name": "ch3_chair", "collider": "chair_5"},
     {"name": "ch3_glass", "x": 7.4, "y": 0, "z": 1.4, "size": [3.4,0.01,2.4]},
     {"name": "ch3_glass", "x": 6.6, "y": 0, "z": -5.2, "size": [2,0.01,3]},
-    {"name": "ch3_fire_bin", "collider": "fire_bin"},
     {"name": "crate", "collider": "crate_1"},
     {"name": "crate", "collider": "crate_2"},
     {"name": "ch3_cabinet", "collider": "cabinet_1"},
@@ -275,6 +274,7 @@
     {"name": "ch3_boards", "x": 8, "y": 0.5, "z": 7.95, "rotY": 0, "size": [3.4,2,0.05]},
     {"name": "ch3_rubble", "collider": "rubble_1"},
     {"name": "ch3_rubble", "collider": "rubble_2"},
+    {"name": "ch3_campfire", "collider": "campfire_0"},
     {"name": "ch3_papers", "x": -2, "y": 0, "z": -3, "size": [5,0.02,4]},
     {"name": "ch3_papers", "x": 10, "y": 0, "z": -6, "size": [5,0.02,4]},
     {"name": "ch3_papers", "x": -11, "y": 0, "z": -2.4, "size": [4,0.02,3]},
@@ -346,6 +346,7 @@
     ]
   },
 
+  "stream": { "maxAlive": 8, "perExtraPlayer": 2, "spawnInterval": 2.2, "types": { "walker": 72, "runner": 18, "tank": 4, "exploder": 6 } },
   "objective": { "type": "fuel_keycard", "required": 10, "total": 20, "to": "ch3_roof" },
   "markers": [
     {"id": "fuel_13", "type": "fuel", "x": -14.6, "z": -15.2, "r": 0.8},

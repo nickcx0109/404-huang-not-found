@@ -14,7 +14,7 @@ const CARRY_EFFECT_SECONDS = 0.2;
 
 /**
  * The fuel barrels of one floor and the freight lift's loading spot, with the rules of carrying:
- * one barrel per player, slower while carrying, a hit on the carrier blows the barrel up.
+ * one barrel per player, slower while carrying. A barrel blows up only when a bullet hits it (shoot).
  * Same interface as PickupField and AmmoCrateField (`take`, `offerFor`), so E and the prompt treat
  * it like any other thing to use. The counts are for the whole chapter (see FuelProgress): barrels
  * delivered or destroyed on another floor are known here by id.
@@ -144,17 +144,17 @@ export class FuelField {
     else barrel.returnHome();
   }
 
-  /** Somebody was hurt: when they carry a barrel, it blows up. */
-  carrierHit(entity, ctx) {
-    const barrel = this.barrelOf(entity?.id);
-    if (!barrel) return false;
-    this.explode(barrel, ctx);
-    return true;
+  /**
+   * A bullet hit this barrel (FuelBarrelTargets): it blows up, on the ground or on a back alike.
+   * Hits on a carrier (a zombie's claws) never come here. The blast is credited to the carrier, else the shooter.
+   */
+  shoot(barrel, shooterId, ctx) {
+    return this.explode(barrel, ctx, shooterId);
   }
 
   /** The barrel is gone for good; everyone near it is hurt, the carrier most of all. */
-  explode(barrel, ctx) {
-    const ownerId = barrel.carrierId;
+  explode(barrel, ctx, shooterId = null) {
+    const ownerId = barrel.carrierId ?? shooterId;
     const centre = { x: barrel.position.x, y: 0.9, z: barrel.position.z };
     if (!barrel.destroy()) return false;
     this._destroyed.add(barrel.id);

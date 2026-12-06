@@ -17,6 +17,12 @@ export class Objective {
   /** Language key of the line the HUD shows at the top instead of how many zombies are left, or null for that count. */
   get statusLine() { return null; }
 
+  /**
+   * The place `{x, z, r}` the HUD's top line points the local player to (distance and arrow beside the
+   * line), or null when the line is plain text.
+   */
+  hintTarget(level) { return null; }
+
   /** A count toward a target for the HUD, { label, count, target } with `label` a language key, or null. */
   get tally() { return null; }
 

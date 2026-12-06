@@ -52,6 +52,9 @@ export class FirstPersonWeapon {
     return new FirstPersonWeapon(rig, driver, { player: app.player, flashlight: app.flashlight, clock: () => ctx.time, muzzleLight, hitStop: new HitStop(ctx.events, player.id) });
   }
 
+  /** False hides the gun (looking down a scope) while everything about it keeps running. */
+  visible = true;
+
   /** @param {number} dt seconds  @param {number} time seconds on the animation clock */
   update(dt, time) {
     if (this.frozen) return;
@@ -63,6 +66,7 @@ export class FirstPersonWeapon {
   }
 
   render(renderer) {
+    if (!this.visible) return;
     this.rig.render(renderer);
   }
 

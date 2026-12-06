@@ -6,8 +6,10 @@ const WHEEL_NOTCH = 50;
 
 export class PlayerCombat {
   /** @param {RecoilKick|null} recoil  kicks the view when this player's gun fires */
-  constructor(controller, camera, ctx, ownerId, recoil = null) {
+  constructor(controller, camera, ctx, ownerId, recoil = null, scopeView = null) {
     this.recoil = recoil;
+    /** Looking down a scope (ScopeView); right click toggles it through ScopeState, the weapon decides if it has one. */
+    this.scopeView = scopeView;
     this.controller = controller;
     this.camera = camera;
     this.context = ctx;
@@ -29,7 +31,14 @@ export class PlayerCombat {
     this._onContextMenu = event => { if (this.controller.locked) event.preventDefault(); };
     this._onMouseUp = event => { if (event.button === 0) this.trigger.release(); };
     this._onKeyUp = event => { if (event.code === 'KeyE') ctx.session?.revives.hold(ownerId, false); };
-    this._onBlur = () => { this.trigger.release(); ctx.session?.revives.hold(ownerId, false); };
+    this._onBlur = () => {
+      this.trigger.release();
+      ctx.session?.revives.hold(ownerId, false);
+      if (this.scopeView) {
+        this.scopeView.scope.cancel();
+        this.scopeView.update(0);
+      }
+    };
     this._onPointerLockChange = () => {
       if (!document.pointerLockElement) this._onBlur();
     };
@@ -86,6 +95,7 @@ export class PlayerCombat {
         this.controller._syncCamera();
       }
     }
+    this.scopeView?.update(dt);
     this.updateAim();
     if (this.controller.locked) this.trigger.update();
     else this.trigger.release();
@@ -103,5 +113,7 @@ export class PlayerCombat {
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
     this.context.session?.revives.hold(this.ownerId, false);
+    this.scopeView?.scope.dispose();
+    this.scopeView?.dispose();
   }
 }

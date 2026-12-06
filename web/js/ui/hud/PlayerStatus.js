@@ -1,8 +1,12 @@
 import { TeamPresentation } from './logic/TeamPresentation.js';
 import { I18n } from '../../i18n/I18n.js';
 
-/** Scratch record for the pickup offer; its two values are copied out at once, so one is enough. */
-const OFFER = { name: '', swap: false, full: false, verb: '', note: null };
+/**
+ * Scratch record for the pickup offer; its values are copied out at once, so one is enough.
+ * Only pickups write nameKey, so it is cleared before every read: an ammo box or a downed
+ * teammate must not keep the name of the gun offered the frame before.
+ */
+const OFFER = { name: '', nameKey: null, swap: false, full: false, verb: '', note: null };
 const defaultLanguage = new I18n();
 
 /**
@@ -32,6 +36,8 @@ export class PlayerStatus {
     this.reloading = false;
     /** The weapon on the ground the player could take now: its screen name, and whether it would replace one. */
     this.pickup = null;
+    /** Language key of that name ('item.rifle'), or null when the name is shown as it is or via pickup. */
+    this.pickupKey = null;
     this.pickupSwap = false;
     /** True when the item on the ground is one the player already carries as many of as they can. */
     this.pickupFull = false;
@@ -60,6 +66,8 @@ export class PlayerStatus {
     this.objective = null;
     /** Language key of the top line that replaces the zombie count, or null. */
     this.statusLine = null;
+    /** The place `{x, z, r}` the top line shows the distance and direction to (Objective.hintTarget), or null. */
+    this.target = null;
     /** The level's count toward a target { label, count, target } (label is a language key), or null. */
     this.tally = null;
     /** A boss's health bar { label, value, max, phase } (label is a language key, phase 1 or 2), or null. */
@@ -151,9 +159,11 @@ export class PlayerStatus {
     this.magazine = weapon ? weapon.magazine : 0;
     this.reserve = weapon ? weapon.reserve : 0;
     this.reloading = weapon ? Boolean(weapon.reloading) : false;
+    OFFER.nameKey = null;
     const offer = player?.damageable.alive && session.canMove ?
       (session.revives?.offerFor(player, OFFER) ?? session.pickups?.offerFor(player, OFFER, context.time)) : null;
     this.pickup = offer ? offer.name : null;
+    this.pickupKey = offer ? offer.nameKey ?? null : null;
     this.pickupSwap = offer ? offer.swap : false;
     this.pickupFull = offer ? offer.full : false;
     this.pickupVerb = offer ? offer.verb ?? null : null;
@@ -177,6 +187,7 @@ export class PlayerStatus {
     this.goal = session.objective?.goal ?? 'SURVIVE THE WAVES';
     this.objective = session.objective?.status ?? null;
     this.statusLine = session.objective?.statusLine ?? null;
+    this.target = session.objective?.hintTarget?.(context.level) ?? null;
     this.tally = session.objective?.tally ?? null;
     this.gauge = session.objective?.gauge ?? null;
     this.finale = session.objective?.finale === true;

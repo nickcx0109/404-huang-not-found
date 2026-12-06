@@ -206,6 +206,7 @@ export const zhTW = Object.freeze({
 
   // Network Errors
   'error.no-room': '找不到這個隊伍編號，請確認後再試一次。',
+  'error.server-busy': '伺服器上的隊伍太多了，請稍後再試。',
   'error.full': '這個隊伍已經滿了（最多 3 人）。',
   'error.started': '這個隊伍已經開始遊戲，無法加入。',
   'error.bad-level': '伺服器沒有這個關卡。',
@@ -250,6 +251,7 @@ export const zhTW = Object.freeze({
   'status.lobby': '點一下開始',
   'status.waveBreak': '下一波倒數 {seconds} 秒',
   'status.findCar': '找到裝甲車',
+  'status.hint': '{line}：{metres} 公尺 {arrow}',
   'status.fuel.collect': '把燃料桶背到貨梯',
   'status.fuel.done': '燃料已送滿：去拿權限卡，搭電梯上頂樓',
   'status.keycard.find': '到二樓辦公室找權限卡',
@@ -271,6 +273,23 @@ export const zhTW = Object.freeze({
   'status.rescue.launch': '讓老黃按指紋發射火箭',
   'prompt.launch.go': '發射火箭',
   'prompt.launch.waitHuang': '火箭　等老黃走過來',
+  'marker.fuel.lift': '貨梯：把燃料桶送到這裡',
+  'marker.distance': '{metres} 公尺',
+
+  // Ground weapon and item names
+  'item.rifle': '步槍',
+  'item.shotgun': '霰彈槍',
+  'item.smg': '衝鋒槍',
+  'item.revolver': '左輪',
+  'item.sniper': '狙擊槍',
+  'item.katana': '武士刀',
+  'item.chainsaw': '鏈鋸',
+  'item.grenade': '手榴彈',
+  'item.molotov': '燃燒瓶',
+  'item.bandage': '繃帶',
+  'item.adrenaline': '腎上腺素',
+  'item.pistol': '手槍',
+  'item.bat': '球棒',
 
   // Prompts
   'prompt.swap': 'E　換成 {name}',

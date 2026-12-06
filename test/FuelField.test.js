@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { EVENTS } from '../web/js/game/events.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { CombatPlayer } from '../web/js/player/CombatPlayer.js';
 import { FuelField } from '../web/js/game/fuel/FuelField.js';
 import { FuelProgress } from '../web/js/game/fuel/FuelProgress.js';
@@ -17,6 +18,12 @@ const LEVEL = { markers: [
   { id: 'lift', type: 'objective', x: 0, z: -10, r: 1.6 },
   { id: 'ammo_1', type: 'ammo', x: 5, z: 5, r: 1 },
 ] };
+
+/** A bullet hits that barrel: what FuelBarrelTargets does when a shot reaches it. */
+function shoot(field, ctx, barrelId, shooterId = 'p9') {
+  const barrel = field.barrels.find(candidate => candidate.id === barrelId);
+  return field.shoot(barrel, shooterId, ctx);
+}
 
 function fixture(options = { depot: 'lift', required: 2, total: 3 }) {
   const events = new EventBus();
@@ -144,15 +151,14 @@ test('once the lift is full no more barrels are lifted', () => {
   assert.equal(field.take(player, ctx), false);
 });
 
-test('a hit on the carrier blows the barrel up: carrier hurt, barrel gone, others near hurt less', () => {
+test('a bullet on the carrier\'s barrel blows it up: carrier hurt, barrel gone, others near hurt less', () => {
   const { ctx, add, field, seen } = fixture();
   const carrier = add('p1', 0.5, 0);
   const near = add('p2', 2.5, 0);
   const far = add('p3', 30, 0);
   field.take(carrier, ctx);
   field.update(ctx);
-  assert.equal(field.carrierHit(far, ctx), false, 'someone without a barrel');
-  assert.equal(field.carrierHit(carrier, ctx), true);
+  assert.equal(shoot(field, ctx, 'fuel_01'), true);
   assert.equal(carrier.damageable.health, 100 - field.rules.blastDamage);
   assert.ok(near.damageable.health < 100 && near.damageable.health > carrier.damageable.health);
   assert.equal(far.damageable.health, 100);
@@ -161,7 +167,7 @@ test('a hit on the carrier blows the barrel up: carrier hurt, barrel gone, other
     [{ ownerId: 'p1', barrelId: 'fuel_01', usable: 2, required: 2 }]);
   const blast = seen.find(([name]) => name === EVENTS.EXPLODED)[1];
   assert.deepEqual([blast.kind, blast.x, blast.z, blast.radius, blast.ownerId], ['fuel', 0.5, 0, field.rules.blastRadius, 'p1']);
-  assert.equal(field.carrierHit(carrier, ctx), false, 'the blast itself does not set anything else off');
+  assert.equal(shoot(field, ctx, 'fuel_01'), false, 'a destroyed barrel cannot blow up twice');
 });
 
 test('too many blown up barrels make the run fail', () => {
@@ -171,7 +177,7 @@ test('too many blown up barrels make the run fail', () => {
   for (const x of [0.5, 10.5]) {
     moveTo(player, x, 0);
     field.take(player, ctx);
-    field.carrierHit(player, ctx);
+    shoot(field, ctx, field.barrelOf('p1').id);
   }
   assert.deepEqual([field.usable, field.failed], [1, true]);
 });
@@ -195,7 +201,7 @@ test('capture and restore carry the run to another floor', () => {
   field.take(player, ctx);                 // fuel_01 delivered
   moveTo(player, 10.5, 0);
   field.take(player, ctx);
-  field.carrierHit(player, ctx);           // fuel_02 destroyed
+  shoot(field, ctx, 'fuel_02');            // fuel_02 destroyed
   moveTo(player, 20.5, 0);
   field.take(player, ctx);                 // fuel_03 on the back
   const progress = FuelProgress.fromJSON(JSON.parse(JSON.stringify(field.capture())));
@@ -218,4 +224,17 @@ test('capture and restore carry the run to another floor', () => {
   upstairs.update({ players: [], time: 0 });
   assert.equal(upstairs.barrels.length, 0, 'a visitor leaves with its carrier');
   assert.deepEqual(upstairs.capture().carried, {});
+});
+
+test('a barrel on the ground blows up too, credited to the shooter; the carrier is not hurt by a zombie hit', () => {
+  const { ctx, add, field, seen } = fixture();
+  const carrier = add('p1', 0.5, 0);
+  const near = add('p2', 10.5, 0);
+  field.take(carrier, ctx);
+  carrier.damageable.takeDamage(new DamageInfo({ amount: 5, sourceId: 'enemy-1', targetId: 'p1', kind: 'melee' }));
+  assert.equal(field.barrelOf('p1').id, 'fuel_01', 'a zombie hitting the carrier sets nothing off');
+  assert.equal(shoot(field, ctx, 'fuel_02', 'p1'), true);
+  assert.equal(field.barrels[1].state, BARREL_STATE.DESTROYED);
+  assert.ok(near.damageable.health < 100, 'the blast hurts whoever stands near it');
+  assert.equal(seen.find(([name]) => name === EVENTS.FUEL_DESTROYED)[1].ownerId, 'p1');
 });

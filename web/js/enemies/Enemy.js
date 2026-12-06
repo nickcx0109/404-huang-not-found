@@ -4,6 +4,7 @@ import { Damageable } from '../entities/Damageable.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { EVENTS } from '../game/events.js';
 import { Stagger } from './Stagger.js';
+import { AttackReach } from './AttackReach.js';
 
 export class Enemy extends Entity {
   /**
@@ -26,12 +27,16 @@ export class Enemy extends Entity {
     this.radius = pathFinder.radius;
     this.height = pathFinder.height;
     this.headHeight = this.height - 0.4;
+    /** How far above or below its feet a target can be and still be hit. */
+    this.reach = new AttackReach();
     this.hitVolume = new Aabb(0, 0, 0, 0, 0, 0);
     this.route = pathFinder.createRoute();
     this._movement = { x: 0, z: 0, hitX: false, hitZ: false };
     this._rayOrigin = { x: 0, y: 0, z: 0 };
     this._rayDirection = { x: 0, y: 0, z: 0 };
     this.active = false;
+    /** The GuardPost this zombie stands still under until it wakes, or null (the usual: it chases at once). */
+    this.guard = null;
   }
 
   activate(id, spawn, ctx) {
@@ -47,12 +52,14 @@ export class Enemy extends Entity {
     this.routeIndex = 0;
     this.nextPathAt = ctx.time;
     this.nextAttackAt = ctx.time;
+    this.guard = null;
     if (this.view) this.view.visible = true;
     this.syncView();
   }
 
   update(dt, ctx) {
     if (!this.active || !this.damageable.alive) return;
+    if (this.guard?.holds(this, ctx)) return;
     if (this.stagger.active) this.reel(dt, ctx);
     else this.brain.update(this, dt, ctx);
     this.syncView();
@@ -71,6 +78,7 @@ export class Enemy extends Entity {
 
   canAttack(target, ctx) {
     if (!target?.damageable.alive) return false;
+    if (!this.reach.allows(this.position.y, target.position.y ?? 0)) return false;
     const dx = target.position.x - this.position.x;
     const dz = target.position.z - this.position.z;
     const distance = Math.hypot(dx, dz);
@@ -165,6 +173,7 @@ export class Enemy extends Entity {
 
   deactivate() {
     this.active = false;
+    this.guard = null;
     this.route.length = 0;
     if (this.view) this.view.visible = false;
   }

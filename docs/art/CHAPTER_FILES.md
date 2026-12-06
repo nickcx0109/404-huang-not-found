@@ -14,7 +14,7 @@
 | 用途 | 檔案 | 說明 |
 |---|---|---|
 | 關卡 | `web/levels/chN.json`（以及 `chN_*.json`） | 碰撞、道具、出生點、出怪區、markers、機位。格式見 [web/levels/README.md](../../web/levels/README.md) |
-| 灰盒替身 | `web/js/props/ChNProps.js` | 繼承 `PropSet`，在 `static builders` 列替身，在 `static extras`（或 getter）列模型上要加的燈。三章都由 `main.js` 匯入並註冊，不必改 HTML |
+| 灰盒替身 | `web/js/props/ChNProps.js` | 繼承 `PropSet`，在 `static builders` 列替身，在 `static extras`（或 getter）列模型上要加的燈。三章都由 `main.js` 匯入並註冊，不必改 HTML。第一章和第三章的替身依類別拆在 `web/js/props/ch1/`、`web/js/props/ch3/`，`Ch1Props.js` / `Ch3Props.js` 只留名字對照 |
 | 氣氛 | `art/style/chapters/chN.json` | 這一章的 palette 區塊（霧、光、後製、重點色、灰盒顏色），以及這一章的資產顏色（`_assets.colors`） |
 | 資產清單 | `art/manifest/chN.json` | 這一章的規格卡 |
 | 資產腳本 | `art/blender/<id>.py` | `<id>` 是清單裡的資產 |
@@ -28,7 +28,7 @@
 |---|---|---|---|
 | 關卡 | 還沒有（`mood.json` 是氣氛樣板，可以參考） | `ch2.json` 灰盒完成 | 還沒有 |
 | 替身 | `tree`、`escape_car` | 大門、招牌、沙包、拒馬等 9 種 | 空的骨架 |
-| 氣氛 | 等於 heavy | 已調整（見 STYLE_GUIDE） | heavy＋橘黃重點色 |
+| 氣氛 | 等於 heavy | 已調整（見 STYLE_GUIDE） | heavy＋橘黃重點色，整體亮度調到和第一章差不多（S11；`ch3_2f.json`、`ch3_roof.json` 各自微調） |
 | 清單 | 7 筆，全部 `planned` | 10 筆，7 筆 `ready` | 14 筆，全部 `planned` |
 
 ## 共用檔案
@@ -49,11 +49,30 @@
 | `art/style/STYLE_GUIDE.md`、`docs/` | 文件。`docs/story/` 不能改 |
 | `package.json`、`package-lock.json`、`.gitignore` | 專案設定 |
 
+## 第三章道具的檔案分工
+
+`Ch3Props.js` 只註冊名字，builder 都在 `web/js/props/ch3/`，一個檔案一組相關的道具，共用的小工具在 `Shared.js`：
+
+| 檔案 | 放什麼 |
+|---|---|
+| `Shared.js` | 方塊／圓柱零件、發光和光斑材質、地面牆面貼花的擺法、閃爍曲線（`part`、`tube`、`stick`、`glowMaterial`、`lightOn`、`onFloor`…） |
+| `Building.js` | 天花板、通風口、女兒牆、樓梯、樓梯口、窗、磁磚地、玻璃牆 |
+| `OfficeFurniture.js` | 桌、椅、隔板、櫃子、沙發，以及翻倒的桌子、破掉的隔板 |
+| `OfficeFixtures.js` | 影印機、販賣機、飲水機、白板、公司招牌、時鐘、滅火器 |
+| `Wreckage.js` | 紙、紙箱、垃圾、碎石、玻璃、木板、電線、路障、壞門、掉下來的天花板 |
+| `Stains.js` | 血跡、焦痕、彈孔 |
+| `Lighting.js` | 天花板燈管、緊急燈、出口標示、工作燈 |
+| `Camp.js` | 營火和頂樓的營地 |
+| `TorchAir.js` | 手電筒光束裡的灰塵 |
+| `SetPieces.js` | 燃料桶、伺服器機櫃、貨梯、火箭、發射台、籠子 |
+
+貼花的圖和材質仍在 `web/js/props/Ch3Decals.js`。
+
 ## 常見需求，不用動共用檔案的做法
 
 | 想做的事 | 做法 |
 |---|---|
-| 加一種灰盒替身 | 在那一章的 `ChNProps.js` 的 `static builders` 加 `名字: ChNProps.builder`；共用基底統一呼叫 `factory.register` |
+| 加一種灰盒替身 | 在那一章的 `ChNProps.js` 的 `static builders` 加 `名字: 類別.builder`（第二章是 `Ch2Props.builder`；第一、三章把 builder 寫進 `ch1/`、`ch3/` 裡意思相近的類別，找不到適合的再開新類別）；共用基底統一呼叫 `factory.register` |
 | 替身要一個新顏色 | 在 `chapters/chN.json` 的 `greybox` 裡加一個鍵，替身用 `factory.material('鍵')` 取 |
 | 模型要一個新顏色 | 在 `chapters/chN.json` 加 `"_assets": { "colors": { "名字": "#rrggbb" } }` |
 | 調整這一章的霧、光、手電筒 | 改 `chapters/chN.json`。不要改 `mood` |

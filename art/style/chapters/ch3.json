@@ -1,22 +1,22 @@
 {
   "_about": [
     "Chapter 3, rescue at headquarters. This file is the palette block \"ch3\" (levels pick it with \"palette\": \"ch3\").",
-    "Look: close to pitch black inside an office tower with the power out, and on its roof. The tower is three levels, one file each: web/levels/ch3.json (ground floor), ch3_2f.json (first floor up) and ch3_roof.json. It starts from the chosen mood (heavy) and changes what that look needs; every difference is explained in the PR description.",
-    "Almost nothing shows outside the flashlight beam. The guide colour is the orange of the fuel barrels; red emergency lamps pulse on the walls.",
+    "Look: an office tower with the power out, and its roof, lifted in S11 so the floor and desks can be read, then pulled back in S13 (average screenshot brightness about 12-15, chapter 1 is 18). The dark corners and the ceiling still fall away into the fog. The tower is three levels, one file each: web/levels/ch3.json (ground floor), ch3_2f.json (first floor up) and ch3_roof.json. It starts from the chosen mood (heavy) and changes what that look needs; every difference is explained in the PR description.",
+    "The fog and the hemisphere light are lifted so the floor, walls and desks can be read outside the flashlight beam. The guide colour is the orange of the fuel barrels; red emergency lamps pulse on the walls.",
     "greybox.ch3Fire / ch3Lamp are the warm emitters built by web/js/props/Ch3Props.js: color and intensity of the glowing surface (above 1 feeds the bloom), light = the point light that reaches a few metres around it, flicker = how much the fire wavers. ch3Led is the small cold glow of the server racks.",
     "Dynamic lights: flashlight + bin fire + work lamp + one emergency beacon (alarm.light.count 1) = 4, the limit. That is why the moon and the barrel glow light are switched off here.",
     "greybox.surfaces: the office floors use textures painted by art/textures/ch3/generate.py (carpet tiles, painted wall, suspended ceiling). \"rough\" names the roughness map that web/js/props/Ch3Props.js adds on top; the wall tile is as tall as a wall (3.2 m) so its skirting board sits on the floor. The roof keeps concrete: see ch3_roof.json."
   ],
   "extends": "mood/heavy",
 
-  "fog": { "color": "#0b1011", "density": 0.058 },
-  "hemisphere": { "sky": "#4a646b", "ground": "#10181a", "intensity": 0.4 },
+  "fog": { "color": "#1c282c", "density": 0.052 },
+  "hemisphere": { "sky": "#8fb0ba", "ground": "#34464b", "intensity": 0.7 },
   "moon": { "intensity": 0 },
   "flashlight": { "intensity": 3.0, "angle": 18, "penumbra": 0.3, "distance": 26, "decay": 1.4 },
   "post": {
-    "exposure": 0.72,
+    "exposure": 0.9,
     "saturation": 0.6,
-    "vignette": { "strength": 0.92, "start": 0.2, "end": 0.95 },
+    "vignette": { "strength": 0.7, "start": 0.25, "end": 1.0 },
     "grain": 0.075,
     "chromaticAberration": 0.0025,
     "bloom": { "enabled": true, "threshold": 0.85, "knee": 0.5, "strength": 0.85, "levels": 3 }

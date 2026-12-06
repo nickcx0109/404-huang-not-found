@@ -150,7 +150,7 @@ static extras = {
 
 ### 還沒有模型時的灰盒替身
 
-四個道具類別都是 ES module，繼承共用的 `PropSet`。在自己類別現有的 `static builders` 加一筆，例如 `fuel_barrel: Ch3Props.fuelBarrel`，再實作 `static fuelBarrel({ prop, size, factory })`，回傳 `Object3D`。`size` 是 `{ w, h, d }`，單位公尺、+Y 朝上、正面朝 -Z、原點在底部中心。顏色仍透過 `factory.material(...)` 取得。
+四個道具類別都是 ES module，繼承共用的 `PropSet`。在自己類別現有的 `static builders` 加一筆，例如 `fuel_barrel: SetPieces.fuelBarrel`（第一、三章的 builder 寫在 `props/ch1/`、`props/ch3/` 的類別裡，`Ch1Props` / `Ch3Props` 只留對照），再實作 `static fuelBarrel({ prop, size, factory })`，回傳 `Object3D`。`size` 是 `{ w, h, d }`，單位公尺、+Y 朝上、正面朝 -Z、原點在底部中心。顏色仍透過 `factory.material(...)` 取得。
 
 既有章節都已在 `web/js/main.js` 匯入並呼叫 `registerWith(PropFactory)`，不用新增 script tag，也不用手寫 `registerAll`。需要 Three.js 時用 `import * as THREE from 'three'`；要用別的類別就明確 `import`，不要依賴全域變數。完整模組分工見 [ARCHITECTURE.md](../tech/ARCHITECTURE.md)。
 

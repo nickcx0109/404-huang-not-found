@@ -54,7 +54,7 @@ export class PromptWidget extends HudWidget {
 
   _formatPickup(status) {
     if (status.pickup === null) return null;
-    const name = status.pickupVerb === 'REFILL' ? this.i18n.t(status.pickup) : status.pickup;
+    const name = this._pickupName(status);
     if (status.pickupNote) {
       const cooldown = /^READY IN (\d+)s$/.exec(status.pickupNote);
       const note = cooldown ? this.i18n.t('prompt.readyIn', { seconds: cooldown[1] }) : this.i18n.t(status.pickupNote);
@@ -62,6 +62,15 @@ export class PromptWidget extends HudWidget {
     }
     if (status.pickupVerb) return 'E  ' + this.i18n.t(status.pickupVerb) + ' ' + name;
     return this.i18n.t(status.pickupSwap ? 'prompt.swap' : 'prompt.pickup', { name });
+  }
+
+  /** The item's name in the current language; the plain name when its key has no translation. */
+  _pickupName(status) {
+    if (status.pickupKey) {
+      const translated = this.i18n.t(status.pickupKey);
+      return translated === status.pickupKey ? status.pickup : translated;
+    }
+    return status.pickupVerb === 'REFILL' ? this.i18n.t(status.pickup) : status.pickup;
   }
 
   show(message) {

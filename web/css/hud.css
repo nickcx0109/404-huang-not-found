@@ -1271,3 +1271,58 @@
 .hud-start-countdown__label { font: 0.95em var(--type); letter-spacing: 0.2em; }
 .hud-start-countdown__count { font-size: 3.4em; line-height: 1; color: var(--amber); transition: transform 0.2s ease-out; }
 .hud-start-countdown.is-tick .hud-start-countdown__count { transform: scale(1.18); }
+/* ---- sniper scope (ScopeView) ---------------------------------------------- */
+
+.scope-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 15; /* under the HUD (20): health and ammunition stay readable */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+  /* clear circle in the middle, black all around it, soft edge */
+  background: radial-gradient(circle at 50% 50%, transparent 0, transparent 31vmin, rgba(0, 0, 0, 0.55) 33.5vmin, #000 36vmin);
+}
+
+.scope-overlay.is-on {
+  opacity: 1;
+}
+
+.scope-overlay__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 67vmin;
+  height: 67vmin;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(8, 6, 5, 0.9), inset 0 0 1.2vmin rgba(0, 0, 0, 0.6);
+}
+
+.scope-overlay__line-h,
+.scope-overlay__line-v {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(8, 6, 5, 0.85);
+  transform: translate(-50%, -50%);
+}
+
+.scope-overlay__line-h { width: 67vmin; height: max(1px, 0.18vmin); }
+.scope-overlay__line-v { width: max(1px, 0.18vmin); height: 67vmin; }
+
+.scope-overlay__dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.7vmin;
+  height: 0.7vmin;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #d8362b;
+}
+
+/* The ordinary crosshair would sit on top of the scope's own. */
+body.is-scoped .hud-crosshair {
+  opacity: 0;
+}
