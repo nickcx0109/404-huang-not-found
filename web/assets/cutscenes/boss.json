@@ -1,0 +1,195 @@
+{
+  "name": "boss",
+  "note": "Cutscene 4, rooftop boss appears: storyboard frames (docs/story/cutscenes/storyboard/ch4, resized to 1600x900 webp) with slow push-ins and typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. Shots c4_09 and c4_10 have no frame yet and are left out; durations follow the script. No `next`: the boss fight (G38) calls playCutscene('boss').",
+  "shots": [
+    {
+      "id": "c4_01",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_01.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "ARRIVED AT THE ROOFTOP"
+        ]
+      }
+    },
+    {
+      "id": "c4_02",
+      "type": "image",
+      "duration": 5,
+      "image": "c4_02.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "THE ROCKET IS RIGHT THERE"
+        ]
+      }
+    },
+    {
+      "id": "c4_03",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_03.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "AT LAST"
+        ]
+      }
+    },
+    {
+      "id": "c4_04",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_04.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "FOUR OF US AGAIN"
+        ]
+      }
+    },
+    {
+      "id": "c4_05",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_05.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "READY TO LAUNCH"
+        ]
+      }
+    },
+    {
+      "id": "c4_06",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_06.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "SOMETHING'S COMING"
+        ]
+      }
+    },
+    {
+      "id": "c4_07",
+      "type": "image",
+      "duration": 4,
+      "image": "c4_07.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.08
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "THE BOSS APPEARS"
+        ]
+      }
+    },
+    {
+      "id": "c4_08",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_08.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "HUANG IS GRABBED"
+        ]
+      }
+    },
+    {
+      "id": "title",
+      "type": "title",
+      "captions": {
+        "delaySeconds": 0.5,
+        "charSeconds": 0.18,
+        "holdSeconds": 1.4,
+        "position": "center",
+        "lines": [
+          "最終戰"
+        ]
+      }
+    }
+  ]
+}
