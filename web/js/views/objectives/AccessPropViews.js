@@ -60,7 +60,7 @@ export class AccessPropViews {
     this._placed = true;
   }
 
-  /** Online: the server's word. Taking the same record twice changes nothing, so sharing a mirror with AccessViews is safe. */
+  /** Online: the server's word. Taking the same record twice changes nothing. */
   applySnapshot(snapshot) {
     this.source.apply?.(snapshot?.access);
   }

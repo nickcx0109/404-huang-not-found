@@ -37,6 +37,17 @@ test('the card leaves the desk when it is taken, and nothing else is hidden', ()
   assert.equal(other.visible, true);
 });
 
+test('a snapshot reaches the mirror, and a second one with the same state changes nothing', () => {
+  const { root } = level();
+  const mirror = new AccessMirror();
+  const views = new AccessPropViews(root, mirror);
+  views.applySnapshot({ access: { keycard: true, open: true } });
+  assert.deepEqual({ ...mirror.accessStatus }, { keycard: true, open: true });
+  views.applySnapshot({ access: { keycard: true, open: true } });
+  assert.deepEqual({ ...mirror.accessStatus }, { keycard: true, open: true });
+  assert.doesNotThrow(() => { views.applySnapshot({}); views.applySnapshot(null); });
+});
+
 test('unlocking swaps the lamps at once and slides the leaves apart over the slide time', () => {
   const { root, access } = level();
   const mirror = new AccessMirror();
