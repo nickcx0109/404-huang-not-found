@@ -39,7 +39,6 @@
 
 
 - [~] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。（進行中：@kyle614，分支 feat/ch1-lighting）
-- [~] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。（進行中：@kyle614，分支 feat/ch3-lighting）
 
 ## 修 bug 與效能
 
@@ -64,6 +63,7 @@
 
 ## 已完成
 
+- S8 第三章擺模型和打光：一、二樓放了走廊口、辦公室門、牆面飾條、柱子護角和燒過的燃料桶（有自己的碰撞箱）；燈管可以指定一直亮（`ch3_ceiling_lamp_on`，樓梯口）或會閃（`ch3_ceiling_lamp_flicker`），亮著的燈管下面多一道很淡的光錐；機櫃改成相鄰兩排面對面、走道地上有綠光；頂樓籠子吃一點探照燈的光（探照燈打火箭是上一輪做的）。全部是畫的，動態燈沒有增加。`art/style/refs/ch3/` 重拍 20 張，比較寫在 `STYLE_GUIDE.md`。一樓最多 236 個 draw call／6.5 萬面，二樓 271／11 萬面（接近 300 的上限），頂樓 71／1.2 萬面（PR 待開）
 - S7 第三章資產：這台電腦沒有 Blender，全部用程式產生（`web/js/props/ch3/`），清單 `art/manifest/ch3.json` 每一筆的 notes 寫了對應的 builder，狀態維持 `planned`（沒有 GLB）。燃料桶三種狀態（`Barrels.js`：`fuel_barrel` 約 480 面、`fuel_barrel_smoking`、`fuel_barrel_wrecked`，後兩種只是佈景）；`server_rack` 一格一格的伺服器加會閃的綠燈（每櫃約 350 面，燈共用四個材質）；`cage` 焊接框架、門、鎖盒紅燈（約 1700 面）；`freight_elevator` 補警示條、護欄、樓層燈；辦公室組件 `OfficeKit.js`（`office_kit_wall`／`_door`／`_corner`／`_corridor`，`_window`／`_stairs` 沿用既有的窗和樓梯）；`rocket`、`launch_pad` 上一輪已重做。`assets.mjs check --chapter ch3` 通過（`all` 需要 Blender，跑不了）（PR 待開）
 - S5b 第二章重拍機位：`art/style/refs/ch2/` 12 張（7 張氣氛、`plan`、4 張 `*-dummies`），和 `ch2-greybox/` 同名對照，比較寫在 `STYLE_GUIDE.md`「上了模型和打光之後」；順手把 `lightCone` 從四層改成八層，路燈旁邊看不到一格一格的光錐了；每張 40～76 個 draw call、2.8～3.8 萬個三角面、動態燈 4 盞（PR 待開）
 - S15 三位主角模型重做：A 黑色短鮑伯頭、長風衣、帶刺鐵絲球棒；B 高馬尾、軍綠外套、彈袋、步槍；C 側剃加辮子、黑皮衣灰帽兜、腿掛槍套、手槍。程式產生（`web/js/play/bodies/heroBody{A,B,C}.js`，共用 `heroBase.js`），用 `heroBodies.js` 註冊，建不出來會退回原本的方塊人；各一個 mesh，1440／1480／1500 個三角面；遊戲裡的隊友和選角卡片共用。線上多人沒有實測
