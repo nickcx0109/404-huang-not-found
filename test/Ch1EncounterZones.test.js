@@ -28,7 +28,7 @@ function seeded(seed) {
 test('chapter 1 asks for zones whose groups all exist and cover the fixed groups exactly once', () => {
   const zoned = ch1.horde.zones.list.flatMap(zone => zone.groups).sort();
   assert.deepEqual(zoned, ch1.ambush.groups.map(group => group.id).sort());
-  assert.ok(ch1.horde.zones.trickle.maxAlive <= ch1.horde.maxAlive);
+  assert.deepEqual({ ...ch1.horde.zones.trickle }, { maxAlive: 20, interval: 6, batch: 10 }, 'a cleared zone brings 10 every 6 s, 20 at most');
   assert.ok(ch1.horde.zones.trickle.interval > ch1.horde.spawnInterval, 'a cleared zone is quieter than the open road');
 });
 
