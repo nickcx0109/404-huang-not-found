@@ -23,6 +23,8 @@ export class PlayerStatus {
     this.maxHealth = 1;
     /** True while this player lies on the ground waiting for a teammate. */
     this.down = false;
+    /** True while a zombie (the Pouncer) holds this player to the ground: no walking, no weapons. */
+    this.pinned = false;
     /** Sprint stamina, 0 (empty) to 1 (full); `staminaLocked` is true from running dry until sprinting is allowed again. */
     this.stamina = 1;
     this.staminaLocked = false;
@@ -160,6 +162,7 @@ export class PlayerStatus {
     this.health = player ? player.damageable.health : 0;
     this.maxHealth = player ? player.damageable.maxHealth : 1;
     this.down = player ? TeamPresentation.down(player) : false;
+    this.pinned = Boolean(player?.pinned);
     this.readStamina(player?.controller);
     // Melee weapons have no rounds to show, so the ammo display treats them as unarmed.
     this.armed = weapon !== null && weapon.usesAmmo !== false;
