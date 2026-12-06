@@ -39,6 +39,11 @@ export class Enemy extends Entity {
     this.guard = null;
   }
 
+  /** Whether this zombie may voice its groan now (ZombieSounds asks); kinds that only make a sound in some moods say no. */
+  canGroan() {
+    return true;
+  }
+
   activate(id, spawn, ctx) {
     this.id = id;
     this.position.x = spawn.x;

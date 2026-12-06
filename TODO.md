@@ -47,6 +47,7 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
+- [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
 - [ ] **B36 第二章破解進度條和 Boss 血條位置重疊**：`.hud-objective-bar`（第二章破解進度）和 `.hud-boss` 都在畫面上方 1.5em，沒有規則把它們錯開。現在不會同時出現（一個在第二章、一個在第三章），但之後如果有關卡同時用到就會疊在一起。在 `web/css/hud.css` 加錯開規則，`test/HudLayout.test.js` 補一項測試。
 
 ## 其他
@@ -66,6 +67,7 @@
 
 ## 已完成
 
+- G68 撲擊者的小丑狂笑聲：撲擊者走動時偶爾發出小丑般的瘋狂笑聲（OpenGameArt 的 CC0 錄音，`tools/audio/cut_sfx.py` 切成 4 段 `real/pouncer_laugh_*.ogg`，來源在 `CREDITS.md`，`SynthSounds` 有後備）。新 hook `Enemy.canGroan()`，`Pouncer` 只在走動時回 true；`ZombieSounds` 的 `groanEvery: [5, 9]` 讓每隻自己計時，聲音表搬到 `audio/zombieVoices.js`；線上替身記快照的 `pose`（`snapshotPose`），一樣只在走動時笑（PR #156）
 - G65 撲擊者殭屍（Pouncer）：新的原創特殊殭屍，保持距離、蹲 0.8 秒預警、6～14 m 直線撲過來壓住玩家（不能走、不能開槍、每秒 8 傷害）；隊友打死或累積 20 傷害打下來，一個人玩 4 秒後自己掙脫，倒地也會放開。`enemies/Pouncer.js`（`extends Enemy`）、`enemies/pouncer/`（`PouncerBrain` 和五個 `PouncerState`，跑在 `core/StateMachine`），玩家這邊是 `player/PinnedState` 狀態效果、`GameSession.canAct`；快照多 `pinned`、`pose`、`lift`，HUD 多「被撲倒了！隊友快救你」，身體在 `play/bodies/pouncerBody.js`；`SPAWN_TYPES` 加權出怪：第一章約 3%（開頭沒有）、第二章約 3.8%、第三章沒有（PR #155）
 - G67 隊友被撲倒時提示其他人：隊友被撲擊者壓住時，其他人的畫面上中（事件字卡下面）多一行「（名字）被撲倒了！快支援他」（英文 `{name} IS PINNED - HELP THEM`），好幾人被壓就一人一行；脫困或倒地就消失，被壓的人自己的提示不變。純邏輯 `PinnedTeammates`、`PlayerStatus`／`SnapshotStatus` 的 `pinnedMates`（隊友紀錄多 `pinned`）、新 widget `PinnedAlertWidget`（`SurvivalHud.standard()` 註冊），名字和隊友面板同一個。（PR #157）
 - G66 結算畫面每人一欄：過關、輸了和全破畫面在總擊殺下多一排，每位玩家一欄（單機一欄「你」，線上房間有幾人幾欄），四列：擊殺、救起隊友、倒地、最常用武器（開槍／揮／丟次數最多的）。純邏輯 `game/stats/`（`PlayerStats`、事件匯流排 Observer 的 `MatchStats`），新增 `KILL_RECORDED`、`PLAYER_DOWNED`、`PLAYER_REVIVED` 事件；線上 `SnapshotWriter` 在 `game-over`／`victory` 時送 `stats`，`SnapshotStatus.results` 接；`ResultScreen` 的 `hud-result-table`（文字在 `ResultColumns`）；數字只算這一層，和擊殺總數一樣不跨章（PR #154）

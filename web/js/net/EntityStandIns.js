@@ -78,6 +78,7 @@ export class EntityStandIns {
       enemy.position.x = record.x;
       enemy.position.z = record.z;
       if (Number.isFinite(record.health)) enemy.damageable.health = record.health;
+      enemy.snapshotPose = record.pose ?? '';
     }
     return enemy;
   }
