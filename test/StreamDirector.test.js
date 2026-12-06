@@ -218,9 +218,9 @@ test('chapter 2 streams zombies at a lower density than chapter 1; chapter 3 is 
   session.dispose();
 });
 
-test('every chapter 3 floor streams fewer zombies than chapter 2, with fewer extra ones per player', () => {
+test('chapter 3 floors 1 and 2 stream fewer zombies than chapter 2, with fewer extra ones per player', () => {
   const two = new StreamSettings(ch2.stream);
-  for (const name of ['ch3', 'ch3_2f', 'ch3_roof']) {
+  for (const name of ['ch3', 'ch3_2f']) {
     const data = load(name);
     const settings = new StreamSettings(data.stream);
     assert.ok(settings.maxAlive < two.maxAlive, name + ' max alive');
@@ -232,6 +232,12 @@ test('every chapter 3 floor streams fewer zombies than chapter 2, with fewer ext
     session.dispose();
   }
   assert.deepEqual(new LevelData(ch1).stream, null);
+});
+
+test('the chapter 3 roof has no stream: the boss fight brings its own enemies', () => {
+  const roof = load('ch3_roof');
+  assert.equal(roof.stream, undefined);
+  assert.equal(new LevelData(roof).stream, null);
 });
 
 test('a chapter 2 session keeps spawning with no wave break, within maxAlive', () => {

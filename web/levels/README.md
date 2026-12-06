@@ -187,7 +187,7 @@ node tools/serve.mjs
             "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } }
 ```
 
-第三章三層（`ch3`、`ch3_2f`、`ch3_roof`）也用 `stream`，比第二章輕：`maxAlive` 8、`perExtraPlayer` 2、`spawnInterval` 2.2（走位背桶比較慢，要有喘息的空間）。想再調輕或調重，只改這三個關卡檔的這一行。
+第三章一、二樓（`ch3`、`ch3_2f`）也用 `stream`，比第二章輕：`maxAlive` 8、`perExtraPlayer` 2、`spawnInterval` 2.2（走位背桶比較慢，要有喘息的空間）。想再調輕或調重，只改這兩個關卡檔的這一行。頂樓（`ch3_roof`）是 Boss 戰，由 `BossObjective` 出怪，不放 `stream`。
 
 ### `ambush`（選填）
 
