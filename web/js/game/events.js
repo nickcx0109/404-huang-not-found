@@ -68,4 +68,6 @@ export const EVENTS = Object.freeze({
   VICTORY: 'game.victory',
   PROMPT_CHANGED: 'hud.prompt-changed',
   ANNOUNCED: 'hud.announced',
+  /** { beat }: the HUD saw a story moment happen (G62: 'keycard', 'lift', 'bossPhase'); both modes, from PlayerStatus. Sounds listen to it. */
+  STORY_BEAT: 'hud.story-beat',
 });
