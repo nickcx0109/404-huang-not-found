@@ -161,6 +161,7 @@ node tools/serve.mjs
 | `goal` | 否 | 開始畫面的副標題 |
 | `line` | 否 | `reach`、`board`：HUD 最上面那一行的字串表 key，取代殭屍數 |
 | `marker` | `board` 要 | `reach`、`board`：`objective` 標記的 id，用它的位置和 `r` |
+| `focusProps` | 否 | 指引外框（G60／G61）：`{ "<marker id>": { "prop": "<道具名>", "scale": 倍數, "strength": 0..1, "beacon": true } }`，意思是「目標 marker 是這個 id 時，描這個道具的藍色穿牆外框」。`scale`（外框放大倍數）、`strength`（不透明度倍率，預設 1）、`beacon`（道具上方加一根藍色細柱，遠看用）都可省略；同一個道具有幾筆時，以第一筆的 `scale`／`strength` 為準。只在 `play=1` 畫 |
 | `outline` | 否 | `board`：要描藍色高光邊框的道具所綁的 collider id，例如第一章的 `escape_car_38` |
 
 第一章：

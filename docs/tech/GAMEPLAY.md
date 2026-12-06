@@ -527,8 +527,8 @@ stateDiagram-v2
 | 頂樓 | 老黃在等 | `launch_pad` | 發射台 |
 | 頂樓 | 發射後 | `null` | 無 |
 
-- 外框：`views/objectives/FocusOutlineViews`（不 import `three`）依關卡 objective 的 `focusProps: { markerId: { prop, scale? } }` 建立，用 `PropFactory` 另做一份道具副本再 `OutlineShell.around`（因為 `StaticBatcher` 已經把關卡自己的 mesh 合併掉了），只顯示 `source.focus` 對應的道具；view 不判斷過關條件種類或關卡名。單機 `source` 是 objective，線上是 `net/FocusMirror`。
-- 頂樓的觸發標記 `pad_deck`（type `boss_trigger`，中心 (2, -18)、r 6.5）蓋住整個發射台，`triggerReach` 仍是 0。它的中心在 `rocket` 碰撞盒裡，所以 `LevelData` 的「marker 不能在碰撞盒裡」檢查跳過 `boss_trigger`。
+- 外框：`views/objectives/FocusOutlineViews`（不 import `three`）依關卡 objective 的 `focusProps: { markerId: { prop, scale? } }` 建立，用 `PropFactory` 另做一份道具副本再 `OutlineShell.around`（因為 `StaticBatcher` 已經把關卡自己的 mesh 合併掉了），只顯示 `source.focus` 對應的道具；每筆可選 `scale`（外框放大倍數）、`strength`（0..1，外框不透明度倍率，預設 1，發射台用 0.4 讓台面像一層色調；同一個道具以第一筆為準，和 `scale` 一樣）、`beacon: true`（道具上方 0.3～2.6 m 的藍色穿牆細柱 `FocusBeaconMesh`，用同一個 `focus` 工廠畫，跟著外框一起出現和消失；給又扁又小、遠看不到的權限卡用）；view 不判斷過關條件種類或關卡名。單機 `source` 是 objective，線上是 `net/FocusMirror`。
+- 頂樓的觸發標記 `pad_deck`（type `boss_trigger`，中心 (2, -18)、r 6.5）蓋住整個發射台，`triggerReach` 仍是 0。它的中心在 `rocket` 碰撞盒裡，所以 `LevelData` 的「marker 不能在碰撞盒裡」檢查和除錯畫面的 unreachable 檢查（`level/findUnreachable.js`）都跳過 `boss_trigger`。
 - 新增一個有指引的步驟：在過關條件裡實作 `focusMarker()`，再在關卡的 `focusProps` 加一筆（marker id → 道具名）。
 
 ## 新增 HUD 元件
