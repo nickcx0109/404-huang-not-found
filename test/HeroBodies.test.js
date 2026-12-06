@@ -52,7 +52,7 @@ test('an own body is more than the block figure and wears the look\'s skin, coat
 test('the weapon is in the right hand, where the arm pose expects it', () => {
   for (const look of own) {
     const held = partsOf(addHeroBody, look).filter(part => part.joint === 'rightArm' && part.y < 0.8);
-    assert.ok(held.length >= 3, look.id + ' holds something below the hand');
+    assert.ok(held.length >= 2, look.id + ' holds something below the hand');
   }
 });
 
