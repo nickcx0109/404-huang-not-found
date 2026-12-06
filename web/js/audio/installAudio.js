@@ -64,6 +64,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
     .cooldown('zombie_death', 0.08)
     .cooldown('zombie_scream', 0.6)
     .cooldown('zombie_hiss', 0.6)
+    .cooldown('pouncer_laugh', 2.5)
     .cooldown('heal', 0.4)
     .cooldown('casing_9mm', 0.07)
     .cooldown('casing_rifle', 0.07);
