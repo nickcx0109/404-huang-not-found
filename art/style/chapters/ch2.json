@@ -22,6 +22,9 @@
     "light": { "count": 3, "intensity": 8, "distance": 30, "angle": 36, "decay": 1, "rpm": 14, "tilt": -12, "sweep": 55 }
   },
   "greybox": {
+    "ch2Sodium": { "color": "#ffb061", "intensity": 3.2, "beam": 0.08, "pool": 0.16, "spread": 3.2 },
+    "ch2FarGlow": { "color": "#c2552a", "intensity": 0.42 },
+    "ch2Mist": "#566472",
     "ground": "#3a4149",
     "grid": "#333a42",
     "groundRoughness": 0.6,
