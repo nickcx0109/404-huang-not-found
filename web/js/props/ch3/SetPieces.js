@@ -317,26 +317,55 @@ export class SetPieces {
     return pad;
   }
 
-  /** Steel cage, big enough for one person: bars all round and a flat roof. */
+  /**
+   * The cage Huang is kept in: a welded frame on a skid base (corner posts, a ring at the top and
+   * one at the waist), round bars all the way around, a plate roof, and on the front (-Z) a door
+   * with hinges and a lock box whose lamp shows red. The frame is washed by the searchlights like
+   * the rocket, so the cage can be found from across the roof.
+   */
   static cage(ctx) {
     const { factory, size } = ctx;
     const { w, h, d } = size;
     const cage = new THREE.Group();
-    cage.add(part(factory, 'ch3Cage', w, 0.08, d, 0, 0, 0));
-    cage.add(part(factory, 'ch3Cage', w, 0.08, d, 0, h - 0.08, 0));
-    const bars = (count, along, fixed, isX) => {
-      for (let i = 0; i <= count; i++) {
+    const frame = washedMaterial(factory, 'ch3CageFrame');
+    const beam = (bw, bh, bd, x, y, z) => cage.add(factory.part(frame, bw, bh, bd, x, y, z));
+    const post = 0.09;
+    beam(w, 0.1, d, 0, 0, 0);
+    cage.add(part(factory, 'ch3Cage', w - 0.04, 0.03, d - 0.04, 0, h - 0.03, 0));
+    [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => beam(post, h, post, sx * (w / 2 - post / 2), 0, sz * (d / 2 - post / 2))));
+    const ring = (y, thick) => [-1, 1].forEach((side) => {
+      beam(w, thick, post * 0.7, 0, y, side * (d / 2 - post / 2));
+      beam(post * 0.7, thick, d, side * (w / 2 - post / 2), y, 0);
+    });
+    ring(h - 0.09, 0.09);
+    ring(h * 0.5, 0.05);
+
+    const bars = (along, fixed, isX) => {
+      const count = Math.max(4, Math.round(along * 5));
+      for (let i = 1; i < count; i++) {
         const at = -along / 2 + (along * i) / count;
         const x = isX ? at : fixed;
         const z = isX ? fixed : at;
-        cage.add(stick(factory, 'ch3Cage', v3(x, 0.08, z), v3(x, h - 0.08, z), 0.022, 4));
+        cage.add(stick(factory, 'ch3Cage', v3(x, 0.1, z), v3(x, h - 0.09, z), 0.02, 5));
       }
     };
-    const perMetre = 5;
-    bars(Math.max(4, Math.round(w * perMetre)), w - 0.06, -d / 2 + 0.03, true);
-    bars(Math.max(4, Math.round(w * perMetre)), w - 0.06, d / 2 - 0.03, true);
-    bars(Math.max(4, Math.round(d * perMetre)), d - 0.06, -w / 2 + 0.03, false);
-    bars(Math.max(4, Math.round(d * perMetre)), d - 0.06, w / 2 - 0.03, false);
+    bars(w - post * 2, -d / 2 + post / 2, true);
+    bars(w - post * 2, d / 2 - post / 2, true);
+    bars(d - post * 2, -w / 2 + post / 2, false);
+    bars(d - post * 2, w / 2 - post / 2, false);
+
+    // Door: two stiles in front of the bars, three hinges on the left one, the lock on the right.
+    const front = -d / 2 - 0.02;
+    const half = Math.min(0.42, w * 0.26);
+    [-1, 1].forEach((side) => beam(0.05, h - 0.26, 0.05, side * half, 0.12, front));
+    beam(half * 2, 0.05, 0.05, 0, h - 0.19, front);
+    beam(half * 2, 0.05, 0.05, 0, 0.12, front);
+    [0.22, 0.5, 0.78].forEach((at) => cage.add(part(factory, 'ch3Cage', 0.07, 0.1, 0.07, -half - 0.03, h * at, front)));
+    beam(0.16, 0.24, 0.09, half + 0.02, h * 0.44, front - 0.02);
+    cage.add(part(factory, 'ch3Hazard', 0.08, 0.1, 0.04, half + 0.02, h * 0.44 - 0.11, front - 0.05));
+    const lamp = glowing(new THREE.BoxGeometry(0.035, 0.035, 0.02), glowMaterial(factory, 'ch3Locked'));
+    lamp.position.set(half + 0.02, h * 0.44 + 0.19, front - 0.07);
+    cage.add(lamp);
     return cage;
   }
 }
