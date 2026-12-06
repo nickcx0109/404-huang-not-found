@@ -1,6 +1,6 @@
 import { buildHumanoidGeometry, createHumanoid, rigidSkinMaterial } from './HumanoidRig.js';
 import { zombieBody } from './bodies/zombieBodies.js';
-import { advanceZombiePhase, zombieAppearance, zombiePose, zombieStride, ZOMBIE_TIMING } from './zombieMotion.js';
+import { advanceZombiePhase, blendStance, zombieAppearance, zombiePose, zombieStance, zombieStride, ZOMBIE_TIMING } from './zombieMotion.js';
 
 function addZombieParts(look, part) {
   // Long arms hang lower: each arm part keeps its place relative to the shoulder (1.38 m), stretched by `reach`.
@@ -69,24 +69,33 @@ class ZombieView {
     this.phase = 0;
     this.gait = 0;
     this.stride = zombieStride(look);
+    /** The stance (a Pouncer's crouch, leap, pin or recover) the body is easing into or out of, and how far. */
+    this.stance = null;
+    this.stanceWeight = 0;
   }
 
   /** @param {{seconds: number, lean: number, head: number}|null} [hit]  see zombiePose */
-  update(dt, distance, attackAge, hitAge, deathAge, hit = null, fuseFlash = false) {
+  update(dt, distance, attackAge, hitAge, deathAge, hit = null, fuseFlash = false, pose = '') {
     // look.stride, stretched by the body's scale (zombieStride): the same as look.stride for every life-size zombie.
     this.phase = advanceZombiePhase(this.phase, distance, this.stride);
     const speed = dt > 0 ? Math.min(1, distance / dt * 2) : 0;
     this.gait += (speed - this.gait) * Math.min(1, dt * 12);
-    const pose = zombiePose(this.phase, this.gait, attackAge, deathAge, hitAge, hit);
+    const held = zombieStance(pose);
+    if (held) this.stance = held;
+    this.stanceWeight += ((held ? 1 : 0) - this.stanceWeight) * Math.min(1, dt * 14);
+    if (!held && this.stanceWeight < 0.01) this.stanceWeight = 0;
+    const walking = zombiePose(this.phase, this.gait, attackAge, deathAge, hitAge, hit);
+    const stance = deathAge > 0 ? 0 : this.stanceWeight;
+    const shown = blendStance(walking, this.stance, stance);
     const hips = this.bones.get('hips').bone;
-    hips.rotation.x = pose.fall;
-    hips.position.y = 0.86 - 0.72 * Math.sin(pose.fall);
+    hips.rotation.x = shown.fall + shown.pitch;
+    hips.position.y = 0.86 - 0.72 * Math.sin(shown.fall) - shown.drop;
     const chest = this.bones.get('chest').bone;
-    chest.rotation.x = -this.look.hunch + pose.lean;
+    chest.rotation.x = -this.look.hunch + shown.lean;
     chest.rotation.z = Math.sin(this.phase) * this.gait * 0.06;
-    this.bones.get('head').bone.rotation.x = pose.head;
+    this.bones.get('head').bone.rotation.x = shown.head;
     for (const limb of ['leftArm', 'rightArm', 'leftLeg', 'rightLeg']) {
-      this.bones.get(limb).bone.rotation.x = pose[limb];
+      this.bones.get(limb).bone.rotation.x = shown[limb];
     }
     if (fuseFlash) this.mesh.material = this.assets.fuseMaterial;
     else this.mesh.material = hitAge < ZOMBIE_TIMING.hit ? this.assets.hitMaterial : this.assets.material;
