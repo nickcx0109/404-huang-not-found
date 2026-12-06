@@ -84,6 +84,7 @@ classDiagram
   HudWidget <|-- EventCard
   HudWidget <|-- TeamWidget
   HudWidget <|-- StatusLine
+  HudWidget <|-- StoryBeatWidget
   HudWidget <|-- ScreenWidget
   ScreenWidget <|-- LobbyScreen
   ScreenWidget <|-- ResultScreen
@@ -172,7 +173,7 @@ classDiagram
 | Strategy（server 遊戲） | `Room` 持有一個 `RoomGame`，預設什麼都不做（只當大廳）；`SessionRoomGame` 繼承它，在房間開始時用 `createSession()` 跑同一套 `GameSession` |
 | Command／Registry（連線動作） | `ActionRegistry` 依 `action.kind` 找 `ActionHandler` 子類（`FireAction`、`SwitchAction`、`ReviveAction`…），轉成 Session 原本的 `*_REQUESTED` 命令，沒有 switch |
 | Observer（事件轉送） | `EventRelay` 訂閱 Session 的 EventBus，依 `RelayedEvent` 清單把事件抄成純資料送給房間裡每個人 |
-| Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
+| Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`、`StoryBeatSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
 | Strategy／Registry（受擊反應） | `HitReactions` 依武器 id（沒有就依傷害種類）查出一個 `HitReaction`：停頓、推開、身體後仰、頭往後甩、停格、鏡頭晃動各多少。和 `SlashStyles` 一樣，加武器只多一行 `register`，武器類別裡沒有 `if` |
 | Observer（G31） | `HitReactionSystem` 聽 `ENTITY_DAMAGED` 啟動殭屍的 `Stagger`；`BloodOnHit` 聽同一個事件噴血；`HitShake`、`HitStop` 聽自己這位玩家打出去的傷害 |
 | Observer（G46） | `AutoReload` 聽 `WEAPON_FIRED`，彈匣打空且備彈未盡就送 `RELOAD_REQUESTED`；`GameSession` 建立並在 `dispose()` 取消，所以單機和 server 都有，client 預測的槍聲（`predicted`）不算 |
@@ -210,9 +211,10 @@ classDiagram
 | `WAVE_CLEARED` | `wave.cleared` | `{wave,kills}`；Session 通知，kills 為本局累計 |
 | `GAME_OVER` | `game.over` | `{wave,kills}`；Session 通知 |
 | `VICTORY` | `game.victory` | `{wave,kills}`；VictoryState 進入時由 Session 通知，一局只進入一次 |
-| `BOSS_PHASE_CHANGED` | `boss.phase-changed` | `{id,phase}`；`Boss` 進第二階段時通知一次（血量掉到上限的 `phaseTwoAt` 以下）。線上不轉送：瀏覽器沒有東西聽它，血條顏色看 `gauge.phase` |
+| `BOSS_PHASE_CHANGED` | `boss.phase-changed` | `{id,phase}`；`Boss` 進第二階段時通知一次（血量掉到上限的 `phaseTwoAt` 以下）。線上不轉送：瀏覽器的第二階段字卡和音效看 `gauge.phase`（G62），不聽這個事件，血條顏色也看它 |
 | `PROMPT_CHANGED` | `hud.prompt-changed` | `{id,text,progress}`；任何模組 → HUD，在畫面下方顯示一行提示。`progress` 是 0–1（省略就不畫進度線）；`text` 給 `null` 表示收掉這個 `id` 的提示 |
 | `ANNOUNCED` | `hud.announced` | `{text}`；任何模組 → HUD，在畫面中上顯示一張字卡，約 2 秒後淡出 |
+| `STORY_BEAT` | `hud.story-beat` | `{beat}`；`StoryBeatWidget` → 音效。HUD 從 `PlayerStatus` 看到第三章的時刻（`keycard`／`lift`／`bossPhase`）時發一次；單機和線上同一條路，伺服器不轉送 |
 
 Weapon event counts are fresh post-action snapshots. Non-ammunition weapons report null ammo/reserve; stacks add count. WEAPON_CHANGED includes stack absorption, even in a holstered slot. AMMO_REFILLED remains the per-crate notification. Reload duration reflects effects at start; later effects can change completion. HeldWeaponDriver still polls reload/progress to support equipping during a reload.
 
@@ -273,11 +275,12 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - 只有 `play=1` 才裝：`installGameplay` 呼叫 `audio/installAudio.js`，它回傳的物件放進 `gameViews` 每幀 `update`。瀏覽器規定要先點一下或按鍵才會出聲，`WebAudioOutput.unlock()` 在第一次 `pointerdown`／`keydown` 才建立 AudioContext。遊戲暫停（滑鼠解鎖）時 `installAudio` 聽 `pointerlockchange` 呼叫 `pause()` 讓 AudioContext 停住，電鋸的循環聲和正在播的音效一起停，暫停中按鍵也不會喚醒；鎖回滑鼠時 `resume()`。
 - 分兩層：`SoundBoard`（純邏輯，有測試）決定播什麼、多大聲、左右聲道；`WebAudioOutput`（瀏覽器）決定聽起來怎樣。`SoundBoard` 用 `SpatialMix` 把世界座標換成左右 pan 和距離音量（30 m 外聽不到），`cooldown` 防止同一個音效疊太多次，`hold`／`loop` 管電鋸這種持續的聲音。
-- 規則都是 `SoundRule` 子類，只聽事件：`WeaponSounds`（自己的 `WEAPON_FIRED`、`WEAPON_CHANGED`、`WEAPON_RELOADED`，用 `register(武器 id, { fire, hit, held, working, casing, round, reload })` 查表；`round` 是一發一發裝時每發的聲音，`reload` 是換彈完成的聲音，被開火打斷的換彈不播）、`HitSounds`（自己子彈的命中、爆頭、擊殺）、`PlayerSounds`（受傷、治療、丟東西）、`PickupSounds`（`register(武器 id, 音效)`：槍是金屬卡榫聲、刀和電鋸是拿起重物的聲音，沒登記的補給品是塞進包包的沙沙聲；彈藥箱是壓子彈的喀喀聲。不用叮咚提示音）、`ZombieSounds`（`register(敵人類別, { spawn, groan, death })`，沒登記的用 `Enemy` 的；隨機一隻每 1.5～3.5 秒叫一聲）、`WorldSounds`（爆炸、波次開始、清完、結束）、`TeammateWeaponSounds`（只有線上才裝：隊友的 `WEAPON_FIRED` 在隊友的位置播，用和 `WeaponSounds` 同一張武器音效表的 `fire`／`hit`，不播電鋸循環；自己的槍不歸它管；槍聲傳得比較遠，用 `SoundBoard.play` 的 `range` 改成 60 m）。武器音效表在 `installAudio.js` 的 `WEAPON_CUES`，新武器加一行，兩個規則都會有。
+- 規則都是 `SoundRule` 子類，只聽事件：`WeaponSounds`（自己的 `WEAPON_FIRED`、`WEAPON_CHANGED`、`WEAPON_RELOADED`，用 `register(武器 id, { fire, hit, held, working, casing, round, reload })` 查表；`round` 是一發一發裝時每發的聲音，`reload` 是換彈完成的聲音，被開火打斷的換彈不播）、`HitSounds`（自己子彈的命中、爆頭、擊殺）、`PlayerSounds`（受傷、治療、丟東西）、`PickupSounds`（`register(武器 id, 音效)`：槍是金屬卡榫聲、刀和電鋸是拿起重物的聲音，沒登記的補給品是塞進包包的沙沙聲；彈藥箱是壓子彈的喀喀聲。不用叮咚提示音）、`ZombieSounds`（`register(敵人類別, { spawn, groan, death })`，沒登記的用 `Enemy` 的；隨機一隻每 1.5～3.5 秒叫一聲）、`WorldSounds`（爆炸、波次開始、清完、結束）、`StoryBeatSounds`（`register(beat, 音效)`，表在 `audio/storyBeatCues.js`；同一刻的兩個 beat 相隔 0.6 秒播，用 `SoundBoard.later`）、`TeammateWeaponSounds`（只有線上才裝：隊友的 `WEAPON_FIRED` 在隊友的位置播，用和 `WeaponSounds` 同一張武器音效表的 `fire`／`hit`，不播電鋸循環；自己的槍不歸它管；槍聲傳得比較遠，用 `SoundBoard.play` 的 `range` 改成 60 m）。武器音效表在 `installAudio.js` 的 `WEAPON_CUES`，新武器加一行，兩個規則都會有。
 - 音檔在 `web/assets/sfx/`：刀、爆炸、殭屍從舊專案複製（CC0）；五把槍的槍聲（`gun/`）來自 gunsoundeffect.com；電鋸剪自 BigSoundBank 的 Stihl MS260 錄音（CC0，G28b，`tools/audio/cut_chainsaw.py`）；其他（換彈、一發一發裝、彈殼、子彈打中、受傷、撿東西、丟東西、波次）在 `real/`，來自 BigSoundBank 和 OpenGameArt（CC0，G28，`tools/audio/cut_sfx.py` 剪）。來源都在 `CREDITS.md`。`manifest.json` 是「音效名稱 → 檔名（陣列就隨機挑）」。`SynthSounds.js` 的合成配方只在音檔載入前或載入失敗時出現。
 - 受傷聲：`PlayerSounds` 用 `volume` 1.35 和 `duck: true` 播 `hurt`；`WebAudioOutput` 讓它走自己的 bus（仍受音效音量滑桿控制），同時用 `DuckEnvelope` 把其他音效和音樂壓低約 6 dB 約 0.3 秒再回來，所以槍聲和殭屍叫聲裡也聽得到。`hurt` 的 `cooldown` 是 0.35 秒：被三隻圍住每秒約響兩到三次，不會疊成噪音。
 - 手槍、衝鋒槍、步槍、狙擊槍開槍後 0.45 秒有彈殼落地聲（`WEAPON_CUES` 的 `casing`，`WeaponSounds` 用 `SoundBoard.later` 照遊戲時鐘延遲，暫停時一起停）。
 - 新增武器的聲音：`installAudio` 裡 `WeaponSounds` 加一行 `register`；有音檔就放進 `sfx/`、寫進 `manifest.json`，沒有就在 `SynthSounds.js` 加一個配方。
+- 只有合成配方、沒有音檔的音效（`manifest.json` 不用加）：`keycard_take`、`lift_unlock`、`boss_phase`（G62）。
 - Reload-start sounds are not subscribed yet; teammate sounds await G8.
 
 ## G22 難度倍數
@@ -488,7 +491,7 @@ stateDiagram-v2
 - 規則：權限卡放在 `ch3_2f` 東邊辦公室（x 6..16、z -12..8）的桌子旁，marker `keycard_east_office`；HUD 最上面那一行在燃料送滿前是燃料那行加「燃料 n / 10」，送滿後變 `status.keycard.find`（找權限卡），拿到卡後變 `status.elevator.take`（搭電梯上頂樓），一樓和二樓都一樣。拿卡是全隊的旗標（單機、線上都是一個人拿全隊有），不放進任何人的背包。通往頂樓的樓梯永遠封死，只有電梯能上去，電梯要「燃料送滿」且「拿到權限卡」。線上由按 E 的那個人用既有的 `SessionRoomGame.changeLevel` 帶全隊上去。
 - 決定：卡要燃料送滿後才拿得到（之前只顯示 `prompt.keycard.fuelFirst`）；電梯在二樓樓梯間 `elevator_core`，取代原本的 `to_ch3_roof` 出口；頂樓的 `to_ch3_2f` 也拿掉（樓梯毀了，下不去），到頂樓站在原本的玩家出生點；卡和電梯目前只有 `play=1` 的光點，模型和電梯門是美術項目。
 - 關卡檔：`ch3`、`ch3_2f` 的 `objective` 是 `"type": "fuel_keycard"`，`ch3_2f` 多一個 `"to": "ch3_roof"`（電梯去的那一層，樓層有電梯 marker 就必須寫）；marker 種類 `keycard`（一層最多一個）、`elevator`（一層最多一個，`r` 是按電梯的距離）。二樓的 `block_to_ch3_roof` 碰撞盒和 `ch3_barricade` 道具留著，沒有 `to_ch3_roof` 出口，`LevelFlow` 就不會把它當成可以搬開的障礙，變成一面牆。卡的 marker 不能放在桌子的碰撞盒裡（`ColliderFootprint` 測試會擋），所以放在桌子前緣外面。
-- `game/access/`（純邏輯）：`ReachSpot`（有距離的一個點，從玩家身體邊緣算）、`KeycardPickup`（卡，一個 Interaction）、`ElevatorCall`（電梯按鈕，一個 Interaction；鎖著時 `take` 回 `false`，E 交給後面的武器和彈藥）、`ElevatorLock`（有順序的需求清單，Strategy，`missing` 是第一個還沒滿足的語系鍵）、`AccessProgress`（純資料：有沒有卡、誰先拿；`toJSON`／`fromJSON`）。`game/objectives/FuelKeycardObjective` 繼承 `FuelObjective`（不覆寫 `begin`／`update`），把它們組起來，`interactions` 是燃料場、卡、電梯，`accessStatus` 是 `{ keycard, open }`。事件 `KEYCARD_TAKEN`、`ELEVATOR_CALLED`（只在本機，不轉送）。
+- `game/access/`（純邏輯）：`ReachSpot`（有距離的一個點，從玩家身體邊緣算）、`KeycardPickup`（卡，一個 Interaction）、`ElevatorCall`（電梯按鈕，一個 Interaction；鎖著時 `take` 回 `false`，E 交給後面的武器和彈藥）、`ElevatorLock`（有順序的需求清單，Strategy，`missing` 是第一個還沒滿足的語系鍵）、`AccessProgress`（純資料：有沒有卡、誰先拿；`toJSON`／`fromJSON`）。`game/objectives/FuelKeycardObjective` 繼承 `FuelObjective`（不覆寫 `begin`／`update`），把它們組起來，`interactions` 是燃料場、卡、電梯，`accessStatus` 是 `{ keycard, open }`。事件 `KEYCARD_TAKEN`、`ELEVATOR_CALLED`（只在本機，不轉送）；拿卡和電梯解鎖的字卡、音效見 G62。
 - 換層：`takeDeparture()` 由共用迴圈輪詢，不看種類：單機 `play/LocalMode.frame` 呼叫 `level/travelTo`（原本 `installLevelFlow` 的換頁流程，出口和電梯共用）；線上 `SessionRoomGame.step` 設 `pendingLevel`，有人倒下時 `changeLevel` 拒絕，再按一次 E 重試。
 - 跨樓層：卡的狀態放在燃料的 carry 裡，多一個 `access: { version: 1, keycard, by }`；`FuelProgress.fromJSON` 讀這份資料仍然有效（多的欄位忽略），所以上頂樓時 `objectiveCarry` 照舊。
 - 畫面（S12）：`props/Ch3AccessProps`（PropSet `ch3_access`）畫 `ch3_keycard`（桌上的識別證和掛繩）和 `ch3_elevator_door`（電梯門、樓層顯示、讀卡機）。關卡蓋出來就是「卡在桌上、門關著、紅燈」，沒有 `play=1` 也看得到。道具把會動的零件列在 `userData.access`（`leaves`、`locked`、`open`），`views/objectives/AccessPropViews` 只照 `accessStatus` 去動它們：卡被拿走就不畫，電梯解鎖時燈換成藍色、門在 0.9 秒內滑開並露出車廂。它和 `AccessViews`（光點）讀同一個來源，在 `ObjectiveViews.standard()` 的 `fuel_keycard` 一起註冊。顏色在 `art/style/chapters/ch3.json` 的 `ch3Access`、`ch3Locked`、`ch3LiftCar`、`ch3LiftLamp`、`ch3LiftLeaf`、`ch3Card*`、`ch3Lanyard`。
@@ -508,7 +511,23 @@ stateDiagram-v2
 - **新增一種警示**：在 `castDrawers.js` 寫一個 `CastDrawer` 子類，在 `CastViews.standard` 加一行 `register('你的 kind', new 你的畫法(THREE))`；`kind` 要和那一招 `telegraph` 寫的一樣。
 - 在真的頂樓上（`test/BossRoof.test.js`、`test/BossRoomGame.test.js`）：Boss 在 `boss` 標記（1, -1.5），發射台標記在（2, -11.6），相距約 10 m，在衝刺範圍內。Boss 出現後先有 `entrance`（2.5 秒，`BOSS_RULES`）的登場時間：`Boss.activate` 叫 `BossBrain.rest(時間)`，這段時間只面向最近的玩家，不走路、不出招、沒有警示（物件池重用時重來，`muster` 不影響）；之後第一招通常是衝刺；靠近後會砸地；玩家躲到火箭後面它也找得到路繞過去。
 - A8 結局：頂樓的關卡檔改成 `"objective": { "type": "boss_rescue", "spawn": "boss", "trigger": "launch_pad", "launch": "launch_pad", "huang": "huang_launch" }`，並新增 marker `huang_launch`（2, -14.4，火箭南側，朝火箭 `yaw` 0）。`RescueObjective`（繼承 `BossObjective`，覆寫 `bossDown`）：Boss 打贏前和原本一樣；Boss 死的那一步，老黃在 Boss 倒下的 x/z 臉朝下趴著出現（`HUANG_RESCUED { x, z }`），趴 0.5 秒（右手舉一下）、再 2.0 秒站起來（`riseSeconds` 2.5），然後以 1.8 m/s 沿 `HuangRoute`（用 session 的 `PathFinder.findPath` 找路，再用 `lineFree` 拉直成幾段）走到 `huang_launch`、面向火箭等著。他不是 entity：沒有碰撞、不會受傷、殭屍不理他、玩家可以穿過。Boss 死前看不到老黃（也不在籠子裡，`hostage` 標記和 `cage` 不用）。`game/rescue/`：`Huang`（純狀態機 hidden → rising → walking → waiting，`status` 給畫面和快照）、`HuangRoute`、`LaunchCall`（繼承 `access/ReachSpot`，`ElevatorLock` 當條件清單）。發射點是 `launch_pad` 標記（`r` 2.5，從身體邊緣算）：Boss 死前什麼都不給（E 照常撿槍彈）；Boss 死後老黃到之前站在圈內看到 `prompt.launch.waitHuang`，按 E 沒反應；他到了之後出現 `prompt.launch.go`，任何一個站著的玩家按 E 就 `launch`（`ROCKET_LAUNCHED { ownerId }`），下一步 `session.win()`，單機是全破畫面、線上房間 `victory`。HUD 那一行：`status.boss.fight` → `status.rescue.escort`（Boss 死到老黃走到）→ `status.rescue.launch`。畫面：`net/HuangMirror`（線上接 `snapshot.huang`）、`views/objectives/HuangView`（平滑、向 `huangMotion` 要姿勢）、`play/huangMotion`（`HuangMotion` 繼承 `HeroMotion`，趴、起身、走路）、`play/HuangFigure`（唯一 import three 的檔案，只由 `installGameplay` 和 `OnlineMode` 引入，經 `ObjectiveViews` 的 `huang` part 傳入）。測試：`Huang`、`HuangRoute`、`LaunchCall`、`RescueObjective`、`RescueRoof`（真的頂樓）、`HuangMirror`、`RescueRoomGame`（線上）、`huangMotion`、`HuangView`。
-- 還沒做：老黃被吞下、按指紋發射的**過場**（老黃現在直接在 Boss 倒下處出現）；Boss 專屬音效和第二階段的提示字卡（`BOSS_PHASE_CHANGED` 已經有，沒有人聽）；Boss 沒有專屬的受擊和招式動作（蓄力時只有地上的警示）；老黃站著等的地方沒有光圈；地上沒有標出發射台在哪裡（`launch_pad` 不是 `beacon`）。
+- 還沒做：老黃被吞下、按指紋發射的**過場**（老黃現在直接在 Boss 倒下處出現）；（Boss 第二階段的字卡和音效是 G62；Boss 專屬的其他音效還沒有）；Boss 沒有專屬的受擊和招式動作（蓄力時只有地上的警示）；老黃站著等的地方沒有光圈；地上沒有標出發射台在哪裡（`launch_pad` 不是 `beacon`）。
+
+### G62 第三章事件回饋
+
+三個時刻各有一張字卡（中英文）和一個合成短音效，單機和線上都有：
+
+| beat id | 怎麼偵測 | 字卡鍵 | zh-TW／en | 音效 |
+|---|---|---|---|---|
+| `keycard` | `access.keycard` 由 `false` 變 `true` | `card.keycard` | 拿到權限卡／GOT THE KEY CARD | `keycard_take` |
+| `lift` | `access.open` 由 `false` 變 `true` | `card.liftOpen` | 電梯解鎖了／ELEVATOR UNLOCKED | `lift_unlock` |
+| `bossPhase` | `gauge.phase` 變大（`1 → 2`） | `card.bossPhase` | 巨型殭屍暴怒了／IT'S ENRAGED | `boss_phase` |
+
+- 資料路徑：單機 `PlayerStatus` ← 過關條件（`accessStatus`、`gauge`）；線上 `SnapshotStatus` ← 快照的 `access`／`gauge`。`StoryBeatWidget`（`SurvivalHud.compose` 加的，兩種模式都有）每個畫面把 `PlayerStatus` 交給 `BeatWatch`，升起的 beat 發 `ANNOUNCED`（`EventCard` 顯示）和 `STORY_BEAT`（`StoryBeatSounds` 播音效）。沒有新的伺服器事件，也沒改通訊協定。
+- `BeatWatch` 四條規則：(1) 只在 `playing`／`wave-break` 看；(2) 第一次看到的值只當起點，不發（帶著卡進 2F、中途加入、頂樓沒有 `access` 都不會誤報）；(3) `null`／`undefined` 是「不知道」，保留上一個值；(4) 新值比舊值大才發，往下掉（重開）只更新值，下次再升會再發。同一個畫面升起的依註冊順序發：`keycard`、`lift`、`bossPhase`。
+- 2F 的卡和電梯解鎖同一刻發生，兩張字卡由 `CardQueue` 排隊，兩個音效由 `StoryBeatSounds` 隔 0.6 秒。
+- 新增一個時刻：`BeatWatch.standard()` 加一行 `register(new StoryBeat({...}))`、兩個語系加 `card.*`、`storyBeatCues.js` 加一行、`SynthSounds` 加配方。
+- 不做：火箭發射到全破畫面之間、過場，留給 C7d。
 
 ## 新增 HUD 元件
 
