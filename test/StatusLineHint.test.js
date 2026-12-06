@@ -49,3 +49,11 @@ test('chapter 1 ends at a marker the status line can point to', async () => {
   assert.equal(target.id, 'car');
   assert.ok(StatusLine.describe(play({ target, x: 0, z: 0 }), zh()).startsWith('找到裝甲車：'));
 });
+
+test('online status keeps the target it was built with', async () => {
+  const { SnapshotStatus } = await import('../web/js/ui/hud/SnapshotStatus.js');
+  const weapons = { predictedAmmo: ammo => ammo, reloading: false, specOf: () => null };
+  const controller = { x: 0, z: 0, yaw: 0 };
+  assert.equal(new SnapshotStatus(controller, weapons, car).target, car);
+  assert.equal(new SnapshotStatus(controller, weapons).target, null);
+});
