@@ -3,6 +3,15 @@ import { LiftMarker } from '../game/fuel/LiftMarker.js';
 import { FuelMirror } from '../net/FuelMirror.js';
 import { FUEL_RULES } from '../game/fuel/FuelRules.js';
 
+/** Chapter 3: the sign over the freight lift the fuel goes to; none on a floor without the lift. */
+function fuelLiftMarker({ level, scene, objective, localId, position, i18n }) {
+  const spot = (level.markers ?? []).find(marker => marker.id === level.objective.depot);
+  if (!spot) return null;
+  const required = level.objective.required ?? FUEL_RULES.required;
+  return new FuelLiftMarkerView(scene, new LiftMarker({ spot, required }),
+    { field: objective ? objective.field : FuelMirror.fromLevel(level), localId, position, i18n });
+}
+
 /**
  * The signs a level's objective hangs in the world that show through walls, by the objective's
  * `type` in the level file (chapter 3: where to deliver the fuel). Like ObjectiveViews, a kind
@@ -36,12 +45,7 @@ export class ObjectiveMarkers {
   }
 
   static standard() {
-    return new ObjectiveMarkers().register('fuel', ({ level, scene, objective, localId, position, i18n }) => {
-      const spot = (level.markers ?? []).find(marker => marker.id === level.objective.depot);
-      if (!spot) return null;
-      const required = level.objective.required ?? FUEL_RULES.required;
-      return new FuelLiftMarkerView(scene, new LiftMarker({ spot, required }),
-        { field: objective ? objective.field : FuelMirror.fromLevel(level), localId, position, i18n });
-    });
+    // A key card floor (fuel_keycard) runs the same fuel delivery first, so it hangs the same sign.
+    return new ObjectiveMarkers().register('fuel', fuelLiftMarker).register('fuel_keycard', fuelLiftMarker);
   }
 }

@@ -64,6 +64,38 @@ export const en = Object.freeze({
   'settings.quality.low': 'Low',
   'settings.qualityOverrideNote': 'Graphics quality is currently overridden by URL parameter.',
   'settings.back': 'Back',
+  'settings.controlsSheet': 'Key Bindings',
+
+  // Controls reference
+  'controls.key.wasd': 'W A S D',
+  'controls.key.arrows': '↑ ↓ ← →',
+  'controls.key.mouse': 'Mouse',
+  'controls.key.shift': 'Shift',
+  'controls.key.space': 'Space',
+  'controls.key.leftClick': 'Left click',
+  'controls.key.rightClick': 'Right click',
+  'controls.key.r': 'R',
+  'controls.key.e': 'E',
+  'controls.key.holdE': 'Hold E',
+  'controls.key.digits': '1–7',
+  'controls.key.wheel': 'Mouse wheel',
+  'controls.key.throwCombo': '5 → Left click',
+  'controls.key.f': 'F',
+  'controls.key.esc': 'Esc',
+  'controls.move': 'Move',
+  'controls.look': 'Look around',
+  'controls.sprint': 'Sprint (hold, uses stamina)',
+  'controls.jump': 'Jump',
+  'controls.fire': 'Fire, swing, throw or use the item in hand (hold for automatic fire)',
+  'controls.secondary': 'With a bandage in hand: heal the teammate in front of you',
+  'controls.reload': 'Reload',
+  'controls.interact': 'Pick up weapons or ammo, use the objective (e.g. get in the car)',
+  'controls.holdInteract': 'Revive a downed teammate, clear an obstacle, go on to the next area',
+  'controls.slots': 'Switch: 1 gun, 2 pistol, 3 bat, 4 picked-up melee, 5 throwable, 6 healing, 7 adrenaline',
+  'controls.cycle': 'Previous / next weapon',
+  'controls.throw': 'Throw a grenade or Molotov',
+  'controls.flashlight': 'Flashlight on / off',
+  'controls.menu': 'Free the mouse and open the menu; in menus: go back',
 
   // Pause
   'pause.title': 'PAUSE',
@@ -71,6 +103,12 @@ export const en = Object.freeze({
   'pause.settings': 'Settings',
   'pause.readyTitle': 'GAME ON',
   'pause.enter': 'Enter the Game',
+  'pause.restart': 'Restart',
+  'pause.mainMenu': 'Main Menu',
+  'pause.leaveTeam': 'Leave Team',
+  'pause.onlineTitle': 'MENU (GAME STILL RUNNING)',
+  'pause.onlineResume': 'Back to the Game',
+  'pause.onlineNote': 'Online play does not pause: your team and the zombies keep moving.',
 
   // Multiplayer Lobby
   'online.title': 'MULTIPLAYER',
@@ -120,6 +158,16 @@ export const en = Object.freeze({
   'team.down': 'DOWN',
   'team.carriesHealing': 'Carries healing supplies',
 
+  // Chapter choice and invite link (G8q)
+  'online.chapter.label': 'Chapter',
+  'online.chapter.note': 'The host picks the chapter; teammates who join play it too.',
+  'online.chapter.option': '{number} · {title}',
+  'team.chapter': 'Chapter: {chapter}',
+  'team.invite': 'Copy Invite Link',
+  'team.inviteCopied': 'Invite Link Copied',
+  'team.inviteFailed': 'Press {keys} to copy the link',
+  'team.inviteNote': 'Teammates who open this link join this team directly.',
+
   // Hero select (online, after the host pressed start)
   'heroes.title': 'CHOOSE YOUR HERO',
   'heroes.summary': 'One each, no two alike. The game begins when everyone has chosen.',
@@ -143,6 +191,10 @@ export const en = Object.freeze({
   'hero.weapon.bat': 'Barbed-wire bat',
   'hero.weapon.rifle': 'Assault rifle',
   'hero.weapon.pistol': 'Pistol',
+
+  // Start countdown (online, G8r)
+  'grace.label': 'ZOMBIES IN',
+  'grace.aria': 'Zombies in {seconds} seconds',
 
   // Connection Screen
   'connection.reconnectingTitle': 'CONNECTION LOST',
@@ -190,6 +242,9 @@ export const en = Object.freeze({
   'result.hint': 'UP / DOWN TO CHOOSE, ENTER TO CONFIRM',
   'result.restart': 'RESTART',
   'result.menu': 'MAIN MENU',
+  'result.gameClear': 'GAME CLEARED',
+  'result.gameClearStory': 'Lao Huang is saved. The four of them board the rocket for Mars.',
+  'result.killSummary': 'KILLS  {kills}',
 
   // Status Line
   'status.restart': 'CLICK RESTART OR PRESS ENTER',
@@ -199,11 +254,25 @@ export const en = Object.freeze({
   'status.hint': '{line}: {metres} m {arrow}',
   'status.fuel.collect': 'Carry fuel barrels to the freight lift',
   'status.fuel.done': 'Fuel loaded: get the key card and take the lift to the roof',
+  'status.keycard.find': 'Find the key card in the second-floor office',
+  'status.elevator.take': 'Take the elevator to the roof',
   'tally.fuel': 'FUEL',
   'carry.fuel': 'CARRYING A FUEL BARREL',
   'prompt.fuel.lift': 'LIFT THE FUEL BARREL',
   'prompt.fuel.load': 'LOAD THE LIFT',
   'prompt.fuel.oneAtATime': 'FUEL BARREL  ONE AT A TIME',
+  'prompt.keycard.take': 'TAKE THE KEY CARD',
+  'prompt.keycard.fuelFirst': 'KEY CARD  LOAD THE FUEL FIRST',
+  'prompt.elevator.ride': 'RIDE THE ELEVATOR TO THE ROOF',
+  'prompt.elevator.needFuel': 'ELEVATOR  LOAD THE FUEL FIRST',
+  'prompt.elevator.needKeycard': 'ELEVATOR  NEEDS THE KEY CARD',
+  'status.boss.approach': 'Go to the rocket launch pad and meet Lao Huang',
+  'status.boss.fight': 'Bring down the giant zombie',
+  'boss.name': 'GIANT ZOMBIE',
+  'status.rescue.escort': 'Get to the rocket with Lao Huang',
+  'status.rescue.launch': 'Launch the rocket with Lao Huang\'s fingerprint',
+  'prompt.launch.go': 'LAUNCH THE ROCKET',
+  'prompt.launch.waitHuang': 'ROCKET  WAIT FOR LAO HUANG',
   'marker.fuel.lift': 'Freight lift: bring fuel barrels here',
   'marker.distance': '{metres} m',
 

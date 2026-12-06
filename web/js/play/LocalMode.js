@@ -5,6 +5,8 @@ import { CarryOverState } from '../game/CarryOverState.js';
 import { RunStarts } from './RunStarts.js';
 import { ChapterAdvance } from '../level/ChapterAdvance.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
+import { travelTo } from '../level/travelTo.js';
+import { PauseExits } from '../game/PauseExits.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
@@ -24,6 +26,8 @@ export class LocalMode extends GameMode {
   constructor(app, starts = new RunStarts(), arrival = null, objectiveCarry = null) {
     super();
     this.app = app;
+    /** Loads another level of the chapter, the way a level exit does. */
+    this.travel = target => travelTo(app, target, app.level.name);
     let carryOver = arrival;
     let arrivedWith = objectiveCarry;
     /** What the running session's objective was handed; kept for a level whose objective carries nothing itself. */
@@ -47,6 +51,8 @@ export class LocalMode extends GameMode {
       intermission: chapters.intermission,
       store: new CarryOverStore(), capture: () => this.carryOver(),
     }) : null;
+    // The pause menu's 「重新開始」／「回到主畫面」 leave a run that is still going; not while the next chapter's cutscene plays.
+    this.pauseExits = new PauseExits(app.events, this.lifecycle, { allowed: () => !this.advance?.leaving });
   }
 
   get session() {
@@ -76,6 +82,8 @@ export class LocalMode extends GameMode {
     const app = this.app;
     app.combat.update(dt);
     app.game.update(dt);
+    const departure = app.game.objective?.takeDeparture?.() ?? null;
+    if (departure) this.travel(departure.target);
     app.hud.updateGame(dt, app.game);
     // Views that move every frame (thrown objects, fire, ammo boxes); set up by createGameplayRun.
     for (const view of app.gameViews ?? []) view.update(dt);
@@ -97,6 +105,7 @@ export class LocalMode extends GameMode {
   }
 
   dispose() {
+    this.pauseExits.dispose();
     this.advance?.dispose();
     this.lifecycle.dispose();
     this.app.game = null;

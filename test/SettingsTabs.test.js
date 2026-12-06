@@ -47,6 +47,10 @@ test('the settings are split over four pages and the sensitivity shows a multipl
 
   const overridden = new SettingsScreen(fakeDoc(), () => {}, settings, 'low', { i18n });
   assert.equal(overridden.tabs.panel('video').children.at(-1), overridden.noteEl, 'the note about ?quality= sits with the quality setting');
+  const controls = screen.tabs.panel('controls').children;
+  assert.equal(controls.at(-1), screen.controlsSheet.el, 'the key sheet closes the controls page');
+  assert.equal(controls[0], sensitivity, 'the sensitivity row is still first');
+  assert.equal(screen.controlsSheet.el.children[0].textContent, 'Key Bindings');
   screen.dispose();
   overridden.dispose();
 });

@@ -27,6 +27,8 @@ export class SnapshotStatus extends PlayerStatus {
     // `hero` (PlayerStatus) is this player's pick; roster entries carry everyone's as `hero`.
     /** How long the server lets the team choose heroes at most, in seconds, or null. */
     this.pickSeconds = null;
+    /** The room's level (room.level), or null before a room. */
+    this.level = null;
     this.isHost = true;
     this.connection = 'open';
     this.notice = null;
@@ -65,11 +67,15 @@ export class SnapshotStatus extends PlayerStatus {
     this.wave = view.wave;
     this.kills = view.kills;
     this.breakSeconds = latest?.breakSeconds ?? 0;
+    /** Seconds until zombies may come at the start of an online run (snapshot `grace`), 0 otherwise. */
+    this.graceSeconds = Number.isFinite(latest?.grace) && latest.grace > 0 ? latest.grace : 0;
     this.canMove = view.canMove;
     this.goal = latest?.goal ?? 'SURVIVE THE WAVES';
     this.objective = latest?.objective ?? null;
     this.statusLine = latest?.line ?? null;
     this.tally = latest?.tally ?? null;
+    this.gauge = latest?.gauge ?? null;
+    this.finale = latest?.finale === true;
     this.carrying = typeof me?.carrying === 'string' ? me.carrying : null;
     this.x = this.controller.x;
     this.z = this.controller.z;
@@ -93,6 +99,7 @@ export class SnapshotStatus extends PlayerStatus {
 
   _copyTeam(view, playerId) {
     this.teamCode = view.room?.code ?? '';
+    this.level = view.room?.level ?? null;
     const players = view.room?.players ?? [];
     const host = view.host;
     for (let index = 0; index < players.length; index++) {

@@ -161,7 +161,7 @@ ch1 · normal · 1 player(s) · 10 runs
 
 ## 限制
 
-- **ch2／ch3 還不會玩目標。** ch2（`hack`）只會走到標記旁邊守著，不會操作駭入；ch3（`fuel`）沒有對應的目標類別，只會原地求生。兩關的 `progress` 都是 0，有意義的只有存活時間、擊殺、血量曲線。要加的話寫新的 `LevelGoal` 子類別、在 `LevelGoals.standard()` 註冊，不用改 `PlayerBrain`。
+- **ch2／ch3 還不會玩目標。** ch2（`hack`）只會走到標記旁邊守著，不會操作駭入；ch3（`fuel_keycard`，繼承 `fuel`）沒有對應的目標類別，只會原地求生。兩關的 `progress` 都是 0，有意義的只有存活時間、擊殺、血量曲線。要加的話寫新的 `LevelGoal` 子類別、在 `LevelGoals.standard()` 註冊，不用改 `PlayerBrain`。
 - **不會救人、不丟投擲物、不用腎上腺素、不用右鍵（`secondary`）。** 多人模擬時隊友倒地沒有人會去救。
 - **不會用 `interact`（樓梯那類按住 E 的關卡流程）。**
 - **治療很少用。** 模擬玩家要 6 m 內沒殭屍才包紮，ch1 屍潮很密，常常找不到空檔。這比較像真人還是太保守，要拿試玩資料判斷。

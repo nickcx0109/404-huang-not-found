@@ -1,6 +1,9 @@
 import { NetClient } from '../net/NetClient.js';
 import { TeamConnector } from '../net/TeamConnector.js';
 import { TeamCode } from '../net/TeamCode.js';
+import { TeamLinks } from '../net/TeamLinks.js';
+import { CreateIntent } from '../net/CreateIntent.js';
+import { ChapterCatalog } from '../level/ChapterCatalog.js';
 import { PlayerName } from '../net/PlayerName.js';
 import { PlayerProfile } from '../core/PlayerProfile.js';
 import { RejoinTickets } from '../net/RejoinTickets.js';
@@ -27,6 +30,7 @@ export class OnlineHost {
     this.names = new PlayerName(OnlineHost.storage());
     this.profile = app.profile ?? new PlayerProfile(OnlineHost.storage());
     this.tickets = new RejoinTickets(OnlineHost.tabStorage());
+    this.intent = new CreateIntent(OnlineHost.tabStorage());
     this.lobby = null;
     this.busy = false;
     this._return = () => {};
@@ -55,9 +59,15 @@ export class OnlineHost {
   localRunOptions() {
     return {
       lobbyScreen: doc => {
-        const lobby = new OnlineLobbyScreen(doc, { names: this.names, profile: this.profile, i18n: this.app.i18n });
+        const lobby = new OnlineLobbyScreen(doc, {
+          names: this.names,
+          profile: this.profile,
+          i18n: this.app.i18n,
+          chapters: this.app.chapters?.catalog ?? ChapterCatalog.standard(),
+          level: this.app.options.level,
+        });
         lobby.onTeam({
-          create: (name, displayId) => this.create(name, displayId),
+          create: (name, displayId, level) => this.create(name, displayId, level),
           join: (name, code, displayId) => this.join(name, code, displayId),
         });
         const notice = this._notice;
@@ -69,7 +79,7 @@ export class OnlineHost {
         this._notice = null;
         this.lobby = lobby;
         return new MenuHud(doc, lobby, {
-          openMultiplayer: Boolean(notice) || Boolean(invited),
+          openMultiplayer: Boolean(notice) || Boolean(invited) || this.intent.pending(this.app.options.level),
           settings: this.app.settings,
           qualityOverride: this.app.options.quality,
           i18n: this.app.i18n,
@@ -94,6 +104,11 @@ export class OnlineHost {
     return TeamCode.isValid(code) ? code : null;
   }
 
+  /** The page is about to join or create a team, so the title sequence is skipped. */
+  startsOnline() {
+    return Boolean(this.joinCode()) || this.intent.pending(this.app.options.level);
+  }
+
   /**
    * The code of an invite link (`&join=CODE`) whose guest has no name yet, else null. Joining at
    * once would seat them as PLAYER without their knowing; the menu asks for the name first and
@@ -105,6 +120,11 @@ export class OnlineHost {
   }
 
   autoJoin() {
+    if (this.intent.take(this.app.options.level)) {
+      const identity = this.profile.resolve(this.profile.name);
+      this.create(identity.name, identity.displayId);
+      return;
+    }
     if (this.invitation()) return;
     const code = this.joinCode();
     if (code) {
@@ -113,12 +133,24 @@ export class OnlineHost {
     }
   }
 
-  create(name, displayId = this.profile.format(name)) {
+  create(name, displayId = this.profile.format(name), level = this.app.options.level) {
+    // A room must be created by a page already on its level: reloading after creating would empty the lobby and delete it.
+    if (level && level !== this.app.options.level) return this._createOn(level);
     return this._connect(team => team.create(name, this.app.options.level, displayId), i18n => i18n.t('online.creating'));
   }
 
   join(name, code, displayId = this.profile.format(name)) {
     return this._connect(team => team.join(name, code, this.tickets.tokenFor(code), displayId), i18n => i18n.t('online.joining', { code }));
+  }
+
+  /** Opens the page of `level`; the intent makes that page create the team once it has loaded. */
+  _createOn(level) {
+    if (this.busy) return Promise.resolve(false);
+    this.busy = true;
+    this.intent.save(level);
+    this.lobby?.setStatus(i18n => i18n.t('online.creating'), { busy: true });
+    globalThis.location.href = TeamLinks.openLevel(globalThis.location.href, level);
+    return Promise.resolve(false);
   }
 
   async _connect(request, message) {

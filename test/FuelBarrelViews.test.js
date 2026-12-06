@@ -4,6 +4,9 @@ import { FuelBarrelViews, FUEL_BARREL_PROP } from '../web/js/views/FuelBarrelVie
 import { ObjectiveViews } from '../web/js/play/ObjectiveViews.js';
 import { FuelField } from '../web/js/game/fuel/FuelField.js';
 import { FuelMirror } from '../web/js/net/FuelMirror.js';
+import { ObjectiveViewGroup } from '../web/js/play/ObjectiveViewGroup.js';
+import { AccessPropViews } from '../web/js/views/objectives/AccessPropViews.js';
+import { AccessViews } from '../web/js/views/objectives/AccessViews.js';
 
 /** Just enough of a THREE.Object3D for the view: it only moves, turns, scales, shows and copies. */
 function fakeObject(name, x, z) {
@@ -115,6 +118,24 @@ test('ObjectiveViews builds the fuel view for a fuel level and nothing for the o
   assert.equal(registry.create({ objective: { type: 'hold' } }, { root, objective: null, ...options }), null);
   assert.equal(registry.create({}, { root, objective: null, ...options }), null);
   assert.throws(() => registry.register('fuel', () => null), /already registered/);
+});
+
+test('ObjectiveViews builds the barrels plus the key card and elevator marks for a fuel_keycard level', () => {
+  const { root } = scene();
+  const level = { ...LEVEL, objective: { type: 'fuel_keycard' },
+    markers: [...LEVEL.markers, { id: 'card', type: 'keycard', x: 1, z: 1, r: 0.5 }] };
+  const registry = ObjectiveViews.standard();
+  const online = registry.create(level, { root, objective: null, ...options });
+  assert.ok(online instanceof ObjectiveViewGroup);
+  assert.equal(online.views.length, 3);
+  assert.ok(online.views[0] instanceof FuelBarrelViews && online.views[1] instanceof AccessViews);
+  assert.ok(online.views[2] instanceof AccessPropViews);
+  assert.equal(online.views[1].source, online.views[2].source, 'the glows and the props read one source');
+  const outline = fakeOutline();
+  const outlined = ObjectiveViews.standard({ fuel: () => outline }).create(level, { root, objective: null, ...options });
+  assert.equal(outlined.views[0].outline, outline, 'the barrels of a key card floor get the fuel outline');
+  const local = registry.create(level, { root, objective: { field: FuelField.fromLevel(level), accessStatus: { keycard: false, open: false } }, ...options });
+  assert.doesNotThrow(() => { local.update(0.016); local.applySnapshot({}); local.dispose(); });
 });
 
 /** What OutlineShell.on does to an object: hangs a copy on it. */
