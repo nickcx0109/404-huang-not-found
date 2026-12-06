@@ -315,6 +315,9 @@ export const zhTW = Object.freeze({
   'ammo.out': '彈藥用盡',
   'card.clear': '屍潮已清除',
   'card.died': '你已死亡',
+  'card.keycard': '拿到權限卡',
+  'card.liftOpen': '電梯解鎖了',
+  'card.bossPhase': '巨型殭屍暴怒了',
 
   // Survival HUD instructions
   'hud.instructions': '滑鼠：視角／左鍵開火、使用　右鍵：治療隊友　WASD：移動　空白鍵：跳　R：換彈　E：撿起　1–7、滾輪：換武器',
