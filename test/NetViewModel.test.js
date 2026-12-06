@@ -312,3 +312,20 @@ test('ActionForwarder lets the mode send the pose just before an action goes out
   events.emit(EVENTS.PICKUP_REQUESTED, { ownerId: 'p2' });
   assert.deepEqual(order, ['pose:fire', 'action:fire', 'pose:pickup', 'action:pickup']);
 });
+
+test('SnapshotStatus lists every player\'s result row once the run has ended, with names, heroes and who is you', () => {
+  const view = new NetworkedSession({ you: 'p2', room });
+  view.heroes.set('p1', 'B');
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) });
+  const stats = [{ id: 'p1', kills: 5, revives: 2, downs: 0, weapon: 'rifle' }, { id: 'p2', kills: 3, revives: 0, downs: 1, weapon: null }];
+  view.applySnapshot(snapshot(100, { stats }));
+  assert.deepEqual(status.read(view).results, [], 'rows are for the result screens: nothing while playing');
+  view.applySnapshot(snapshot(150, { state: 'victory', stats }));
+  assert.deepEqual(status.read(view).results, [
+    { id: 'p1', kills: 5, revives: 2, downs: 0, weapon: 'rifle', name: 'ANN', hero: 'B', you: false },
+    { id: 'p2', kills: 3, revives: 0, downs: 1, weapon: null, name: 'BO', hero: null, you: true },
+  ]);
+  view.applySnapshot(snapshot(200, { state: 'game-over' }));
+  assert.deepEqual(status.read(view).results, [], 'an older server sends no rows');
+});
