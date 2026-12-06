@@ -1,10 +1,14 @@
 import { addHeroParts } from '../heroParts.js';
 import { addHeroAParts } from './heroBodyA.js';
+import { addHeroBParts } from './heroBodyB.js';
+import { addHeroCParts } from './heroBodyC.js';
 
 // Which heroes have a body of their own, by the id of their look (heroAppearances.js). To give another hero one,
 // write its parts function in this folder and add one line here; HeroMeshes and HeroPortrait do not change.
 const bodies = new Map([
   ['A', addHeroAParts],
+  ['B', addHeroBParts],
+  ['C', addHeroCParts],
 ]);
 
 /** The parts function that builds this hero's own body, or null when there is none. */
