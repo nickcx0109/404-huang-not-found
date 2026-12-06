@@ -1,5 +1,5 @@
 import { WaveDirector } from './WaveDirector.js';
-import { ENEMY_TYPES } from './WaveTable.js';
+import { SPAWN_TYPES } from './WaveTable.js';
 import { HordeSettings } from './horde/HordeSettings.js';
 import { AmbushSettings } from './horde/AmbushSettings.js';
 import { AmbushGroup, AMBUSH_STATES } from './horde/AmbushGroup.js';
@@ -158,12 +158,12 @@ export class AmbushDirector extends WaveDirector {
 
   _pickType(rng, weights) {
     let total = 0;
-    for (const type of ENEMY_TYPES) total += weights[type];
+    for (const type of SPAWN_TYPES) total += weights[type];
     let roll = rng() * total;
-    for (const type of ENEMY_TYPES) {
+    for (const type of SPAWN_TYPES) {
       if (weights[type] > 0 && roll < weights[type]) return type;
       roll -= weights[type];
     }
-    return ENEMY_TYPES.find(type => weights[type] > 0);
+    return SPAWN_TYPES.find(type => weights[type] > 0);
   }
 }

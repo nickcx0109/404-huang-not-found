@@ -1,5 +1,5 @@
 import { WaveDirector } from './WaveDirector.js';
-import { ENEMY_TYPES } from './WaveTable.js';
+import { SPAWN_TYPES } from './WaveTable.js';
 import { HordeSettings } from './horde/HordeSettings.js';
 import { DirectionMix } from './horde/DirectionMix.js';
 import { createGuide } from './horde/ForwardGuide.js';
@@ -216,13 +216,13 @@ export class AmbientHordeDirector extends WaveDirector {
 
   _pickType(rng) {
     let total = 0;
-    for (const type of ENEMY_TYPES) total += this.ramp.weight(type, this.settings.types[type]);
+    for (const type of SPAWN_TYPES) total += this.ramp.weight(type, this.settings.types[type]);
     let roll = rng() * total;
-    for (const type of ENEMY_TYPES) {
+    for (const type of SPAWN_TYPES) {
       const weight = this.ramp.weight(type, this.settings.types[type]);
       if (weight > 0 && roll < weight) return type;
       roll -= weight;
     }
-    return ENEMY_TYPES.find(type => this.ramp.weight(type, this.settings.types[type]) > 0);
+    return SPAWN_TYPES.find(type => this.ramp.weight(type, this.settings.types[type]) > 0);
   }
 }

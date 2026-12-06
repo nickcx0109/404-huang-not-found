@@ -1,5 +1,11 @@
 export const ENEMY_TYPES = Object.freeze(['walker', 'runner', 'tank', 'exploder']);
 
+/**
+ * Every kind a level's weighted spawn mix (`horde`, `stream`, `ambush` types) may name: the wave table's four
+ * plus the special zombies that only appear by weight and have no count in a wave row (the Pouncer).
+ */
+export const SPAWN_TYPES = Object.freeze([...ENEMY_TYPES, 'pouncer']);
+
 function countsFrom(counts, path) {
   if (!counts || typeof counts !== 'object' || Array.isArray(counts)) throw new TypeError(`${path} must be a counts object`);
   for (const type of Object.keys(counts)) {
