@@ -73,6 +73,13 @@ const RECIPES = {
   zombie_death: (s, m) => s.tone(m, { f: 160, f2: 60, dur: 0.5, type: 'sawtooth', vol: 0.08 }),
   zombie_scream: (s, m) => { s.tone(m, { f: 480, f2: 1500, dur: 0.65, type: 'sawtooth', vol: 0.22 }); s.noise(m, { dur: 0.6, f: 1700, type: 'bandpass', q: 2, vol: 0.25 }); },
   zombie_hiss: (s, m) => { s.noise(m, { dur: 0.9, f: 5000, f2: 2000, type: 'highpass', vol: 0.18 }); s.tone(m, { f: 220, f2: 660, dur: 0.9, type: 'square', vol: 0.05 }); },
+  // Only a fallback for the Pouncer's laugh: four jerky "ha"s on a wobbling pitch, each a little lower.
+  pouncer_laugh: (s, m) => {
+    for (let i = 0; i < 4; i++) {
+      s.tone(m, { f: 520 - i * 50, f2: 330 - i * 40, dur: 0.14, type: 'sawtooth', vol: 0.09, delay: i * 0.2 });
+      s.noise(m, { dur: 0.1, f: 1400, type: 'bandpass', q: 1.5, vol: 0.12, delay: i * 0.2 });
+    }
+  },
   zombie_windup: (s, m) => s.tone(m, { f: 90, f2: 160, dur: 0.9, type: 'sawtooth', vol: 0.09 }),
   wave_start: (s, m) => { s.tone(m, { f: 110, f2: 55, dur: 1.1, type: 'sawtooth', vol: 0.12 }); s.tone(m, { f: 165, f2: 82, dur: 1.1, type: 'sawtooth', vol: 0.08 }); },
   wave_clear: (s, m) => { s.tone(m, { f: 988, dur: 0.6, type: 'sine', vol: 0.18 }); s.tone(m, { f: 1319, dur: 0.6, type: 'sine', vol: 0.1, delay: 0.12 }); },
