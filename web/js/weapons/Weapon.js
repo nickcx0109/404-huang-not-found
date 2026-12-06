@@ -133,6 +133,14 @@ export class Weapon {
     return false;
   }
 
+  /**
+   * How much a right click zooms the view in through this weapon's scope (3 = three times), or null when it
+   * has none. Aiming down the scope is client view state (ScopeState), so this only says that it can.
+   */
+  get scopeZoom() {
+    return null;
+  }
+
   /** Called when the player puts this weapon away for another slot. Reloads carry on; timed uses override this. */
   holster(ctx) {}
 

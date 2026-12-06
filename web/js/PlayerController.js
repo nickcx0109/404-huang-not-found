@@ -59,6 +59,8 @@ export class PlayerController {
     this.limitSprint = false;
     /** True while the player really sprints this frame (Shift held, moving, and stamina left). */
     this.sprinting = false;
+    /** Share of the usual mouse turning: below 1 while the view is zoomed in (ScopeView). */
+    this.lookScale = 1;
     /** Called once each time the stamina runs dry (the gasp sound hangs on this). */
     this.onExhausted = null;
 
@@ -204,8 +206,9 @@ export class PlayerController {
     if (!this.locked) return;
     const o = this.options;
     const limit = THREE.MathUtils.degToRad(o.maxPitch);
-    this.yaw -= dx * o.sensitivity;
-    this.pitch = Math.min(limit, Math.max(-limit, this.pitch - dy * o.sensitivity * (this.invertY ? -1 : 1)));
+    const turn = o.sensitivity * this.lookScale;
+    this.yaw -= dx * turn;
+    this.pitch = Math.min(limit, Math.max(-limit, this.pitch - dy * turn * (this.invertY ? -1 : 1)));
   }
 
   /** Turns the view by a small amount (recoil); pitch stays within the usual limit. */
