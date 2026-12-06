@@ -29,7 +29,7 @@ export class GameSession {
     /** Ground pickups and ammo crate interactions, or null when the level has none. */
     this.pickups = pickups;
     const sight = new LineOfSight(ctx.collision);
-    this.revives = new ReviveInteraction(ctx.players, { canReach: (rescuer, downed) => sight.clear(rescuer, downed) });
+    this.revives = new ReviveInteraction(ctx.players, { canReach: (rescuer, downed) => sight.clear(rescuer, downed), events: ctx.events });
     /** How this level is won (an Objective); the default never wins. */
     this.objective = objective;
     this.damagePipeline = damagePipeline;

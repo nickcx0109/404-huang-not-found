@@ -63,3 +63,34 @@ test('a blow with no weapon id still counts, with weaponId null; a death with no
   assert.deepEqual(heard, [{ killerId: 'a', weaponId: null, enemyId: next.id }]);
   session.dispose();
 });
+
+test('a player going down is announced once, a hit that leaves them standing is not', () => {
+  const { ctx, a, session } = fixture();
+  const heard = [];
+  ctx.events.on(EVENTS.PLAYER_DOWNED, detail => heard.push(detail));
+  a.damageable.takeDamage(new DamageInfo({ amount: 30, targetId: 'a', sourceId: 'z' }));
+  assert.deepEqual(heard, []);
+  a.damageable.takeDamage(new DamageInfo({ amount: 999, targetId: 'a', sourceId: 'z' }));
+  a.damageable.takeDamage(new DamageInfo({ amount: 999, targetId: 'a', sourceId: 'z' }));
+  assert.deepEqual(heard, [{ ownerId: 'a' }]);
+  session.dispose();
+});
+
+test('finishing a revive is announced with who did it and who got up; an abandoned one is not', () => {
+  const { ctx, a, b, session } = fixture();
+  const heard = [];
+  ctx.events.on(EVENTS.PLAYER_REVIVED, detail => heard.push(detail));
+  b.damageable.takeDamage(new DamageInfo({ amount: 999, targetId: 'b', sourceId: 'z' }));
+  session.revives.hold('a', true);
+  session.revives.update(1.5);
+  session.revives.hold('a', false);
+  assert.deepEqual(heard, []);
+  session.revives.hold('a', true);
+  session.revives.update(3);
+  assert.deepEqual(heard, [{ ownerId: 'a', targetId: 'b' }]);
+  assert.equal(b.downed, false);
+  session.revives.update(3);
+  assert.equal(heard.length, 1, 'a standing player is not revived again');
+  assert.equal(a.downed, false);
+  session.dispose();
+});
