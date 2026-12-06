@@ -63,10 +63,39 @@ test('chapter 1 ends at a marker the status line can point to', async () => {
   assert.ok(StatusLine.describe(play({ target, x: 0, z: 0 }), zh()).startsWith('找到裝甲車：'));
 });
 
-test('online status keeps the target it was built with', async () => {
+const online = async () => {
   const { SnapshotStatus } = await import('../web/js/ui/hud/SnapshotStatus.js');
+  const { NetworkedSession } = await import('../web/js/net/NetworkedSession.js');
   const weapons = { predictedAmmo: ammo => ammo, reloading: false, specOf: () => null };
-  const controller = { x: 0, z: 0, yaw: 0 };
-  assert.equal(new SnapshotStatus(controller, weapons, car).target, car);
-  assert.equal(new SnapshotStatus(controller, weapons).target, null);
+  const room = { t: 'room', code: 'AB2C', you: 'p1', level: 'ch3', state: 'playing', players: [{ id: 'p1', name: 'Ann' }] };
+  const base = { t: 'snapshot', tick: 1, time: 1000, state: 'playing', players: [], enemies: [] };
+  const status = (target, lvl) => new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, weapons, target, lvl);
+  const view = (extra = {}) => {
+    const session = new NetworkedSession({ you: 'p1', room });
+    session.applySnapshot({ ...base, ...extra });
+    return session;
+  };
+  return { status, view };
+};
+
+test('online status keeps the target it was built with when the snapshot has no focus', async () => {
+  const { status, view } = await online();
+  assert.equal(status(car).target, car);
+  assert.equal(status(null).target, null);
+  assert.equal(status(car).read(view()).target, car);
+});
+
+test('online status points at the level marker the snapshot focus names, looked up once', async () => {
+  const { status, view } = await online();
+  const card = { id: 'card', x: 3, z: 4, r: 0.5 };
+  let lookups = 0;
+  const markers = [{ id: 'other', x: 0, z: 0, r: 1 }, card];
+  const spy = { markers: new Proxy(markers, { get: (list, key) => (key === 'find' ? (...args) => { lookups++; return list.find(...args); } : list[key]) }) };
+  const hud = status(car, spy);
+  assert.equal(hud.read(view({ focus: 'card' })).target, card);
+  assert.equal(hud.read(view({ focus: 'card' })).target, card);
+  assert.equal(lookups, 1);
+  assert.equal(hud.read(view({ focus: null })).target, null, 'null focus beats the constructor target');
+  assert.equal(hud.read(view({ focus: 'nowhere' })).target, null);
+  assert.equal(hud.read(view()).target, car, 'a snapshot without focus falls back to the constructor target');
 });

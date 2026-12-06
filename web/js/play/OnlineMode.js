@@ -197,7 +197,7 @@ export class OnlineMode extends GameMode {
       predictedAmmo: ammo => this.cadence.predictedAmmo(ammo, now()),
       get reloading() { return Boolean(mode.loadout.current?.reloading); },
       specOf: weaponId => this.specs.get(weaponId),
-    }, guide.hintTarget(app.level));
+    }, guide.hintTarget(app.level), app.level);
     this.teamScreen = new TeamRoomScreen(document, { i18n: app.i18n });
     this.heroScreen = new HeroSelectScreen(document, { i18n: app.i18n });
     this.readyScreen = new ReadyRoomScreen(document, { i18n: app.i18n });
