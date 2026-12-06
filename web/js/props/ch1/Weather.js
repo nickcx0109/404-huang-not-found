@@ -4,8 +4,8 @@ import { DEG, animate, cloud, makeCanvas, paintedOnce, seeded, smoothstep } from
 
 // ================================================================================================
 // Fog and light you can see. Three.js fog only fades things with distance; what makes the night
-// thick is added here: a low mist that drifts, a faint cone in front of the flashlight, damp
-// specks that show only inside the beam, and cones in front of the lamps that still burn.
+// thick is added here: a low mist that drifts, a paler sky behind a far ridge, a faint cone in front of the flashlight, damp specks
+// that show only inside the beam, and cones in front of the lamps that still burn.
 //
 // These things have to follow the camera, and a prop builder is never told about the camera.
 // The driver below is a mesh that draws nothing; Three.js calls its onBeforeRender with the
@@ -88,7 +88,49 @@ export function lightCone(color, reach, radius, strength) {
 }
 
 /**
- * Builds the weather of the level: mist layers, the flashlight's cone and the specks in it.
+ * The far side of the valley, as brightness: black up to a ridge line with a fringe of treetops,
+ * then a glow that is strongest just above the ridge and gone before the top of the image.
+ * The ridge is a sum of whole waves, so the image closes on itself when wrapped around a ring.
+ */
+function ridgeTexture() {
+  return paintedOnce('far-ridge', () => {
+    const W = 1024;
+    const H = 128;
+    const canvas = makeCanvas(W, H);
+    const g = canvas.getContext('2d');
+    const rnd = seeded(211);
+    const waves = [1, 2, 3, 5, 8, 13, 21].map((count) => ({ count, phase: rnd() * Math.PI * 2, size: 1 / count }));
+    const data = g.createImageData(W, H);
+    for (let x = 0; x < W; x++) {
+      const turn = (x / W) * Math.PI * 2;
+      let ridge = 0;
+      waves.forEach((wave) => { ridge += Math.sin(turn * wave.count + wave.phase) * wave.size; });
+      // 0.4..0.58 of the image height, plus firs standing on the crest
+      const fir = Math.abs(((x * 0.37 + Math.sin(x * 0.11) * 3) % 5) / 5 - 0.5) * 0.035;
+      const line = 0.49 + ridge * 0.045 + fir;
+      for (let y = 0; y < H; y++) {
+        const up = 1 - y / H; // 0 at the bottom of the image, 1 at the top
+        const above = up - line;
+        const glow = above <= 0 ? 0 : Math.exp(-above / 0.16) * smoothstep(0, 0.012, above) * (1 - smoothstep(0.78, 1, up));
+        const i = (y * W + x) * 4;
+        data.data[i] = data.data[i + 1] = data.data[i + 2] = 255 * glow;
+        data.data[i + 3] = 255;
+      }
+    }
+    g.putImageData(data, 0, 0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.encoding = THREE.sRGBEncoding;
+    texture.wrapS = THREE.RepeatWrapping;
+    return texture;
+  });
+}
+
+/** The ring the far ridge is painted on: radius and height in metres. It must stay inside the camera's far plane. */
+const RIDGE = { radius: 31, height: 17, sunk: 2 };
+
+/**
+ * Builds the weather of the level: mist layers, the far ridge,
+ * the flashlight's cone and the specks in it.
  * Returns a group to add to the scene once.
  */
 export function buildWeather(factory) {
@@ -229,6 +271,25 @@ export function buildWeather(factory) {
   specks.renderOrder = 21;
   weather.add(specks);
 
+  // ---- far away: the ridge across the valley, against a sky one shade paler than the fog -----------
+  // The camera sees no further than the fog (about 37 m), so the ridge cannot be a real mountain.
+  // It is painted on a ring that travels with the camera and never turns with it: a skybox with
+  // one row. Only the sky above the ridge is drawn, as a faint glow; the ridge itself is the fog.
+  const ridge = new THREE.Mesh(
+    new THREE.CylinderGeometry(RIDGE.radius, RIDGE.radius, RIDGE.height, 48, 1, true),
+    new THREE.MeshBasicMaterial({
+      map: ridgeTexture(), color: emitterColor(factory, 'ch1Sky', '#000000'), transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.BackSide,
+    })
+  );
+  ridge.material.name = 'ch1:far-ridge';
+  ridge.userData.dynamic = true;
+  ridge.renderOrder = 5;
+  ridge.frustumCulled = false;
+  ridge.matrixAutoUpdate = false;
+  ridge.visible = Boolean(factory.greybox.ch1Sky);
+  weather.add(ridge);
+
   // ---- the driver: draws nothing, but is told about the camera every frame -------------------------
   const driver = new THREE.Mesh(
     new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)),
@@ -245,6 +306,7 @@ export function buildWeather(factory) {
       sheet.matrixWorld.makeTranslation(eye.x, sheet.position.y, eye.z);
       texture.offset.set(eye.x / scale + driftX * state.time, -eye.z / scale + driftZ * state.time);
     });
+    ridge.matrixWorld.makeTranslation(eye.x, RIDGE.height / 2 - RIDGE.sunk, eye.z);
     let torch = null;
     for (const child of camera.children) if (child.isSpotLight) torch = child;
     const lit = torch && torch.intensity > 0 ? 1 : 0;
