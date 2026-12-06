@@ -140,6 +140,23 @@ export class SetPieces {
       lift.add(stick(factory, 'ch3LiftDark', v3(-w / 2 + t + 0.06, 0.05, z), v3(-w / 2 + t + 0.06, h * 0.8, z), 0.015, 4));
     }
 
+    // What makes it a goods lift: a chevron strip under the lintel, bumper rails at trolley height
+    // along both walls, the guide rails on the back wall, and one tube in the roof that still
+    // gives a little light, so the open car can be told from a dark doorway.
+    lift.add(part(factory, 'ch3Hazard', w - t * 2, 0.09, 0.02, 0, h * 0.82 - 0.09, -d / 2 - 0.012));
+    [-1, 1].forEach((side) => {
+      lift.add(part(factory, 'ch3LiftLeaf', 0.04, 0.12, d - t - 0.5, side * (w / 2 - t - 0.02), 0.85, 0.1));
+      lift.add(part(factory, 'ch3LiftDark', 0.07, h - t - 0.1, 0.05, side * w * 0.28, 0.05, d / 2 - t - 0.025));
+    });
+    const tube = glowing(new THREE.BoxGeometry(w * 0.34, 0.03, 0.14), glowMaterial(factory, 'ch3TubeFaint'));
+    tube.position.set(0, h - t - 0.02, 0);
+    lift.add(tube);
+    // Floor indicator over the door: a dark window with one lit bar.
+    lift.add(part(factory, 'ch3LiftDark', 0.5, 0.16, 0.03, 0, h * 0.9, -d / 2 - 0.015));
+    const bar = glowing(new THREE.BoxGeometry(0.16, 0.05, 0.02), factory.emitters.screenMaterial());
+    bar.position.set(-0.12, h * 0.9 + 0.08, -d / 2 - 0.035);
+    lift.add(bar);
+
     // Call panel on the right door post: where the "3/10" barrel count will be shown.
     lift.add(part(factory, 'ch3LiftDark', 0.34, 0.5, 0.06, w / 2 - 0.32, 1.1, -d / 2 - 0.03));
     const screen = glowing(new THREE.BoxGeometry(0.22, 0.14, 0.02), factory.emitters.screenMaterial());
