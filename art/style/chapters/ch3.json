@@ -54,6 +54,7 @@
     "ch3Cabinet": "#444a4d",
     "ch3Barrel": "#3b3a34",
     "ch3BarrelBand": "#15161a",
+    "ch3RackUnit": "#22262a",
     "ch3Bin": "#1a1b1c",
     "ch3Lift": "#2a2e30",
     "ch3LiftDark": "#0d0e0f",
@@ -109,6 +110,9 @@
     "ch3Beacon": { "color": "#ff3a2a", "intensity": 3.4 },
     "ch3Searchlight": { "color": "#cfe4f2", "intensity": 4.2, "beam": 0.13, "wash": 0.42 },
     "ch3Ember": { "color": "#ff6a1c", "intensity": 1.8 },
+    "ch3LedBusy": { "color": "#52ff86", "intensity": 2.4 },
+    "ch3LedBusyB": { "color": "#7dffb0", "intensity": 2.0 },
+    "ch3LedFault": { "color": "#ffb020", "intensity": 2.6 },
     "ch3LiftCar": { "color": "#8f9a94", "intensity": 0.26 },
     "ch3LiftLamp": { "color": "#dfe8e2", "intensity": 2.2 },
 

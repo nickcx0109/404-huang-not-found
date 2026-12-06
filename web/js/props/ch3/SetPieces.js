@@ -30,24 +30,86 @@ function washedMaterial(factory, key) {
   return material;
 }
 
+/** Two lamps that are never in step: on while two unrelated beats agree, dim otherwise. */
+const chatter = (fast, slow) => (time) => (Math.sin(time * fast) + Math.sin(time * slow + 1.3) > 0.25 ? 1 : 0.18);
+
+/** Server racks: height of one bay in metres, the share of racks without power, and how each kind of lamp behaves. */
+const RACK = {
+  pitch: 0.2,
+  dead: 0.3,
+  levels: {
+    ch3Led: undefined,
+    ch3LedBusy: chatter(23, 7.3),
+    ch3LedBusyB: chatter(17, 5.1),
+    ch3LedFault: (time) => ((time % 1.2) < 0.6 ? 1 : 0.1),
+  },
+};
+
+/** Small lamps as one geometry: a quad facing -Z for every [x, y, z, width, height]. */
+function lampQuads(lamps) {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  lamps.forEach(([x, y, z, width, height]) => {
+    const quad = new THREE.PlaneGeometry(width, height).toNonIndexed();
+    quad.rotateY(Math.PI);
+    quad.translate(x, y, z);
+    positions.push(...quad.attributes.position.array);
+    normals.push(...quad.attributes.normal.array);
+    uvs.push(...quad.attributes.uv.array);
+    quad.dispose();
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return geometry;
+}
+
 /** The things the story is about: server rack, freight elevator, rocket, launch pad and cage (the fuel barrel is in Barrels.js). */
 export class SetPieces {
-  /** Server rack, dead except for a few status LEDs on its front (-Z). */
+  /**
+   * Server rack, front toward -Z: a frame with two rails and a handle, the bays between them filled
+   * with servers of slightly different depth (some bays are empty), a vent panel on the back.
+   * About one rack in three has lost power. The others still run: every server shows a steady
+   * power lamp and a few activity lamps that chatter, and now and then an amber fault lamp.
+   * All lamps of one kind share one material, so 120 racks animate four colours, not 2000 meshes.
+   */
   static serverRack(ctx) {
     const { factory, size, prop } = ctx;
     const { w, h, d } = size;
     const rack = new THREE.Group();
+    const front = -d / 2;
     rack.add(factory.box(size, 'ch3Rack'));
-    rack.add(part(factory, 'ch3RackTrim', w * 1.02, 0.06, d * 1.02, 0, h, 0));
-    rack.add(part(factory, 'ch3RackTrim', w * 0.9, h * 0.9, 0.03, 0, h * 0.05, -d / 2 - 0.015));
-    const led = glowMaterial(factory, 'ch3Led');
-    const rows = Math.max(3, Math.floor(h / 0.3));
-    for (let i = 0; i < rows; i++) {
-      if (hash01(prop, 10 + i) < 0.62) continue;
-      const lamp = glowing(new THREE.BoxGeometry(0.035, 0.02, 0.02), led);
-      lamp.position.set((hash01(prop, 30 + i) - 0.5) * w * 0.7, h * 0.12 + (i / rows) * h * 0.8, -d / 2 - 0.04);
-      rack.add(lamp);
+    rack.add(part(factory, 'ch3RackTrim', w * 1.02, 0.05, d * 1.02, 0, h, 0));
+    rack.add(part(factory, 'ch3RackTrim', w * 1.02, 0.07, d * 1.02, 0, 0, 0));
+    rack.add(part(factory, 'ch3RackTrim', w * 0.86, h * 0.8, 0.02, 0, h * 0.1, d / 2));
+    [-1, 1].forEach((side) => rack.add(part(factory, 'ch3RackTrim', 0.045, h - 0.14, 0.035, side * (w / 2 - 0.03), 0.07, front - 0.017)));
+    rack.add(part(factory, 'ch3Rack', 0.02, 0.22, 0.03, w / 2 - 0.03, h * 0.5, front - 0.05));
+
+    const live = hash01(prop, 3) >= RACK.dead;
+    const lamps = { ch3Led: [], ch3LedBusy: [], ch3LedBusyB: [], ch3LedFault: [] };
+    const slots = Math.floor((h - 0.2) / RACK.pitch);
+    const unitW = w - 0.14;
+    for (let i = 0; i < slots; i++) {
+      const roll = hash01(prop, 10 + i);
+      if (roll < 0.16) continue; // an empty bay
+      const y = 0.1 + i * RACK.pitch;
+      const proud = 0.012 + 0.02 * hash01(prop, 40 + i);
+      rack.add(part(factory, 'ch3RackUnit', unitW, RACK.pitch - 0.03, proud, 0, y, front - proud / 2));
+      rack.add(part(factory, 'ch3Rack', unitW * 0.55, 0.035, 0.006, unitW * 0.16, y + 0.03, front - proud - 0.003));
+      if (!live) continue;
+      const z = front - proud - 0.004;
+      const first = -unitW / 2 + 0.04;
+      lamps.ch3Led.push([first, y + 0.12, z, 0.024, 0.016]);
+      const busy = roll > 0.55 ? lamps.ch3LedBusy : lamps.ch3LedBusyB;
+      const count = 2 + Math.floor(hash01(prop, 60 + i) * 4);
+      for (let k = 1; k <= count; k++) busy.push([first + 0.045 * k, y + 0.12, z, 0.018, 0.014]);
+      if (hash01(prop, 80 + i) < 0.07) lamps.ch3LedFault.push([first, y + 0.07, z, 0.024, 0.016]);
     }
+    Object.keys(lamps).forEach((key) => {
+      if (lamps[key].length > 0) rack.add(glowing(lampQuads(lamps[key]), glowMaterial(factory, key, RACK.levels[key])));
+    });
     return rack;
   }
 
