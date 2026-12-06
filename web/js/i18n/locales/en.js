@@ -315,6 +315,7 @@ export const en = Object.freeze({
   'ammo.out': 'NO AMMO',
   'card.clear': 'CLEAR',
   'card.died': 'YOU DIED',
+  'card.zoneSafe': 'AREA CLEAR - MOVE UP',
 
   // Survival HUD instructions
   'hud.instructions': 'Mouse: Look / Left click: Fire, Use  Right click: Heal teammate  WASD: Move  Space: Jump  R: Reload  E: Pick up  1-7, Wheel: Switch weapon',
