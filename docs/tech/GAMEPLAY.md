@@ -446,6 +446,7 @@ stateDiagram-v2
 - 線上：`SessionRoomGame` 每步看到 `victory` 就呼叫 `nextChapter(room)`，用 `changeLevel(..., { freshFallen: true })` 換到下一章第一關；站著的人帶著東西，倒地或死掉的人在下一章重新開局。各瀏覽器因為房間的 `level` 變了自己重新載入。線上目前不播過場。
 - 要在兩章之間播過場：把腳本放進 `web/assets/cutscenes/<名字>.json`，在 `chapters.js` 下一章的 `opening` 寫那個名字。第二章的是 `chapter2.json`（`docs/story/cutscenes/storyboard/ch2/` 的分鏡轉成 1600×900 webp，緩推加打字機字幕，字幕只重述劇本鏡頭標題，結尾章名卡）；從主選單選第二章仍走 `ChapterLauncher.launch` 的 `cutscene.html`。第三章的是 `chapter3.json`（C7a，分鏡 c3_01–c3_08，做法同上，章名卡「第三章　總部救人」）。
 - Boss 登場過場（C7b）：`web/assets/cutscenes/boss.json`（`storyboard/ch4` 的 8 張圖，檔案編號 02–08 和劇本鏡號錯開，照畫面內容命名為 c4_01、03–07、09、10，結尾「最終戰」標題卡，沒有 `next`）已經有了，可用 `cutscene.html?name=boss` 單獨播；G38 在 Boss 出現時呼叫 `playCutscene('boss')`。
+- 結局過場 `web/assets/cutscenes/ending.json` 已經有了（過場 5，8 鏡加「完」卡，可用 `cutscene.html?name=ending` 看）；還沒接進遊戲：G38 在 Boss 被打倒後、全破畫面前呼叫 `playCutscene('ending')`。
 
 ### G5 頁內重開
 
