@@ -55,6 +55,7 @@
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
 - [~] **S10 角色模型**：Boss（主角是 M7；老黃已完成，見已完成的 S10）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。（進行中：@kyle614，分支 feat/boss-huang-models）
+- [~] **S15 三位主角模型重做**：照 [characters.md](docs/story/cutscenes/characters.md) 和分鏡圖重做 A（黑色短鮑伯頭、長風衣、球棒）、B（高馬尾、軍綠外套、步槍）、C（側剃加辮子、黑皮衣灰帽兜、手槍），遊戲裡的隊友和選角畫面用同一份。用程式產生（和 Boss、老黃一樣放 `web/js/play/bodies/`，這台電腦沒有 Blender，所以不做 GLB），每位 1,500 面以內、一個 mesh 一個材質、頂點色，沿用現有七個關節和走路持槍動作；新外觀用註冊的方式接進去，建不出來就退回現在的人形。參考圖：正面 `drafts/draft_07.webp`、`ch2/09_c2_09.png`，背面 `drafts/draft_03.webp`、`ch1/10_c1_10.png`，側面 `ch1/09_c1_09.png`。完成要附面數、draw call、`?perf=1` 改前改後 FPS。（進行中：@kyle614，分支 feat/hero-models）
 
 ## 修 bug 與效能
 
