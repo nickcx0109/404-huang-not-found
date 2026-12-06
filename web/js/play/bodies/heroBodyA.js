@@ -25,9 +25,9 @@ function addBob(part) {
   }
   // Fringe: three uneven locks, one falling across an eye.
   part('head', HAIR, 0.005, 1.7, -0.165, 0.2, 0.05, 0.03, 1.1);
-  part('head', HAIR, -0.06, 1.675, -0.172, 0.06, 0.07, 0.02, 1.3, -0.3);
-  part('head', HAIR_LIGHT, 0.03, 1.682, -0.174, 0.05, 0.05, 0.02, 1.3, 0.25);
-  part('head', HAIR, 0.085, 1.668, -0.166, 0.04, 0.08, 0.02, 1.2, 0.12);
+  part('head', HAIR, -0.06, 1.686, -0.172, 0.06, 0.048, 0.02, 1.3, -0.3);
+  part('head', HAIR_LIGHT, 0.03, 1.688, -0.174, 0.05, 0.04, 0.02, 1.3, 0.25);
+  part('head', HAIR, 0.088, 1.678, -0.166, 0.035, 0.06, 0.02, 1.2, 0.12);
 }
 
 function addTrenchCoat(look, part) {
