@@ -127,6 +127,25 @@ test('parseServerMessage validates snapshot player and zombie records', () => {
   }
 });
 
+test('parseServerMessage accepts a well-formed enemy cast and drops a snapshot with a malformed one', () => {
+  const slam = { kind: 'slam', x: 1, z: 2, radius: 3, progress: 0.5 };
+  const charge = { kind: 'charge', x: 1, z: 2, radius: 1.5, progress: 0, toX: 9, toZ: -4 };
+  for (const cast of [slam, charge]) {
+    const ok = { ...COMPLETE.snapshot, enemies: [ENEMY, { ...ENEMY, id: 'boss', type: 'boss', cast }] };
+    assert.deepEqual(parseServerMessage(JSON.stringify(ok)), ok, JSON.stringify(cast));
+  }
+  const bad = [null, 1, 'slam', [], {}, { ...slam, kind: 3 }, { ...slam, progress: '0.5' }, { ...charge, toZ: undefined },
+    { ...slam, toX: 'far', toZ: 1 }];
+  for (const field of Object.keys(slam)) {
+    const { [field]: _omitted, ...partial } = slam;
+    bad.push(partial);
+  }
+  for (const cast of bad) {
+    const message = { ...COMPLETE.snapshot, enemies: [{ ...ENEMY, cast }] };
+    assert.equal(parseServerMessage(JSON.stringify(message)), null, JSON.stringify(cast));
+  }
+});
+
 test('parseServerMessage accepts any error code string, including future ones', () => {
   for (const code of ['no-room', 'full', 'started', 'bad-message', 'bad-level', 'start-failed', 'later-code']) {
     assert.deepEqual(parseServerMessage(JSON.stringify({ t: 'error', code })), { t: 'error', code });

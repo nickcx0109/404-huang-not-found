@@ -9,6 +9,7 @@ import { WsTransport } from './transport/WsTransport.js';
 import { LevelCatalog } from './rooms/LevelCatalog.js';
 import { SessionRoomGame, STEP_SECONDS } from './game/SessionRoomGame.js';
 import { HeroSelectGate } from './rooms/StartGate.js';
+import { START_GRACE_SECONDS } from './game/StartGrace.js';
 import { createGameHttp } from './http/gameHttp.js';
 
 const DEFAULT_PORT = 8787;
@@ -18,7 +19,8 @@ const levels = LevelCatalog.fromDirectory();
 const now = () => Date.now();
 // Every room runs its own GameSession (docs/tech/NETWORK.md); the clock is the one `pong` reports.
 // After the host presses start every member picks a hero; the game begins once all have (HeroSelectGate).
-const rooms = new RoomServer({ levels, now, createGame: () => new SessionRoomGame({ now }), createGate: () => new HeroSelectGate() });
+// The first 5 s of every run bring no zombies, so everyone can click in (StartGrace).
+const rooms = new RoomServer({ levels, now, createGame: () => new SessionRoomGame({ now, startGraceSeconds: START_GRACE_SECONDS }), createGate: () => new HeroSelectGate() });
 console.log(`Levels: ${[...levels.names].join(', ')}`);
 
 let ticker = null;

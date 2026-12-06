@@ -237,3 +237,16 @@ flowchart TD
 - 第一人稱只看得到自己的手和武器；主角模型主要是隊友在看、而且多半在遠處和暗處，細節不重要。
 - 「角色好不好看」交給**選角畫面的 2D 頭像**：用漫畫同一個風格畫（kyle），比 3D 模型更能撐住品質。
 - 想要更好的 3D 模型時，再請 kyle 依 [MODEL_WISHLIST.md](../art/MODEL_WISHLIST.md) 用 Blender 做，替換程式產生的版本，介面不用改。
+
+## 多人開房選章節與邀請連結（G8q）
+
+建立隊伍前，「我要開隊」下面有三顆章節按鈕（預設是目前網頁所屬的章）。選的章和網頁不同時，網頁先換到那一章（`CreateIntent` 記在這個分頁的 sessionStorage），載好後才送 `create`；組隊房間顯示章節，並有「複製邀請連結」，只在 `team-lobby` 狀態出現。
+
+| 類別 | 檔案 | 做什麼 |
+|---|---|---|
+| `ChapterChoice` | `web/js/ui/hud/logic/ChapterChoice.js` | 純邏輯：房主選了哪一章、建房的關卡，以及章節和房間章節行的文字 |
+| `ChapterPicker` | `web/js/ui/hud/menu/ChapterPicker.js` | 三顆章節切換按鈕，點了寫回 `ChapterChoice` |
+| `TeamLinks` | `web/js/net/TeamLinks.js` | 純邏輯：邀請連結（只留 `play`、`server`，加上 `level`、`join`）和換章節頁面的網址 |
+| `CreateIntent` | `web/js/net/CreateIntent.js` | 這個分頁「載好那一關就建房」的記號（sessionStorage，讀一次就清掉） |
+| `ClipboardWriter` | `web/js/ui/hud/logic/ClipboardWriter.js` | 寫剪貼簿：先用 Clipboard API，再用 `execCommand('copy')`，都不行回報失敗 |
+| `InviteButton` | `web/js/ui/hud/menu/InviteButton.js` | 「複製邀請連結」按鈕；複製失敗時顯示可選取的連結欄位 |

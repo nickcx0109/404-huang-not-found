@@ -62,6 +62,8 @@
   ],
 
   "props": [
+    {"name": "ch3_elevator_door", "x": -12.87, "y": 0, "z": -47.89, "rotY": 180, "size": [2.2,2.5,0.22]},
+    {"name": "ch3_keycard", "x": 11.6, "y": 0.74, "z": -2.55, "rotY": 205, "size": [0.34,0.02,0.2]},
     {"name": "ch3_emergency_light", "x": -12.5, "y": 2.55, "z": -39.8, "rotY": 180, "size": [0.3,0.26,0.18]},
     {"name": "ch3_ceiling", "x": 0, "y": 3.2, "z": -20, "size": [33,0.12,57]},
     {"name": "ch3_stair_hole", "x": -15, "y": 0, "z": -43.7, "rotY": 0, "size": [1.8,1,4.6]},
@@ -345,7 +347,7 @@
   },
 
   "stream": { "maxAlive": 8, "perExtraPlayer": 2, "spawnInterval": 2.2, "types": { "walker": 72, "runner": 18, "tank": 4, "exploder": 6 } },
-  "objective": { "type": "fuel", "required": 10, "total": 20 },
+  "objective": { "type": "fuel_keycard", "required": 10, "total": 20, "to": "ch3_roof" },
   "markers": [
     {"id": "fuel_13", "type": "fuel", "x": -14.6, "z": -15.2, "r": 0.8},
     {"id": "fuel_14", "type": "fuel", "x": 0, "z": -19.6, "r": 0.8},
@@ -356,7 +358,8 @@
     {"id": "fuel_19", "type": "fuel", "x": -13.2, "z": 5.6, "r": 0.8},
     {"id": "fuel_20", "type": "fuel", "x": 14.4, "z": -10.8, "r": 0.8},
     {"id": "to_ch3", "type": "exit", "x": -15, "z": -46.9, "r": 0.6, "yaw": -90},
-    {"id": "to_ch3_roof", "type": "exit", "x": -12.2, "z": -46.9, "r": 0.8, "yaw": 180},
+    {"id": "keycard_east_office", "type": "keycard", "x": 11.6, "z": -1.9, "r": 0.5},
+    {"id": "elevator_core", "type": "elevator", "x": -12.7, "z": -47.3, "r": 1.0, "yaw": 0},
     {"id": "gun_01", "type": "weapon", "x": 6.3, "z": 6.8, "r": 1.2},
     {"id": "heal_01", "type": "healing", "x": -3.2, "z": -5.2, "r": 1.2},
     {"id": "throw_01", "type": "throwable", "x": 14.8, "z": 0.3, "r": 1.2},

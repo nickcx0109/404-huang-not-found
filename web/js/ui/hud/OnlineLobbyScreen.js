@@ -1,6 +1,9 @@
 import { MenuScreen } from './MenuScreen.js';
 import { TeamCode, TEAM_CODE_LENGTH } from '../../net/TeamCode.js';
 import { I18n } from '../../i18n/I18n.js';
+import { ChapterCatalog } from '../../level/ChapterCatalog.js';
+import { ChapterChoice } from './logic/ChapterChoice.js';
+import { ChapterPicker } from './menu/ChapterPicker.js';
 
 /**
  * The multiplayer entry. On top it shows who you will be in the room (the name and, with a
@@ -9,8 +12,12 @@ import { I18n } from '../../i18n/I18n.js';
  * the server is doing or why it said no. What the buttons do is set with `onTeam`.
  */
 export class OnlineLobbyScreen extends MenuScreen {
-  /** @param {Document} doc  @param {{names?: PlayerName, profile?: PlayerProfile, i18n?: I18n}} options */
-  constructor(doc, { names = null, profile = null, i18n = I18n.default }) {
+  /**
+   * @param {Document} doc
+   * @param {{names?: PlayerName, profile?: PlayerProfile, i18n?: I18n, chapters?: ChapterCatalog, level?: string|null}} options
+   *   `level`: the page's ?level=, which preselects its chapter
+   */
+  constructor(doc, { names = null, profile = null, i18n = I18n.default, chapters = ChapterCatalog.standard(), level = null }) {
     super(doc, i18n.t('online.title'));
     this.el.classList.add('hud-multiplayer-panel');
     this.i18n = i18n;
@@ -35,6 +42,9 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.nameNote = this.part('p', 'hud-net-note', team);
     const choices = this.part('div', 'hud-net-choices', team);
     this.createChoice = this._choice(choices);
+    this.chapter = new ChapterChoice(chapters, level);
+    this.picker = new ChapterPicker(doc, this.chapter, { i18n });
+    this.createChoice.el.appendChild(this.picker.el);
     this.createButton = this._button(this.createChoice.el, i18n.t('online.createTeam'));
     this.or = this.part('span', 'hud-net-or', choices);
     this.joinChoice = this._choice(choices);
@@ -65,6 +75,7 @@ export class OnlineLobbyScreen extends MenuScreen {
   retranslate() {
     this.setTitle(this.i18n.t('online.title'));
     this.heading.textContent = this.i18n.t('online.heading');
+    this.picker.retranslate();
     this.nameInput.setAttribute('aria-label', this.i18n.t('online.namePlaceholder'));
     this.createButton.textContent = this.i18n.t('online.createTeam');
     this.codeInput.placeholder = this.i18n.t('online.codePlaceholder');
@@ -94,7 +105,7 @@ export class OnlineLobbyScreen extends MenuScreen {
 
   get blocksBack() { return this.backButton.disabled; }
 
-  /** @param {{create(name: string): void, join(name: string, code: string): void}} handlers */
+  /** @param {{create(name: string, displayId?: string, level?: string|null): void, join(name: string, code: string, displayId?: string): void}} handlers */
   onTeam(handlers) {
     this._handlers = handlers;
   }
@@ -117,6 +128,7 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.backButton.disabled = busy;
     this.createButton.disabled = busy;
     this.joinButton.disabled = busy;
+    this.picker.setDisabled(busy);
   }
 
   enter() {
@@ -132,10 +144,10 @@ export class OnlineLobbyScreen extends MenuScreen {
     if (this.profile) {
       const { name, displayId } = this.profile.resolve(this.nameInput.value);
       this.nameInput.value = name;
-      this._handlers.create(name, displayId);
+      this._handlers.create(name, displayId, this.chapter.level);
       return;
     }
-    this._handlers.create(this.names.use(this.nameInput.value));
+    this._handlers.create(this.names.use(this.nameInput.value), undefined, this.chapter.level);
   }
 
   _join() {
@@ -184,6 +196,7 @@ export class OnlineLobbyScreen extends MenuScreen {
   dispose() {
     this.createButton.onclick = null;
     this.joinButton.onclick = null;
+    this.picker.dispose();
     this._handlers = null;
     super.dispose();
   }
