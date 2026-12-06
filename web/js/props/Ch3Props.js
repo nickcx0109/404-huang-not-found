@@ -46,6 +46,7 @@ export class Ch3Props extends PropSet {
     ch3_campfire: Camp.campfire,
     ch3_emergency_light: Lighting.emergencyLight,
     ch3_work_lamp: Lighting.workLamp,
+    ch3_searchlight: Lighting.searchlight,
     ch3_vent: Building.vent,
     ch3_parapet: Building.parapet,
     ch3_stairs: Building.stairs,
