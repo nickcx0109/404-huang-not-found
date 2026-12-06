@@ -193,7 +193,7 @@ export function createGameplayRun(app, {
     new StaminaCues(app.player, ctx.events, player.id), app.audio];
   // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
   const objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
-    root: app.built.root, objective: app.game.objective, localId: player.id,
+    root: app.built.root, objective: app.game.objective, localId: player.id, scene: app.scene, props: app.propFactory,
     huang: () => new HuangFigure(app.scene),
     locate: id => {
       const mate = ctx.players.find(candidate => candidate.id === id);

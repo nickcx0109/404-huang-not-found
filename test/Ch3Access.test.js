@@ -101,3 +101,15 @@ test('shipped 1F: once the fuel is in, the stairs are the next step', t => {
   assert.equal(session.objective.focus, 'to_ch3_2f');
   assert.equal(session.objective.statusLine, 'status.keycard.upstairs');
 });
+
+test('every focusProps entry names a marker and a prop of its level', () => {
+  for (const [name, level] of [['ch3', ground], ['ch3_2f', upper], ['ch3_roof', roof]]) {
+    const table = level.objective.focusProps;
+    if (name !== 'ch3_roof') assert.ok(table && Object.keys(table).length > 0, name + ' has a focusProps table');
+    for (const [markerId, entry] of Object.entries(table ?? {})) {
+      assert.ok(level.markers.some(marker => marker.id === markerId), name + ': marker ' + markerId);
+      assert.ok(level.props.some(prop => prop.name === entry.prop), name + ': prop ' + entry.prop);
+    }
+    assert.deepEqual(new LevelData(level, name).objective.focusProps, table, name + ': LevelData keeps the table');
+  }
+});

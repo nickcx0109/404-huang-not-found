@@ -6,7 +6,9 @@ import { FuelField } from '../web/js/game/fuel/FuelField.js';
 import { FuelMirror } from '../web/js/net/FuelMirror.js';
 import { ObjectiveViewGroup } from '../web/js/play/ObjectiveViewGroup.js';
 import { AccessPropViews } from '../web/js/views/objectives/AccessPropViews.js';
-import { AccessViews } from '../web/js/views/objectives/AccessViews.js';
+import { FocusOutlineViews } from '../web/js/views/objectives/FocusOutlineViews.js';
+import { FocusMirror } from '../web/js/net/FocusMirror.js';
+import { AccessMirror } from '../web/js/net/AccessMirror.js';
 
 /** Just enough of a THREE.Object3D for the view: it only moves, turns, scales, shows and copies. */
 function fakeObject(name, x, z) {
@@ -120,22 +122,39 @@ test('ObjectiveViews builds the fuel view for a fuel level and nothing for the o
   assert.throws(() => registry.register('fuel', () => null), /already registered/);
 });
 
-test('ObjectiveViews builds the barrels plus the key card and elevator marks for a fuel_keycard level', () => {
+test('ObjectiveViews builds the barrels plus the key card and elevator props for a fuel_keycard level', () => {
   const { root } = scene();
   const level = { ...LEVEL, objective: { type: 'fuel_keycard' },
     markers: [...LEVEL.markers, { id: 'card', type: 'keycard', x: 1, z: 1, r: 0.5 }] };
   const registry = ObjectiveViews.standard();
   const online = registry.create(level, { root, objective: null, ...options });
   assert.ok(online instanceof ObjectiveViewGroup);
-  assert.equal(online.views.length, 3);
-  assert.ok(online.views[0] instanceof FuelBarrelViews && online.views[1] instanceof AccessViews);
-  assert.ok(online.views[2] instanceof AccessPropViews);
-  assert.equal(online.views[1].source, online.views[2].source, 'the glows and the props read one source');
+  assert.equal(online.views.length, 2, 'no scene or props: no focus outline');
+  assert.ok(online.views[0] instanceof FuelBarrelViews && online.views[1] instanceof AccessPropViews);
+  assert.ok(online.views[1].source instanceof AccessMirror);
   const outline = fakeOutline();
   const outlined = ObjectiveViews.standard({ fuel: () => outline }).create(level, { root, objective: null, ...options });
   assert.equal(outlined.views[0].outline, outline, 'the barrels of a key card floor get the fuel outline');
   const local = registry.create(level, { root, objective: { field: FuelField.fromLevel(level), accessStatus: { keycard: false, open: false } }, ...options });
   assert.doesNotThrow(() => { local.update(0.016); local.applySnapshot({}); local.dispose(); });
+});
+
+test('a fuel_keycard level with focusProps, a scene and props also gets the focus outline, fed by a mirror online', () => {
+  const { root } = scene();
+  const level = { ...LEVEL, objective: { type: 'fuel_keycard', focusProps: { card: { prop: 'desk' } } }, props: [{ name: 'desk' }],
+    collider() {}, collisionBox() {} };
+  const parts = { scene: { add() {}, remove() {} }, props: { create: prop => ({ of: prop.name }) } };
+  const registry = ObjectiveViews.standard({ focus: () => ({ around: copy => ({ copy }), dispose() {} }) });
+  const online = registry.create(level, { root, objective: null, ...parts, ...options });
+  assert.equal(online.views.length, 3);
+  assert.ok(online.views[2] instanceof FocusOutlineViews);
+  assert.ok(online.views[2].source instanceof FocusMirror);
+  const field = FuelField.fromLevel(level);
+  const objective = { field, focus: null, accessStatus: { keycard: false, open: false } };
+  const local = registry.create(level, { root, objective, ...parts, ...options });
+  assert.equal(local.views[2].source, objective);
+  const bare = ObjectiveViews.standard().create(level, { root, objective: null, ...parts, ...options });
+  assert.equal(bare.views.length, 2, 'without a focus outline factory there is no focus view');
 });
 
 /** What OutlineShell.on does to an object: hangs a copy on it. */

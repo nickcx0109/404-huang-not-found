@@ -160,7 +160,7 @@ export class OnlineMode extends GameMode {
     this.bloodViews = new BloodSprayViews(app.scene, events, { locate: shooter => this.standIns.player(shooter).position });
     // What the level's objective shows in the world (chapter 3: the fuel barrels); the snapshots say what happened to it.
     this.objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
-      root: app.built.root, objective: null, localId: id,
+      root: app.built.root, objective: null, localId: id, scene: app.scene, props: app.propFactory,
       huang: () => new HuangFigure(app.scene),
       locate: playerId => this.view.sampled?.players.find(p => p.id === playerId) ?? null,
     });
