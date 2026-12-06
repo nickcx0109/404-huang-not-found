@@ -154,6 +154,7 @@ export const zhTW = Object.freeze({
 
   // Network Errors
   'error.no-room': '找不到這個隊伍編號，請確認後再試一次。',
+  'error.server-busy': '伺服器上的隊伍太多了，請稍後再試。',
   'error.full': '這個隊伍已經滿了（最多 3 人）。',
   'error.started': '這個隊伍已經開始遊戲，無法加入。',
   'error.bad-level': '伺服器沒有這個關卡。',
