@@ -14,10 +14,10 @@ export class ZoneSpec {
 
 /**
  * The validated, frozen numbers of the encounter zones (the `zones` block inside a level's `horde` block):
- * the road cut into stretches, how few zombies of a stretch must be left to call it cleared, and how thin the
- * random trickle gets once it is. Throws with the field path, like HordeSettings.
+ * the road cut into stretches, how few zombies of a stretch must be left to call it cleared, and how the
+ * random horde behaves once it is (a batch every few seconds, up to a cap). Throws with the field path, like HordeSettings.
  *
- * `zones: { clearedAlive, trickle: { maxAlive, interval }, list: [{ id, to, groups: [groupId, ...] }, ...] }`
+ * `zones: { clearedAlive, trickle: { maxAlive, interval, batch? }, list: [{ id, to, groups: [groupId, ...] }, ...] }`
  */
 export class ZoneSettings {
   constructor(data) {
@@ -32,8 +32,13 @@ export class ZoneSettings {
     if (!trickle || typeof trickle !== 'object' || Array.isArray(trickle)) throw new TypeError(`${path}.trickle must be an object`);
     if (!Number.isInteger(trickle.maxAlive) || trickle.maxAlive < 1) throw new RangeError(`${path}.trickle.maxAlive must be a whole number, 1 or more`);
     if (!Number.isFinite(trickle.interval) || trickle.interval <= 0) throw new RangeError(`${path}.trickle.interval must be a positive number`);
-    /** The most the random horde may keep alive, and the seconds between its spawns, inside a cleared zone. */
-    this.trickle = Object.freeze({ maxAlive: trickle.maxAlive, interval: trickle.interval });
+    const batch = trickle.batch ?? 1;
+    if (!Number.isInteger(batch) || batch < 1) throw new RangeError(`${path}.trickle.batch must be a whole number, 1 or more`);
+    /**
+     * What the random horde does inside a cleared zone: it may keep `maxAlive` zombies alive, and every `interval`
+     * seconds it brings a batch of `batch` of them (1 when the level does not say).
+     */
+    this.trickle = Object.freeze({ maxAlive: trickle.maxAlive, interval: trickle.interval, batch });
 
     if (!Array.isArray(data.list) || data.list.length === 0) throw new TypeError(`${path}.list must list at least one zone`);
     const seenIds = new Set();

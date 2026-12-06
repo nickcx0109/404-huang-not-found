@@ -12,7 +12,7 @@ const valid = () => ({
 test('valid zones become frozen specs that start where the one before ended', () => {
   const settings = new ZoneSettings(valid());
   assert.equal(settings.clearedAlive, 2);
-  assert.deepEqual({ ...settings.trickle }, { maxAlive: 2, interval: 6 });
+  assert.deepEqual({ ...settings.trickle }, { maxAlive: 2, interval: 6, batch: 1 }, 'a missing batch is one at a time');
   assert.equal(settings.list.length, 2);
   assert.ok(settings.list[0] instanceof ZoneSpec);
   assert.deepEqual([settings.list[0].from, settings.list[0].to], [0, 0.4]);
@@ -21,11 +21,19 @@ test('valid zones become frozen specs that start where the one before ended', ()
   assert.ok(Object.isFrozen(settings) && Object.isFrozen(settings.list[0]));
 });
 
+test('a trickle batch is kept', () => {
+  const data = valid();
+  data.trickle = { maxAlive: 20, interval: 6, batch: 10 };
+  assert.deepEqual({ ...new ZoneSettings(data).trickle }, { maxAlive: 20, interval: 6, batch: 10 });
+});
+
 const bad = [
   ['clearedAlive', d => { d.clearedAlive = -1; }, /horde\.zones\.clearedAlive/],
   ['trickle', d => { delete d.trickle; }, /horde\.zones\.trickle must be an object/],
   ['trickle.maxAlive', d => { d.trickle.maxAlive = 0; }, /trickle\.maxAlive/],
   ['trickle.interval', d => { d.trickle.interval = 0; }, /trickle\.interval/],
+  ['trickle.batch zero', d => { d.trickle.batch = 0; }, /trickle\.batch/],
+  ['trickle.batch fraction', d => { d.trickle.batch = 2.5; }, /trickle\.batch/],
   ['empty list', d => { d.list = []; }, /list must list at least one zone/],
   ['blank id', d => { d.list[0].id = ' '; }, /list\[0\]\.id/],
   ['duplicate id', d => { d.list[1].id = 'a'; }, /used twice/],
