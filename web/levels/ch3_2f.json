@@ -57,7 +57,8 @@
     {"id": "desk_2", "x": 1.6, "z": -7, "w": 1.6, "d": 0.8, "h": 0.74},
     {"id": "cabinet_3", "x": 0, "z": 7.4, "w": 2.4, "d": 0.6, "h": 1.9},
     {"id": "rubble_1", "x": -4.2, "z": -9.6, "w": 2.2, "d": 1.6, "h": 0.7},
-    {"id": "rubble_2", "x": 3.4, "z": 4.6, "w": 1.8, "d": 1.5, "h": 0.6}
+    {"id": "rubble_2", "x": 3.4, "z": 4.6, "w": 1.8, "d": 1.5, "h": 0.6},
+    {"id": "campfire_0", "x": -11.6, "z": 1.8, "w": 1.1, "d": 1.1, "h": 0.3}
   ],
 
   "props": [
@@ -271,6 +272,7 @@
     {"name": "ch3_boards", "x": 8, "y": 0.5, "z": 7.95, "rotY": 0, "size": [3.4,2,0.05]},
     {"name": "ch3_rubble", "collider": "rubble_1"},
     {"name": "ch3_rubble", "collider": "rubble_2"},
+    {"name": "ch3_campfire", "collider": "campfire_0"},
     {"name": "ch3_papers", "x": -2, "y": 0, "z": -3, "size": [5,0.02,4]},
     {"name": "ch3_papers", "x": 10, "y": 0, "z": -6, "size": [5,0.02,4]},
     {"name": "ch3_papers", "x": -11, "y": 0, "z": -2.4, "size": [4,0.02,3]},
