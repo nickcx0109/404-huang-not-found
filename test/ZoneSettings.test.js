@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ZoneSettings, ZoneSpec } from '../web/js/game/horde/ZoneSettings.js';
+import { HordeSettings } from '../web/js/game/horde/HordeSettings.js';
 
 const valid = () => ({
   clearedAlive: 2,
@@ -41,6 +42,27 @@ for (const [name, mutate, message] of bad) {
     assert.throws(() => new ZoneSettings(data), message);
   });
 }
+
+const HORDE = () => ({
+  maxAlive: 6, perExtraPlayer: 2, spawnInterval: 4, minDistance: 18, maxDistance: 50, reclaimDistance: 60,
+  fogDistance: 38, viewHalfAngle: 70, maxPathRatio: 2.2, lookAhead: 25,
+  directions: { front: 0.6, sides: 0.4, back: 0 }, arcs: { front: 90, back: 180 },
+  types: { walker: 55, runner: 33, tank: 4, exploder: 8 },
+  route: [[0, 8], [0, -100]],
+});
+
+test('HordeSettings reads zones when the level has them, and leaves them null otherwise', () => {
+  assert.equal(new HordeSettings(HORDE()).zones, null);
+  const withZones = new HordeSettings({ ...HORDE(), zones: valid() });
+  assert.ok(withZones.zones instanceof ZoneSettings);
+  assert.equal(withZones.zones.list.length, 2);
+});
+
+test('HordeSettings refuses zones without a route, and a bad zones block with its path', () => {
+  const { route, ...noRoute } = HORDE();
+  assert.throws(() => new HordeSettings({ ...noRoute, zones: valid() }), /horde\.zones needs horde\.route/);
+  assert.throws(() => new HordeSettings({ ...HORDE(), zones: { ...valid(), clearedAlive: -1 } }), /horde\.zones\.clearedAlive/);
+});
 
 test('zones must be an object', () => {
   assert.throws(() => new ZoneSettings(null), /horde\.zones must be an object/);
