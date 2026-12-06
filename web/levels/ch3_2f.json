@@ -8,6 +8,8 @@
   "bounds": {"x":0,"z":-20,"w":33,"d":57},
 
   "colliders": [
+    {"id": "barrel_smoking_0", "x": 14.6, "z": -16.6, "w": 0.6, "d": 0.6, "h": 0.9, "visible": false},
+    {"id": "barrel_wrecked_0", "x": 12.6, "z": -15.2, "w": 0.6, "d": 0.9, "h": 0.6, "visible": false},
     {"id": "wall_0", "x": 0, "z": 8.25, "w": 33, "d": 0.5, "h": 3.2},
     {"id": "wall_1", "x": -16.25, "z": -20, "w": 0.5, "d": 57, "h": 3.2},
     {"id": "wall_2", "x": 16.25, "z": -20, "w": 0.5, "d": 57, "h": 3.2},
@@ -74,6 +76,8 @@
     {"name": "office_kit_door", "x": 3, "y": 0, "z": -47.93, "rotY": 180, "size": [1.0,2.15,0.14]},
     {"name": "office_kit_door", "x": 10, "y": 0, "z": -47.93, "rotY": 180, "size": [1.0,2.15,0.14]},
     {"name": "office_kit_wall", "x": 3.5, "y": 0, "z": -39.82, "rotY": 180, "size": [24.6,3.2,0.06]},
+    {"name": "fuel_barrel_smoking", "x": 14.6, "y": 0, "z": -16.6, "rotY": 0, "size": [0.6,0.9,0.6]},
+    {"name": "fuel_barrel_wrecked", "x": 12.6, "y": 0, "z": -15.2, "rotY": 90, "size": [0.9,0.6,0.6]},
     {"name": "ch3_elevator_door", "x": -12.87, "y": 0, "z": -47.89, "rotY": 180, "size": [2.2,2.5,0.22]},
     {"name": "ch3_keycard", "x": 11.6, "y": 0.74, "z": -2.55, "rotY": 205, "size": [0.34,0.02,0.2]},
     {"name": "ch3_emergency_light", "x": -12.5, "y": 2.55, "z": -39.8, "rotY": 180, "size": [0.3,0.26,0.18]},
