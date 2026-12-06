@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { DECAL } from '../Ch3Decals.js';
 import { Palette } from '../../Palette.js';
-import { hash01, glowMaterial, glowing, part, stick, v3 } from './Shared.js';
+import { hash01, glowMaterial, glowing, lightOn, onFloor, part, stick, v3 } from './Shared.js';
 
 /** Aircraft warning light: on for a moment every 1.6 s, never fully dark. */
 const blink = (time) => ((time % 1.6) < 0.35 ? 1 : 0.12);
@@ -33,10 +34,11 @@ function washedMaterial(factory, key) {
 /** Two lamps that are never in step: on while two unrelated beats agree, dim otherwise. */
 const chatter = (fast, slow) => (time) => (Math.sin(time * fast) + Math.sin(time * slow + 1.3) > 0.25 ? 1 : 0.18);
 
-/** Server racks: height of one bay in metres, the share of racks without power, and how each kind of lamp behaves. */
+/** Server racks: height of one bay in metres, the share of racks without power, how strong the green on the floor in front of a running rack is, and how each kind of lamp behaves. */
 const RACK = {
   pitch: 0.2,
   dead: 0.3,
+  spill: 0.05,
   levels: {
     ch3Led: undefined,
     ch3LedBusy: chatter(23, 7.3),
@@ -110,6 +112,11 @@ export class SetPieces {
     Object.keys(lamps).forEach((key) => {
       if (lamps[key].length > 0) rack.add(glowing(lampQuads(lamps[key]), glowMaterial(factory, key, RACK.levels[key])));
     });
+    // What the lamps of a running rack throw on the floor in front of it. One rack is barely
+    // there; a row of them turns the aisle green. Faked: the racks carry no light.
+    if (live && RACK.spill > 0) {
+      rack.add(onFloor(DECAL.glow, w * 2.6, 2.2, lightOn(factory, 'ch3Led', RACK.spill), 0, front - 0.7, 0, 0.021 - (prop.y || 0)));
+    }
     return rack;
   }
 
