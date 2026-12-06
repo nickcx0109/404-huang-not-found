@@ -23,6 +23,8 @@ export const POUNCER_SETTINGS = Object.freeze({
   /** Speed in the air (m/s) and how high the arc rises at its top, for the picture. */
   leapSpeed: 13,
   leapPeak: 1.1,
+  /** Obstacles up to this high (sandbags, low barricades) it flies over; anything higher stops the leap. */
+  leapClearance: 1,
   /** How close (beyond the two body radii) it has to be to the player in the air to catch them. */
   catchReach: 0.4,
   /** After a miss or after being thrown off: how long it lies recovering, and the wait before the next crouch. */

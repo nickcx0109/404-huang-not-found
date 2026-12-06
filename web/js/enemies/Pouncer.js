@@ -81,10 +81,13 @@ export class Pouncer extends Enemy {
     return this._sight.clear(this, target);
   }
 
-  /** Moves by (dx, dz) metres, stopped by walls; returns how far it really went. */
-  slide(dx, dz, ctx) {
+  /**
+   * Moves by (dx, dz) metres, stopped by walls; returns how far it really went. `lift` lets it step over low
+   * climbable boxes, as the leap does.
+   */
+  slide(dx, dz, ctx, lift = 0) {
     const position = this.position;
-    ctx.collision.move(position.x, position.z, dx, dz, this.radius, position.y, position.y + this.height, this._movement);
+    ctx.collision.move(position.x, position.z, dx, dz, this.radius, position.y, position.y + this.height, this._movement, lift);
     const moved = Math.hypot(this._movement.x - position.x, this._movement.z - position.z);
     position.x = this._movement.x;
     position.z = this._movement.z;
