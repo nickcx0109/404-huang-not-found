@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventBus } from '../web/js/core/EventBus.js';
+import { CollisionWorld } from '../web/js/CollisionWorld.js';
+import { PathFinder } from '../web/js/PathFinder.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { GameContext } from '../web/js/game/GameContext.js';
+import { GameSession } from '../web/js/game/GameSession.js';
+import { ExampleWaveDirector } from '../web/js/game/WaveDirector.js';
+import { EnemyFactory } from '../web/js/enemies/EnemyFactory.js';
+import { Walker } from '../web/js/enemies/Walker.js';
+import { CombatPlayer } from '../web/js/player/CombatPlayer.js';
+import { Pistol } from '../web/js/weapons/Pistol.js';
+import { EVENTS } from '../web/js/game/events.js';
+
+/** Two players and one walker; the session is in `playing` with the walker out. */
+function fixture() {
+  const collision = new CollisionWorld();
+  collision.bounds = { minX: -10, maxX: 10, minZ: -10, maxZ: 10 };
+  const events = new EventBus();
+  const ctx = new GameContext({ collision, pathFinder: new PathFinder(collision), events, rng: () => 0.5,
+    level: { spawns: { zombies: [{ x: 5, z: 5, r: 1 }] }, markers: [] } });
+  const a = new CombatPlayer('a', { x: 0, z: 0 }, events);
+  const b = new CombatPlayer('b', { x: 1, z: 0 }, events);
+  a.weapons.add(new Pistol());
+  ctx.players.push(a, b);
+  const factory = new EnemyFactory(ctx).register('walker', Walker);
+  const director = new ExampleWaveDirector({ type: 'walker', initialCount: 1, maxCount: 2 });
+  const session = new GameSession(ctx, { factory, director, breakSeconds: 0.1 });
+  session.start();
+  session.update(0.05);
+  return { ctx, a, b, session };
+}
+
+test('a counted kill is announced with the killer and the weapon that dealt it', () => {
+  const { ctx, session } = fixture();
+  const heard = [];
+  ctx.events.on(EVENTS.KILL_RECORDED, detail => heard.push(detail));
+  const enemy = ctx.enemies[0];
+  const info = new DamageInfo({ amount: 999, targetId: enemy.id, sourceId: 'b', weaponId: 'katana' });
+  ctx.events.emit(EVENTS.DAMAGE_REQUESTED, info);
+  assert.deepEqual(heard, [{ killerId: 'b', weaponId: 'katana', enemyId: enemy.id }]);
+  assert.equal(session.kills, 1);
+  ctx.events.emit(EVENTS.ENTITY_DIED, { entity: enemy, info });
+  assert.equal(heard.length, 1, 'one kill, one event');
+  session.dispose();
+});
+
+test('a blow with no weapon id still counts, with weaponId null; a death with no player source does not', () => {
+  const { ctx, session } = fixture();
+  const heard = [];
+  ctx.events.on(EVENTS.KILL_RECORDED, detail => heard.push(detail));
+  const enemy = ctx.enemies[0];
+  enemy.damageable.takeDamage(new DamageInfo({ amount: 999, targetId: enemy.id, sourceId: 'blast-1' }));
+  assert.deepEqual(heard, []);
+  assert.equal(session.kills, 0);
+  session.update(0.05);
+  session.update(0.05);
+  session.update(0.05);
+  const next = ctx.enemies.find(candidate => candidate.damageable.alive);
+  assert.ok(next, 'the next zombie came');
+  ctx.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({ amount: 999, targetId: next.id, sourceId: 'a' }));
+  assert.deepEqual(heard, [{ killerId: 'a', weaponId: null, enemyId: next.id }]);
+  session.dispose();
+});

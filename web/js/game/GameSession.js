@@ -263,7 +263,9 @@ export class GameSession {
     if (this.state !== 'playing' || entity.damageable.alive || entity.deathRecorded ||
         !this.context.enemies.includes(entity)) return;
     entity.deathRecorded = true;
-    if (this.playerById(info.sourceId)) this.kills++;
+    if (!this.playerById(info.sourceId)) return;
+    this.kills++;
+    this.context.events.emit(EVENTS.KILL_RECORDED, { killerId: info.sourceId, weaponId: info.weaponId ?? null, enemyId: entity.id });
   }
 
   /** Takes the nearest weapon on the ground, swapping it with the one in that slot. Allowed whenever players can move. */
