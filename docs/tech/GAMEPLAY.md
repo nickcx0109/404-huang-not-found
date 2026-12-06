@@ -348,23 +348,23 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ### G47 一區一區清（`EncounterZones`）
 
-G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上「區」的概念：把路切成幾區，清空一區後那一區的隨機生怪改成「每 6 秒一批 10 隻、場上最多 20 隻」（G63，原本是壓成零星一兩隻），讓玩家清完一區後還要面對一波波追上來的殭屍、邊走邊打進下一區。關卡檔 `horde.zones`（要有 `horde.route`；沒寫的關卡照舊，第二、三章沒有）：
+G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上「區」的概念：把路切成幾區，清空一區後那一區的隨機生怪改成「先安靜 18 秒喘口氣，之後每 6 秒一批，單人每批 4 隻、場上最多 8 隻，每多一人每批多 3 隻、上限多 6 隻」（G63 改成一批一批來，G64 加上喘口氣和照人數調整；原本是壓成零星一兩隻），讓玩家清完一區後還要面對一波波追上來的殭屍、邊走邊打進下一區。關卡檔 `horde.zones`（要有 `horde.route`；沒寫的關卡照舊，第二、三章沒有）：
 
 ```json
 "zones": {
   "clearedAlive": 2,
-  "trickle": { "maxAlive": 20, "interval": 6, "batch": 10 },
+  "trickle": { "quietSeconds": 18, "interval": 6, "batch": 4, "maxAlive": 8, "perExtraPlayer": { "batch": 3, "maxAlive": 6 } },
   "list": [ { "id": "camp", "to": 0.32, "groups": ["camp", "truck"] }, ... ]
 }
 ```
 
-- `ZoneSettings`（`game/horde/`，由 `HordeSettings.zones` 讀）：`list` 依序把路切成幾段，`to` 是路線進度（0～1）的終點，起點是上一區的 `to`，最後一區要到 1；`groups` 是這一區的 `ambush.groups` 的 id，一個 id 只能在一區。`clearedAlive`：這一區的固定群都放完後，還活著的（站在這一區崗哨下的）殭屍剩這麼多以下，就算「已清空」。`trickle`：清空的區裡，隨機生怪最多同時活幾隻（`maxAlive`）、幾秒來一次（`interval`）、一次來幾隻（`batch`，整數 1 以上，沒寫就是 1）。欄位錯誤會帶路徑丟錯。
-- `EncounterZones`（`game/`，`WaveDirector` 的子類別、從不生怪）：每一步看最前面那位活著的玩家走到路線的幾成（只增不減，回頭不會讓清掉的區重來），算出目前在哪一區；每一區的所有群都 `done`、而且屬於這些群的殭屍（用 `GuardPost` 辨認）活著的不超過 `clearedAlive`，就標成已清空並發一次 `EVENTS.ZONE_CLEARED { zoneId, index }`。清空是永久的。`trickle` 屬性：玩家所在的區已清空才有值，否則是 `null`。`EVENTS.ZONE_CLEARED` 還是會發、也還是轉給線上玩家（別的程式可以聽），只是 HUD 不再顯示提示。
-- `ZoneRamp`（`game/horde/`，`HordeRamp` 的 Decorator）：包住原本的 `RouteHordeRamp`，清空的區裡 `count()` 直接是 `trickle.maxAlive`、`interval()` 直接是 `trickle.interval`、`batch()` 是 `trickle.batch`（取代原本的，不是只往下壓；所以可以比原本的 6 隻、4 秒更多更快）；沒清空的區原樣穿過去。種類比例照舊，照 `HordeRamp`（越後面越強）。`HordeRamp.batch()`（基底回 1）是一次生幾隻的多型方法，`AmbientHordeDirector` 等間隔時間到，就生到 `ramp.batch()` 隻為止，每隻都照原本的規則（不在玩家後方、不在視線內、從樹林邊緣、`DirectionMix`／`HordeSight`／`FoliageCover`），場上活的到了 `count()` 或找不到合適的點就提早收，然後才開始算下一個間隔；導演裡沒有任何關卡判斷。沒清空的區和第二、三章 `batch()` 都是 1，行為和以前一樣。
+- `ZoneSettings`（`game/horde/`，由 `HordeSettings.zones` 讀）：`list` 依序把路切成幾段，`to` 是路線進度（0～1）的終點，起點是上一區的 `to`，最後一區要到 1；`groups` 是這一區的 `ambush.groups` 的 id，一個 id 只能在一區。`clearedAlive`：這一區的固定群都放完後，還活著的（站在這一區崗哨下的）殭屍剩這麼多以下，就算「已清空」。`trickle`（讀成 `ZoneTrickle`）：清空的區裡，單人時隨機生怪最多同時活幾隻（`maxAlive`）、幾秒來一次（`interval`）、一次來幾隻（`batch`，整數 1 以上，沒寫就是 1）；`quietSeconds`（0 以上，沒寫就是 0）是清空後先完全不生怪的秒數；`perExtraPlayer { batch, maxAlive }`（0 以上，沒寫就是 0）是每多一位玩家加多少，寫法和 `HordeSettings.maxAliveFor` 一樣，`maxAliveFor(players)`、`batchFor(players)` 算出實際數字。舊的關卡檔沒有新欄位也照樣能用。欄位錯誤會帶路徑丟錯。
+- `EncounterZones`（`game/`，`WaveDirector` 的子類別、從不生怪）：每一步看最前面那位活著的玩家走到路線的幾成（只增不減，回頭不會讓清掉的區重來），算出目前在哪一區；每一區的所有群都 `done`、而且屬於這些群的殭屍（用 `GuardPost` 辨認）活著的不超過 `clearedAlive`，就標成已清空並發一次 `EVENTS.ZONE_CLEARED { zoneId, index }`。清空是永久的。`trickle` 屬性：玩家所在的區沒清空是 `null`；清空後前 `quietSeconds` 秒是 `QuietTrickle`（狀態物件，`maxAliveFor()` 和 `batchFor()` 都回 0，所以什麼都不生；時間是每步 `update(dt)` 累加的模擬時間，不用牆上時鐘，每區各記清空的時間 `clearedAt`）；之後才是 `ZoneTrickle`。`EVENTS.ZONE_CLEARED` 還是會發、也還是轉給線上玩家（別的程式可以聽），只是 HUD 不再顯示提示。
+- `ZoneRamp`（`game/horde/`，`HordeRamp` 的 Decorator）：包住原本的 `RouteHordeRamp`，清空的區裡 `count()` 直接是 `trickle.maxAliveFor(人數)`、`interval()` 直接是 `trickle.interval`、`batch()` 是 `trickle.batchFor(人數)`，人數是 `survey(standing)` 看到的還站著的玩家（倒地的不算；取代原本的，不是只往下壓；所以可以比原本的 6 隻、4 秒更多更快）；沒清空的區原樣穿過去。種類比例照舊，照 `HordeRamp`（越後面越強）。`HordeRamp.batch()`（基底回 1）是一次生幾隻的多型方法，`AmbientHordeDirector` 等間隔時間到，就生到 `ramp.batch()` 隻為止，每隻都照原本的規則（不在玩家後方、不在視線內、從樹林邊緣、`DirectionMix`／`HordeSight`／`FoliageCover`），場上活的到了 `count()` 或找不到合適的點就提早收，然後才開始算下一個間隔；導演裡沒有任何關卡判斷。沒清空的區和第二、三章 `batch()` 都是 1，行為和以前一樣。
 - 接法：`directors.js` 的 `ambush` 那一列，`horde.zones` 有寫才建 `EncounterZones`，把 `ambient.ramp` 換成 `ZoneRamp`，並把 `EncounterZones` 放進 `LayeredDirector` 的最後一個部分（`spawned[2]` 恆為 0）。zones 裡寫了 `ambush.groups` 沒有的 id 會在建導演時丟錯。單機和 server 都經過 `createSession()`，規則一樣；`ZONE_CLEARED` 由 `EventRelay` 轉給線上玩家，`NetEventTranslator` 照名稱再發一次。
 - HUD：沒有提示（G63 拿掉了「這一區安全了」，`EventCard` 不再聽 `ZONE_CLEARED`）。
-- 第一章五區（路線進度）：`camp` 0～0.32（`camp`、`truck`，11 隻）、`bend` ～0.53（`bend`、`mid`，14 隻）、`cabin` ～0.70（`cabin`，8 隻）、`corner` ～0.88（`corner`、`wrecks`，17 隻）、`finale` ～1（`last_leg`、`car`，16 隻）。清空後隨機生怪每 6 秒一批 10 隻、場上最多 20 隻（原本最多 6 隻、每 4 秒一隻）。
-- 驗收：`test/ZoneSettings.test.js`、`test/EncounterZones.test.js`、`test/ZoneRamp.test.js`、`test/Ch1EncounterZones.test.js`（資料涵蓋所有群、真的 `createSession` 走到第一區清空、之後每 6 秒一批 10 隻、不超過 20 隻）、`test/AmbientHordeBatch.test.js`（導演一次生一批）、`test/HordeRamp.test.js`、`test/ZoneClearedRelay.test.js`。
+- 第一章五區（路線進度）：`camp` 0～0.32（`camp`、`truck`，11 隻）、`bend` ～0.53（`bend`、`mid`，14 隻）、`cabin` ～0.70（`cabin`，8 隻）、`corner` ～0.88（`corner`、`wrecks`，17 隻）、`finale` ～1（`last_leg`、`car`，16 隻）。清空後先安靜 18 秒，之後每 6 秒一批：1 人每批 4 隻、場上最多 8 隻；2 人 7／14；3 人 10／20（原本最多 6 隻、每 4 秒一隻）。
+- 驗收：`test/ZoneSettings.test.js`、`test/EncounterZones.test.js`、`test/ZoneRamp.test.js`、`test/Ch1EncounterZones.test.js`（資料涵蓋所有群、真的 `createSession` 走到第一區清空、清空後 18 秒內不生怪、之後單人每批 4 隻不超過 8 隻、三人每批最多 10 隻不超過 20 隻）、`test/AmbientHordeBatch.test.js`（導演一次生一批）、`test/HordeRamp.test.js`、`test/ZoneClearedRelay.test.js`。
 - 調整：改 `ch1.json` 的 `horde.zones`（邊界、哪些群算同一區、門檻、細流），不用改程式。
 
 ## 新增武器
