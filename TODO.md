@@ -28,16 +28,6 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **G47 第一章改成「一區一區清」的推進節奏**（P0，Nick 12/5 試玩要求）（進行中：@big0527，分支 feat/ch1-encounter-zones）：現在第一章沿路一直生怪，`FrontDensity` 會把玩家前方 15～50 m 隨時補到 14 隻（`ch1.json` 的 `horde.front`），生怪速度從頭到尾差不多，清掉也馬上補，玩家只能一直往前衝。改成：
-  - **每一區開頭有一大群**：沿 `horde.route` 把第一章切成幾區（建議用現有地標分：營地、卡車、小木屋、彎道、最後一段，邊界寫在關卡檔），玩家走近一區時，那一區的殭屍已經在前方（從樹林走出來或原本就在路上），數量明顯比現在多。
-  - **清完這區，後面變零星**：這一區的那一群死到剩幾隻（門檻放設定檔，例如剩 ≤ 2 隻）就算「已清空」，之後在這一區只零星生怪（例如同時最多 2～3 隻、間隔 5～8 秒），讓玩家可以停下來撿東西、換彈、慢慢往前推。
-  - **走進下一區才再來一大群**，強度照現有 `HordeRamp` 越後面越強（第一區最少，讓玩家適應）。
-  - 保留之前定的規則：不從背後生、不在視野裡直接生出來、從樹林走出來（`DirectionMix`、`HordeSight`、`FoliageCover`）。
-  - HUD 可選：清空一區時上方提示一下（例如「這一區安全了，往前走」）。
-  - **G54 已經做了的部分**（G47 接著做時不用重做，也不要擋到它）：第一章 `front`（把前方補到 14 隻）已經拿掉，`ch1.json` 的 `horde` 縮成細流（`maxAlive 6`、每 4 秒一隻），大部分殭屍改成 `ambush` 區塊裡九群固定的（走近 46 m 才放出來、站著不動、靠近 18 m 或被打到整群醒、死光不再補，`AmbushDirector`、`GuardPost`，見 GAMEPLAY.md〈G54〉）。所以「每區開頭一大群」「清完後只剩零星」大半已經是這樣；G47 還要補的是：區的邊界和「清空」判定（`EncounterZones`）、清空後把那一區的隨機細流再壓得更低、HUD 提示、每區強度照 `HordeRamp` 調。可以把 `ambush.groups` 依區分組，或讓 `EncounterZones` 讀 `AmbushGroup` 的 `done` 狀態當「這區的群放完了」。
-  - **做法**：新類別處理「區」的狀態（例如 `EncounterZones`：目前在哪區、這區的群生了沒、清空了沒），由它決定 `FrontDensity` 的目標和生怪間隔，不在 `AmbientHordeDirector` 裡加 `if`；數值都放 `ch1.json` 的 `horde`，第二、三章不受影響。線上由 server 的 Session 決定，單機和線上規則一樣。
-  - **起點**：`web/js/game/AmbientHordeDirector.js`、`web/js/game/horde/FrontDensity.js`、`web/js/game/horde/HordeRamp.js`、`web/js/game/horde/HordeSettings.js`、`web/levels/ch1.json`、`docs/tech/GAMEPLAY.md`。
-  - **完成**：單機和線上各實際走一遍第一章：每區進去先遇到一大群，清完後只剩零星幾隻、可以停下來；進下一區再來一群；`npm test` 通過，區的狀態切換有單元測試；規則寫進 GAMEPLAY.md。
 - [ ] **G51 AI 隊友（玩家可以新增 NPC 隊友）**（P2，等 G50）：把 G50 的玩家大腦接到真的隊伍座位上，單人或人數不足時可以在組隊畫面按「新增 AI 隊友」，它跟著玩家走、幫忙打殭屍、會救倒地的隊友。由 server（或單機的 Session）跑大腦，不另外寫一套規則。起點：G50 的大腦、`server/game/SessionRoomGame.js`、`web/js/ui/hud/TeamRoomScreen.js`。
 
 ## 介面與流程
@@ -85,6 +75,7 @@
 - B34 線上模式按 Esc 時聲音不再整個暫停：新增 `NeverPausePolicy`（永不暫停），`installAudio` 可注入 `pausePolicy`，`OnlineMode` 傳入它，音樂降音量也跟著同一個策略；單人暫停行為不變（PR #148）
 - B35 `test/HudLayout.test.js` 的 Boss 血條測試失敗：不是血條位置錯，是 Windows 的 CRLF checkout 讓測試用 `\n` 比對跨行選擇器對不上；測試讀 CSS 時先換成 LF，斷言沒放寬，GAMEPLAY.md 補上血條位置規則（PR #149）
 - B31 第二章 `gate` 截圖不穩定：原因是 GLB 按網路順序解析、材質編號每次不同，改成同時下載、按 id 順序解析（`core/inFixedOrder.js`），同一份程式連拍都是 `same`（PR #150）
+- G47 第一章改成「一區一區清」：`horde.zones` 把路切成五區，`EncounterZones` 看最前面玩家走到哪一區、這區的固定群放完且活著的剩 2 隻以下就算清空（發 `ZONE_CLEARED`，HUD 提示「這一區安全了，往前走」），`ZoneRamp`（`HordeRamp` 的 Decorator）把清空區的隨機細流壓成最多 2 隻、每 6 秒一隻，`AmbientHordeDirector` 沒加判斷；`ZoneSettings`；單機和線上同一套，`EventRelay` 轉給線上玩家；每區群的大小和強度沿用 G54 的 `ambush` 與 `HordeRamp`（PR #151）
 - C7e 過場 4 補兩張分鏡：c4_02 火箭全景（5 秒，由左往右搖）、c4_08 老黃被抓（3 秒），`storyboard/ch4` 的舊檔照畫面內容改名成 01–10 對上劇本鏡號；`boss.json` 十鏡齊全，約 32 秒（PR #147）
 - C7d 接上 Boss 登場和結局過場的觸發點：Boss 出現時（新事件 `BOSS_APPEARED`）播 `boss.json`、全破前播 `ending.json`；單機才播，線上不播，每段每次進頁面只播一次，播的時候遊戲停住（PR #146）
 - C7b 頂樓 Boss 登場過場：`boss.json`，`storyboard/ch4` 的 8 張圖（檔案編號和劇本鏡號錯開一格，照畫面內容命名為 c4_01、c4_03–c4_07、c4_09、c4_10），英文打字機字幕、結尾「最終戰」；`test/CutsceneScripts.test.js` 檢查所有過場腳本；缺 c4_02、c4_08 見 C7e（PR #145）

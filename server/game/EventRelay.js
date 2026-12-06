@@ -58,7 +58,8 @@ export function standardRelayedEvents() {
     new RelayedEvent(EVENTS.EXPLODED, ({ kind, x, y, z, radius, ownerId }) => ({
       kind, x: coord(x), y: coord(y), z: coord(z), radius: coord(radius), ownerId: ownerId ?? null,
     })),
-    new RelayedEvent(EVENTS.WAVE_STARTED, ({ wave, count }) => ({ wave, count })),
+    new RelayedEvent(EVENTS.ZONE_CLEARED, ({ zoneId, index }) => ({ zoneId, index })),
+    new RelayedEvent(EVENTS.WAVE_STARTED,({ wave, count }) => ({ wave, count })),
     new RelayedEvent(EVENTS.WAVE_CLEARED, ({ wave, kills }) => ({ wave, kills })),
     new RelayedEvent(EVENTS.STATE_CHANGED, ({ state, wave }) => ({ state, wave })),
     new RelayedEvent(EVENTS.GAME_OVER, ({ wave, kills }) => ({ wave, kills })),

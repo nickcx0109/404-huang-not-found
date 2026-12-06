@@ -1286,6 +1286,17 @@
     "route": [[0, 8], [0, -100], [90, -100], [90, -194]],
     "sight": { "verticalHalfAngle": 45, "eyeHeight": 1.7, "heights": [0.1, 0.9, 1.4, 1.85], "halfWidth": 0.55, "cover": [], "trunkScale": 0.8, "boxCover": false },
     "woods": { "inner": 6.6, "outer": 8.1 },
+    "zones": {
+      "clearedAlive": 2,
+      "trickle": { "maxAlive": 2, "interval": 6 },
+      "list": [
+        { "id": "camp", "to": 0.32, "groups": ["camp", "truck"] },
+        { "id": "bend", "to": 0.53, "groups": ["bend", "mid"] },
+        { "id": "cabin", "to": 0.70, "groups": ["cabin"] },
+        { "id": "corner", "to": 0.88, "groups": ["corner", "wrecks"] },
+        { "id": "finale", "to": 1, "groups": ["last_leg", "car"] }
+      ]
+    },
     "ramp": {
       "points": [
         { "at": 0, "strength": 0.35, "types": { "runner": 0.3 } },
