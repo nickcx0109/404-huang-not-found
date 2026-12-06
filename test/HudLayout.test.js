@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const css = readFileSync(fileURLToPath(new URL('../web/css/hud.css', import.meta.url)), 'utf8');
+// A Windows checkout has CRLF; the patterns below match multi-line selector lists with a plain newline.
+const css = readFileSync(fileURLToPath(new URL('../web/css/hud.css', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
 /** The declarations of the first rule whose selector is exactly `selector`. */
 const rule = selector => new RegExp('(?:^|\\n)' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}').exec(css)?.[1] ?? '';
 
