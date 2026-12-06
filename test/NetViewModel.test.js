@@ -134,6 +134,19 @@ test('SnapshotStatus copies the boss gauge from the newest snapshot, null when t
   assert.equal(status.read(view).gauge, null);
 });
 
+test('SnapshotStatus copies access from the newest snapshot, null when the server sends none', () => {
+  const view = new NetworkedSession({ you: 'p2', room });
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) });
+  view.applySnapshot(snapshot(100));
+  assert.equal(status.read(view).access, null, 'the roof, or an older server');
+  const access = { keycard: true, open: false };
+  view.applySnapshot(snapshot(150, { access }));
+  assert.deepEqual(status.read(view).access, access);
+  view.applySnapshot(snapshot(200, { access: null }));
+  assert.equal(status.read(view).access, null);
+});
+
 test('SnapshotStatus copies finale from the newest snapshot, false when the server sends none', () => {
   const view = new NetworkedSession({ you: 'p2', room });
   const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
