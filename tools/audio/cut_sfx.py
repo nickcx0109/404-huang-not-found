@@ -1,9 +1,10 @@
 """Cuts the game's short sound effects out of the downloaded CC0 recordings (G28).
 
-    python tools/audio/cut_sfx.py <download folder>
+    python tools/audio/cut_sfx.py <download folder> [name prefix]
 
 The download folder holds the original files under the names in SOURCES (BigSoundBank's are named by
-their sound number, e.g. bsb/1988.ogg). Where each one comes from is in web/assets/sfx/CREDITS.md.
+their sound number, e.g. bsb/1988.ogg). With a name prefix (say "pouncer_laugh") only the cuts starting
+with it are made, so a few new sounds can be added without the whole download. Where each one comes from is in web/assets/sfx/CREDITS.md.
 Writes mono 44.1 kHz .ogg files into web/assets/sfx/real/. Needs ffmpeg on PATH.
 
 Each entry: output name, source, start and length in seconds, peak level in dB, and optional extra
@@ -77,6 +78,11 @@ CUTS = [
     ('wave_start', 'bsb/3259.ogg', 1.0, 6.0, -9, 'afade=t=out:st=3.5:d=2.5'),
     ('wave_clear', 'bsb/292.ogg', 0.0, 2.5, -9, 'afade=t=out:st=1.2:d=1.3'),
     ('game_over', 'bsb/292.ogg', 0.0, 5.5, -7, pitch(0.55) + ',afade=t=out:st=4:d=6'),
+    # The Pouncer's clown-like laugh while it roams (G68): two CC0 laughs, pitched down to sound sicker.
+    ('pouncer_laugh_1', 'oga/laugh/eviljest.flac', 0.0, 2.2, -3, pitch(0.88)),
+    ('pouncer_laugh_2', 'oga/laugh/eviljest.flac', 1.25, 2.0, -3, pitch(0.82)),
+    ('pouncer_laugh_3', 'oga/laugh/eviljest.flac', 0.05, 1.1, -3, pitch(0.78)),
+    ('pouncer_laugh_4', 'oga/laugh/evil_laugh3-filtered.ogg', 0.0, 1.8, -3, pitch(0.85)),
 ]
 
 
@@ -119,17 +125,21 @@ def join(downloads, name, parts, peak_db):
                     '-c:a', 'libvorbis', '-q:a', '5', str(OUT / f'{name}.ogg')], check=True)
 
 
-def main(downloads):
+def main(downloads, prefix=''):
     OUT.mkdir(parents=True, exist_ok=True)
     for name, source, start, length, peak_db, extra in CUTS:
+        if not name.startswith(prefix):
+            continue
         cut(Path(downloads) / source, name, start, length, peak_db, extra)
         print('wrote', name)
     for name, parts, peak_db in JOINS:
+        if not name.startswith(prefix):
+            continue
         join(downloads, name, parts, peak_db)
         print('wrote', name)
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(*sys.argv[1:])
