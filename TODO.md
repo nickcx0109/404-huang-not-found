@@ -47,7 +47,6 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [~] **G63 第一章清空一區後改成每 6 秒冒 10 隻，拿掉「這一區安全了」提示**（使用者 12/6 試玩後要求）：G47 清空一區後只剩零星（最多 2 隻、6 秒一隻），改成每 6 秒一次生一批 10 隻，場上同時最多 20 隻；HUD「這一區安全了，往前走」整個取消。數值放 `ch1.json` 的 `horde.zones.trickle`，一次生一批用新的方式加進去，不在 `AmbientHordeDirector` 裡判斷關卡。（進行中：@big0527，分支 feat/ch1-zone-bursts）
 - [ ] **B36 第二章破解進度條和 Boss 血條位置重疊**：`.hud-objective-bar`（第二章破解進度）和 `.hud-boss` 都在畫面上方 1.5em，沒有規則把它們錯開。現在不會同時出現（一個在第二章、一個在第三章），但之後如果有關卡同時用到就會疊在一起。在 `web/css/hud.css` 加錯開規則，`test/HudLayout.test.js` 補一項測試。
 
 ## 其他
@@ -72,6 +71,7 @@
 - B34 線上模式按 Esc 時聲音不再整個暫停：新增 `NeverPausePolicy`（永不暫停），`installAudio` 可注入 `pausePolicy`，`OnlineMode` 傳入它，音樂降音量也跟著同一個策略；單人暫停行為不變（PR #148）
 - B35 `test/HudLayout.test.js` 的 Boss 血條測試失敗：不是血條位置錯，是 Windows 的 CRLF checkout 讓測試用 `\n` 比對跨行選擇器對不上；測試讀 CSS 時先換成 LF，斷言沒放寬，GAMEPLAY.md 補上血條位置規則（PR #149）
 - B31 第二章 `gate` 截圖不穩定：原因是 GLB 按網路順序解析、材質編號每次不同，改成同時下載、按 id 順序解析（`core/inFixedOrder.js`），同一份程式連拍都是 `same`（PR #150）
+- G63 第一章清空一區後改成每 6 秒一批 10 隻、場上最多 20 隻，拿掉「這一區安全了」HUD 提示：`HordeRamp.batch()`（基底 1）、`ZoneRamp` 清空區直接用 `trickle` 的 `maxAlive`／`interval`／`batch`（`ch1.json` 的 `horde.zones.trickle`，`ZoneSettings` 驗 `batch`），`AmbientHordeDirector` 間隔到時一次生到 `ramp.batch()` 隻、滿了或沒點就提早收；`EVENTS.ZONE_CLEARED` 與線上轉發保留（PR #152）
 - G47 第一章改成「一區一區清」：`horde.zones` 把路切成五區，`EncounterZones` 看最前面玩家走到哪一區、這區的固定群放完且活著的剩 2 隻以下就算清空（發 `ZONE_CLEARED`，HUD 提示「這一區安全了，往前走」），`ZoneRamp`（`HordeRamp` 的 Decorator）把清空區的隨機細流壓成最多 2 隻、每 6 秒一隻，`AmbientHordeDirector` 沒加判斷；`ZoneSettings`；單機和線上同一套，`EventRelay` 轉給線上玩家；每區群的大小和強度沿用 G54 的 `ambush` 與 `HordeRamp`（PR #151）
 - C7e 過場 4 補兩張分鏡：c4_02 火箭全景（5 秒，由左往右搖）、c4_08 老黃被抓（3 秒），`storyboard/ch4` 的舊檔照畫面內容改名成 01–10 對上劇本鏡號；`boss.json` 十鏡齊全，約 32 秒（PR #147）
 - C7d 接上 Boss 登場和結局過場的觸發點：Boss 出現時（新事件 `BOSS_APPEARED`）播 `boss.json`、全破前播 `ending.json`；單機才播，線上不播，每段每次進頁面只播一次，播的時候遊戲停住（PR #146）
