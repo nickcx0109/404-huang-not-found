@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PinnedAlertWidget } from '../web/js/ui/hud/PinnedAlertWidget.js';
+import { SurvivalHud } from '../web/js/ui/hud/SurvivalHud.js';
+import { EventBus } from '../web/js/core/EventBus.js';
 import { I18n } from '../web/js/i18n/I18n.js';
 
 function fakeNode(tag) {
@@ -63,4 +65,27 @@ test('the widget only redraws when the names change', () => {
   assert.equal(line.textContent, 'untouched');
   widget.sync({ pinnedMates: ['BO'] });
   assert.equal(line.textContent, 'BO被撲倒了！快支援他');
+});
+
+test('SurvivalHud.standard shows the alert for a pinned teammate, fed by PlayerStatus, and only for them', () => {
+  const elements = { '#start': fakeNode('div'), '#error': fakeNode('div'), '#info': fakeNode('div') };
+  const root = { querySelector: selector => elements[selector], ownerDocument: { createElement: fakeNode, head: fakeNode('head') },
+    appendChild() {} };
+  const body = (id, extra = {}) => ({ id, name: id, position: { x: 0, y: 0, z: 0 }, controller: { yaw: 0 },
+    damageable: { health: 100, maxHealth: 100, alive: true }, weapons: { current: null }, ...extra });
+  const me = body('me');
+  const bo = body('bo', { pinned: true });
+  const session = { state: 'playing', wave: 1, canMove: false, context: { time: 0, enemies: [], players: [me, bo] } };
+  const hud = SurvivalHud.standard(root, new EventBus(), 'me', { i18n: new I18n() });
+  const alert = hud.widgets.find(widget => widget instanceof PinnedAlertWidget);
+  assert.ok(alert);
+  hud.updateGame(1 / 60, session);
+  assert.deepEqual(shown(alert), ['BO被撲倒了！快支援他']);
+  me.pinned = true;
+  hud.updateGame(1 / 60, session);
+  assert.deepEqual(shown(alert), ['BO被撲倒了！快支援他'], 'your own pin adds no name alert');
+  bo.pinned = false;
+  hud.updateGame(1 / 60, session);
+  assert.equal(alert.el.hidden, true);
+  hud.dispose();
 });
