@@ -3,7 +3,7 @@
 // gear and weapon on top; nothing here knows which hero it is.
 
 const EYE = 0x1d1614;
-const LIP = 0x9a5d52;
+const LIP = 0xa96b5c;
 const SOLE = 0x1c1c1f;
 
 /**
@@ -19,9 +19,9 @@ export function addHeroBase(tones, part) {
   part('chest', tones.skin, 0, 1.485, -0.03, 0.095, 0.1, 0.1, 1);
 
   part('head', tones.skin, 0, 1.615, -0.06, 0.205, 0.235, 0.205, 1.12);
-  part('head', tones.skin, 0, 1.515, -0.07, 0.12, 0.05, 0.15, 1.6);
+  part('head', tones.skin, 0, 1.512, -0.068, 0.15, 0.045, 0.16, 1.3);
   part('head', tones.skin, 0, 1.6, -0.168, 0.036, 0.055, 0.04, 0.6);
-  part('head', LIP, 0, 1.55, -0.158, 0.044, 0.01, 0.012, 1);
+  part('head', LIP, 0, 1.553, -0.16, 0.04, 0.009, 0.01, 1);
   for (const side of [-1, 1]) {
     const arm = side < 0 ? 'leftArm' : 'rightArm';
     const leg = side < 0 ? 'leftLeg' : 'rightLeg';
