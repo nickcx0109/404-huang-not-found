@@ -63,7 +63,6 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
-- [~] **B34 線上模式按 Esc 時聲音不應整個暫停**（進行中：@big0527，分支 fix/online-esc-audio）：`PausePolicy` 只看狀態和滑鼠有沒有鎖定，所以線上按 Esc 也會把聲音停掉，但線上遊戲其實沒有暫停。`PausePolicy` 對 `OnlineMode` 改用永不暫停的策略。起點：`web/js/audio/PausePolicy.js`、`web/js/play/OnlineMode.js`。完成：線上按 Esc 音樂與音效照常，單人暫停行為不變，附單元測試。
 - [~] **B35 `test/HudLayout.test.js` 的 Boss 血條測試失敗**（進行中：@big0527，分支 fix/boss-bar-layout-test）：G38 合併後 `main` 上「the boss bar sits top centre and never on the status line, the countdown or the tally」失敗（with a countdown or a tally the bar moves down），`npm test` 不是全綠。先確認是測試過時還是血條位置真的錯，再修。
 - [~] **B31 第二章 `gate.png` 截圖比對不穩定**（進行中：@big0527，分支 fix/gate-shot-stable）：同一份程式拍兩次也會 `DIFF`（`node tools/art/compare-branch.mjs --level ch2 --shots gate`，main 對 main 連跑三次都是 DIFF，約 100–300 px、最大差 14–24，在畫面中間 509,257–791,484 一帶），每次改第二章都要重拍確認。找出那一帶在動的東西（警示燈、招牌閃爍、霧或粒子的時間沒固定），讓截圖模式下固定住，改完 main 對 main 連拍幾次都要 `same`。
 
@@ -84,6 +83,7 @@
 
 ## 已完成
 
+- B34 線上模式按 Esc 時聲音不再整個暫停：新增 `NeverPausePolicy`（永不暫停），`installAudio` 可注入 `pausePolicy`，`OnlineMode` 傳入它，音樂降音量也跟著同一個策略；單人暫停行為不變（PR #148）
 - C7e 過場 4 補兩張分鏡：c4_02 火箭全景（5 秒，由左往右搖）、c4_08 老黃被抓（3 秒），`storyboard/ch4` 的舊檔照畫面內容改名成 01–10 對上劇本鏡號；`boss.json` 十鏡齊全，約 32 秒（PR #147）
 - C7d 接上 Boss 登場和結局過場的觸發點：Boss 出現時（新事件 `BOSS_APPEARED`）播 `boss.json`、全破前播 `ending.json`；單機才播，線上不播，每段每次進頁面只播一次，播的時候遊戲停住（PR #146）
 - C7b 頂樓 Boss 登場過場：`boss.json`，`storyboard/ch4` 的 8 張圖（檔案編號和劇本鏡號錯開一格，照畫面內容命名為 c4_01、c4_03–c4_07、c4_09、c4_10），英文打字機字幕、結尾「最終戰」；`test/CutsceneScripts.test.js` 檢查所有過場腳本；缺 c4_02、c4_08 見 C7e（PR #145）
