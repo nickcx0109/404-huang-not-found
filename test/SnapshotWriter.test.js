@@ -40,7 +40,7 @@ test('a snapshot has exactly the protocol fields, rounded, and passes the client
   const frame = writer.frame(session, { tick: 12, time: 123456.7 });
   const message = writer.forViewer(frame, 41);
   assert.deepEqual(Object.keys(message).sort(),
-    ['ack', 'breakSeconds', 'enemies', 'finale', 'gauge', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tally', 'tick',
+    ['ack', 'breakSeconds', 'enemies', 'finale', 'focus', 'gauge', 'goal', 'kills', 'line', 'objective', 'pickups', 'players', 'state', 't', 'tally', 'tick',
       'time', 'wave'].sort());
   assert.deepEqual([message.t, message.tick, message.time, message.ack, message.state, message.wave, message.kills],
     ['snapshot', 12, 123457, 41, 'playing', 1, 0]);
@@ -70,6 +70,19 @@ test('a snapshot has exactly the protocol fields, rounded, and passes the client
   assert.deepEqual(message.pickups, [{ id: 'gun-1', item: 'rifle' }]);
 
   assert.deepEqual(parseServerMessage(JSON.stringify(message)), message);
+});
+
+test('every frame carries the objective focus: a marker id, or null when there is none or it is not a string', t => {
+  const { session } = arena(t);
+  const writer = new SnapshotWriter();
+  const focusOf = objective => { session.objective = objective; return writer.frame(session, { tick: 1, time: 0 }).focus; };
+  assert.equal(focusOf({ goal: 'X', focus: 'card' }), 'card');
+  assert.equal(focusOf({ goal: 'X' }), null);
+  assert.equal(focusOf({ goal: 'X', focus: 3 }), null);
+  assert.equal(focusOf({ goal: 'X', focus: null }), null);
+  session.objective = { goal: 'X', focus: 'card' };
+  const message = writer.forViewer(writer.frame(session, { tick: 2, time: 0 }), 0);
+  assert.equal(parseServerMessage(JSON.stringify(message)).focus, 'card');
 });
 
 test('weapons without rounds send null ammo; a downed player is downed and not alive', t => {

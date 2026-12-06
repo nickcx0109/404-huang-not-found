@@ -76,6 +76,15 @@ test('parseServerMessage checks field types and the optional pickups list', () =
   assert.deepEqual(parseServerMessage(JSON.stringify(withPickups)), withPickups);
 });
 
+test('parseServerMessage takes a snapshot focus that is a string, null or missing, and rejects others', () => {
+  for (const focus of ['x', null]) {
+    const message = { ...COMPLETE.snapshot, focus };
+    assert.deepEqual(parseServerMessage(JSON.stringify(message)), message);
+  }
+  assert.deepEqual(parseServerMessage(JSON.stringify(COMPLETE.snapshot)), COMPLETE.snapshot);
+  assert.equal(parseServerMessage(JSON.stringify({ ...COMPLETE.snapshot, focus: 3 })), null);
+});
+
 test('parseServerMessage requires a complete roster that includes `you`', () => {
   const rosters = [
     [],

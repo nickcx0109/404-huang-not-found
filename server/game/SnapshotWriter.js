@@ -49,6 +49,7 @@ export class SnapshotWriter {
       goal: session.objective?.goal ?? 'SURVIVE THE WAVES',
       objective: this.objective(session),
       line: session.objective?.statusLine ?? null,
+      focus: SnapshotWriter.focusOf(session),
       tally: this.tally(session),
       gauge: this.gauge(session),
       finale: session.objective?.finale === true,
@@ -209,6 +210,12 @@ export class SnapshotWriter {
     this._crateKey = key;
     this._crateFrames = 0;
     return list;
+  }
+
+  /** Id of the marker the team should head for (Objective.focus), or null; every frame, like `line`. */
+  static focusOf(session) {
+    const focus = session.objective?.focus;
+    return typeof focus === 'string' ? focus : null;
   }
 
   /** The team's key card and whether the elevator is open, { keycard, open }; undefined when the objective has no such state. */
