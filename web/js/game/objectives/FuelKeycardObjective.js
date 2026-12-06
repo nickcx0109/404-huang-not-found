@@ -17,7 +17,9 @@ function only(markers, type) {
  * The card is a flag of the whole team (AccessProgress), not an item of one player. The elevator
  * opens when the lift is full and the card is taken; riding it stores a departure that the game
  * loop hands to the level change (takeDeparture), so nothing outside needs to know this kind.
- * Floors without the card or the elevator markers still carry and show the same state.
+ * Floors without the card or the elevator markers still carry and show the same state. With `upstairs`
+ * (a marker id: the stairs) a floor that has neither sends the team there once the lift is full, and
+ * `focus` names the next thing to head for (the card, the lift or the stairs).
  */
 export class FuelKeycardObjective extends FuelObjective {
   /**
@@ -25,13 +27,21 @@ export class FuelKeycardObjective extends FuelObjective {
    * @param {string|null} [data.to]  level the elevator goes up to; required when the floor has an elevator
    * @param {string} [data.findLine]  language key of the top line once the lift is full
    * @param {string} [data.rideLine]  language key of the top line once the card is taken
+   * @param {string|null} [data.upstairs]  id of the marker of the way up, for a floor with no card or lift
+   * @param {string} [data.upFindLine]  language key of the top line there before the card is taken
+   * @param {string} [data.upRideLine]  language key of the top line there once the card is taken
    * @param {{markers?: object[]}} [level]  the level, for its fuel, keycard and elevator markers
    */
   constructor(data = {}, level = {}) {
     super(data, level);
-    const { to = null, findLine = 'status.keycard.find', rideLine = 'status.elevator.take' } = data;
+    const {
+      to = null, findLine = 'status.keycard.find', rideLine = 'status.elevator.take',
+      upstairs = null, upFindLine = 'status.keycard.upstairs', upRideLine = 'status.elevator.upstairs',
+    } = data;
     this._findLine = String(findLine);
     this._rideLine = String(rideLine);
+    this._upFindLine = String(upFindLine);
+    this._upRideLine = String(upRideLine);
     this.target = to === null ? null : String(to);
     this.accessProgress = AccessProgress.NONE;
     this._departure = null;
@@ -43,6 +53,10 @@ export class FuelKeycardObjective extends FuelObjective {
     const markers = level.markers ?? [];
     const card = only(markers, KEYCARD_MARKER);
     const lift = only(markers, ELEVATOR_MARKER);
+    this._cardMarker = card;
+    this._liftMarker = lift;
+    this._upstairs = upstairs === null ? null : (markers.find(m => m.id === String(upstairs)) ?? null);
+    if (upstairs !== null && !this._upstairs) throw new TypeError('Upstairs marker "' + upstairs + '" is not in the level');
     if (lift && !this.target) throw new TypeError('An elevator needs "to", the level it goes up to');
     this.keycard = card ? new KeycardPickup(card.id, card, {
       taken: () => this.accessProgress.keycard,
@@ -57,7 +71,16 @@ export class FuelKeycardObjective extends FuelObjective {
 
   get statusLine() {
     if (!this.complete) return super.statusLine;
-    return this.accessProgress.keycard ? this._rideLine : this._findLine;
+    const card = this.accessProgress.keycard;
+    const here = card ? this._liftMarker : this._cardMarker;
+    if (!here && this._upstairs) return card ? this._upRideLine : this._upFindLine;
+    return card ? this._rideLine : this._findLine;
+  }
+
+  /** The card, then the lift, on this floor; the way upstairs when the next one is on another floor. */
+  focusMarker() {
+    if (!this.complete) return null;
+    return (this.accessProgress.keycard ? this._liftMarker : this._cardMarker) ?? this._upstairs;
   }
 
   get interactions() { return this._parts; }
