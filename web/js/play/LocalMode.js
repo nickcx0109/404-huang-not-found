@@ -7,6 +7,7 @@ import { ChapterAdvance } from '../level/ChapterAdvance.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { travelTo } from '../level/travelTo.js';
 import { PauseExits } from '../game/PauseExits.js';
+import { StoryCues } from '../game/story/StoryCues.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
@@ -51,8 +52,14 @@ export class LocalMode extends GameMode {
       intermission: chapters.intermission,
       store: new CarryOverStore(), capture: () => this.carryOver(),
     }) : null;
+    // The roof's two cutscenes (the boss comes up; the story is won): each plays once while the game stands still.
+    this.story = StoryCues.inPage({
+      events: app.events,
+      finale: () => Boolean(app.game?.objective?.finale),
+      release: () => { if (document.pointerLockElement) document.exitPointerLock(); },
+    });
     // The pause menu's 「重新開始」／「回到主畫面」 leave a run that is still going; not while the next chapter's cutscene plays.
-    this.pauseExits = new PauseExits(app.events, this.lifecycle, { allowed: () => !this.advance?.leaving });
+    this.pauseExits = new PauseExits(app.events, this.lifecycle, { allowed: () => !this.advance?.leaving && !this.story.holding });
   }
 
   get session() {
@@ -64,8 +71,8 @@ export class LocalMode extends GameMode {
   }
 
   get canRestart() {
-    // not while the cutscene to the next chapter plays: Enter there must not restart the run underneath it
-    return this.app.game.canRestart && !this.advance?.leaving;
+    // not while a cutscene plays (the next chapter's, the ending): Enter there must not restart the run underneath it
+    return this.app.game.canRestart && !this.advance?.leaving && !this.story.holding;
   }
 
   start() {
@@ -78,7 +85,7 @@ export class LocalMode extends GameMode {
   }
 
   frame(dt, locked) {
-    if (!locked) return; // Esc pauses the game clock
+    if (!locked || this.story.holding) return; // Esc pauses the game clock; so does a cutscene
     const app = this.app;
     app.combat.update(dt);
     app.game.update(dt);
@@ -105,6 +112,7 @@ export class LocalMode extends GameMode {
   }
 
   dispose() {
+    this.story.dispose();
     this.pauseExits.dispose();
     this.advance?.dispose();
     this.lifecycle.dispose();
