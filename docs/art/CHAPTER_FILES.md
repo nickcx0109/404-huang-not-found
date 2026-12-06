@@ -64,7 +64,9 @@
 | `Lighting.js` | 天花板燈管、緊急燈、出口標示、工作燈、頂樓探照燈（光柱是畫的，不是真的燈） |
 | `Camp.js` | 營火和頂樓的營地 |
 | `TorchAir.js` | 手電筒光束裡的灰塵 |
-| `SetPieces.js` | 燃料桶、伺服器機櫃、貨梯、火箭、發射台、籠子 |
+| `SetPieces.js` | 伺服器機櫃、貨梯、火箭、發射台、籠子 |
+| `Barrels.js` | 燃料桶的三種狀態：一般（`fuel_barrel`，可以搬）、冒煙（`fuel_barrel_smoking`）、炸掉（`fuel_barrel_wrecked`），後兩種只是佈景 |
+| `OfficeKit.js` | 辦公室組件，貼著現有的牆或柱子擺、不需要碰撞箱：牆面飾條（`office_kit_wall`）、門（`office_kit_door`）、柱子護角（`office_kit_corner`）、走廊口（`office_kit_corridor`）；`office_kit_window`、`office_kit_stairs` 就是 `Building` 的窗和樓梯 |
 
 貼花的圖和材質仍在 `web/js/props/Ch3Decals.js`。
 
