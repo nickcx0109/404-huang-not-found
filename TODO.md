@@ -41,7 +41,7 @@
 - [ ] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。
 - [~] **S5b 第二章重拍機位**：S5 的打光做完了，但 `art/style/refs/ch2/` 的機位截圖還沒重拍、也還沒和 `ch2-greybox/` 比較。（進行中：@kyle614，分支 feat/ch2-refs）
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
-- [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
+- [~] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。（進行中：@kyle614，分支 feat/ch3-lighting）
 
 ## 修 bug 與效能
 
