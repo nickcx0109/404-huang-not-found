@@ -4,7 +4,8 @@ import { DEG, animate, cloud, makeCanvas, paintedOnce, seeded, smoothstep } from
 
 // ================================================================================================
 // Fog and light you can see. Three.js fog only fades things with distance; what makes the night
-// thick is added here: a low mist that drifts, a paler sky behind a far ridge, a faint cone in front of the flashlight, damp specks
+// thick is added here: a low mist that drifts, banks of mist that the wind carries past at eye
+// height, a paler sky behind a far ridge, a faint cone in front of the flashlight, damp specks
 // that show only inside the beam, and cones in front of the lamps that still burn.
 //
 // These things have to follow the camera, and a prop builder is never told about the camera.
@@ -87,6 +88,30 @@ export function lightCone(color, reach, radius, strength) {
   return cone;
 }
 
+/** One bank of mist: a soft-edged patch of cloud, as brightness (it is drawn additively). */
+function bankTexture() {
+  return paintedOnce('fog-bank', () => {
+    const S = 128;
+    const canvas = makeCanvas(S, S);
+    const g = canvas.getContext('2d');
+    const noise = cloud(S, S, 2, 2, 4, 733);
+    const data = g.createImageData(S, S);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const i = y * S + x;
+        const edge = 1 - smoothstep(0.3, 1, Math.hypot((x / S - 0.5) * 2, (y / S - 0.5) * 2.2));
+        const value = 255 * edge * (0.3 + 0.7 * smoothstep(0.3, 0.72, noise[i]));
+        data.data[i * 4] = data.data[i * 4 + 1] = data.data[i * 4 + 2] = value;
+        data.data[i * 4 + 3] = 255;
+      }
+    }
+    g.putImageData(data, 0, 0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.encoding = THREE.sRGBEncoding;
+    return texture;
+  });
+}
+
 /**
  * The far side of the valley, as brightness: black up to a ridge line with a fringe of treetops,
  * then a glow that is strongest just above the ridge and gone before the top of the image.
@@ -125,11 +150,13 @@ function ridgeTexture() {
   });
 }
 
+/** Banks of mist: how many, the side of the square around the camera they live in, the wind (m/s). */
+const BANKS = { count: 14, box: 46, windX: 0.42, windZ: 0.13 };
 /** The ring the far ridge is painted on: radius and height in metres. It must stay inside the camera's far plane. */
 const RIDGE = { radius: 31, height: 17, sunk: 2 };
 
 /**
- * Builds the weather of the level: mist layers, the far ridge,
+ * Builds the weather of the level: mist layers, banks of mist carried by the wind, the far ridge,
  * the flashlight's cone and the specks in it.
  * Returns a group to add to the scene once.
  */
@@ -271,6 +298,42 @@ export function buildWeather(factory) {
   specks.renderOrder = 21;
   weather.add(specks);
 
+  // ---- mist that moves at eye height: banks carried across the road by the wind ----------------------
+  // The sheets above lie flat, so they only show when you look down. These stand up and face the
+  // camera. They are fixed in the world, drift with the wind and wrap around the camera; all of
+  // them are one mesh whose corners are rewritten every frame. Additive: brightness is the fade.
+  const bankColor = emitterColor(factory, 'ch1FogBank', '#000000');
+  const bankCount = factory.greybox.ch1FogBank ? BANKS.count : 0;
+  const bankRnd = seeded(31);
+  const banks = [];
+  const bankUvs = [];
+  for (let i = 0; i < bankCount; i++) {
+    banks.push({
+      x: bankRnd() * BANKS.box, z: bankRnd() * BANKS.box, y: 0.5 + bankRnd() * 1.4,
+      w: 7 + bankRnd() * 6, h: 2.6 + bankRnd() * 1.8, phase: bankRnd() * 6.28, speed: 0.7 + bankRnd() * 0.6,
+    });
+    const u0 = i % 2;
+    bankUvs.push(u0, 0, 1 - u0, 0, 1 - u0, 1, u0, 0, 1 - u0, 1, u0, 1);
+  }
+  const bankGeometry = new THREE.BufferGeometry();
+  const bankPositions = new THREE.BufferAttribute(new Float32Array(bankCount * 18), 3);
+  const bankFades = new THREE.BufferAttribute(new Float32Array(bankCount * 18), 3);
+  bankGeometry.setAttribute('position', bankPositions);
+  bankGeometry.setAttribute('color', bankFades);
+  bankGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(bankUvs, 2));
+  const bankMesh = new THREE.Mesh(bankGeometry, new THREE.MeshBasicMaterial({
+    map: bankTexture(), color: bankColor, transparent: true, vertexColors: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+  }));
+  bankMesh.material.name = 'ch1:fog-bank';
+  bankMesh.userData.dynamic = true;
+  bankMesh.renderOrder = 19;
+  bankMesh.frustumCulled = false;
+  bankMesh.matrixAutoUpdate = false;
+  bankMesh.visible = bankCount > 0;
+  weather.add(bankMesh);
+  const wrap = (value, centre) => centre + ((((value - centre + BANKS.box / 2) % BANKS.box) + BANKS.box) % BANKS.box) - BANKS.box / 2;
+
   // ---- far away: the ridge across the valley, against a sky one shade paler than the fog -----------
   // The camera sees no further than the fog (about 37 m), so the ridge cannot be a real mountain.
   // It is painted on a ring that travels with the camera and never turns with it: a skybox with
@@ -307,6 +370,28 @@ export function buildWeather(factory) {
       texture.offset.set(eye.x / scale + driftX * state.time, -eye.z / scale + driftZ * state.time);
     });
     ridge.matrixWorld.makeTranslation(eye.x, RIDGE.height / 2 - RIDGE.sunk, eye.z);
+    // The corners below are world positions; whatever the weather hangs under must not move them.
+    bankMesh.matrixWorld.identity();
+    banks.forEach((bank, i) => {
+      const x = wrap(bank.x + BANKS.windX * bank.speed * state.time, eye.x);
+      const z = wrap(bank.z + BANKS.windZ * bank.speed * state.time, eye.z);
+      const dx = x - eye.x;
+      const dz = z - eye.z;
+      const dist = Math.hypot(dx, dz) || 1;
+      // gone before it reaches the face, gone before it wraps to the other side of the square
+      const fade = smoothstep(3, 8, dist) * (1 - smoothstep(14, 22, dist)) * (0.75 + 0.25 * Math.sin(state.time * 0.21 + bank.phase));
+      const rx = (-dz / dist) * bank.w / 2;
+      const rz = (dx / dist) * bank.w / 2;
+      const y0 = bank.y;
+      const y1 = bank.y + bank.h;
+      const corners = [[x - rx, y0, z - rz], [x + rx, y0, z + rz], [x + rx, y1, z + rz], [x - rx, y0, z - rz], [x + rx, y1, z + rz], [x - rx, y1, z - rz]];
+      corners.forEach((corner, k) => {
+        bankPositions.setXYZ(i * 6 + k, corner[0], corner[1], corner[2]);
+        bankFades.setXYZ(i * 6 + k, fade, fade, fade);
+      });
+    });
+    bankPositions.needsUpdate = true;
+    bankFades.needsUpdate = true;
     let torch = null;
     for (const child of camera.children) if (child.isSpotLight) torch = child;
     const lit = torch && torch.intensity > 0 ? 1 : 0;
