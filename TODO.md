@@ -75,7 +75,6 @@
   - 腳本寫成 `web/assets/cutscenes/<名字>.json`，照 `chapter2.json`：每鏡 `{ "type": "image", "image": ..., "duration": 秒數, "move": { "from": { "scale": 1 }, "to": { "scale": 1.08 } } }`（緩推 1.08、固定 1.03），字幕用 `captions`（`delaySeconds`、`charSeconds`、`lines`）跑打字機效果，最後一鏡用 `title` 標題卡。字幕只能改寫劇本裡寫好的字幕或每鏡標題，不要自己編劇情；沒有分鏡圖的鏡頭先跳過。
   - 換章時播放：在 `web/js/level/chapters.js` 下一章的 `opening` 寫腳本名字，`ChapterAdvance` 過關後會用 `ChapterIntermission`（`playCutscene`）在同一頁播完再換章；從選單選章節則走 `cutscene.html`。不在換章時播的過場（Boss 登場、結局）要在觸發的地方呼叫 `playCutscene(名字)`。
   - 檢查：`npm test`；無頭瀏覽器播一次截 2–3 張圖；Esc 可以跳過。詳細見 `docs/tech/GAMEPLAY.md`「章節串接」。
-  - [~] **C7a 過場 3：第二章 → 第三章**（9 鏡、約 28 秒，分鏡 `storyboard/ch3/` 有 c3_01–c3_08）：第二章破解完成後播，接第三章一樓。（進行中：@big0527，分支 feat/cutscene-ch3）
   - [ ] **C7b 過場 4：頂樓 Boss 登場**（10 鏡、約 32 秒，分鏡 `storyboard/ch4/` 有 c4_01–c4_07；等 G38 的 Boss）：玩家到頂樓、Boss 出現時播。
   - [ ] **C7c 過場 5：結局**（8 鏡、約 32 秒，分鏡 `storyboard/ch5/` 有 c5_01–c5_09；等 G38 的打倒 Boss／全破）：打倒 Boss 後播，播完進全破畫面。
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
@@ -88,6 +87,7 @@
 
 ## 已完成
 
+- C7a 第二章→第三章過場：`chapter3.json`，分鏡 c3_01–c3_08 配打字機字幕（只重述劇本鏡頭標題）、結尾章名卡「第三章　總部救人」，`chapters.js` 的 ch3 `opening` 接上；單機過第二章後播，選單選第三章走 `cutscene.html`；c3_07b、c3_09 沒有分鏡先略過（PR #TBD）
 - B33 拆解 `Ch3Props.js`：`Ch3Props` 只剩名字對照，builder 依類別搬到 `web/js/props/ch3/`（`Building`、`OfficeFurniture`、`OfficeFixtures`、`Wreckage`、`Stains`、`Lighting`、`Camp`、`TorchAir`、`SetPieces`，共用小工具在 `Shared.js`）；第三章三層改前改後截圖都是 `same`，`npm test` 通過。（PR #142）
 - B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼：新類別 `AttackReach`（數字在 `attackReachSettings.js`，`Enemy.canAttack` 先比腳底高度，高於或低於 1 公尺就打不到；低箱和跳起來還是打得到，高箱打不到，單機和 server 共用），`RoomServer` 加 `maxRooms`（預設 100），超過回 `server-busy`（zh-TW／en 都有訊息），修好 `tools/playtest/README.md` 的亂碼（PR #141）
 - G40 狙擊槍右鍵開鏡與穿透：新類別 `ScopeState`（純邏輯，右鍵切換、切槍／換彈／不能行動自動退鏡）、`ScopeView`（FOV 變窄、轉動變慢、圓形鏡框、藏槍模和準星）、`Weapon.scopeZoom`（預設 `null`，`Sniper` 3.5 倍，`WeaponSpecs` 線上也帶著）；右鍵仍是手上物品的第二動作（繃帶治療，狙擊槍開鏡）。新 fire mode `PiercingHitscanFire`（`maxTargets` 10）：一發穿過最多 10 隻殭屍、由近到遠各發傷害、碰到牆或燃料桶就停，只有 `Sniper` 預設使用，伺服器同規則（PR #140）。
