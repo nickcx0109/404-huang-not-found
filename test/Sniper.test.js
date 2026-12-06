@@ -84,6 +84,21 @@ for (const [distance, expectedHits] of [[119, 1], [121, 0]]) {
   });
 }
 
+test('Sniper shoots through zombies: two in a line both take damage from one round', () => {
+  const zombie = (id, z) => ({ id, position: { y: 0 }, headHeight: 1.3, damageable: { alive: true },
+    hitVolume: new Aabb(-0.3, 0, z - 0.5, 0.3, 1.8, z) });
+  const ctx = { ...context(), collision: new CollisionWorld(),
+    aim: { origin: { x: 0, y: 1, z: 0 }, direction: { x: 0, y: 0, z: -1 } },
+    enemies: [zombie('far', -40), zombie('near', -10)] };
+  const hits = [];
+  ctx.events.on(EVENTS.DAMAGE_REQUESTED, hit => hits.push(hit.targetId));
+  const gun = new Sniper();
+  gun.ownerId = 'player';
+  assert.equal(gun.fire(ctx), true);
+  assert.deepEqual(hits, ['near', 'far']);
+  assert.equal(gun.ammo, 4);
+});
+
 test('Production catalog deals a sniper that can be picked up after the controller move is synchronized', t => {
   const level = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
   const controller = { ...level.spawns.players[0] };
