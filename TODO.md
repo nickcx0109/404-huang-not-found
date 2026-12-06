@@ -89,7 +89,7 @@
 
 ## 已完成
 
-- B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼：新類別 `AttackReach`（數字在 `attackReachSettings.js`，`Enemy.canAttack` 先比腳底高度，高於或低於 1 公尺就打不到；低箱和跳起來還是打得到，高箱打不到，單機和 server 共用），`RoomServer` 加 `maxRooms`（預設 100），超過回 `server-busy`（zh-TW／en 都有訊息），修好 `tools/playtest/README.md` 的亂碼（PR #TBD）
+- B30 修正殭屍高低差攻擊判定、伺服器房間上限與文件亂碼：新類別 `AttackReach`（數字在 `attackReachSettings.js`，`Enemy.canAttack` 先比腳底高度，高於或低於 1 公尺就打不到；低箱和跳起來還是打得到，高箱打不到，單機和 server 共用），`RoomServer` 加 `maxRooms`（預設 100），超過回 `server-busy`（zh-TW／en 都有訊息），修好 `tools/playtest/README.md` 的亂碼（PR #141）
 - G40 狙擊槍右鍵開鏡與穿透：新類別 `ScopeState`（純邏輯，右鍵切換、切槍／換彈／不能行動自動退鏡）、`ScopeView`（FOV 變窄、轉動變慢、圓形鏡框、藏槍模和準星）、`Weapon.scopeZoom`（預設 `null`，`Sniper` 3.5 倍，`WeaponSpecs` 線上也帶著）；右鍵仍是手上物品的第二動作（繃帶治療，狙擊槍開鏡）。新 fire mode `PiercingHitscanFire`（`maxTargets` 10）：一發穿過最多 10 隻殭屍、由近到遠各發傷害、碰到牆或燃料桶就停，只有 `Sniper` 預設使用，伺服器同規則（PR #140）。
 - S14 第三章加回火光道具（不像桶子）：新靜態方法 `Ch3Props.campfire`（`ch3_campfire`）：地上一圈燒焦的木板、短而寬的火焰和餘燼，沿用 `greybox.ch3Fire` 的顏色、燈光、閃爍；放在 `ch3` 一樓大廳和 `ch3_2f` 前段空地，各配一個低矮碰撞，沒有高光外框（PR #139）
 - G37b 第一章過關判定、距離指引與接續第二章：站在裝甲車旁按 E 上車過關（PR #123），狀態列顯示到車的距離和方向箭頭（`TargetHint`、`Objective.hintTarget`，單機和線上都有）（PR #138）
