@@ -19,7 +19,7 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
-- [ ] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。
+- [~] **G58 頂樓只留 Boss，不要屍潮**（和 G38 一起，先跟正在做 G38 的 kyle614 講好）：G53（PR #130）把 `ch3_roof.json` 也加了 `stream` 區塊，所以頂樓一直有殭屍湧上來，但故事是頂樓打超大殭屍 Boss（`docs/story/final-boss.md`）。拿掉頂樓的 `stream`（或改成 Boss 戰自己控制的小怪），一、二樓保留。（進行中：@kyle614，分支 fix/roof-no-stream）
 - [ ] **G60 權限卡和電梯也用穿牆藍色高光**（等 G48）：G48（權限卡和電梯，kyle614 正在做）完成後，權限卡和要搭的電梯也用 G56 的穿牆外框（`XrayOutlineShell`，改色只要傳 `color`；G56 已完成），顏色用藍色，讓玩家知道下一步去哪。
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
