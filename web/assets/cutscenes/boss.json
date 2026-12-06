@@ -1,6 +1,6 @@
 {
   "name": "boss",
-  "note": "Cutscene 4, rooftop boss appears: the eight storyboard frames in docs/story/cutscenes/storyboard/ch4 (their file numbers 02-08 are shifted; each frame is named here after the script shot it shows), resized to 1600x900 webp, with slow push-ins and typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. Shots c4_02 (rocket panorama) and c4_08 have no frame and are left out. No `next`: the boss fight (G38) calls playCutscene('boss').",
+  "note": "Cutscene 4, rooftop boss appears: the ten storyboard frames in docs/story/cutscenes/storyboard/ch4 (named after the script shots they show), resized to 1600x900 webp, with slow push-ins, a left-to-right pan on the rocket panorama and typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. No `next`: the roof's StoryCues play it when the boss appears.",
   "shots": [
     {
       "id": "c4_01",
@@ -21,6 +21,30 @@
         "holdSeconds": 0.8,
         "lines": [
           "ARRIVED AT THE ROOFTOP"
+        ]
+      }
+    },
+    {
+      "id": "c4_02",
+      "type": "image",
+      "duration": 5,
+      "image": "c4_02.webp",
+      "move": {
+        "from": {
+          "scale": 1.12,
+          "x": 4
+        },
+        "to": {
+          "scale": 1.12,
+          "x": -4
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "THE ROCKET IS RIGHT THERE"
         ]
       }
     },
@@ -115,6 +139,28 @@
         "holdSeconds": 0.8,
         "lines": [
           "THE BOSS APPEARS"
+        ]
+      }
+    },
+    {
+      "id": "c4_08",
+      "type": "image",
+      "duration": 3,
+      "image": "c4_08.webp",
+      "move": {
+        "from": {
+          "scale": 1.0
+        },
+        "to": {
+          "scale": 1.03
+        }
+      },
+      "captions": {
+        "delaySeconds": 0.4,
+        "charSeconds": 0.045,
+        "holdSeconds": 0.8,
+        "lines": [
+          "HUANG IS GRABBED"
         ]
       }
     },
