@@ -1,6 +1,6 @@
 import { buildHumanoidGeometry, createHumanoid, rigidSkinMaterial } from './HumanoidRig.js';
 import { HeroMotion } from './heroMotion.js';
-import { addHeroParts } from './heroParts.js';
+import { addHeroBody } from './bodies/heroBodies.js';
 
 export class HeroMeshes {
   constructor() {
@@ -11,7 +11,7 @@ export class HeroMeshes {
   create(look) {
     if (!look) return null;
     if (!this.geometries.has(look.id)) {
-      this.geometries.set(look.id, buildHumanoidGeometry(look.width, part => addHeroParts(look, part)));
+      this.geometries.set(look.id, buildHumanoidGeometry(look.width, part => addHeroBody(look, part)));
     }
     const { mesh, bones } = createHumanoid(this.geometries.get(look.id), this.material, look.width);
     mesh.name = 'hero:' + look.id;
