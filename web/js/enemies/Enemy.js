@@ -4,6 +4,7 @@ import { Damageable } from '../entities/Damageable.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { EVENTS } from '../game/events.js';
 import { Stagger } from './Stagger.js';
+import { AttackReach } from './AttackReach.js';
 
 export class Enemy extends Entity {
   /**
@@ -26,6 +27,8 @@ export class Enemy extends Entity {
     this.radius = pathFinder.radius;
     this.height = pathFinder.height;
     this.headHeight = this.height - 0.4;
+    /** How far above or below its feet a target can be and still be hit. */
+    this.reach = new AttackReach();
     this.hitVolume = new Aabb(0, 0, 0, 0, 0, 0);
     this.route = pathFinder.createRoute();
     this._movement = { x: 0, z: 0, hitX: false, hitZ: false };
@@ -75,6 +78,7 @@ export class Enemy extends Entity {
 
   canAttack(target, ctx) {
     if (!target?.damageable.alive) return false;
+    if (!this.reach.allows(this.position.y, target.position.y ?? 0)) return false;
     const dx = target.position.x - this.position.x;
     const dz = target.position.z - this.position.z;
     const distance = Math.hypot(dx, dz);
