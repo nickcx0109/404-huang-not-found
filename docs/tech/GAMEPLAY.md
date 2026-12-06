@@ -174,6 +174,9 @@ classDiagram
 | Command／Registry（連線動作） | `ActionRegistry` 依 `action.kind` 找 `ActionHandler` 子類（`FireAction`、`SwitchAction`、`ReviveAction`…），轉成 Session 原本的 `*_REQUESTED` 命令，沒有 switch |
 | Observer（事件轉送） | `EventRelay` 訂閱 Session 的 EventBus，依 `RelayedEvent` 清單把事件抄成純資料送給房間裡每個人 |
 | Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`、`StoryBeatSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
+| State（撲擊者） | `Pouncer` 的攻擊是一台小狀態機，沿用 session 的同一個 `core/StateMachine` 和 `core/State`：`PouncerState` 子類 `StalkState`（保持距離）、`CrouchState`（蹲下預警）、`LeapState`（直線飛撲）、`PinState`（壓住並抓）、`RecoverState`（落地硬直）；`Pouncer.update` 只問目前的狀態，沒有 `switch`，要換階段就 `go('名稱')` |
+| Status effect（被壓住） | `PinnedState` 是掛在 `CombatPlayer.pin` 的狀態效果（和 G21 的 `TimedEffects` 同一類：玩家自己持有、`update` 時過期、倒地時 `clearEffects` 清掉）；`GameSession.canAct`、`isRooted`、`ReviveInteraction.targetFor` 只問 `player.pinned`，不認識撲擊者 |
+| Strategy＋Registry（撲擊者的腦和身體） | `PouncerBrain extends Brain` 選目標後讓狀態機動；身體樣子登記在 `play/bodies/zombieBodies.js`（`addPouncerParts`），姿勢登記在 `zombieMotion.js` 的 `zombieStance` 表，`ZombieMeshes`、`EnemyViewSet` 都不判斷種類 |
 | Strategy／Registry（受擊反應） | `HitReactions` 依武器 id（沒有就依傷害種類）查出一個 `HitReaction`：停頓、推開、身體後仰、頭往後甩、停格、鏡頭晃動各多少。和 `SlashStyles` 一樣，加武器只多一行 `register`，武器類別裡沒有 `if` |
 | Observer（G31） | `HitReactionSystem` 聽 `ENTITY_DAMAGED` 啟動殭屍的 `Stagger`；`BloodOnHit` 聽同一個事件噴血；`HitShake`、`HitStop` 聽自己這位玩家打出去的傷害 |
 | Observer（G46） | `AutoReload` 聽 `WEAPON_FIRED`，彈匣打空且備彈未盡就送 `RELOAD_REQUESTED`；`GameSession` 建立並在 `dispose()` 取消，所以單機和 server 都有，client 預測的槍聲（`predicted`）不算 |
@@ -419,7 +422,7 @@ G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上
 ## 新增敵人類型
 
 殭屍近戰的高低差規則（`enemies/AttackReach.js`，數字在 `enemies/attackReachSettings.js`）：`Enemy.canAttack` 先比雙方腳底高度，目標比殭屍高超過 `up`（1 公尺）或低超過 `down`（1 公尺）就打不到，單機和 server 共用同一份 `Enemy`，所以兩邊一樣。殭屍不會爬箱子，玩家站地面、起跳（最高約 0.81 公尺）、站在 1 公尺以下的矮箱上都還是打得到；站在 1.1 公尺以上的高箱（第二章有 1.1、1.15、1.4）或殭屍所在樓層差超過 1 公尺的地方，近戰碰不到。這是刻意只擋高箱：低箱殭屍還是打得到，所以矮箱不是安全點；高箱要玩家先跳上去（一次最多爬 0.85 公尺，見 `Footing`），能站上去的地方本來就有限，站上去也只是躲近戰，仍然會被爆炸和遠程效果影響。`Exploder` 沿用同一個判定，所以也不會在高箱下點燃引信。
-已註冊 `walker`、`runner`、`tank`、`exploder`，以及第三章頂樓的 `boss`（見下面「G38 最終 Boss」）。Runner：40 HP、速度 5.4、近戰 6（共用 `Enemy` 預設）；Tank：240 HP、速度 2.5、近戰 18；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家（高度差在 `AttackReach` 範圍內、視線無遮擋）時點燃引信（`FuseState`，秒數在 `enemies/exploderSettings.js`，目前 0.7 秒），引信燒著時原地不動、身體閃紅、發出 `ENEMY_FUSE_LIT`（播嘶嘶聲）；時間到，或引信期間被打死，就立刻爆炸：以身體中心為球心、半徑 3 公尺（含目標身體半徑）內、無牆壁遮擋的存活玩家**和其他殭屍**各受 40 爆炸傷害（`effects/AreaDamage.js` 的 `damageInRadius`，`spherical`），再向自己送出致死傷害，並發出 `EXPLODED`（`kind: 'exploder'`，和手榴彈同一套火光與爆炸聲）。全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline；Session 只讓標了 `friendlyFire` 的殭屍範圍傷害打到別的殭屍。自己引爆不算玩家擊殺，引信期間被玩家打死算擊殺；爆炸打死的殭屍不算擊殺；被炸死的另一隻 Exploder 若引信正燒著也會跟著爆。每次池重生只可自爆一次；引信還沒點燃就被打死不會爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
+已註冊 `walker`、`runner`、`tank`、`exploder`、`pouncer`（見下面「G65 撲擊者」），以及第三章頂樓的 `boss`（見下面「G38 最終 Boss」）。Runner：40 HP、速度 5.4、近戰 6（共用 `Enemy` 預設）；Tank：240 HP、速度 2.5、近戰 18；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家（高度差在 `AttackReach` 範圍內、視線無遮擋）時點燃引信（`FuseState`，秒數在 `enemies/exploderSettings.js`，目前 0.7 秒），引信燒著時原地不動、身體閃紅、發出 `ENEMY_FUSE_LIT`（播嘶嘶聲）；時間到，或引信期間被打死，就立刻爆炸：以身體中心為球心、半徑 3 公尺（含目標身體半徑）內、無牆壁遮擋的存活玩家**和其他殭屍**各受 40 爆炸傷害（`effects/AreaDamage.js` 的 `damageInRadius`，`spherical`），再向自己送出致死傷害，並發出 `EXPLODED`（`kind: 'exploder'`，和手榴彈同一套火光與爆炸聲）。全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline；Session 只讓標了 `friendlyFire` 的殭屍範圍傷害打到別的殭屍。自己引爆不算玩家擊殺，引信期間被玩家打死算擊殺；爆炸打死的殭屍不算擊殺；被炸死的另一隻 Exploder 若引信正燒著也會跟著爆。每次池重生只可自爆一次；引信還沒點燃就被打死不會爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
 
 1. 從 `enemies/Enemy.js`、`enemies/Walker.js`、`enemies/Brain.js`、`test/Enemy.test.js` 開始，新增自己的 Enemy 子類。
 2. constructor 接收 Factory 傳入的 dependencies，呼叫 `super(dependencies,{health,speed,brain})`。所有新生命狀態在 activate 重設；有自訂狀態時覆寫 activate 並先呼叫 super。
@@ -655,6 +658,21 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - `CombatPlayer.syncStats(time)` supplies the controller multiplier for both walking and sprinting. Expired entries are pruned after weapon updates; downing clears effects immediately, and player disposal resets the shared controller on restart/level teardown. Reviving does not restore buffs. No timers or extra event listeners are installed.
 - The existing inventory widget shows the injector icon and one-item count, and the ordinary item view shows an injector. No separate buff HUD is introduced.
 - Debug-only `__gameDebug.giveAdrenaline()` equips one injector; `fire()` uses it. `snapshot()` exposes `speedMultiplier`, `reloadRate`, and the current weapon's `reloadEndsAt` for smoke checks.
+
+## G65 撲擊者（Pouncer）
+
+原創的特殊殭屍：瘦、駝背、手臂長到膝蓋，會和玩家保持距離，蹲下一下，然後直線撲過來把人壓在地上。被壓住的人不能走、不能開槍、不能換武器、不能撿東西，要隊友把它打死或打下來；一個人玩時自己也會在幾秒後掙脫，不會卡死。
+
+- 類別：`enemies/Pouncer.js`（`extends Enemy`，生命 45、速度 4.6，比衝刺慢，所以甩得掉），腦是 `enemies/pouncer/PouncerBrain.js`（`extends Brain`，選最近的站著的玩家，已被別隻壓住的不選），攻擊是 `PouncerState` 的五個子類（`enemies/pouncer/`）。所有數字都在 `pouncerSettings.js`（凍結物件），不寫死在類別裡。
+- 階段：`StalkState` 太遠就走近、太近（< 6 m）就退開、在 6～14 m 且視線無遮擋（`LineOfSight`）且冷卻完就蹲；被逼到牆角退不了時，距離 ≥ 2 m 也會撲。`CrouchState` 蹲 0.8 秒（預警；期間被打到會被打斷，回到 `stalk` 並多等 2 秒，玩家走出 15 m 或躲到牆後也取消）。蹲完朝**當下**玩家的位置鎖定直線，`LeapState` 以 13 m/s 飛過去（弧高 1.1 m 只是畫面，判定一直在地面），碰到第一個站著的玩家（身體半徑加 0.4 m 內、高低差在 `AttackReach` 內）就壓住；撞牆或飛到線的盡頭就是撲空，進 `RecoverState`（1.4 秒，打它的空檔），之後再等 4 秒才會蹲下一次。玩家側身一步就能閃開。
+- 壓住：`PinState`。它落在玩家身後 0.6 m，每 0.5 秒抓一次（`DAMAGE_REQUESTED`，`kind: 'melee'`，傷害是 `attackDamage` 4，所以每秒 8，會被 `Difficulty.damage` 倍率影響）。三種方式放開：隊友把它打死（`PinnedState.over` 看到壞掉的 holder 就放人）；它在壓住期間累積受到 20 點傷害（`shakeOffDamage`，被打下來，不是死）；被壓住的人 4 秒後自己掙脫（`escapeSeconds`）。倒地時 `DownedHealth` 呼叫 `clearEffects()`，壓住也一併清掉。放開時撲擊者被甩到 1.5 m 外進 `recover`，玩家有 1.5 秒不會被再次壓住（`graceSeconds`）。
+- 玩家這邊：`player/PinnedState.js` 掛在 `CombatPlayer.pin`，有 `holder`、`over(time)`、`progress(time)`；`pinBy(holder, time, seconds, grace)` 和 `releasePin(time)` 是進出口。`GameSession.canAct(player)` 取代原本各處的「`canMove && alive`」：開火、換彈、副鍵、換武器、輪替、撿東西都先過它；`isRooted` 也包含 `pinned`，所以 server 的 `RemoteController` 不會移動被壓住的玩家，單機的 `MovementLock` 也一樣。`ReviveInteraction.targetFor` 不讓被壓住的人救人。
+- HUD：`PlayerStatus.pinned`（線上是 `SnapshotStatus.pinned`），`HealthWidget` 在血量上方多一行（`health.pinned`：「被撲倒了！隊友快救你」／`PINNED - TEAMMATES HELP`，倒地時換成倒地那行）。
+- 網路：同一份 `Pouncer` 在 server 的 Session 跑。快照的玩家只在被壓住時多 `pinned: true`；殭屍只在非走路時多 `pose`（`crouch`、`leap`、`pin`、`recover`）和在空中時多 `lift`（公尺），`protocol.js` 各檢查型別。`NetworkedSession.canAct` 在 `pinned` 時為假，所以線上的 `ActionForwarder` 根本不送開火。`EntityStandIns.standard()` 登記了 `pouncer`，音效和血條照常抓得到。
+- 畫面：身體在 `play/bodies/pouncerBody.js`（程序產生，沒有 GLB），外觀數字在 `zombieMotion.js` 的 `pouncer` 項；`zombieStance('crouch'|'leap'|'pin'|'recover')` 是姿勢表，`ZombieMeshes` 的 `ZombieView` 依記錄的 `pose` 以 `blendStance` 慢慢變過去，抓的時候的揮爪（`attackAt`）疊在上面。`EnemyViewSet` 讀 `record.pose` 和 `record.lift`，單機的 `localEnemyRecord` 也帶這兩欄。
+- 出怪：`WaveTable.js` 的 `SPAWN_TYPES`（`ENEMY_TYPES` 加 `pouncer`）是加權出怪（`horde`、`stream`、`ambush` 的 `types`）可以寫的種類；波次表（第幾波各幾隻）仍用 `ENEMY_TYPES`，沒有撲擊者。第一章 `horde.types` 3（約 2.9%，`ramp` 最前面兩個點設 0，開頭一段路不會出現）和 `bend` 組 4（約 4%）；第二章 `stream.types` 4（約 3.8%）；第三章（兩層樓和頂樓 Boss 戰）沒有。
+- 除錯：`?play=1&debug=1` 時 `__gameDebug.spawnEnemy(type, x, z)` 在指定位置放一隻（回傳 id），`snapshot().enemies` 多了 `type` 和 `pose`，`snapshot().pinned` 是本機玩家有沒有被壓住。
+- 測試：`PinnedState.test.js`、`PinnedInput.test.js`、`PouncerStates.test.js`（預警時間、撲的時間、命中與撲空）、`PouncerPin.test.js`（持續傷害、被打死或打下來、4 秒自己掙脫、倒地放開）、`PouncerFactory.test.js`、`PinnedHud.test.js`（HUD、快照、client 不能開火）、`PouncerBody.test.js`、`PouncerLevels.test.js`、`PouncerSession.test.js`（用 `createSession` 的真 Session 跑一次）。
 
 ## 殭屍的打擊感（G31）
 
