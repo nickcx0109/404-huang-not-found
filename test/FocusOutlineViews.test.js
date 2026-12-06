@@ -21,7 +21,7 @@ function fakes(extraProps = []) {
   };
   return { scene, props, makeOutline, outlines, created, level };
 }
-const make = (f, source = { focus: null }) => new FocusOutlineViews(f.scene, f.level, source, { props: f.props, makeOutline: f.makeOutline });
+const make = (f, source = { focus: null }, extra = {}) => new FocusOutlineViews(f.scene, f.level, source, { props: f.props, makeOutline: f.makeOutline, ...extra });
 const visible = f => f.scene.added.map(shell => shell.visible);
 
 test('one hidden shell per distinct existing prop; the scale only when the level gives one', () => {
@@ -88,4 +88,43 @@ test('dispose removes both shells and disposes each outline once', () => {
   views.dispose();
   assert.deepEqual(f.scene.removed, f.scene.added);
   assert.deepEqual(f.outlines.map(outline => outline.disposed), [1, 1]);
+});
+
+test('strength is passed to the outline only when the level gives it', () => {
+  const f = fakes();
+  f.level.objective.focusProps.b = { prop: 'door', strength: 0.4 };
+  make(f);
+  assert.deepEqual(f.outlines.map(outline => outline.options), [{ scale: 3 }, { strength: 0.4 }]);
+});
+
+test('a beacon entry adds an upright marker that shows, hides and is disposed with the prop outline', () => {
+  const f = fakes();
+  f.level.objective.focusProps.a = { prop: 'card', scale: 3, beacon: true };
+  const made = [];
+  const makeBeacon = prop => { made.push(prop.name); return { beaconOf: prop.name }; };
+  const source = { focus: null };
+  const views = make(f, source, { makeBeacon });
+  assert.deepEqual(made, ['card'], 'only the entry with beacon gets one');
+  assert.equal(f.scene.added.length, 3);
+  const beacon = f.scene.added.find(shell => shell.name === 'focus-beacon');
+  const card = f.scene.added.find(shell => shell.copy?.of === 'card');
+  assert.equal(beacon.copy.beaconOf, 'card');
+  assert.equal(beacon.visible, false);
+  assert.deepEqual(f.outlines[1].options, {}, 'the beacon is made through the same factory');
+  source.focus = 'a';
+  views.update(0);
+  assert.deepEqual([card.visible, beacon.visible], [true, true]);
+  source.focus = 'b';
+  views.update(0);
+  assert.deepEqual([card.visible, beacon.visible], [false, false]);
+  views.dispose();
+  assert.equal(f.scene.removed.length, 3);
+  assert.deepEqual(f.outlines.map(outline => outline.disposed), [1, 1, 1]);
+});
+
+test('without a makeBeacon factory a beacon entry draws no beacon', () => {
+  const f = fakes();
+  f.level.objective.focusProps.a = { prop: 'card', beacon: true };
+  make(f);
+  assert.equal(f.scene.added.length, 2);
 });

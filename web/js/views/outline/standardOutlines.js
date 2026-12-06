@@ -1,5 +1,6 @@
 import { OutlinePulse } from './OutlinePulse.js';
 import { XrayOutlineShell } from './XrayOutlineShell.js';
+import { focusBeaconMesh } from './FocusBeaconMesh.js';
 
 /** The blue of the next step's outline (the same blue as ObjectiveBeacon). */
 export const FOCUS_COLOR = '#4fa8ff';
@@ -15,6 +16,10 @@ export function standardObjectiveOutlines({ clock } = {}) {
     fuel: () => new XrayOutlineShell({ color: '#ffb03a', pulse: new OutlinePulse({ min: 0.6, max: 1 }), clock }),
     // The next step's thing (chapter 3: key card, lift, stairs, launch pad), blue and through walls;
     // FocusOutlineViews calls it once per prop, with its own scale.
-    focus: (options = {}) => new XrayOutlineShell({ color: FOCUS_COLOR, pulse: new OutlinePulse({ min: 0.4, max: 0.85 }), clock, ...options }),
+    // `strength` (0..1, default 1) scales its opacity: a big prop (the launch pad deck) reads as a tint.
+    focus: ({ strength = 1, ...options } = {}) => new XrayOutlineShell({ color: FOCUS_COLOR,
+      pulse: new OutlinePulse({ min: 0.4 * strength, max: 0.85 * strength }), clock, ...options }),
+    // The source mesh of a `beacon` entry's upright marker (FocusOutlineViews draws it with `focus`).
+    focusBeacon: focusBeaconMesh,
   };
 }

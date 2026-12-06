@@ -21,9 +21,9 @@ function accessViews({ root, objective }) {
 }
 
 /** The blue outline of the next step's prop (FocusOutlineViews); nothing without the parts it needs or a focusProps table. */
-const focusViews = ({ level, scene, props, objective, makeOutline }) =>
+const focusViews = ({ level, scene, props, objective, makeOutline, makeBeacon }) =>
   scene && props && makeOutline && level.objective?.focusProps
-    ? new FocusOutlineViews(scene, level, objective ?? new FocusMirror(), { props, makeOutline }) : null;
+    ? new FocusOutlineViews(scene, level, objective ?? new FocusMirror(), { props, makeOutline, makeBeacon }) : null;
 
 /** Huang after the roof boss: the objective's own Huang in single player, the server's word online. */
 const rescueViews = ({ objective, huang }) => new HuangView(objective ?? new HuangMirror(), { figure: huang });
@@ -71,10 +71,10 @@ export class ObjectiveViews {
       // The fuel run of a key card floor draws with the same outline as a plain fuel floor.
       .register('fuel_keycard', parts => new ObjectiveViewGroup([
         fuelViews({ ...parts, outline: outlines.fuel?.() ?? null }), ...accessViews(parts),
-        focusViews({ ...parts, makeOutline: outlines.focus ?? null })]))
+        focusViews({ ...parts, makeOutline: outlines.focus ?? null, makeBeacon: outlines.focusBeacon ?? null })]))
       .register('boss_rescue', parts => {
         const huang = rescueViews(parts);
-        const focus = focusViews({ ...parts, makeOutline: outlines.focus ?? null });
+        const focus = focusViews({ ...parts, makeOutline: outlines.focus ?? null, makeBeacon: outlines.focusBeacon ?? null });
         return focus ? new ObjectiveViewGroup([huang, focus]) : huang;
       });
   }
