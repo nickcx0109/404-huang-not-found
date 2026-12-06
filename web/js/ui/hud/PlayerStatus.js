@@ -85,6 +85,12 @@ export class PlayerStatus {
     this.yaw = 0;
     /** Enemies as plain records { id, x, z }, so a widget can tell where a hit came from. */
     this.threats = [];
+    /**
+     * Each player's part of a finished run, on the result screens only (empty while playing): plain records
+     * { id, name, hero, you, kills, revives, downs, weapon }; name is '' for the single player (the screen says
+     * 「你」), weapon is the id of the weapon fired or swung most, or null.
+     */
+    this.results = [];
     /** The other players as plain records { id, name, health, maxHealth, down, healing, hero }; hero is the one they picked online, else null. */
     this.mates = [];
   }
@@ -224,6 +230,18 @@ export class PlayerStatus {
       count++;
     }
     this.mates.length = count;
+    this._readResults(session, context, player);
     return this;
+  }
+
+  /** Fills `results` once the run has ended (a win or a loss); before that it stays empty and costs nothing. */
+  _readResults(session, context, player) {
+    const ended = session.state === 'game-over' || session.state === 'victory';
+    const rows = ended ? session.results ?? [] : [];
+    this.results.length = 0;
+    for (const row of rows) {
+      const owner = context.players.find(candidate => candidate.id === row.id);
+      this.results.push({ ...row, name: owner?.name ? PlayerStatus.nameOf(owner) : '', hero: null, you: owner === player });
+    }
   }
 }

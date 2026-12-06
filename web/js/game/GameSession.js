@@ -12,6 +12,7 @@ import { EVENTS } from './events.js';
 import { EndlessObjective } from './objectives/EndlessObjective.js';
 import { HitReactionSystem } from '../enemies/HitReactionSystem.js';
 import { AutoReload } from '../weapons/AutoReload.js';
+import { MatchStats } from './stats/MatchStats.js';
 
 export class GameSession {
   constructor(ctx, { factory, director, breakSeconds = 8,
@@ -29,7 +30,7 @@ export class GameSession {
     /** Ground pickups and ammo crate interactions, or null when the level has none. */
     this.pickups = pickups;
     const sight = new LineOfSight(ctx.collision);
-    this.revives = new ReviveInteraction(ctx.players, { canReach: (rescuer, downed) => sight.clear(rescuer, downed) });
+    this.revives = new ReviveInteraction(ctx.players, { canReach: (rescuer, downed) => sight.clear(rescuer, downed), events: ctx.events });
     /** How this level is won (an Objective); the default never wins. */
     this.objective = objective;
     this.damagePipeline = damagePipeline;
@@ -40,6 +41,8 @@ export class GameSession {
     this.breakSeconds = breakSeconds;
     this.wave = 0;
     this.kills = 0;
+    /** Per-player kills, revives, downs and weapon uses for the result screens (MatchStats). */
+    this.stats = new MatchStats(ctx.events, { isPlayer: id => Boolean(this.playerById(id)) });
     this.startRequested = false;
     this.disposed = false;
     this._spawn = { type: '', x: 0, y: 0, z: 0 };
@@ -263,7 +266,9 @@ export class GameSession {
     if (this.state !== 'playing' || entity.damageable.alive || entity.deathRecorded ||
         !this.context.enemies.includes(entity)) return;
     entity.deathRecorded = true;
-    if (this.playerById(info.sourceId)) this.kills++;
+    if (!this.playerById(info.sourceId)) return;
+    this.kills++;
+    this.context.events.emit(EVENTS.KILL_RECORDED, { killerId: info.sourceId, weaponId: info.weaponId ?? null, enemyId: entity.id });
   }
 
   /** Takes the nearest weapon on the ground, swapping it with the one in that slot. Allowed whenever players can move. */
@@ -273,6 +278,11 @@ export class GameSession {
     if (this.revives.take(player)) return true;
     if (!this.pickups) return false;
     return this.pickups.take(player, this.context);
+  }
+
+  /** One record per player, in seat order: { id, kills, revives, downs, weapon } (MatchStats.rows). */
+  get results() {
+    return this.stats.rows(this.context.players.map(player => player.id));
   }
 
   finish() {
@@ -289,6 +299,7 @@ export class GameSession {
     for (const unsubscribe of this._subscriptions) unsubscribe();
     this.staggering.dispose();
     this.autoReload.dispose();
+    this.stats.dispose();
     this.objective.dispose?.();
     this.machine.change(null);
     this.revives.dispose();

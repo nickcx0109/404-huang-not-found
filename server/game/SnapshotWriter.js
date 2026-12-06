@@ -65,6 +65,8 @@ export class SnapshotWriter {
     if (access) message.access = access;
     const huang = this.huang(session);
     if (huang) message.huang = huang;
+    const stats = this.stats(session);
+    if (stats) message.stats = stats;
     const effects = this.effects(session);
     if (effects) message.effects = effects;
     return message;
@@ -222,6 +224,15 @@ export class SnapshotWriter {
   access(session) {
     const status = session.objective?.accessStatus;
     return status ? { keycard: status.keycard, open: status.open } : undefined;
+  }
+
+  /**
+   * Each player's part of a finished run, [{id, kills, revives, downs, weapon}] (GameSession.results), for the result
+   * screens: only while the state is game-over or victory (every snapshot until the team leaves it), undefined otherwise.
+   */
+  stats(session) {
+    if (session.state !== 'game-over' && session.state !== 'victory') return undefined;
+    return session.results;
   }
 
   /** Huang on the roof after the boss, { state, x, z, yaw, rise }; undefined when the objective has no Huang. */

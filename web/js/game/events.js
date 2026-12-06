@@ -39,6 +39,12 @@ export const EVENTS = Object.freeze({
   ENTITY_DAMAGED: 'entity.damaged',
   ENTITY_DIED: 'entity.died',
   ENTITY_HEALED: 'entity.healed',
+  /** { killerId, weaponId, enemyId }: a player's blow finished a zombie and the session counted it (G66); weaponId may be null. */
+  KILL_RECORDED: 'game.kill-recorded',
+  /** { ownerId }: a player fell to zero health and lies waiting for a teammate (G66). */
+  PLAYER_DOWNED: 'player.downed',
+  /** { ownerId, targetId }: ownerId held E long enough and stood targetId back up (G66). */
+  PLAYER_REVIVED: 'player.revived',
   PLAYER_EXHAUSTED: 'player.exhausted',
   ITEM_THROWN: 'item.thrown',
   EXPLODED: 'effect.exploded',

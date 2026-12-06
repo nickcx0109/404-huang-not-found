@@ -196,6 +196,9 @@ classDiagram
 | `ENTITY_DAMAGED` | `entity.damaged` | `{entity,info,amount,health}`；Damageable 通知，amount 為實際扣血 |
 | `ENTITY_DIED` | `entity.died` | 同上；Damageable 通知，單一生命只發一次 |
 | `ENTITY_HEALED` | `entity.healed` | `{entity,sourceId,amount,health}`；`Damageable.heal` 通知，amount 為實際補的血 |
+| `KILL_RECORDED` | `game.kill-recorded` | `{killerId,weaponId,enemyId}`；`GameSession.recordDeath` 把一隻殭屍算進 `kills` 的同時通知（G66），`weaponId` 是 `DamageInfo.weaponId`，沒有就是 `null`。不轉送到線上 |
+| `PLAYER_DOWNED` | `player.downed` | `{ownerId}`；`DownedHealth` 在玩家血量歸零倒地的那一刻通知一次（G66）。不轉送到線上 |
+| `PLAYER_REVIVED` | `player.revived` | `{ownerId,targetId}`；`ReviveInteraction` 救起人時通知，`ownerId` 是救人的、`targetId` 是被救的（G66）。不轉送到線上 |
 | `AMMO_REFILLED` | `ammo.refilled` | `{ownerId,crateId}`；彈藥箱補滿時通知 |
 | `ITEM_THROWN` | `item.thrown` | `{ownerId,itemId,effect}`；`ThrowFire` 通知 |
 | `EXPLODED` | `effect.exploded` | `{kind,x,y,z,radius,ownerId}`；手榴彈爆炸通知，`EffectViews` 畫閃光 |
@@ -632,6 +635,16 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - DOM-free `TeamPresentation` owns badge text, the healing icon, and inventory capability checks. `TeamWidget` draws a CSS avatar, call sign, health bar, DOWN state and medical cross at bottom left. Rows are rebuilt only when roster IDs change.
 - The existing `HealthWidget` / `HealthMeter` show local health at bottom right, red below 30%; ammo sits above it.
 - Debug-only `__gameDebug.damagePlayer(id, amount)` and `giveBandage(id)` support teammate HUD checks, alongside `spawnTeammate()` and `kill(id)`.
+
+## G66 結算畫面每人一欄
+
+- 過關（`VictoryScreen`）、輸了（`GameOverScreen`）和全破（`GameClearScreen`）除了原本的標題和總擊殺，下面多一排欄位：每位玩家一欄，四列：**擊殺**（這個人打死的殭屍，和 `kills` 同一個算法，各欄加起來等於總數）、**救起隊友**（`PLAYER_REVIVED` 的 `ownerId` 次數）、**倒地**（`PLAYER_DOWNED` 次數）、**最常用武器**（`WEAPON_FIRED` 次數最多的武器：開槍、揮、丟都算一次，平手取先用的；一次都沒開過顯示「-」）。選「開火次數」而不是「擊殺數」，因為手榴彈、火焰的擊殺沒有武器，開火次數每次都有 `weaponId`。
+- 純邏輯在 `game/stats/`：`PlayerStats`（一個人的計數器，`toJSON()` 是 `{id,kills,revives,downs,weapon}`）和 `MatchStats`（事件匯流排的 Observer：聽 `KILL_RECORDED`、`PLAYER_REVIVED`、`PLAYER_DOWNED`、`WEAPON_FIRED`，`rows(ids)` 照座位順序回傳每人一筆，沒做事的人是 0）。`GameSession.stats` 是它，`GameSession.results` 是 `rows`，`dispose()` 時一起放掉。
+- `PlayerStatus.results`：只在 `game-over`／`victory` 才有內容（其他時候是空陣列），每筆是 `{id,name,hero,you,kills,revives,downs,weapon}`；單機 `name` 是空字串（畫面寫「你」），`hero` 是 `null`。`SnapshotStatus` 從快照的 `stats` 填同樣的欄位，名字和英雄從房間名單來。
+- 畫面：`ResultScreen` 在總擊殺和提示之間多一個 `hud-result-table`，文字由不碰 DOM 的 `ui/hud/logic/ResultColumns` 算（標題「名字 · 英雄」，多人時自己那欄加「（你）」；武器名稱查 `item.<id>`，查不到就顯示 id）；節點每人建一次、之後只改文字，人變少時多的欄隱藏。`describe()` 只在有 `results` 時才多一個 `players` 欄位，沒有就和以前一樣（舊 server 也一樣）。字串在 `result.col.*`（zh-TW 和 en）。樣式在 `hud.css` 的 `.hud-result-*`。
+- 線上：server 的 `SnapshotWriter` 在 `state` 是 `game-over` 或 `victory` 時，每張快照多送 `stats: [{id,kills,revives,downs,weapon}]`（`GameSession.results`），其他時候沒有這個欄位；`protocol.js` 驗它的形狀。client 不自己算：房間裡每個人看到同一份。
+- 換樓層（B15）：每層是新的頁面、新的 `GameSession`，`kills` 本來就從 0 重算，這些數字也一樣只算這一層，不跨章；全破畫面顯示的是頂樓這一場。
+- 測試：`PlayerStats.test.js`、`MatchStats.test.js`、`StatEvents.test.js`（三個事件和 session 的 `results`）、`HudPlayerStatus.test.js`、`NetViewModel.test.js`（`SnapshotStatus`）、`SnapshotWriter.test.js`／`NetProtocol.test.js`（快照）、`ResultColumns.test.js`、`ResultTable.test.js`（三個畫面）。
 
 ## G21 Adrenaline / timed stat effects
 

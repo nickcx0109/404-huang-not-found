@@ -245,6 +245,11 @@ export const zhTW = Object.freeze({
   'result.gameClear': '全破',
   'result.gameClearStory': '老黃得救了，四人搭上火箭前往火星。',
   'result.killSummary': '擊殺 {kills}',
+  'result.col.kills': '擊殺',
+  'result.col.revives': '救起隊友',
+  'result.col.downs': '倒地',
+  'result.col.weapon': '最常用武器',
+  'result.noWeapon': '-',
 
   // Status Line
   'status.restart': '點擊重新開始或按 Enter',
