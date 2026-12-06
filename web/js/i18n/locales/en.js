@@ -154,6 +154,7 @@ export const en = Object.freeze({
 
   // Network Errors
   'error.no-room': 'Team code not found. Please check and try again.',
+  'error.server-busy': 'The server has too many teams right now. Please try again in a moment.',
   'error.full': 'This team is full (maximum 3 players).',
   'error.started': 'This team has already started the game and cannot be joined.',
   'error.bad-level': 'Server does not have this level.',

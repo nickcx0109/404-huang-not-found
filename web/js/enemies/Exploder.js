@@ -42,11 +42,6 @@ export class Exploder extends Enemy {
     ctx.events.emit(EVENTS.ENEMY_FUSE_LIT, { x, z });
   }
 
-  canAttack(target, ctx) {
-    if (!target || Math.abs((target.position.y ?? 0) - this.position.y) >= this.height) return false;
-    return super.canAttack(target, ctx);
-  }
-
   detonate(ctx) {
     if (!this.fuse.detonate()) return;
     this._unwatchDeath();

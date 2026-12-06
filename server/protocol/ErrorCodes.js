@@ -15,5 +15,7 @@ export const ErrorCode = Object.freeze({
   NOT_REGROUPING: 'not-regrouping',
   /** `start` while the team regroups: everyone says ready instead. */
   REGROUPING: 'regrouping',
+  /** `create` while the server already holds its most rooms (`maxRooms`). */
+  SERVER_BUSY: 'server-busy',
   SERVER_ERROR: 'server-error',
 });
