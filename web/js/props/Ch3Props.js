@@ -7,6 +7,7 @@ import { OfficeFurniture } from './ch3/OfficeFurniture.js';
 import { OfficeFixtures } from './ch3/OfficeFixtures.js';
 import { Wreckage } from './ch3/Wreckage.js';
 import { Stains } from './ch3/Stains.js';
+import { Lighting } from './ch3/Lighting.js';
 
 // Ch3Props: greybox stand-ins for chapter 3 (the blacked-out office tower, server room and
 // rooftop launch pad).
@@ -113,7 +114,7 @@ export class Ch3Props extends PropSet {
     launch_pad: Ch3Props.launchPad,
     cage: Ch3Props.cage,
     ch3_ceiling: Ch3Props.ceiling,
-    ch3_ceiling_lamp: Ch3Props.ceilingLamp,
+    ch3_ceiling_lamp: Lighting.ceilingLamp,
     ch3_desk: OfficeFurniture.desk,
     ch3_chair: OfficeFurniture.chair,
     ch3_partition: OfficeFurniture.partition,
@@ -121,8 +122,8 @@ export class Ch3Props extends PropSet {
     ch3_papers: Wreckage.papers,
     ch3_debris: Wreckage.debris,
     ch3_campfire: Ch3Props.campfire,
-    ch3_emergency_light: Ch3Props.emergencyLight,
-    ch3_work_lamp: Ch3Props.workLamp,
+    ch3_emergency_light: Lighting.emergencyLight,
+    ch3_work_lamp: Lighting.workLamp,
     ch3_vent: Ch3Props.vent,
     ch3_parapet: Ch3Props.parapet,
     ch3_stairs: Ch3Props.stairs,
@@ -138,7 +139,7 @@ export class Ch3Props extends PropSet {
     ch3_glass: Wreckage.glass,
     ch3_boards: Wreckage.boards,
     ch3_barricade: Wreckage.barricade,
-    ch3_exit_sign: Ch3Props.exitSign,
+    ch3_exit_sign: Lighting.exitSign,
     ch3_window: Ch3Props.window,
     ch3_tile_floor: Ch3Props.tileFloor,
     ch3_scorch: Stains.scorch,
@@ -394,42 +395,6 @@ export class Ch3Props extends PropSet {
   }
 
   /**
-   * Strip light in the ceiling grid; the origin is at the ceiling. Most are dead. About one in
-   * ten still burns, cold and weak, one in twenty stutters, and some hang by one end.
-   * A burning tube is only a glowing surface plus a faked pool of light on the floor: no real light.
-   */
-  static ceilingLamp(ctx) {
-    const { factory, size, prop } = ctx;
-    seedParts(prop);
-    const lamp = new THREE.Group();
-    const body = new THREE.Group();
-    const housing = part(factory, 'ch3Cabinet', size.w, 0.06, size.d, 0, 0, 0);
-    housing.castShadow = false;
-    body.add(housing);
-    const state = hash01(prop, 7);
-    const lit = state < 0.11;
-    const stutter = !lit && state < 0.17;
-    const geometry = new THREE.BoxGeometry(size.w * 0.92, 0.025, size.d * 0.5);
-    let strip;
-    if (lit) strip = glowing(geometry, glowMaterial(factory, 'ch3Tube'));
-    else if (stutter) strip = glowing(geometry, glowMaterial(factory, 'ch3TubeFaint', (time) => 3 * flicker(time)));
-    else strip = new THREE.Mesh(geometry, factory.material('ch3Ceramic'));
-    strip.position.y = -0.012;
-    body.add(strip);
-    if (hash01(prop, 1) < 0.16) {
-      body.position.set(0, -size.w * 0.3, 0);
-      body.rotation.z = (28 + 22 * hash01(prop, 2)) * DEG;
-      lamp.add(stick(factory, 'ch3Cable', v3(size.w * 0.42, 0, 0), v3(size.w * 0.42, -0.12, 0), 0.008, 3));
-    } else {
-      body.position.y = -0.09;
-    }
-    lamp.add(body);
-    if (lit) lamp.add(onFloor(DECAL.glow, 7.5, 7.5, lightOn(factory, 'ch3Tube', 0.1), 0, 0, 0, 0.022 - prop.y));
-    if (stutter) lamp.add(onFloor(DECAL.glow, 7.5, 7.5, lightOn(factory, 'ch3TubeFaint', 0.32, flicker), 0, 0, 0, 0.023 - prop.y));
-    return lamp;
-  }
-
-  /**
    * Small campfire someone made on the floor: a scorch mark, a few charred planks lying in a
    * low pile, short wide flames and a bed of embers. Warm light 1 of 2: the flames and the
    * light share one flicker, so the walls brighten and darken with the fire. Low and wide,
@@ -479,48 +444,6 @@ export class Ch3Props extends PropSet {
       fire.add(light);
     }
     return fire;
-  }
-
-  /**
-   * Wall-mounted emergency lamp: its red lens pulses. Only the first few in a level (palette
-   * alarm.light.count) carry a real turning light; the rest only glow. Front toward -Z.
-   */
-  static emergencyLight(ctx) {
-    const { factory, size } = ctx;
-    const { w, h, d } = size;
-    const lamp = new THREE.Group();
-    lamp.add(part(factory, 'ch3Chair', w, h * 0.45, d, 0, 0, 0));
-    const lens = glowing(new THREE.BoxGeometry(w * 0.8, h * 0.5, d * 0.8), factory.emitters.alarmMaterial());
-    lens.position.set(0, h * 0.7, 0);
-    lamp.add(lens);
-    const rig = factory.emitters.alarmLight();
-    if (rig) {
-      rig.position.set(0, h * 0.7, -d);
-      lamp.add(rig);
-    }
-    return lamp;
-  }
-
-  /** Battery work lamp on a tripod, pointing toward the front (-Z). Warm light 2 of 2. */
-  static workLamp(ctx) {
-    const { factory, size } = ctx;
-    const h = size.h;
-    const lamp = new THREE.Group();
-    const top = v3(0, h * 0.86, 0);
-    for (let i = 0; i < 3; i++) {
-      const turn = (i / 3) * Math.PI * 2 + 0.5;
-      lamp.add(stick(factory, 'ch3Chair', v3(Math.cos(turn) * size.w * 0.5, 0, Math.sin(turn) * size.w * 0.5), top, 0.02, 4));
-    }
-    lamp.add(part(factory, 'ch3Chair', 0.42, 0.26, 0.1, 0, h * 0.84, 0));
-    const face = glowing(new THREE.BoxGeometry(0.36, 0.2, 0.02), glowMaterial(factory, 'ch3Lamp'));
-    face.position.set(0, h * 0.84 + 0.13, -0.06);
-    lamp.add(face);
-    const light = warmLight(factory, 'ch3Lamp');
-    if (light) {
-      light.position.set(0, h * 0.9, -1.2);
-      lamp.add(light);
-    }
-    return lamp;
   }
 
   /** Rooftop air handler: a big box with a dark fan opening on top. */
@@ -602,29 +525,6 @@ export class Ch3Props extends PropSet {
   }
 
   // ---- wreckage: what the building looks like after it was overrun ----------------------
-
-  /**
-   * Emergency exit sign on its own battery: a green plate with a dark arrow, the one thing
-   * still lit that says where the stairs are. It glows but lights nothing. Front toward -Z;
-   * the arrow points down, at the door it hangs over.
-   */
-  static exitSign(ctx) {
-    const { factory, size } = ctx;
-    const { w, h, d } = size;
-    const sign = new THREE.Group();
-    sign.add(part(factory, 'ch3Chair', w, h, d, 0, 0, 0));
-    const face = glowing(new THREE.BoxGeometry(w * 0.9, h * 0.8, 0.01), glowMaterial(factory, 'ch3Led'));
-    face.position.set(0, h * 0.5, -d / 2 - 0.006);
-    sign.add(face);
-    [-1, 1].forEach((side) => {
-      const stroke = part(factory, 'ch3LiftDark', w * 0.3, h * 0.16, 0.012, 0, 0, 0);
-      stroke.position.set(side * w * 0.1, h * 0.36, -d / 2 - 0.014);
-      stroke.rotation.z = side * 0.75;
-      stroke.castShadow = false;
-      sign.add(stroke);
-    });
-    return sign;
-  }
 
   /**
    * Window in an outer wall; origin at the middle of its lower edge on the wall, the room is -Z.
