@@ -42,7 +42,6 @@
 - [ ] **S5b 第二章重拍機位**：S5 的打光做完了，但 `art/style/refs/ch2/` 的機位截圖還沒重拍、也還沒和 `ch2-greybox/` 比較。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
-- [~] **S15 三位主角模型重做**：照 [characters.md](docs/story/cutscenes/characters.md) 和分鏡圖重做 A（黑色短鮑伯頭、長風衣、球棒）、B（高馬尾、軍綠外套、步槍）、C（側剃加辮子、黑皮衣灰帽兜、手槍），遊戲裡的隊友和選角畫面用同一份。用程式產生（和 Boss、老黃一樣放 `web/js/play/bodies/`，這台電腦沒有 Blender，所以不做 GLB），每位 1,500 面以內、一個 mesh 一個材質、頂點色，沿用現有七個關節和走路持槍動作；新外觀用註冊的方式接進去，建不出來就退回現在的人形。參考圖：正面 `drafts/draft_07.webp`、`ch2/09_c2_09.png`，背面 `drafts/draft_03.webp`、`ch1/10_c1_10.png`，側面 `ch1/09_c1_09.png`。完成要附面數、draw call、`?perf=1` 改前改後 FPS。（進行中：@kyle614，分支 feat/hero-models）
 
 ## 修 bug 與效能
 
@@ -67,6 +66,7 @@
 
 ## 已完成
 
+- S15 三位主角模型重做：A 黑色短鮑伯頭、長風衣、帶刺鐵絲球棒；B 高馬尾、軍綠外套、彈袋、步槍；C 側剃加辮子、黑皮衣灰帽兜、腿掛槍套、手槍。程式產生（`web/js/play/bodies/heroBody{A,B,C}.js`，共用 `heroBase.js`），用 `heroBodies.js` 註冊，建不出來會退回原本的方塊人；各一個 mesh，1440／1480／1500 個三角面；遊戲裡的隊友和選角卡片共用。線上多人沒有實測
 - S5 第二章打光：四盞路燈亮起（鈉燈色光錐和地面光斑，角落兩盞會閃）、三條街尾各有一片遠處火光讓 20 m 外的殭屍變成看得見的剪影、整個廣場有三層會飄的低霧（`props/ch2/Atmosphere.js`）；全部是畫的，真的燈還是三盞警示燈；招牌閃爍和警示燈本來就有；碰撞沒動（PR 待開）
 - B34 線上模式按 Esc 時聲音不再整個暫停：新增 `NeverPausePolicy`（永不暫停），`installAudio` 可注入 `pausePolicy`，`OnlineMode` 傳入它，音樂降音量也跟著同一個策略；單人暫停行為不變（PR #148）
 - B35 `test/HudLayout.test.js` 的 Boss 血條測試失敗：不是血條位置錯，是 Windows 的 CRLF checkout 讓測試用 `\n` 比對跨行選擇器對不上；測試讀 CSS 時先換成 LF，斷言沒放寬，GAMEPLAY.md 補上血條位置規則（PR #149）
