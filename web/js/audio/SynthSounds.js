@@ -77,6 +77,22 @@ const RECIPES = {
   wave_start: (s, m) => { s.tone(m, { f: 110, f2: 55, dur: 1.1, type: 'sawtooth', vol: 0.12 }); s.tone(m, { f: 165, f2: 82, dur: 1.1, type: 'sawtooth', vol: 0.08 }); },
   wave_clear: (s, m) => { s.tone(m, { f: 988, dur: 0.6, type: 'sine', vol: 0.18 }); s.tone(m, { f: 1319, dur: 0.6, type: 'sine', vol: 0.1, delay: 0.12 }); },
   game_over: (s, m) => { s.tone(m, { f: 220, f2: 110, dur: 1.4, type: 'sawtooth', vol: 0.12 }); s.tone(m, { f: 147, f2: 73, dur: 1.6, type: 'sawtooth', vol: 0.1, delay: 0.2 }); },
+  // Chapter 3 moments (G62): a card read, the elevator, the boss getting angry.
+  keycard_take: (s, m) => {
+    s.noise(m, { dur: 0.06, f: 2600, type: 'bandpass', q: 4, vol: 0.25 });          // card off the desk
+    s.tone(m, { f: 1320, dur: 0.08, type: 'sine', vol: 0.12, delay: 0.07 });        // reader beep
+    s.tone(m, { f: 1760, dur: 0.12, type: 'sine', vol: 0.12, delay: 0.17 });
+  },
+  lift_unlock: (s, m) => {
+    s.noise(m, { dur: 0.14, f: 420, f2: 120, vol: 0.45 });                           // lock bolt
+    s.tone(m, { f: 880, dur: 0.5, type: 'sine', vol: 0.14, delay: 0.14 });           // ding
+    s.tone(m, { f: 659, dur: 0.7, type: 'sine', vol: 0.12, delay: 0.42 });           // dong
+  },
+  boss_phase: (s, m) => {
+    s.tone(m, { f: 70, f2: 140, dur: 1.0, type: 'sawtooth', vol: 0.14 });            // roar
+    s.tone(m, { f: 55, f2: 92, dur: 1.1, type: 'sawtooth', vol: 0.1, delay: 0.05 });
+    s.noise(m, { dur: 0.9, f: 900, f2: 300, vol: 0.35 });
+  },
 };
 
 export class SynthSounds {
