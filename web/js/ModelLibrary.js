@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { GlowMaterialRegistry, GLOW_PREFIX } from './GlowMaterialRegistry.js';
+import { inFixedOrder } from './core/inFixedOrder.js';
 
 // ModelLibrary: the GLB models a level may use instead of greybox stand-ins.
 //
@@ -43,7 +44,10 @@ export class ModelLibrary {
     const wanted = Array.from(new Set(propNames)).filter((name) => this.ready.has(name));
     if (wanted.length === 0) return;
     const loader = new GLTFLoader();
-    await Promise.all(wanted.map((id) => this._loadModel(loader, id)));
+    // Downloads overlap, but the models are parsed one by one in id order: parsing creates the
+    // materials, and three.js draws in material-id order, so network order would change how
+    // overlapping surfaces resolve from one load to the next (TODO B31).
+    await inFixedOrder(wanted, (id) => this._download(id), (id, download) => this._parse(loader, id, download));
   }
 
   has(id) {
@@ -108,10 +112,24 @@ export class ModelLibrary {
     }
   }
 
-  _loadModel(loader, id) {
+  /** Fetches one GLB; resolves with its bytes, or with null after reporting why it failed. */
+  async _download(id) {
+    try {
+      const res = await fetch(this.modelsUrl + id + '.glb');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.arrayBuffer();
+    } catch (err) {
+      this._fail(id, err.message || 'load error');
+      return null;
+    }
+  }
+
+  _parse(loader, id, bytes) {
+    if (!bytes) return Promise.resolve();
     return new Promise((resolve) => {
-      loader.load(
-        this.modelsUrl + id + '.glb',
+      loader.parse(
+        bytes,
+        this.modelsUrl,
         (gltf) => {
           const template = gltf.scene;
           template.name = id;
@@ -124,15 +142,17 @@ export class ModelLibrary {
           this._templates.set(id, template);
           resolve();
         },
-        undefined,
         (err) => {
-          const reason = (err && (err.message || (err.target && 'HTTP ' + err.target.status))) || 'load error';
-          console.warn('[models] ' + id + '.glb did not load (' + reason + '); using its stand-in');
-          this.failed.push(id);
+          this._fail(id, (err && err.message) || 'load error');
           resolve();
         }
       );
     });
+  }
+
+  _fail(id, reason) {
+    console.warn('[models] ' + id + '.glb did not load (' + reason + '); using its stand-in');
+    this.failed.push(id);
   }
 }
 
