@@ -55,10 +55,14 @@ test('online: the line and the access flags follow the fuel, on both players', t
 
 test('online: the elevator needs the card; the card carries across floors and takes the team up', t => {
   const { room, game, step, go, pressE, last, me, broadcasts, deliver } = setup(t);
+  step(4);
+  assert.equal(last('p1').focus, null, 'nothing to head for before the fuel is in');
   deliver();
+  assert.equal(last('p1').focus, null, 'this ground floor has no upstairs marker');
   assert.equal(game.changeLevel(room, { target: 'upper', from: 'ground' }), true);
   step(4);
   assert.equal(last('p1').line, 'status.keycard.find');
+  for (const id of ['p1', 'p2']) assert.equal(last(id).focus, 'card');
   go('p2', -19, 0);
   step(4);
   assert.equal(me('p2').offer.note, 'prompt.elevator.needKeycard');
@@ -73,6 +77,7 @@ test('online: the elevator needs the card; the card carries across floors and ta
   step(3);
   for (const id of ['p1', 'p2']) {
     assert.equal(last(id).line, 'status.elevator.take');
+    assert.equal(last(id).focus, 'elev');
     assert.deepEqual(last(id).access, { keycard: true, open: true });
   }
   assert.ok(parseServerMessage(JSON.stringify(last('p1'))), 'the browser accepts the snapshot');
