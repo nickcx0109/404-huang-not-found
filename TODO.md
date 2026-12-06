@@ -47,6 +47,7 @@
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
+- [~] **G63 第一章清空一區後改成每 6 秒冒 10 隻，拿掉「這一區安全了」提示**（使用者 12/6 試玩後要求）：G47 清空一區後只剩零星（最多 2 隻、6 秒一隻），改成每 6 秒一次生一批 10 隻，場上同時最多 20 隻；HUD「這一區安全了，往前走」整個取消。數值放 `ch1.json` 的 `horde.zones.trickle`，一次生一批用新的方式加進去，不在 `AmbientHordeDirector` 裡判斷關卡。（進行中：@big0527，分支 feat/ch1-zone-bursts）
 - [ ] **B36 第二章破解進度條和 Boss 血條位置重疊**：`.hud-objective-bar`（第二章破解進度）和 `.hud-boss` 都在畫面上方 1.5em，沒有規則把它們錯開。現在不會同時出現（一個在第二章、一個在第三章），但之後如果有關卡同時用到就會疊在一起。在 `web/css/hud.css` 加錯開規則，`test/HudLayout.test.js` 補一項測試。
 
 ## 其他
