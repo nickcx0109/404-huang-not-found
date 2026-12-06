@@ -443,7 +443,7 @@ stateDiagram-v2
 - 單機：`level/ChapterAdvance`（`LocalMode` 建立）聽 `VICTORY`，有下一章就把 `CarryOverState`（血量、各格武器和子彈）存給下一章的第一關，然後在同一頁播下一章的過場（C6）：`ChapterAdvance` 呼叫注入的 `intermission.play(chapter)`（`play/ChapterIntermission`，`ChapterOpenings` 說有腳本才播，用 `playCutscene(chapter.opening)` 蓋在勝利畫面上，Esc 或跳過鈕結束；沒有腳本就立刻回來、壞掉也不擋路），播完再 `ChapterLauncher.enter(chapter)`：發 `ChapterTicket`、直接載入下一章第一關（不經 `cutscene.html`）。播的時候 `LocalMode.canRestart` 是 false，Enter 不會把底下的局重開。最後一章贏了照舊停在勝利畫面。
 - 到了下一章（G42）：`ChapterTicket` 加上帶來的 `CarryOverState` 表示是換章而來，第一局用 `play/RunStarts` 的 `ChainStart`（繼承 `ChapterStart`）：不顯示要點的開始畫面，改放 `ui/hud/ChapterTitleCard`（章節名稱和目標，不擋點擊，CSS 動畫 5 秒淡掉，只在 lobby 狀態出現，`blocksStart` 讓「CLICK TO START」層不出現）。瀏覽器規定換頁後要有使用者動作才能鎖滑鼠，所以 `play/FirstInputTrigger` 聽第一次 keydown／mousedown（不算 Esc、單獨的修飾鍵、Ctrl／Alt／Meta 組合和按住的重複鍵）就 `player.requestLock()`，鎖到後走原本的 lock → `mode.start()`；被瀏覽器拒絕就在下一次按鍵再要，鎖到或已開始就自己拆掉。從選單選章節來的（沒有帶東西）仍是 `ChapterStart` 的「點一下開始」。
 - 線上：`SessionRoomGame` 每步看到 `victory` 就呼叫 `nextChapter(room)`，用 `changeLevel(..., { freshFallen: true })` 換到下一章第一關；站著的人帶著東西，倒地或死掉的人在下一章重新開局。各瀏覽器因為房間的 `level` 變了自己重新載入。線上目前不播過場。
-- 要在兩章之間播過場：把腳本放進 `web/assets/cutscenes/<名字>.json`，在 `chapters.js` 下一章的 `opening` 寫那個名字。第二章的是 `chapter2.json`（`docs/story/cutscenes/storyboard/ch2/` 的分鏡轉成 1600×900 webp，緩推加打字機字幕，字幕只重述劇本鏡頭標題，結尾章名卡）；從主選單選第二章仍走 `ChapterLauncher.launch` 的 `cutscene.html`。
+- 要在兩章之間播過場：把腳本放進 `web/assets/cutscenes/<名字>.json`，在 `chapters.js` 下一章的 `opening` 寫那個名字。第二章的是 `chapter2.json`（`docs/story/cutscenes/storyboard/ch2/` 的分鏡轉成 1600×900 webp，緩推加打字機字幕，字幕只重述劇本鏡頭標題，結尾章名卡）；從主選單選第二章仍走 `ChapterLauncher.launch` 的 `cutscene.html`。第三章的是 `chapter3.json`（C7a，分鏡 c3_01–c3_08，做法同上，章名卡「第三章　總部救人」）。
 
 ### G5 頁內重開
 
