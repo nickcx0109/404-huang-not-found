@@ -19,6 +19,7 @@ export class DownedHealth extends Damageable {
     this.owner.downed = !this.alive;
     if (this.owner.downed) this.owner.clearEffects?.();
     this.events.emit(EVENTS.ENTITY_DAMAGED, { entity: this.owner, info, amount, health: this.health });
+    if (this.owner.downed) this.events.emit(EVENTS.PLAYER_DOWNED, { ownerId: this.owner.id });
     return amount;
   }
 
