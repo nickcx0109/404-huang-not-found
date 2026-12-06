@@ -39,6 +39,10 @@ test('every shot of the chapter 2 to 3 cutscene uses a registered type, an exist
     }
     if (entry.captions && entry.spec.type !== 'title') {
       assert.ok(entry.captions.duration <= entry.spec.duration, entry.id + ' finishes typing within the shot');
+      for (const line of entry.spec.captions.lines) {
+        const text = typeof line === 'string' ? line : line.text;
+        assert.equal(text, text.toUpperCase(), 'captions are upper case like the opening');
+      }
     }
   }
 });
