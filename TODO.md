@@ -56,7 +56,6 @@
 - [ ] **S5 第二章擺模型和打光**：招牌閃爍、警示燈、霧的流動；重拍所有機位存到 `art/style/refs/ch2/`，和 `ch2-greybox/` 比較。碰撞不要動。順便改善「20 m 外的殭屍只剩很淡的剪影」。
 - [ ] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。
 - [ ] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。
-- [~] **S10 角色模型**：Boss（主角是 M7；老黃已完成，見已完成的 S10）。可以再做得更好的模型都列在 [docs/art/MODEL_WISHLIST.md](docs/art/MODEL_WISHLIST.md)。（進行中：@kyle614，分支 feat/boss-huang-models）
 - [~] **S15 三位主角模型重做**：照 [characters.md](docs/story/cutscenes/characters.md) 和分鏡圖重做 A（黑色短鮑伯頭、長風衣、球棒）、B（高馬尾、軍綠外套、步槍）、C（側剃加辮子、黑皮衣灰帽兜、手槍），遊戲裡的隊友和選角畫面用同一份。用程式產生（和 Boss、老黃一樣放 `web/js/play/bodies/`，這台電腦沒有 Blender，所以不做 GLB），每位 1,500 面以內、一個 mesh 一個材質、頂點色，沿用現有七個關節和走路持槍動作；新外觀用註冊的方式接進去，建不出來就退回現在的人形。參考圖：正面 `drafts/draft_07.webp`、`ch2/09_c2_09.png`，背面 `drafts/draft_03.webp`、`ch1/10_c1_10.png`，側面 `ch1/09_c1_09.png`。完成要附面數、draw call、`?perf=1` 改前改後 FPS。（進行中：@kyle614，分支 feat/hero-models）
 
 ## 修 bug 與效能
@@ -92,6 +91,7 @@
 - G38 第三章頂樓 Boss 戰（精簡版）：`ch3_roof` 的巨型殭屍 `Boss`（`BossBrain`、兩階段、重擊與衝撞的地面警示 `telegraph`／快照 `cast`、`BossAdds` 叫小怪）、`BossObjective`（`boss`）、頂部血條（快照 `gauge`）、全破畫面（快照 `finale`），單機和線上（PR 待開）
 - S12 第三章權限卡模型和電梯門：`ch3_2f` 的 `keycard_east_office` 桌上放權限卡（`ch3_keycard`）、`elevator_core` 牆上放電梯門和按鈕面板（`ch3_elevator_door`），`Ch3AccessProps`，`AccessPropViews` 讓卡被拿走時消失、門的燈號跟著鎖的狀態變（PR 待開）
 - S10 角色模型（老黃部分）：頂樓結局的老黃身體（`bodies/huangBody.js`）與 `HuangFigure`／`HuangView`（躺著、站起來、走路）；Boss 被打倒後老黃跟著走到火箭旁、按指紋發射（`RescueObjective`、`boss_rescue`、快照 `huang`）（PR 待開）
+- S10 角色模型（Boss 部分）：頂樓 Boss 的身體（`bodies/bossBody.js`）已在遊戲裡
 - G48 第三章權限卡和電梯：`ch3_2f` 東邊辦公室的權限卡（全隊共用的旗標）加二樓樓梯間的電梯，燃料送滿且拿到卡才能搭，上頂樓；通往頂樓的樓梯永遠封死。新增 `game/access/`、`FuelKeycardObjective`（`fuel_keycard`）、`Objective.takeDeparture()`、`level/travelTo`、快照 `access`、`AccessViews`（`play=1` 光點）（PR 待開）
 - G8q 多人開房選章節與一鍵複製邀請連結（ChapterChoice／ChapterPicker、CreateIntent、TeamLinks、InviteButton／ClipboardWriter）（PR #<n>）
 - G8r 多人開局準備安全期（StartGrace／HeldDirector、快照 grace、StartCountdownWidget；暫停標題由 M10 OnlinePauseMenu 完成）（PR #<n>）
