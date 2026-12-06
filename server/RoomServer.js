@@ -12,6 +12,9 @@ import { defaultCommands } from './commands/index.js';
 /** How long a dropped player's seat is held during a game (docs/tech/NETWORK.md, 斷線重連). */
 export const REJOIN_GRACE_MS = 60_000;
 
+/** The most rooms a server holds at once, so a flood of `create` messages cannot grow memory without bound. */
+export const MAX_ROOMS = 100;
+
 /**
  * Owns every room and routes client messages to commands.
  * Transport-agnostic: a transport calls `connect`, `receive` and `disconnect`
@@ -30,6 +33,7 @@ export class RoomServer {
    *   levels?: LevelCatalog,  which `create.level` names exist; defaults to web/levels/*.json read once
    *   rejoinGraceMs?: number,  how long a dropped player's seat is held during a game
    *   tokens?: RejoinTokens,
+   *   maxRooms?: number,  `create` is refused (server-busy) while this many rooms exist
    * }} [options]
    */
   constructor({
@@ -43,7 +47,10 @@ export class RoomServer {
     levels = LevelCatalog.fromDirectory(),
     rejoinGraceMs = REJOIN_GRACE_MS,
     tokens = new RejoinTokens(),
+    maxRooms = MAX_ROOMS,
   } = {}) {
+    if (!Number.isInteger(maxRooms) || maxRooms < 1) throw new RangeError('maxRooms must be a whole number, 1 or more');
+    this.maxRooms = maxRooms;
     this.rejoinGraceMs = rejoinGraceMs;
     this.tokens = tokens;
     this.logger = logger;
@@ -107,6 +114,11 @@ export class RoomServer {
         this.logger.error(`[room-server] tick failed in room ${room.code}:`, error);
       }
     }
+  }
+
+  /** Whether no more rooms may be opened. */
+  get atCapacity() {
+    return this.rooms.size >= this.maxRooms;
   }
 
   openRoom(level) {
