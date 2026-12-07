@@ -391,7 +391,7 @@ G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上
 
 ### G17 狙擊槍
 
-- `Sniper`：傷害 150、射程 120 m、5 發彈匣／25 備彈、每發間隔 1.2 秒，換彈 2.8 秒。沿用 `Weapon` 與 `HitscanFire`，地上撿到後放主武器格。
+- `Sniper`：傷害 150（G97 起實際由 `LethalShotDamage` 決定，見下方 G97）、射程 120 m、5 發彈匣／25 備彈、每發間隔 1.2 秒，換彈 2.8 秒。沿用 `Weapon` 與 `HitscanFire`，地上撿到後放主武器格。
 - 在 `installGameplay` 的 `WeaponCatalog` 註冊，加入 `weapon` 牌堆；沿用共用拾取輪廓及 HUD 彈藥，另有側欄圖示、第一人稱模型與動畫。右鍵開鏡見下面「G40」。
 - `?play=1&debug=1` 的 `__gameDebug.giveSniper()` 可直接裝備並更新 HUD，供煙霧測試。
 
@@ -402,6 +402,14 @@ G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上
 - **線上**：伺服器的武器目錄用同一個 `new Sniper()`，所以規則一樣；每隻殭屍的傷害由伺服器各發一個 `DAMAGE_REQUESTED`（`entity.damaged` 事件各一個）。
 - **開鏡（ADS）**：持狙擊槍按右鍵切換開鏡。`Weapon.scopeZoom`（預設 `null`；`Sniper` 是 3.5 倍）表示這把武器有沒有鏡；新類別 `ScopeState`（純邏輯，`weapons/`）聽自己的 `SECONDARY_REQUESTED`，手上武器有 `scopeZoom` 才切換，並且在**切槍、開始換彈（含最後一發自動換彈）、死亡／倒地／不能行動**時自動退鏡；換彈中不能開鏡。`ScopeView`（`views/`）負責畫面：鏡頭 FOV 變成 `70 / 倍率`（約 0.12 秒緩動）、滑鼠轉動同比例變慢（`PlayerController.lookScale`）、黑色圓框＋細十字＋紅點（`hud.css` 的 `.scope-overlay`）、藏起第一人稱槍模和一般準星（`FirstPersonWeapon.visible`、`body.is-scoped`）。`PlayerCombat` 帶著它：每幀 `update`，視窗失焦／解除滑鼠鎖定就退鏡。單機（`installGameplay`）與線上（`OnlineMode`，手上武器取自 `RemoteLoadout`，`WeaponSpecs` 帶 `scopeZoom`）都接了，伺服器不需要知道開鏡。
 - **右鍵的優先順序**：右鍵永遠是「手上這件東西的第二個動作」，不是全域的治療鍵。`SECONDARY_REQUESTED` 照舊交給 Session 呼叫 `weapon.secondary(ctx)`（`Weapon` 預設什麼都不做，只有繃帶覆寫成治療前方隊友），同一個事件 `ScopeState` 也聽。拿狙擊槍：開鏡，`Sniper.secondary` 是空的，所以不會治療；拿繃帶：治療前方隊友，繃帶沒有 `scopeZoom`，所以不會開鏡；其他武器：兩邊都不做事。也就是說要治療隊友必須先切到繃帶（第 6 格），沒有衝突，也沒有任何地方判斷武器種類。
+
+### G97 狙擊槍一槍斃命，打 BOSS 扣 1%
+
+- **規則**：狙擊槍打中 BOSS 以外的殭屍（走路、跑者、坦克、自爆、撲擊者）一律直接打死；打中 BOSS 一發扣 BOSS **最大血量**的 1%（`BossRules.lethalHitShare` = 0.01；最大血量照 `Boss.muster(人數)` 算，所以多人時一發扣得多）。爆頭不會變成 2%。穿透照舊：一發照 G40 由近到遠打中最多 10 隻，每隻各自套用這條規則（BOSS 前面的殭屍死掉，BOSS 照樣扣 1%）。
+- **設計（Strategy + 多型）**：新檔 `weapons/ShotDamage.js`：抽象 `ShotDamage.infoFor({shot, enemy, ownerId, hitPart, weaponId})` 決定一發子彈對一隻殭屍造成的 `DamageInfo`。`FlatShotDamage` 是原本的「`shot.damage`」；`LethalShotDamage` 問殭屍自己 `enemy.lethalHitDamage()`。`PiercingHitscanFire` 多一個 `damage` 選項（預設 `FlatShotDamage`），`Sniper` 預設的 fire mode 換成 `new PiercingHitscanFire({ damage: new LethalShotDamage() })`。`Enemy.lethalHitDamage()` 預設回傳剩下的全部血量，`Boss` 覆寫成 `maxHealth * rules.lethalHitShare`。`Enemy`、`Sniper`、fire mode 都沒有判斷種類。
+- **固定傷害**：`DamageInfo` 多一個 `fixed`（預設 `false`）；`DamagePipeline.apply` 遇到 `fixed` 的傷害不跑規則鏈（所以 `HeadshotRule` 不會加倍）。其他武器的 `DamageInfo` 都是 `fixed: false`，行為不變。
+- **線上**：伺服器的武器目錄用同一個 `new Sniper()`、跑同一個 `GameSession.resolveDamage`，單機和線上一樣。
+- 測試：`test/SniperLethalShot.test.js`（真的殭屍和 BOSS、1／3 人、爆頭、穿透、步槍不變、pipeline 不改 `fixed`）。
 
 ### G23 衝鋒槍和左輪
 
