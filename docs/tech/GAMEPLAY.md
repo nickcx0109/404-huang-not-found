@@ -725,7 +725,16 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - `PlayerStatus.results`：只在 `game-over`／`victory` 才有內容（其他時候是空陣列），每筆是 `{id,name,hero,you,kills,revives,downs,weapon}`；單機 `name` 是空字串（畫面寫「你」），`hero` 是 `null`。`SnapshotStatus` 從快照的 `stats` 填同樣的欄位，名字和英雄從房間名單來。
 - 畫面：`ResultScreen` 在總擊殺和提示之間多一個 `hud-result-table`，文字由不碰 DOM 的 `ui/hud/logic/ResultColumns` 算（標題「名字 · 英雄」，多人時自己那欄加「（你）」；武器名稱查 `item.<id>`，查不到就顯示 id）；節點每人建一次、之後只改文字，人變少時多的欄隱藏。`describe()` 只在有 `results` 時才多一個 `players` 欄位，沒有就和以前一樣（舊 server 也一樣）。字串在 `result.col.*`（zh-TW 和 en）。樣式在 `hud.css` 的 `.hud-result-*`。
 - 線上：server 的 `SnapshotWriter` 在 `state` 是 `game-over` 或 `victory` 時，每張快照多送 `stats: [{id,kills,revives,downs,weapon}]`（`GameSession.results`），其他時候沒有這個欄位；`protocol.js` 驗它的形狀。client 不自己算：房間裡每個人看到同一份。
-- 換樓層（B15）：每層是新的頁面、新的 `GameSession`，`kills` 本來就從 0 重算，這些數字也一樣只算這一層，不跨章；全破畫面顯示的是頂樓這一場。
+- 換樓層、換章（G98）：數字算整場，從第一章一路累積到全破或中途輸掉。見下面「G98 結算統計整場累積」。
+
+## G98 結算統計整場累積
+
+- 每層、每章還是新的 `GameSession`，但換關時把到目前為止的數字交給下一關：`game/stats/RunTally`（純資料：全隊擊殺 `kills`，每人 `{id,kills,revives,downs,uses:[[武器id,次數]]}`；`uses` 整份帶著，最常用武器才能跨關重算）。`MatchStats.carry(這關的 kills)` 做出它，下一關的 `MatchStats.seed(tally)` 接（只能 seed 一次），之後每個人從之前的數字繼續加。`GameSession.carryStats()`／`continueStats(tally)` 包這兩個，`GameSession.runKills` 是之前各關加這關的全隊擊殺。
+- 畫面：`PlayerStatus.kills` 改讀 `runKills`（沒有就退回 `kills`），所以三個結算畫面的總擊殺和每人一欄（`GameSession.results`）都是整場的。`GameSession.kills` 本身還是只算這一關（波數和 `wave.cleared` 照舊）。
+- 單機換樓層：`travelTo` 呼叫 `app.mode.runStats()`（`GameMode` 預設 `null`；`LocalMode` 回傳 `app.game.carryStats()`），用 `level/RunStatsStore` 寫進 sessionStorage（key `level-flow:run-stats`，和 `CarryOverStore` 一樣記下要去的關卡）。單機換章：`ChapterAdvance` 多一個 `runStats: {save(level)}`，`LocalMode` 給它存同一個 store；存失敗不會擋住換章。下一頁 `installGameplay` 用 `RunStatsStore.take(關卡名)` 取一次，只交給第一個 `LocalMode` 的第一次 run，`createGameplayRun` 在 AI 隊友就座後 `continueStats`。AI 隊友的 id（`p2`、`p3`…）每頁一樣，所以他們的數字也跟著帶。
+- 線上：`SessionRoomGame.changeLevel`（換樓層、換章都走這裡）在新 session 建好後 `next.session.continueStats(this.session.carryStats())`；快照的 `kills` 送 `runKills`，`stats` 照舊送 `results`，所以已經是整場的。
+- 重新開始：結算畫面的「重新開始」是新的一場，從 0 算。單機重開時 `LocalMode` 不再把 tally 交給新的 run（和 `CarryOverState` 一樣只有第一次 run 拿得到），重新整理頁面時 store 已經取走了；線上重組（regroup）走 `SessionRoomGame.start`，新 session 不 seed。
+- 測試：`RunTally.test.js`（跨兩關累積、沒 seed 從 0、JSON、`RunStatsStore`、`ChapterAdvance` 存檔），`SessionRoomGame.test.js`（線上換章後 `runKills`、`results` 和快照 `kills`）。
 - 測試：`PlayerStats.test.js`、`MatchStats.test.js`、`StatEvents.test.js`（三個事件和 session 的 `results`）、`HudPlayerStatus.test.js`、`NetViewModel.test.js`（`SnapshotStatus`）、`SnapshotWriter.test.js`／`NetProtocol.test.js`（快照）、`ResultColumns.test.js`、`ResultTable.test.js`（三個畫面）。
 
 ## G21 Adrenaline / timed stat effects
