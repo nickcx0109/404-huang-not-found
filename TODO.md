@@ -26,7 +26,7 @@
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
   - [ ] **G89 倒地時收起第一人稱武器**：G82 倒地後鏡頭躺下朝上看，但手上的槍模型還照常畫在畫面右下，看起來像浮在空中；倒地時把武器放下或藏起來，救起後拿回來。
-  - [~] **G90 第二章殭屍生成速度十倍**：`web/levels/ch2.json` 的 `stream.spawnInterval` 從 1.4 秒改成 0.14 秒（同時存活上限 `maxAlive` 不變）。（進行中：@Hsu，分支 feat/ch2-spawn-rate）
+  - [~] **G91 第三章貨梯加藍色穿牆外框**：一樓還在收集燃料時，貨梯（`freight_elevator`）也要有和燃料桶一樣的穿牆外框（G86 的 `RimXrayOutlineShell`），顏色用藍色（`FOCUS_COLOR`）；燃料送滿就消失。單機和線上都要。（進行中：@Hsu，分支 feat/lift-outline）
 
 
 ## 介面與流程
@@ -69,6 +69,7 @@
 
 ## 已完成
 
+- G90 第二章殭屍生成速度十倍：`ch2.json` 的 `stream.spawnInterval` 1.4 → 0.14 秒，`maxAlive` 不變（PR #164）
 - G87 倒地和被撲倒的隊友加紅色外框：`TeammateAlert` 決定、`PushedRimOutlineShell`（骨架模型在 vertex shader 沿法線外推 3.5 cm）、`RemotePlayerViews` 掛上，單機 AI 和線上隊友共用；`LocalSquad` 姿勢多 `pinned`；倒地隊友改成躺著畫（G76 的部分）。線上沒實測（PR #163）
 - G86 穿牆高光只留外框、調暗：`RimXrayOutlineShell` 先用模板緩衝把模型本身蓋掉，只畫外圍一圈；`RimScale` 讓外框約 8 cm；燃料和焦點高光透明度 0.3～0.55（原本到 1）；模板緩衝只在 `play=1` 開（關掉時 ch2 畫面不變）；發射台拿掉 `strength: 0.4`（PR #162）
 - G84 過關不顯示結算、直接播過場：單機打贏還有下一章的關卡時不顯示勝利畫面和「按 Enter 重新開始」，直接播下一章過場；`PlayerStatus.continues`（由 `ChapterAdvance.leadsOn` 注入）、`VictoryScreen`／`StatusLine` 看它、新的 `ContinueGuard` 擋住 CLICK TO START；最後一關照樣全破結算，線上不變（PR #161）
