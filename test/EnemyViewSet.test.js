@@ -89,8 +89,22 @@ test('a fallen giant lies there longer and comes to rest behind where it stood; 
   assert.ok(Math.abs(boss.mesh.position.z - (-1.5 + topple)) < 1e-6, `rests ${boss.mesh.position.z} behind, yaw 0 faces -Z`);
   assert.equal(boss.mesh.position.x, 1);
   assert.equal(walker.mesh.position.z, 0, 'no shove, no slide');
-  for (let t = 0; t < ZOMBIE_TIMING.corpse * zombieTempo(BOSS_SCALE); t += step) set.update([], step);
-  assert.equal(set.views.has('b'), false, 'and is gone too in the end');
+});
+
+test('the fallen boss stays on the ground until the views are disposed; its id alive again replaces the corpse', () => {
+  const { set, scene } = views();
+  set.update([{ id: 'b', type: 'boss', x: 0, z: 0, yaw: 0, state: 'alive' }], 0.016);
+  set.update([{ id: 'b', type: 'boss', x: 0, z: 0, yaw: 0, state: 'dead' }], 0.016);
+  const corpse = set.views.get('b');
+  // Far past any corpse time, with the boss gone from the records (single player) or listed dead (online).
+  for (let t = 0; t < 60; t += 0.5) set.update(t < 30 ? [] : [{ id: 'b', type: 'boss', x: 0, z: 0, state: 'dead' }], 0.5);
+  assert.equal(set.views.get('b'), corpse, 'still lying there');
+  assert.ok(scene.children.includes(corpse.mesh));
+  set.update([{ id: 'b', type: 'boss', x: 3, z: 0, state: 'alive' }], 0.016);
+  assert.notEqual(set.views.get('b'), corpse, 'a fresh run brings a fresh boss');
+  assert.equal(scene.children.includes(corpse.mesh), false);
+  set.dispose();
+  assert.equal(scene.children.length, 0);
 });
 
 test('the records go to the attack warnings each frame, and the warnings are disposed with the views', () => {
