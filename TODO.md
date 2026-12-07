@@ -27,9 +27,6 @@
 - 12/7 實測回饋（使用者自己玩過後提出）：
   - [~] **G92 燃料桶改成和武器一樣的手持物件，倒地就掉在地上**：現在背燃料桶是 `FuelField` 讓桶子跟著背的人走（`barrel.follow`、`CARRY_EFFECT` 變慢），背的人倒地時桶子還黏在身上。改成和武器一樣的類別（拿在手上、佔住手、有第一人稱模型），倒地時把桶子放在倒地的位置，其他人可以撿起來繼續送。單機和線上都要；起點 `web/js/game/fuel/FuelField.js`、`FuelRules.js`、`web/js/weapons/`、`LoadoutHolder`。（進行中：@kyle614，分支 feat/fuel-held）
   - [~] **G93 被救的人也要看到救援進度條**：現在只有救人的那位 HUD 有進度（`PlayerStatus` 用 `session.revives.progressFor(player)`），倒地的人自己看不到被救到哪裡；倒地的人也要顯示同一條進度和「（名字）正在救你」。單機（AI 救你）和線上都要；起點 `web/js/ui/hud/PlayerStatus.js`、`SnapshotStatus.js`、`web/js/pickups/ReviveInteraction.js`。（進行中：@kyle614，分支 feat/revive-progress-downed）
-  - [~] **G94 第三章二樓殭屍多一點**：`ch3_2f.json` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒（仍比第二章少）。（進行中：@kyle614，分支 feat/ch3-floor-split）
-  - [~] **G95 權限卡只留外框、拿掉往上打的光柱**：`ch3_2f.json` 的 `keycard_east_office` 拿掉 `beacon: true` 和放大 3 倍的 `scale`，只剩 G86 的外框。（使用者 12/7 補充：卡要藏隱密一點，移到辦公室不顯眼的角落）（進行中：@kyle614，分支 feat/ch3-floor-split）
-  - [~] **G101 第三章燃料全部放一樓、二樓只放權限卡**（使用者 12/7）：`ch3_2f` 的 8 桶燃料（marker 和模型）搬到 `ch3` 一樓，總數維持 20 桶，二樓只剩權限卡和電梯。（進行中：@kyle614，分支 feat/ch3-floor-split）
   - [ ] **G96 頂樓 BOSS 加強**（使用者 12/7 實測：太小隻、太弱）。起點 `web/js/enemies/boss/`（`BossRules.js` 是數值，`BossBrain`、`SlamMove`／`ChargeMove`／`SwipeMove` 是招式）、`web/js/play/zombieMotion.js`（`BOSS_SCALE`）、`web/js/game/objectives/RescueObjective.js`、`web/js/views/objectives/HuangView.js`。可以拆成幾項各自認領：
     - [~] **G96d 新招式：吐腐蝕液**：新的 `Move` 子類別（照 `SlamMove` 等的寫法註冊進 `BossBrain`），朝玩家吐一團腐蝕液，落地留下一灘會持續扣血的區域（可參考燃燒瓶的火焰區域），單機和線上都要畫出來。（進行中：@kyle614，分支 feat/boss-acid）
     - [~] **G96e 老黃爆出來後 BOSS 屍體留在地上**：打倒 BOSS、老黃從身體裡爆出來時，BOSS 的屍體不要消失，躺在地上留到關卡結束。（進行中：@kyle614，分支 feat/boss-corpse）
@@ -285,3 +282,6 @@
 - B36 第一章抓 bug：被撲擊者壓住的人不能上吉普車、也不再顯示「按 E 上車」（`BoardObjective.isInside`）。直接合進 main
 - B37 第二章抓 bug：過關時本人倒地，還站著的 AI 隊友照樣帶裝備到下一章（`ChapterAdvance`、`PartyCarryStore`）；持續生成的殭屍不會出現在站在生成區的玩家 3 m 內（`StreamDirector.nearPlayer`，第三章一樓和二樓也受惠）。直接合進 main
 - B38 第三章抓 bug：線上從二樓帶桶子下樓送滿後，一樓貨梯的標籤和藍框會收掉（`FuelMirror.applySnapshot` 讀 server 的 `tally`）。直接合進 main
+- G101 第三章燃料全部放一樓：`ch3_2f` 的 8 桶（fuel_13～fuel_20，marker 和模型）搬到 `ch3` 一樓，位置用碰撞和尋路挑過（離其他桶至少 7.5 m、不在殭屍生成點和燒過的桶旁邊），總數仍是 20 桶；二樓只剩權限卡和電梯。直接合進 main
+- G95 權限卡藏起來：拿掉 `beacon: true` 和 `scale: 3`，卡從辦公室中間的桌上移到南邊角落、翻倒的桌子後面的地上（從辦公室門口看不到）；燃料送滿後仍有 G86 的穿牆外框。直接合進 main
+- G94 第三章二樓殭屍多一點：`ch3_2f` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒。直接合進 main
