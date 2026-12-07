@@ -25,8 +25,6 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
-  - [~] **G86 穿牆高光只留外框、調暗**：`XrayOutlineShell` 關掉深度測試後整個外殼蓋在模型上，看起來是一整塊實心的亮色（火箭、燃料桶等）；所有會變成實心覆蓋的高光都改成只畫模型外圍一圈，並降低亮度。（進行中：@Hsu，分支 feat/outline-rim）
-  - [~] **G87 倒地和被撲倒的隊友加紅色外框**：隊友倒地或被撲擊者壓住時，身上加一圈紅色外框高光（隔牆也看得到，用 G86 的外框做法），救起或脫困就消失；單機 AI 和線上隊友都要有。（進行中：@Hsu，分支 feat/teammate-alert-outline，等 G86 合進 main 再開工）
   - [ ] **G89 倒地時收起第一人稱武器**：G82 倒地後鏡頭躺下朝上看，但手上的槍模型還照常畫在畫面右下，看起來像浮在空中；倒地時把武器放下或藏起來，救起後拿回來。
 
 
@@ -51,6 +49,7 @@
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
 - [ ] **G75 單機清路障後殭屍尋路不更新**：單機清掉路障時 `installLevelFlow` 只藏模型，沒有 `pathFinder.invalidate()`（線上的 `RoomLevelFlow` 有）；G70 只在有 AI 時補（`LocalSquad.invalidatePaths`），沒有 AI 時殭屍可能還以為那裡過不去。先確認是不是真的會卡，再決定要不要改。起點：web/js/level/installLevelFlow.js、web/js/play/LocalMode.js 的 `_watchBarricades`、server/game/RoomLevelFlow.js。
 - [ ] **G76 檢查線上倒地隊友的顯示**：`RemotePlayerViews` 用 `record.alive !== false` 決定要不要畫，快照的 `alive` 是 `damageable.alive`（`SnapshotWriter`），倒地時就是 false，線上倒地的隊友可能是被藏起來、不是躺著。先在兩個瀏覽器確認，再決定怎麼改。單機的 G70 一律給 `alive: true`，沒有動線上。起點：web/js/play/RemotePlayerViews.js:58、server/game/SnapshotWriter.js:89。
+  - 12/7 G87 順手改了：倒地的隊友不再因為快照 `alive: false` 被藏起來，改成躺著畫並加紅框；還沒用兩個瀏覽器實測線上。
 
 ## 其他
 
@@ -69,6 +68,8 @@
 
 ## 已完成
 
+- G87 倒地和被撲倒的隊友加紅色外框：`TeammateAlert` 決定、`PushedRimOutlineShell`（骨架模型在 vertex shader 沿法線外推 3.5 cm）、`RemotePlayerViews` 掛上，單機 AI 和線上隊友共用；`LocalSquad` 姿勢多 `pinned`；倒地隊友改成躺著畫（G76 的部分）。線上沒實測（PR #163）
+- G86 穿牆高光只留外框、調暗：`RimXrayOutlineShell` 先用模板緩衝把模型本身蓋掉，只畫外圍一圈；`RimScale` 讓外框約 8 cm；燃料和焦點高光透明度 0.3～0.55（原本到 1）；模板緩衝只在 `play=1` 開（關掉時 ch2 畫面不變）；發射台拿掉 `strength: 0.4`（PR #162）
 - G84 過關不顯示結算、直接播過場：單機打贏還有下一章的關卡時不顯示勝利畫面和「按 Enter 重新開始」，直接播下一章過場；`PlayerStatus.continues`（由 `ChapterAdvance.leadsOn` 注入）、`VictoryScreen`／`StatusLine` 看它、新的 `ContinueGuard` 擋住 CLICK TO START；最後一關照樣全破結算，線上不變（PR #161）
 - G82 倒地時視角看天花板：`DownedView`（純數字）＋`DownedCamera`，倒地 0.6 秒內眼睛從 1.7 m 降到 0.3 m、往上仰 78 度、頭歪 9 度，倒地時滑鼠只能左右 20 度、上下 8 度，救起 0.8 秒站回原本的方向；`PlayerController.viewPose` 掛鉤，單機和線上都接上（線上沒在瀏覽器實測）（PR #160）
 - G85 第三章貨梯標記改成固定標籤：和隊友名牌同一個 `NameTag`（`views/tags/`：`TagLook`、`TagSize` 策略），穿牆、螢幕上固定大小（像 5 m 外的隊友名牌），不再放大、脈動，背燃料桶時只有字變金色（PR #159）
