@@ -29,6 +29,26 @@ export class LoadoutHolder extends WeaponHolder {
     return this.weapons[LOADOUT_SLOTS.indexOf(slot)] ?? null;
   }
 
+  /** Whether `slot` is kept for good (the pistol, the bat): nobody takes its weapon from the ground. */
+  static keeps(slot) {
+    return KEPT.has(slot);
+  }
+
+  /**
+   * Takes the weapon out of `slot` and lets go of it (drop): the slot is empty afterwards, and if it was in hand the
+   * next slot that holds something is taken. Returns the weapon, or null when the slot was empty.
+   */
+  release(slot) {
+    const index = LOADOUT_SLOTS.indexOf(slot);
+    const weapon = this.weapons[index] ?? null;
+    if (!weapon) return null;
+    if (index === this.index) weapon.holster?.();
+    weapon.drop();
+    this.weapons[index] = null;
+    if (index === this.index && !this.cycle(1)) this.index = -1;
+    return weapon;
+  }
+
   /** Puts a weapon into its empty slot (the starting loadout). The first one added is taken in hand. */
   add(weapon) {
     if (this.weapons.includes(weapon)) throw new Error('Weapon already held');

@@ -7,6 +7,7 @@ import { SquadOrder } from './SquadOrder.js';
 import { TeammateBrain } from './TeammateBrain.js';
 import { SquadChangeRule } from './SquadChangeRule.js';
 import { SoloHeroes } from '../game/heroes/SoloHeroes.js';
+import { LeftBehind } from '../game/LeftBehind.js';
 
 const TAU = Math.PI * 2;
 
@@ -261,13 +262,18 @@ export class LocalSquad {
   }
 
   /**
-   * Sends the last AI away while the game runs (G74); what it carried goes with it, as when an online teammate
-   * leaves. Whether anyone is down is the caller's rule (SquadChangeRule). The AI that stays keeps its brain (G81).
+   * Sends the last AI away while the game runs (G74). What it carried that someone else could take is left on the
+   * ground where it stood (G81, LeftBehind); its pistol and bat go with it. Whether anyone is down is the caller's
+   * rule (SquadChangeRule). The AI that stays keeps its brain (G81).
    */
   leave() {
     if (this.disposed || this.session.disposed || !SquadChangeRule.ACTIVE.includes(this.session.state)) return false;
     if (this._tracks.length === 0) return false;
     const { id } = this._tracks.pop();
+    const { context } = this.session;
+    const pathFinder = context.pathFinder;
+    new LeftBehind({ lineFree: pathFinder ? (ax, az, bx, bz) => pathFinder.lineFree(ax, az, bx, bz) : undefined })
+      .drop(this.session.playerById(id), this.session.pickups?.weaponPickups, context.events);
     this.session.removePlayer(id);
     this.controllers.delete(id);
     this.botSquad?.remove(id);

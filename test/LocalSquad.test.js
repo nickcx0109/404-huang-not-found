@@ -483,6 +483,42 @@ test('leave sends the last AI away with its things and its revive hold (G74)', t
   assert.doesNotThrow(() => run(squad, session, 0.2));
 });
 
+test('an AI sent away leaves its gun and items on the ground where it stood, for the person to take (G81)', t => {
+  const { squad, session, ctx, human } = running(t);
+  squad.join(near(human));
+  const ai = session.playerById('p2');
+  const rifle = new Rifle();
+  rifle.ammo = 9;
+  ai.weapons.equip(rifle);
+  ai.weapons.equip(createWeaponCatalog().create('bandage'));
+  const at = { x: ai.position.x, z: ai.position.z };
+  const field = session.pickups.weaponPickups;
+  const before = field.pickups.length;
+  const dropped = [];
+  ctx.events.on(EVENTS.WEAPON_DROPPED, event => dropped.push(event.weaponId));
+  assert.equal(squad.leave(), true);
+  assert.deepEqual(dropped, ['rifle', 'bandage']);
+  const laid = field.pickups.slice(before);
+  assert.deepEqual(laid.map(pickup => pickup.weapon.id), ['rifle', 'bandage']);
+  assert.equal(laid[0].weapon, rifle, 'the very gun, with its rounds');
+  assert.equal(rifle.ammo, 9);
+  for (const pickup of laid) assert.ok(dist(pickup.position, at) <= 1, 'where the AI stood');
+  // The person walks over and takes the rifle.
+  human.controller.x = laid[0].position.x;
+  human.controller.z = laid[0].position.z;
+  session.update(0.01);
+  assert.equal(field.take(human, ctx), true);
+  assert.equal(human.weapons.inSlot('primary'), rifle);
+});
+
+test('an AI that leaves with only its pistol and bat leaves nothing behind (G81)', t => {
+  const { squad, session, human } = running(t);
+  squad.join(near(human));
+  const before = session.pickups.weaponPickups.pickups.length;
+  squad.leave();
+  assert.equal(session.pickups.weaponPickups.pickups.length, before);
+});
+
 test('leave does nothing in the lobby', t => {
   const { squad } = setup(t);
   squad.resize(1);

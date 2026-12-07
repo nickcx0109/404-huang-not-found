@@ -35,7 +35,12 @@ export class WeaponPickupViews {
       [pool, new OutlineShell({ color, pulse: new OutlinePulse({ min: 0.72, max: 1, perSecond: PULSE_PER_SECOND }), clock })]));
     this.views = new Map();
     for (const pickup of field.pickups) this.views.set(pickup.id, this._create(pickup));
-    this._unsubscribe = events.on(EVENTS.WEAPON_PICKED_UP, ({ pickupId }) => this.refresh(pickupId));
+    const unsubscribe = [
+      events.on(EVENTS.WEAPON_PICKED_UP, ({ pickupId }) => this.refresh(pickupId)),
+      // A weapon laid down while the game runs (G81) is a pickup the field did not have at the start.
+      events.on(EVENTS.WEAPON_DROPPED, ({ pickupId }) => this.refresh(pickupId)),
+    ];
+    this._unsubscribe = () => { for (const off of unsubscribe) off(); };
   }
 
   _create(pickup) {
@@ -62,10 +67,13 @@ export class WeaponPickupViews {
     this.outlineMaterial.opacity = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(now * PULSE_PER_SECOND));
   }
 
+  /** Redraws one pickup; one the views have not met yet (laid down while the game runs) gets its view now. */
   refresh(pickupId) {
-    const view = this.views.get(pickupId);
     const pickup = this.field.pickups.find(candidate => candidate.id === pickupId);
-    if (view && pickup) this._fit(view, pickup);
+    if (!pickup) return;
+    const view = this.views.get(pickupId);
+    if (view) this._fit(view, pickup);
+    else this.views.set(pickup.id, this._create(pickup));
   }
 
   _fit(view, pickup) {

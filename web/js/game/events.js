@@ -69,6 +69,8 @@ export const EVENTS = Object.freeze({
   ROUND_LOADED: 'weapon.round-loaded',
   WEAPON_CHANGED: 'weapon.changed',
   WEAPON_PICKED_UP: 'weapon.picked-up',
+  /** { ownerId, pickupId, weaponId }: a weapon was laid on the ground as a new pickup (G81: a dismissed AI's things). Local only. */
+  WEAPON_DROPPED: 'weapon.dropped',
   AMMO_REFILLED: 'ammo.refilled',
   FUEL_LIFTED: 'fuel.lifted',
   FUEL_DELIVERED: 'fuel.delivered',

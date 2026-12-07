@@ -14,9 +14,24 @@ export const WEAPON_MARKER = 'weapon';
  * Pure logic: views read `pickups` and listen for WEAPON_PICKED_UP.
  */
 export class PickupField {
+  /** Id prefix of the pickups `place` adds while the game runs; level markers never use it. */
+  static DROPPED = 'dropped-';
+
   constructor(catalog, pickups = []) {
     this.catalog = catalog;
     this.pickups = pickups;
+    this._placed = 0;
+  }
+
+  /**
+   * Lays `weapon` on the ground at `position` as a new pickup (G81: what a dismissed AI teammate carried), taken like
+   * any other. Its id is `dropped-<n>`, new every time. Returns the pickup; the caller tells the views.
+   */
+  place(weapon, position, radius = 1.2) {
+    if (!weapon || !this.catalog.has(weapon.id)) throw new RangeError('Cannot place unknown weapon ' + weapon?.id);
+    const pickup = new WeaponPickup(PickupField.DROPPED + ++this._placed, { x: position.x, y: position.y ?? 0, z: position.z }, weapon, radius);
+    this.pickups.push(pickup);
+    return pickup;
   }
 
   /**
