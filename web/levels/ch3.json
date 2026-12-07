@@ -418,7 +418,7 @@
   },
 
   "stream": { "maxAlive": 8, "perExtraPlayer": 2, "spawnInterval": 2.2, "types": { "walker": 72, "runner": 18, "tank": 4, "exploder": 6 } },
-  "objective": { "type": "fuel_keycard", "required": 10, "total": 20, "depot": "lift", "upstairs": "to_ch3_2f",
+  "objective": { "type": "fuel_keycard", "required": 10, "total": 20, "depot": "lift", "depotProp": "freight_elevator", "upstairs": "to_ch3_2f",
     "focusProps": { "to_ch3_2f": { "prop": "ch3_stairs" } } },
   "markers": [
     {"id": "fuel_01", "type": "fuel", "x": -13, "z": 5, "r": 0.8},
