@@ -24,8 +24,8 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [ ] **G70 單機的 AI 隊友**：G51 只做了線上房間（一個人要先建立隊伍）。單機要能加 AI：LocalMode 多座位（CombatPlayer + 一般 controller）、用 RemotePlayerViews 的方式畫隊友、在瀏覽器跑 BotSquad 的 TeammateBrain、CarryOverState 帶多人。起點：docs/tech/GAMEPLAY.md〈G51 AI 隊友〉、web/js/play/installGameplay.js、server/game/BotSquad.js。
-- [ ] **G71 AI 隊友不在隊友旁邊引爆**：AI 打死貼著真人的 Exploder（或打到燃料桶）會炸到隊友；瞄準前檢查目標種類和離隊友的距離（Perception 的 sighting 要多帶 type）。起點：web/js/bots/behaviours/EngageBehaviour.js、web/js/enemies/Exploder.js。
+- [~] **G70 單機的 AI 隊友**：G51 只做了線上房間（一個人要先建立隊伍）。單機要能加 AI：LocalMode 多座位（CombatPlayer + 一般 controller）、用 RemotePlayerViews 的方式畫隊友、在瀏覽器跑 BotSquad 的 TeammateBrain、CarryOverState 帶多人。起點：docs/tech/GAMEPLAY.md〈G51 AI 隊友〉、web/js/play/installGameplay.js、server/game/BotSquad.js。（進行中：@kyle614，分支 feat/local-ai-teammate）
+- [~] **G71 AI 隊友不在隊友旁邊引爆**：AI 打死貼著真人的 Exploder（或打到燃料桶）會炸到隊友；瞄準前檢查目標種類和離隊友的距離（Perception 的 sighting 要多帶 type）。起點：web/js/bots/behaviours/EngageBehaviour.js、web/js/enemies/Exploder.js。（進行中：@kyle614，分支 feat/ai-blast-safety）
 
 ## 介面與流程
 
