@@ -12,6 +12,8 @@ import { BOSS_RULES } from '../enemies/boss/BossRules.js';
  * zombie's reaching pose: a hunched giant's hang straight down to the ground beside it instead of reaching metres
  * ahead (a swing of the claws still lifts them). `haze` (default 0.85, ZombieMeshes) is how much of its
  * distance the fog counts: a 14 m giant looms out of the fog from across a roof a zombie would vanish into.
+ * `remains` (default false): the fallen body is never cleared away and lies there until the level ends (the boss,
+ * whose corpse Huang bursts out of).
  */
 /** How many times a normal zombie's size the boss is drawn: the same number that sizes its hit volume. */
 export const BOSS_SCALE = BOSS_RULES.scale;
@@ -28,7 +30,8 @@ const appearances = new Map(Object.entries({
   // pale swollen belly it swallowed Huang into, long arms ending in huge hands. Its legs swing short of a zombie's
   // (`swing`) so its slow giant steps match its stride, and it topples back past its feet (`topple`) when it falls.
   boss: { width: 1.6, stature: 0.95, hunch: 0.5, coat: 0x8a734c, trousers: 0x5e4a32, skin: 0x9a8560, stride: 0.55,
-    swing: 0.62, recoil: 0.15, abdomen: 1.35, reach: 1.3, topple: 1.15, armHang: 0.95, haze: 0.45, scale: BOSS_SCALE },
+    swing: 0.62, recoil: 0.15, abdomen: 1.35, reach: 1.3, topple: 1.15, armHang: 0.95, haze: 0.45, scale: BOSS_SCALE,
+    remains: true },
 }).map(([type, appearance]) => [type, Object.freeze(appearance)]));
 
 export const zombieAppearance = type => appearances.get(type);

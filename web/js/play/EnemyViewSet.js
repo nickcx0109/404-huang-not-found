@@ -14,7 +14,8 @@ const FUSE_RED = 0xff240b;
  * `{id, type, x, y?, z, yaw?, state, fusing?, pose?, lift?, cast?}`; its `type` picks the look and the size
  * (`zombieScale`) from the appearance table, `fusing` (a lit exploder) flashes it red, `pose` (a Pouncer's
  * 'crouch', 'leap', 'pin' or 'recover') holds the body in that stance, `lift` raises it that many metres off the
- * ground, and a `cast` (an attack winding up) is drawn on the ground by `casts`.
+ * ground, and a `cast` (an attack winding up) is drawn on the ground by `casts`. A type whose look
+ * `remains` (the boss) keeps its fallen body on the ground until the views are disposed (the level ends).
  * This class does not touch three.js itself: EnemyViews hands it the real model builders.
  */
 export class EnemyViewSet {
@@ -75,6 +76,12 @@ export class EnemyViewSet {
     for (const record of records) {
       seen.add(record.id);
       let view = this.views.get(record.id);
+      // A body left lying (`remains`) whose id comes back alive (a fresh run): the old corpse makes way.
+      if (view?.remains && view.diedAt !== undefined && record.state !== 'dead') {
+        this.remove(view);
+        this.views.delete(record.id);
+        view = null;
+      }
       if (!view && record.state === 'dead') continue;
       if (!view) view = this.create(record);
       if (record.state === 'dead') view.diedAt ??= this.time;
@@ -99,7 +106,7 @@ export class EnemyViewSet {
     for (const [id, view] of this.views) {
       if (view.diedAt === undefined && seen.has(id)) continue;
       const deathAge = this.time - view.diedAt;
-      if (view.zombie && deathAge < ZOMBIE_TIMING.corpse * view.tempo) {
+      if (view.zombie && (view.remains || deathAge < ZOMBIE_TIMING.corpse * view.tempo)) {
         this.slideCorpse(view, deathAge);
         view.zombie.update(dt, 0, this.time - view.attackAt, this.time - view.hitAt, deathAge, view.rocked ? view.react : null);
         continue;
@@ -139,6 +146,8 @@ export class EnemyViewSet {
       holdUntil: -Infinity, fuseAt: null, rocked: false, shove: 0, slideFrom: null,
       react: { seconds: 0.3, lean: 0, head: 0 },
       recoil: look?.recoil ?? 1,
+      // A body that stays where it fell until the level ends (the boss) instead of being cleared away.
+      remains: Boolean(look?.remains),
       // A giant falls and lies there longer (zombieTempo), and may go over backwards past its feet.
       tempo: zombieTempo(scale), topple: zombie ? (look?.topple ?? 0) * scale : 0 };
     mesh.position.set(record.x, (record.y ?? 0) + view.offset, record.z);

@@ -81,6 +81,23 @@ export const BOSS_RULES = Object.freeze({
   summonRingMin: 5,
   summonRingMax: 8,
   summonRadius: 8,
+
+  /**
+   * Spit: rears back for `spitWindup`, then spits a glob of acid from its mouth at where the player it chases stood
+   * when it began; the glob lands `spitFlight` seconds later and leaves a pool of `spitPoolRadius` (to the edge of
+   * a player's body) that burns every player in it `spitDamagePerSecond` for `spitPoolSeconds`. Wind-up and flight
+   * together (2.1 s) leave a walking player the time to get out of the ring before it lands.
+   */
+  spitWindup: 0.9,
+  spitFlight: 1.2,
+  spitRecover: 0.6,
+  spitCooldown: 7,
+  /** It only spits at a player this far away (centre to centre) with nothing in between. */
+  spitMinRange: 9,
+  spitMaxRange: 26,
+  spitPoolRadius: 3,
+  spitPoolSeconds: 6,
+  spitDamagePerSecond: 12,
 });
 
 /** Rules counted in whole zombies. */
@@ -108,6 +125,10 @@ export function bossRules(overrides = {}) {
   if (rules.summonWindup <= 0) throw new RangeError('A summon needs a wind-up players can see');
   if (rules.summonRunnerShare > 1 || rules.summonNearShare > 1) throw new RangeError('Summon shares are shares (0..1)');
   if (rules.summonRingMin > rules.summonRingMax) throw new RangeError('Summon ring is empty');
+  for (const key of ['spitWindup', 'spitFlight', 'spitPoolRadius', 'spitPoolSeconds']) {
+    if (rules[key] <= 0) throw new RangeError('Boss rule "' + key + '" must be more than 0');
+  }
+  if (rules.spitMinRange >= rules.spitMaxRange) throw new RangeError('Spit range is empty');
   return Object.freeze(rules);
 }
 
