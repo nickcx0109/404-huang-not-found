@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** A server path and the web/js path it re-exports (G70: the browser cannot load server/). */
 const MOVED = [
@@ -35,6 +36,6 @@ function sources(dir) {
 
 test('nothing under web/js imports server/ (the deployed server only serves web/ and art/)', () => {
   const pattern = /from\s+['"][^'"]*\/server\/|import\(\s*['"][^'"]*\/server\//;
-  const offenders = sources(new URL('web/js', root).pathname).filter(file => pattern.test(readFileSync(file, 'utf8')));
+  const offenders = sources(fileURLToPath(new URL('web/js', root))).filter(file => pattern.test(readFileSync(file, 'utf8')));
   assert.deepEqual(offenders, []);
 });
