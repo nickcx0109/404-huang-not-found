@@ -3,6 +3,7 @@ import { LocalSeatLink } from './LocalSeatLink.js';
 import { RemoteController } from '../seat/RemoteController.js';
 import { seatPlayer } from '../game/createSession.js';
 import { TeamCarry } from '../game/TeamCarry.js';
+import { SoloHeroes } from '../game/heroes/SoloHeroes.js';
 
 const TAU = Math.PI * 2;
 
@@ -71,14 +72,18 @@ export class LocalSquad {
    * @param {number} [parts.humanSpawn]  spawn index the person took; AIs take the others in order
    * @param {object} [parts.botOptions]  BotSquad options (skill, randomFor, searchesPerStep, maxSightChecks, createBrain)
    * @param {() => number} [parts.clock]  ms, only for stats (performance.now in the page)
+   * @param {string|null} [parts.hero]  the hero the person chose ('A', 'B', 'C'), or null: not chosen (G73)
    * @param {(ms: number) => void} [parts.onStep]  told how long each BotSquad.update took (the browser bench, G78)
    */
-  constructor({ session, humanSpawn = 0, botOptions = {}, clock = () => 0, onStep = null }) {
+  constructor({ session, humanSpawn = 0, botOptions = {}, clock = () => 0, onStep = null, hero = null }) {
     this.session = session;
     this.humanSpawn = humanSpawn;
     this.botOptions = botOptions;
     this.clock = clock;
     this.onStep = onStep;
+    this._hero = hero;
+    /** Counts changes of hero, so the drawn models know to be made again (RemotePlayerViews keeps the look it was built with). */
+    this.heroVersion = 0;
     this.controllers = new Map();
     this.link = new LocalSeatLink({ session, controllers: this.controllers, now: () => this._clockMs });
     this.botSquad = null;
@@ -96,6 +101,42 @@ export class LocalSquad {
 
   get ids() {
     return this._tracks.map(track => track.id);
+  }
+
+  /** The hero the person chose, or null. */
+  get hero() {
+    return this._hero;
+  }
+
+  /** The person's hero changed (the solo setup screen, in the lobby): the AIs take the others. */
+  setHero(chosen) {
+    this._hero = chosen ?? null;
+    this._tagHeroes();
+    this.heroVersion++;
+  }
+
+  /**
+   * Writes the heroes on the players, as a label for the views like `name` (it changes no rule). Until the person
+   * has chosen nobody carries one, which is how single player always looked.
+   */
+  _tagHeroes() {
+    const { players } = this.session.context;
+    const tagged = SoloHeroes.tags(this._hero);
+    if (players[0]) players[0].hero = tagged ? this._hero : null;
+    this._tracks.forEach((track, index) => {
+      const player = this.session.playerById(track.id);
+      if (player) player.hero = tagged ? SoloHeroes.ai(this._hero, index) : null;
+    });
+  }
+
+  heroOf(id) {
+    return this.session.playerById(id)?.hero ?? null;
+  }
+
+  /** The seats in drawing order for RemotePlayerViews: the person first, then each AI, with the hero each wears. */
+  roster(localId) {
+    return [{ id: localId, hero: this.session.context.players[0]?.hero ?? null },
+      ...this.ids.map(id => ({ id, hero: this.heroOf(id) }))];
   }
 
   nameOf(id) {
@@ -129,6 +170,7 @@ export class LocalSquad {
       this.controllers.set(id, controller);
       this._tracks.push(new SeatTrack(id, controller));
     }
+    this._tagHeroes();
     this.botSquad?.dispose();
     this.botSquad = count > 0
       ? new BotSquad({ session: this.session, controllers: this.controllers, botIds: this.ids, ...this.botOptions }).connect(this.link)

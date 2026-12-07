@@ -309,3 +309,37 @@ test('without onStep a step is as before', t => {
   squad.resize(1);
   assert.doesNotThrow(() => squad.step(0.05));
 });
+
+test('with no hero chosen nobody carries a hero tag (G73)', t => {
+  const { squad, ctx } = setup(t, { hero: null });
+  squad.resize(2);
+  assert.deepEqual(ctx.players.map(p => p.hero), [null, null, null]);
+  assert.deepEqual(squad.roster('player-local'),
+    [{ id: 'player-local', hero: null }, { id: 'p2', hero: null }, { id: 'p3', hero: null }]);
+});
+
+test('setHero tags the person and the AIs with the other heroes', t => {
+  const { squad, ctx } = setup(t);
+  squad.resize(2);
+  const heroes = () => ctx.players.map(p => p.hero);
+  const before = squad.heroVersion;
+  squad.setHero('B');
+  assert.deepEqual(heroes(), ['B', 'A', 'C']);
+  assert.equal(squad.hero, 'B');
+  assert.equal(squad.heroVersion, before + 1);
+  assert.equal(squad.heroOf('p3'), 'C');
+  assert.deepEqual(squad.roster('player-local').map(r => r.hero), ['B', 'A', 'C']);
+  squad.setHero('A');
+  assert.deepEqual(heroes(), ['A', 'B', 'C']);
+  squad.setHero(null);
+  assert.deepEqual(heroes(), [null, null, null]);
+  assert.equal(squad.heroVersion, before + 3);
+});
+
+test('a hero chosen at construction is given to the AIs as they are seated', t => {
+  const { squad, ctx } = setup(t, { hero: 'C' });
+  squad.resize(1);
+  assert.deepEqual(ctx.players.map(p => p.hero), ['C', 'A']);
+  squad.resize(2);
+  assert.deepEqual(ctx.players.map(p => p.hero), ['C', 'A', 'B']);
+});
