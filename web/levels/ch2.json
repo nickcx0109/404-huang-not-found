@@ -137,7 +137,7 @@
     ]
   },
 
-  "stream": { "maxAlive": 14, "perExtraPlayer": 3, "spawnInterval": 1.4, "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8, "pouncer": 4 } },
+  "stream": { "maxAlive": 14, "perExtraPlayer": 3, "spawnInterval": 0.14, "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8, "pouncer": 4 } },
   "objective": { "type": "hack", "seconds": 180, "label": "objective.hackGate", "goal": "HOLD THE GATE UNTIL THE LOCK OPENS" },
   "markers": [
     { "id": "gate_lock", "type": "objective", "x": 4.6, "z": 16.5, "r": 1 },
