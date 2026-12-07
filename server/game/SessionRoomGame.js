@@ -306,12 +306,7 @@ export class SessionRoomGame extends RoomGame {
     this.inputs.delete(playerId);
     this.squad?.remove(playerId);
     if (!this.controllers.delete(playerId) || !this.session) return;
-    const ctx = this.session.context;
-    const player = this.session.playerById(playerId);
-    this.session.revives.hold(playerId, false);
-    if (!player) return;
-    ctx.players.splice(ctx.players.indexOf(player), 1);
-    player.dispose();
+    this.session.removePlayer(playerId);
   }
 
   end(room) {
