@@ -122,6 +122,22 @@ test('a beacon entry adds an upright marker that shows, hides and is disposed wi
   assert.deepEqual(f.outlines.map(outline => outline.disposed), [1, 1, 1]);
 });
 
+test('a makeBeaconOutline factory draws the beacon instead of the prop outline factory', () => {
+  const f = fakes();
+  f.level.objective.focusProps.a = { prop: 'card', beacon: true };
+  const beaconOutlines = [];
+  const makeBeaconOutline = options => {
+    const outline = { options, disposed: 0, around(copy) { return { copy, visible: true }; }, dispose() { this.disposed++; } };
+    beaconOutlines.push(outline);
+    return outline;
+  };
+  const views = make(f, { focus: null }, { makeBeacon: prop => ({ beaconOf: prop.name }), makeBeaconOutline });
+  assert.equal(beaconOutlines.length, 1);
+  assert.equal(f.outlines.length, 2, 'card and door only');
+  views.dispose();
+  assert.equal(beaconOutlines[0].disposed, 1);
+});
+
 test('without a makeBeacon factory a beacon entry draws no beacon', () => {
   const f = fakes();
   f.level.objective.focusProps.a = { prop: 'card', beacon: true };

@@ -21,9 +21,14 @@ function accessViews({ root, objective }) {
 }
 
 /** The blue outline of the next step's prop (FocusOutlineViews); nothing without the parts it needs or a focusProps table. */
-const focusViews = ({ level, scene, props, objective, makeOutline, makeBeacon }) =>
+const focusViews = ({ level, scene, props, objective, makeOutline, makeBeacon, makeBeaconOutline }) =>
   scene && props && makeOutline && level.objective?.focusProps
-    ? new FocusOutlineViews(scene, level, objective ?? new FocusMirror(), { props, makeOutline, makeBeacon }) : null;
+    ? new FocusOutlineViews(scene, level, objective ?? new FocusMirror(), { props, makeOutline, makeBeacon, makeBeaconOutline })
+    : null;
+
+/** The focus parts of an outline table (see standardObjectiveOutlines). */
+const focusParts = outlines => ({ makeOutline: outlines.focus ?? null, makeBeacon: outlines.focusBeacon ?? null,
+  makeBeaconOutline: outlines.focusBeaconOutline ?? undefined });
 
 /** Huang after the roof boss: the objective's own Huang in single player, the server's word online. */
 const rescueViews = ({ objective, huang }) => new HuangView(objective ?? new HuangMirror(), { figure: huang });
@@ -71,10 +76,10 @@ export class ObjectiveViews {
       // The fuel run of a key card floor draws with the same outline as a plain fuel floor.
       .register('fuel_keycard', parts => new ObjectiveViewGroup([
         fuelViews({ ...parts, outline: outlines.fuel?.() ?? null }), ...accessViews(parts),
-        focusViews({ ...parts, makeOutline: outlines.focus ?? null, makeBeacon: outlines.focusBeacon ?? null })]))
+        focusViews({ ...parts, ...focusParts(outlines) })]))
       .register('boss_rescue', parts => {
         const huang = rescueViews(parts);
-        const focus = focusViews({ ...parts, makeOutline: outlines.focus ?? null, makeBeacon: outlines.focusBeacon ?? null });
+        const focus = focusViews({ ...parts, ...focusParts(outlines) });
         return focus ? new ObjectiveViewGroup([huang, focus]) : huang;
       });
   }

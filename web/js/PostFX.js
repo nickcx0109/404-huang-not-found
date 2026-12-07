@@ -168,9 +168,16 @@ const FINAL_FRAGMENT = [
 ].join('\n');
 
 export class PostFX {
-  /** @param {THREE.WebGLRenderer} renderer */
-  constructor(renderer, { antialias, search = globalThis.location?.search || '' } = {}) {
+  /**
+   * @param {THREE.WebGLRenderer} renderer
+   * @param {object} [options]
+   * @param {boolean} [options.stencil]  give the scene target a stencil buffer (x-ray outlines mask the model
+   *   out of their rim with it, see RimXrayOutlineShell). Off by default: a depth+stencil buffer has more depth
+   *   bits than a depth-only one, which moves a few z-fighting pixels, so only gameplay asks for it.
+   */
+  constructor(renderer, { antialias, stencil = false, search = globalThis.location?.search || '' } = {}) {
     this.renderer = renderer;
+    this.stencil = stencil;
     this.hdr = PostFX.supportsHalfFloatTargets(renderer);
     if (!this.hdr) {
       console.warn('PostFX: half-float render targets unavailable, using 8-bit (expect some banding).');
@@ -288,7 +295,7 @@ export class PostFX {
       format: THREE.RGBAFormat,
       type: this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType,
       depthBuffer,
-      stencilBuffer: false,
+      stencilBuffer: depthBuffer && this.stencil,
     });
   }
 
