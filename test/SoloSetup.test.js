@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
+import { MenuHud } from '../web/js/ui/hud/MenuHud.js';
+import { SoloSetupScreen } from '../web/js/ui/hud/SoloSetupScreen.js';
+import { TeammatePicker } from '../web/js/ui/hud/menu/TeammatePicker.js';
+import { Settings } from '../web/js/core/Settings.js';
+import { I18n } from '../web/js/i18n/I18n.js';
+
+function fakeNode(tag) {
+  const classes = new Set();
+  const node = {
+    tag, hidden: false, textContent: '', value: '', disabled: false, children: [], attributes: {}, onclick: null,
+    parentElement: null, focused: 0, className: '',
+    classList: { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name),
+      toggle: (name, force) => { if (force ?? !classes.has(name)) classes.add(name); else classes.delete(name); } },
+    appendChild(child) { node.children.push(child); child.parentElement = node; return child; },
+    setAttribute(name, value) { node.attributes[name] = value; },
+    addEventListener() {},
+    remove() {},
+    focus() { node.focused++; node.ownerDoc.activeElement = node; },
+  };
+  return node;
+}
+
+function fakeDoc() {
+  const listeners = {};
+  const doc = {
+    activeElement: null,
+    createElement(tag) { const node = fakeNode(tag); node.ownerDoc = doc; return node; },
+    addEventListener(type, listener) { (listeners[type] ??= []).push(listener); },
+    removeEventListener() {},
+    key(key) {
+      const event = { key, target: null, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {} };
+      for (const listener of listeners.keydown ?? []) listener(event);
+      return event;
+    },
+  };
+  return doc;
+}
+
+function settingsStore() {
+  const store = new Map();
+  return new Settings({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
+}
+
+test('TeammatePicker marks the saved count, saves a choice and follows the language', () => {
+  const settings = settingsStore();
+  const i18n = new I18n();
+  settings.set('aiTeammates', 1);
+  const picker = new TeammatePicker(fakeDoc(), settings, { i18n });
+  const pressed = () => [...picker.buttons.values()].map(button => button.attributes['aria-pressed']);
+  assert.deepEqual(pressed(), ['false', 'true', 'false']);
+  assert.equal(picker.buttons.get(2).textContent, '2 位');
+  picker.buttons.get(2).onclick();
+  assert.equal(settings.get('aiTeammates'), 2);
+  assert.deepEqual(pressed(), ['false', 'false', 'true']);
+  assert.equal(picker.buttons.get(2).classList.contains('is-selected'), true);
+  i18n.setLocale('en');
+  picker.retranslate();
+  assert.deepEqual([...picker.buttons.values()].map(button => button.textContent), ['None', 'One', 'Two']);
+  assert.equal(picker.label.textContent, 'AI teammates');
+  picker.dispose();
+  assert.equal(picker.buttons.get(0).onclick, null);
+});
+
+test('SoloSetupScreen focuses 「開始」, starts once, goes back, and walks the counts with the arrows', () => {
+  const doc = fakeDoc();
+  const calls = [];
+  const settings = settingsStore();
+  const screen = new SoloSetupScreen(doc, { settings, onStart: () => calls.push('start'), onBack: () => calls.push('back'), i18n: new I18n() });
+  assert.equal(screen.titleEl.textContent, '單人模式');
+  settings.set('aiTeammates', 2);
+  screen.enter();
+  assert.equal(screen.el.hidden, false);
+  assert.equal(doc.activeElement, screen.startButton);
+  assert.equal(screen.picker.buttons.get(2).attributes['aria-pressed'], 'true', 'enter() reads the setting again');
+  assert.equal(screen.onKey({ key: 'ArrowRight' }), false, 'on 「開始」 the arrows are the menu\'s');
+  assert.equal(screen.onKey({ key: 'Escape' }), false, 'Esc is left to the menu');
+  screen.picker.buttons.get(0).focus();
+  assert.equal(screen.onKey({ key: 'ArrowRight' }), true);
+  assert.equal(doc.activeElement, screen.picker.buttons.get(1));
+  screen.onKey({ key: 'ArrowLeft' });
+  screen.onKey({ key: 'ArrowLeft' });
+  assert.equal(doc.activeElement, screen.picker.buttons.get(2), 'it wraps round');
+  screen.startButton.onclick();
+  screen.backButton.onclick();
+  assert.deepEqual(calls, ['start', 'back']);
+  assert.equal(screen.startButton.textContent, '開始');
+});
+
+test('MenuHud with soloSquad opens the setup screen first; its start is the old single-player start', async () => {
+  const doc = fakeDoc();
+  const launched = [];
+  const chapters = {
+    catalog: ChapterCatalog.standard(), openings: null, currentLevel: 'ch2',
+    launcher: { launch: chapter => { launched.push(chapter.id); return 'opening'; } },
+  };
+  const settings = settingsStore();
+  const menu = new MenuHud(doc, null, { settings, i18n: new I18n(), chapters, soloSquad: { settings } });
+  menu.sync({ state: 'lobby' });
+  const visible = () => menu.el.children.find(node => node.attributes.role === 'dialog' && !node.hidden);
+  const main = visible();
+  main.children.find(node => node.className === 'hud-menu-actions').children[0].onclick();
+  assert.equal(visible().attributes['aria-label'], '單人模式');
+  assert.notEqual(visible(), main);
+  assert.deepEqual(launched, [], 'nothing starts yet');
+  doc.key('Escape');
+  assert.equal(visible(), main, 'Esc is back to the main menu');
+  main.children.find(node => node.className === 'hud-menu-actions').children[0].onclick();
+  const setup = visible();
+  const start = setup.children.find(node => node.tag === 'button' && node.textContent === '開始');
+  start.onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(launched, ['ch1']);
+  menu.dispose();
+});
+
+test('MenuHud without soloSquad has no setup screen', () => {
+  const doc = fakeDoc();
+  let started = 0;
+  const menu = new MenuHud(doc, null, { settings: settingsStore(), i18n: new I18n() });
+  menu.onStartClick(() => { started++; });
+  menu.sync({ state: 'lobby' });
+  const main = menu.el.children.find(node => node.attributes.role === 'dialog' && !node.hidden);
+  main.children.find(node => node.className === 'hud-menu-actions').children[0].onclick();
+  assert.equal(started, 1);
+  assert.equal(menu.el.children.find(node => node.attributes.role === 'dialog' && !node.hidden), main);
+  menu.dispose();
+});

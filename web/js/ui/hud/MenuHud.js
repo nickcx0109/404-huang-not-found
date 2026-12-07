@@ -5,6 +5,7 @@ import { ChapterSelectScreen } from './ChapterSelectScreen.js';
 import { IntroScreen } from './IntroScreen.js';
 import { ProfileScreen } from './ProfileScreen.js';
 import { SettingsScreen } from './SettingsScreen.js';
+import { SoloSetupScreen } from './SoloSetupScreen.js';
 import { KeyHints } from './menu/KeyHints.js';
 import { FocusRing } from './menu/FocusRing.js';
 import { MenuRouter } from './logic/MenuRouter.js';
@@ -25,14 +26,16 @@ export class MenuHud extends HudWidget {
    * @param {Document} doc
    * @param {MenuScreen|null} multiplayer  the wired multiplayer entry, or null without a server
    * @param {{openMultiplayer?: boolean, settings?: Settings, qualityOverride?: string|null, i18n?: I18n,
-   *   profile?: PlayerProfile|null, intro?: boolean, chapters?: object|null}} [options]
+   *   profile?: PlayerProfile|null, intro?: boolean, chapters?: object|null, soloSquad?: {settings: Settings}|null}} [options]
    *   intro: open with the title sequence;
    *   chapters: { catalog, openings, currentLevel, launcher, selectable? } makes 「單人模式」 start the
    *   story at its first chapter (its opening cutscene, then the chapter); the chapter select is hidden
    *   behind C pressed five times on the main menu (SecretKeySequence), or opened by 「單人模式」 itself
    *   with `selectable` (`?chapters=1`). Without it the button starts the loaded level at once.
+   *   soloSquad: { settings } puts the solo setup screen (AI teammates, G70) between 「單人模式」 and all of that;
+   *   without it the button starts as it always did.
    */
-  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null, intro = false, chapters = null } = {}) {
+  constructor(doc, multiplayer = null, { openMultiplayer = false, settings, qualityOverride, i18n = I18n.default, profile = null, intro = false, chapters = null, soloSquad = null } = {}) {
     super(doc, 'menu');
     this.el.className += ' hud-screen';
     this.el.hidden = true;
@@ -42,9 +45,10 @@ export class MenuHud extends HudWidget {
 
     const back = () => this.back();
     const start = () => this.#start?.();
-    const solo = !chapters ? start
+    const soloStart = !chapters ? start
       : chapters.selectable ? () => this.go('chapters')
         : () => this.#startStory(chapters, start);
+    const solo = soloSquad ? () => this.go('solo') : soloStart;
     const actions = [
       { id: 'solo', labelKey: 'menu.solo', label: '單人模式', activate: solo },
       { id: 'multiplayer', labelKey: 'menu.multiplayer', label: '多人模式', activate: () => this.go('multiplayer') },
@@ -60,6 +64,9 @@ export class MenuHud extends HudWidget {
     const shortcuts = chapters ? [{ sequence: new SecretKeySequence(), activate: () => this.go('chapters') }] : [];
     this.register('main', new MainMenuScreen(doc, actions, { i18n, profile, shortcuts }));
     this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
+    if (soloSquad) {
+      this.register('solo', new SoloSetupScreen(doc, { settings: soloSquad.settings, onStart: soloStart, onBack: back, i18n }));
+    }
     if (chapters) {
       this.register('chapters', new ChapterSelectScreen(doc, {
         catalog: chapters.catalog, openings: chapters.openings, currentLevel: chapters.currentLevel, i18n,
