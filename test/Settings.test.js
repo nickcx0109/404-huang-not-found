@@ -79,3 +79,14 @@ test('render quality follows settings unless the URL overrides it', () => {
   settings.set('quality', 'high');
   assert.equal(updates, 2);
 });
+
+test('aiTeammates defaults to 0, accepts 0..2 and ignores anything else', () => {
+  const store = new MemoryStore();
+  const settings = new Settings(store);
+  assert.equal(settings.get('aiTeammates'), 0);
+  assert.equal(settings.set('aiTeammates', 2), true);
+  assert.equal(new Settings(store).get('aiTeammates'), 2);
+  for (const value of [3, -1, 1.5, '1', null, NaN]) assert.equal(settings.set('aiTeammates', value), false);
+  assert.equal(settings.get('aiTeammates'), 2);
+  assert.equal(new Settings(new MemoryStore(JSON.stringify({ aiTeammates: 9 }))).get('aiTeammates'), 0);
+});

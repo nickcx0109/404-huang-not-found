@@ -10,6 +10,8 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   effectsVolume: 1,
   musicVolume: 1,
   quality: 'auto',
+  /** AI teammates in a single-player run, 0..2 (G70). */
+  aiTeammates: 0,
 });
 
 const between = (min, max) => value => Number.isFinite(value) && value >= min && value <= max;
@@ -22,6 +24,7 @@ const validators = new Map([
   ['effectsVolume', isVolume],
   ['musicVolume', isVolume],
   ['quality', value => ['auto', 'high', 'low'].includes(value)],
+  ['aiTeammates', value => Number.isInteger(value) && value >= 0 && value <= 2],
 ]);
 
 /** Validated preferences with a Storage-compatible adapter and per-setting change events. */
