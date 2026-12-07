@@ -329,3 +329,14 @@ test('SnapshotStatus lists every player\'s result row once the run has ended, wi
   view.applySnapshot(snapshot(200, { state: 'game-over' }));
   assert.deepEqual(status.read(view).results, [], 'an older server sends no rows');
 });
+
+test('SnapshotStatus copies bot into the roster record and drops it when the seat is a person again', () => {
+  const room = { t: 'room', code: 'AB2C', you: 'p1', host: 'p1', level: 'ch1', state: 'lobby',
+    players: [{ id: 'p1', name: 'Ann' }, { id: 'p2', name: 'AI 1', bot: true }] };
+  const view = new NetworkedSession({ you: 'p1', room });
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) });
+  assert.deepEqual(status.read(view).roster.map(player => player.bot === true), [false, true]);
+  view.applyRoom({ ...room, players: [room.players[0], { id: 'p2', name: 'Bo' }] });
+  assert.deepEqual(status.read(view).roster.map(player => player.bot === true), [false, false]);
+});
