@@ -45,11 +45,8 @@
 ## 修 bug 與效能
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
-- [~] **G88 `npm test` 在 Windows 有一項失敗**：「nothing under web/js imports server/」把路徑拼成 `C:\C:\Users\...`（用了 URL 的 pathname 當檔案路徑），在 Windows 上一定 ENOENT；改用 `fileURLToPath`。（進行中：@kyle614，分支 fix/g88）
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
-- [~] **G75 單機清路障後殭屍尋路不更新**：單機清掉路障時 `installLevelFlow` 只藏模型，沒有 `pathFinder.invalidate()`（線上的 `RoomLevelFlow` 有）；G70 只在有 AI 時補（`LocalSquad.invalidatePaths`），沒有 AI 時殭屍可能還以為那裡過不去。先確認是不是真的會卡，再決定要不要改。起點：web/js/level/installLevelFlow.js、web/js/play/LocalMode.js 的 `_watchBarricades`、server/game/RoomLevelFlow.js。（進行中：@kyle614，分支 fix/g75）
-- [~] **G76 檢查線上倒地隊友的顯示**：`RemotePlayerViews` 用 `record.alive !== false` 決定要不要畫，快照的 `alive` 是 `damageable.alive`（`SnapshotWriter`），倒地時就是 false，線上倒地的隊友可能是被藏起來、不是躺著。先在兩個瀏覽器確認，再決定怎麼改。單機的 G70 一律給 `alive: true`，沒有動線上。起點：web/js/play/RemotePlayerViews.js:58、server/game/SnapshotWriter.js:89。（進行中：@kyle614，分支 fix/g76）
   - 12/7 G87 順手改了：倒地的隊友不再因為快照 `alive: false` 被藏起來，改成躺著畫並加紅框；還沒用兩個瀏覽器實測線上。
 
 ## 其他
