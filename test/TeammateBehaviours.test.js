@@ -342,3 +342,123 @@ test('TeammateBrain follows a person and revives a downed one through the view',
   assert.equal(brain.behaviour.name, 'revive');
   assert.equal(command.revive, true);
 });
+
+// ---- G71: no blast next to a teammate -----------------------------------------------------------
+
+test('BlastSafety: an unlit zombie is always fine to shoot, a lit one only when its blast reaches nobody', async () => {
+  const { BlastSafety } = await import('../web/js/bots/BlastSafety.js');
+  const team = new TeamAwareness();
+  team.observe([mate('p1', 0, -10)], self(), 0);
+  const safety = new BlastSafety();
+  const bomb = (x, z, extra = {}) => ({ x, z, fusing: true, blastRadius: 3, ...extra });
+  assert.equal(safety.allows(bomb(0, -9, { fusing: false }), self(), team), true, 'unlit: dies without a blast');
+  assert.equal(safety.allows(bomb(0, -9), self(), team), false, 'lit, 1 m from the teammate');
+  assert.equal(safety.allows(bomb(0, -6.9), self(0, 8), team), true, 'lit, 3.1 m from him (radius 0): just out');
+  assert.equal(safety.allows(bomb(0, -5), self(0, 8), team), true, 'lit, 5 m from him and 13 m from the shooter');
+  assert.equal(safety.allows(bomb(0, -3, { blastRadius: 0 }), self(), team), true, 'a zombie that has no blast');
+  assert.equal(safety.allows(bomb(0, -2), self(), team), false, 'lit, 2 m from the shooter itself');
+});
+
+test('BlastSafety counts the body radius, downed teammates and AIs, and not the dead', async () => {
+  const { BlastSafety } = await import('../web/js/bots/BlastSafety.js');
+  const safety = new BlastSafety();
+  const lit = { x: 0, z: -20, fusing: true, blastRadius: 3 };
+  const check = extra => {
+    const team = new TeamAwareness();
+    team.observe([mate('p2', 3.3, -20, extra)], self(), 0);
+    return safety.allows(lit, self(), team);
+  };
+  assert.equal(check({}), true, 'centre 3.3 m away, no body radius');
+  assert.equal(check({ radius: 0.4 }), false, 'its body reaches into the blast (AreaDamage measures to the edge)');
+  assert.equal(check({ radius: 0.4, standing: false, downed: true }), false, 'a downed teammate is hurt too');
+  assert.equal(check({ radius: 0.4, human: false }), false, 'so is an AI');
+  assert.equal(check({ radius: 0.4, standing: false, downed: false }), true, 'a dead one is not');
+});
+
+async function engagedBrain(enemies, mates, selfPose = { x: 0, z: 0 }) {
+  const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
+  const { Loadout } = await import('../web/js/bots/Loadout.js');
+  const pathFinder = { lineFree: () => true, createRoute: () => ({ points: [], length: 0 }) };
+  const brain = TeammateBrain.create({ level: {}, collision: null, pathFinder, random: () => 0.5 });
+  const pistol = { createShot: () => ({ range: 40 }), usesAmmo: true, ammo: 10, magazine: 10, reserve: 40,
+    maxReserve: 100, automatic: true, reloading: false };
+  const view = {
+    time: 0,
+    self: () => ({ x: selfPose.x, y: 0, z: selfPose.z, yaw: 0, pitch: 0, health: 100, maxHealth: 100, alive: true,
+      downed: false, stamina: 1, canSprint: true, radius: 0.4 }),
+    loadout: new Loadout({ weapons: [null, pistol, null, null, null, null, null], index: 1 }),
+    enemies, items: () => [], mates: () => mates, objectiveOffered: () => false,
+  };
+  const run = seconds => {
+    for (let i = 0; i < seconds * 30; i++) {
+      view.time += 1 / 30;
+      brain.update(1 / 30, view);
+    }
+  };
+  return { brain, view, run };
+}
+
+const enemy = (id, type, x, z, extra = {}) => ({
+  id, type, active: true, height: 1.8, headHeight: 1.4, position: { x, y: 0, z }, damageable: { alive: true },
+  radius: 0.4, ...extra,
+});
+
+test('a teammate AI will not shoot a lit Exploder within the blast radius of a person', async () => {
+  const person = mate('p1', 0, -14, { radius: 0.4 });
+  const lit = enemy('bomb', 'exploder', 0, -12, { fusing: true, blastRadius: 3 });
+  const { brain, run } = await engagedBrain([lit], [person]);
+  run(1.5);
+  assert.equal(brain.command.fire, false, 'never pulls the trigger');
+  assert.notEqual(brain.behaviour?.name, 'engage');
+  // The person steps out of the blast: now it shoots.
+  person.z = -20;
+  run(1);
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.command.fire, true);
+});
+
+test('a teammate AI shoots an unlit Exploder even when it stands next to a person', async () => {
+  const person = mate('p1', 0, -14, { radius: 0.4 });
+  const unlit = enemy('bomb', 'exploder', 0, -12, { fusing: false, blastRadius: 3 });
+  const { brain, run } = await engagedBrain([unlit], [person]);
+  run(1.5);
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.command.fire, true, 'killing it before the fuse is lit is the way to save the person');
+});
+
+test('a teammate AI picks another zombie when the nearest one is a lit Exploder next to a person', async () => {
+  const person = mate('p1', 0, -9, { radius: 0.4 });
+  const lit = enemy('bomb', 'exploder', 0, -8, { fusing: true, blastRadius: 3 });
+  const walker = enemy('walker', 'walker', 0, -20);
+  const { brain, run } = await engagedBrain([lit, walker], [person]);
+  run(1.5);
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.behaviour.targetId, 'walker');
+  assert.equal(brain.command.fire, true);
+});
+
+test('the solo simulated player has no target filter and still shoots a lit Exploder', async () => {
+  const { PlayerBrain } = await import('../web/js/bots/PlayerBrain.js');
+  const { Perception } = await import('../web/js/bots/Perception.js');
+  const { SkillProfile } = await import('../web/js/bots/SkillProfile.js');
+  const { Navigator } = await import('../web/js/bots/Navigator.js');
+  const { Loadout } = await import('../web/js/bots/Loadout.js');
+  const pathFinder = { lineFree: () => true, createRoute: () => ({ points: [], length: 0 }) };
+  const brain = new PlayerBrain({
+    skill: SkillProfile.get('normal'), perception: new Perception(null), navigator: new Navigator(pathFinder),
+    goal: { destination: () => null, progress: () => 0, canFinish: () => false }, random: () => 0.5,
+  });
+  assert.equal(brain.targetFilter, null);
+  const pistol = { createShot: () => ({ range: 40 }), usesAmmo: true, ammo: 10, magazine: 10, reserve: 40,
+    maxReserve: 100, automatic: true, reloading: false };
+  const view = {
+    time: 0,
+    self: () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, health: 100, maxHealth: 100, alive: true, downed: false,
+      stamina: 1, canSprint: true }),
+    loadout: new Loadout({ weapons: [null, pistol, null, null, null, null, null], index: 1 }),
+    enemies: [enemy('bomb', 'exploder', 0, -12, { fusing: true, blastRadius: 3 })], items: () => [],
+  };
+  for (let i = 0; i < 45; i++) { view.time += 1 / 30; brain.update(1 / 30, view); }
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.command.fire, true);
+});

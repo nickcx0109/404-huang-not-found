@@ -3,6 +3,7 @@ import { SkillProfile } from './SkillProfile.js';
 import { Perception } from './Perception.js';
 import { Navigator } from './Navigator.js';
 import { TeamAwareness } from './TeamAwareness.js';
+import { BlastSafety } from './BlastSafety.js';
 import { FollowGoal } from './FollowGoal.js';
 import { ObjectiveHandsReflex } from './ObjectiveHandsReflex.js';
 import { RescuePinnedBehaviour } from './behaviours/RescuePinnedBehaviour.js';
@@ -36,6 +37,9 @@ export class TeammateBrain extends PlayerBrain {
     this.slot = slot;
     /** Whether an objective part would answer E right now (read at each look around). */
     this.objectiveInReach = false;
+    /** Never shoots a lit Exploder whose blast would reach a teammate or itself (G71). */
+    this.blastSafety = new BlastSafety();
+    this.targetFilter = contact => this.blastSafety.allows(contact, this.self, this.team);
     this._nextThinkAt = slot / 30;
   }
 

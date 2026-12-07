@@ -31,7 +31,7 @@ export class EngageBehaviour extends BotBehaviour {
 
   /** The zombie to shoot at, or null. Subclasses pick a different one (RescuePinnedBehaviour). */
   chooseTarget(brain) {
-    return brain.awareness.target(brain.time, EngageBehaviour.range(brain));
+    return brain.awareness.target(brain.time, EngageBehaviour.range(brain), brain.targetFilter);
   }
 
   wants(brain) {

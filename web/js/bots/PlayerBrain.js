@@ -57,6 +57,8 @@ export class PlayerBrain {
     this.self = null;
     this.loadout = new Loadout(null);
     this.sprinting = false;
+    /** `(contact) => boolean`: zombies it refuses are not shot at (EngageBehaviour). null: shoot the nearest. */
+    this.targetFilter = null;
     this.distractedUntil = -Infinity;
     this._nextThinkAt = -Infinity;
     this._started = false;

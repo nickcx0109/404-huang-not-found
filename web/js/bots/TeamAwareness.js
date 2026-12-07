@@ -74,6 +74,13 @@ export class TeamAwareness {
     return this._records.get(id) ?? null;
   }
 
+  /** Teammates a blast can still hurt: standing or downed (not dead). */
+  hurtable() {
+    const list = [];
+    for (const record of this._records.values()) if (record.standing || record.downed) list.push(record);
+    return list;
+  }
+
   /** The downed teammate (person or AI) nearest to `self` within `reviveRadius`, or null. */
   nearestDowned(self) {
     let best = null;
