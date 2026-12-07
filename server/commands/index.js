@@ -1,14 +1,14 @@
 import {
   CreateCommand, JoinCommand, LeaveCommand, StartCommand, PickCommand, RegroupCommand, ReadyCommand,
 } from './RoomCommands.js';
-import { AddBotCommand, RemoveBotCommand } from './BotCommands.js';
+import { AddBotCommand, RemoveBotCommand, BotSkillCommand } from './BotCommands.js';
 import { PingCommand, InputCommand, ActionCommand } from './GameCommands.js';
 
 /** Every command the room server understands. */
 export function defaultCommands() {
   return [
     new CreateCommand(), new JoinCommand(), new LeaveCommand(), new StartCommand(), new PickCommand(),
-    new RegroupCommand(), new ReadyCommand(), new AddBotCommand(), new RemoveBotCommand(),
+    new RegroupCommand(), new ReadyCommand(), new AddBotCommand(), new RemoveBotCommand(), new BotSkillCommand(),
     new PingCommand(), new InputCommand(), new ActionCommand(),
   ];
 }

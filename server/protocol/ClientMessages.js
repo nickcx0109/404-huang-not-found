@@ -4,6 +4,7 @@ import { TextField, NumberField, IntegerField, BooleanField, ChoiceField } from 
 import { RoomCodes, CODE_ALPHABET, CODE_LENGTH } from '../rooms/RoomCodes.js';
 import { TOKEN_PATTERN } from '../rooms/RejoinTokens.js';
 import { HERO_IDS } from '../../web/js/game/heroes/heroes.js';
+import { SkillProfile } from '../../web/js/bots/SkillProfile.js';
 
 /** A well-formed team code after trimming and upper-casing; anything else is bad-message, not no-room. */
 const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
@@ -36,6 +37,7 @@ export function clientSchemas() {
     new MessageSchema('ready', { ready: new BooleanField() }),
     new MessageSchema('add-bot'),
     new MessageSchema('remove-bot', { id: new TextField({ min: 2, max: 2, pattern: /^p[1-3]$/ }) }),
+    new MessageSchema('bot-skill', { skill: new ChoiceField(SkillProfile.names()) }),
     new MessageSchema('ping', { c: new NumberField() }),
     new MessageSchema('input', {
       seq: seq(), x: new NumberField(), y: new NumberField(), z: new NumberField(),
