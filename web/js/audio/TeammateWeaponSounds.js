@@ -2,8 +2,8 @@ import { EVENTS } from '../game/events.js';
 import { WeaponSoundRule } from './WeaponSoundRule.js';
 
 /**
- * Teammates' weapons, heard from where each teammate stands (online only: in single player nobody
- * else fires). Each weapon id is registered with its `fire` cue (the gunshot, a swing) and an optional
+ * Teammates' weapons, heard from where each teammate stands: online the other people and AI seats,
+ * in single player the AI teammates (G70). Each weapon id is registered with its `fire` cue (the gunshot, a swing) and an optional
  * `hit` cue, the same table WeaponSounds uses for reloads. Held/working cues drive independent
  * chainsaw loops. WeaponSounds handles events from `localId`.
  *
