@@ -108,7 +108,7 @@
   },
 
   "objective": { "type": "boss_rescue", "spawn": "boss", "trigger": "pad_deck", "launch": "launch_pad", "huang": "huang_launch",
-    "focusProps": { "pad_deck": { "prop": "launch_pad", "strength": 0.4 }, "huang_launch": { "prop": "launch_pad" }, "launch_pad": { "prop": "launch_pad" } } },
+    "focusProps": { "pad_deck": { "prop": "launch_pad" }, "huang_launch": { "prop": "launch_pad" }, "launch_pad": { "prop": "launch_pad" } } },
   "markers": [
     {"id": "lift_top", "type": "objective", "x": 8.4, "z": -44.2, "r": 1.6, "yaw": -90},
     {"id": "launch_pad", "type": "objective", "x": 2, "z": -11.6, "r": 2.5, "yaw": 0},
