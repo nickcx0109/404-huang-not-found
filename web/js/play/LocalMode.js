@@ -7,6 +7,7 @@ import { ChapterAdvance } from '../level/ChapterAdvance.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
 import { PartyCarryStore } from '../level/PartyCarryStore.js';
+import { RunStatsStore } from '../level/RunStatsStore.js';
 import { travelTo } from '../level/travelTo.js';
 import { PauseExits } from '../game/PauseExits.js';
 import { StoryCues } from '../game/story/StoryCues.js';
@@ -30,10 +31,13 @@ export class LocalMode extends GameMode {
    *   (Objective.carryState); the same: only the first run continues it
    * @param {(CarryOverState|null)[]|null} [teammateCarry]  what the AI teammates brought from the previous
    *   level (G70b); only the first run gets it
+   * @param {RunTally|null} [runTally]  the run's stats from the floors and chapters before (G98); only the first
+   *   run goes on from them, a restart counts from zero
    * @param {string|null} [arrivedFrom]  the level the person walked in from (the URL's `from`); the AI
    *   teammates of the first run join them at the exit when it starts
    */
-  constructor(app, starts = new RunStarts(), arrival = null, objectiveCarry = null, arrivedFrom = null, teammateCarry = null) {
+  constructor(app, starts = new RunStarts(), arrival = null, objectiveCarry = null, arrivedFrom = null, teammateCarry = null,
+    runTally = null) {
     super();
     this.app = app;
     /** The first run opens with the person on an exit marker: the AIs stand there too once it starts (start()). */
@@ -44,13 +48,14 @@ export class LocalMode extends GameMode {
     let carryOver = arrival;
     let arrivedWith = objectiveCarry;
     let matesArrival = teammateCarry;
+    let tallyArrival = runTally;
     /** What the running session's objective was handed; kept for a level whose objective carries nothing itself. */
     this._objectiveCarry = null;
     this.lifecycle = new GameplayLifecycle(app.events, entrance => {
       const start = starts.for(entrance);
       const run = createGameplayRun(app, {
         lobbyScreen: doc => start.lobbyScreen(doc), carryOver, continueScreen: doc => start.continueScreen(doc),
-        objectiveCarry: arrivedWith, teammateCarry: matesArrival,
+        objectiveCarry: arrivedWith, teammateCarry: matesArrival, runTally: tallyArrival,
         // A win that leads on to the next chapter shows no result screen: its cutscene plays straight away (G84).
         leadsOn: () => this.advance?.leadsOn === true,
       });
@@ -58,6 +63,7 @@ export class LocalMode extends GameMode {
       carryOver = null;
       arrivedWith = null;
       matesArrival = null;
+      tallyArrival = null; // a restart is a new run: its stats start from zero
       start.opened(app);
       return run;
     });
@@ -70,6 +76,7 @@ export class LocalMode extends GameMode {
       store: new PartyCarryStore(new CarryOverStore(), new TeammateCarryStore(),
         () => this.squad?.carry({ freshFallen: true }) ?? []),
       capture: () => this.carryOver(),
+      runStats: { save: level => new RunStatsStore().save(level, this.runStats()) },
     }) : null;
     // The roof's two cutscenes (the boss comes up; the story is won): each plays once while the game stands still.
     this.story = StoryCues.inPage({
@@ -173,6 +180,11 @@ export class LocalMode extends GameMode {
   teammateCarry() {
     const states = this.squad?.carry({ freshFallen: false }) ?? [];
     return states.length > 0 ? states : null;
+  }
+
+  /** The whole run's stats so far (a RunTally, G98), for the next floor or chapter. */
+  runStats() {
+    return this.app.game.carryStats();
   }
 
   /** The objective's own state; on a level whose objective has none (the roof), what it arrived with passes through. */

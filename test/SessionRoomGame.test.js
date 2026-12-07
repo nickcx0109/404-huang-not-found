@@ -290,3 +290,22 @@ test('a won chapter leads the team straight on to the next one; who stood keeps 
   run(5);
   assert.equal(room.level, 'ch3', 'it moves on once');
 });
+
+test('the next chapter goes on counting the run: kills and the result rows include the chapter before (G98)', t => {
+  const { host, run, games } = startTwoPlayerGame(t);
+  run(5);
+  const [game] = games;
+  const events = game.session.context.events;
+  events.emit(EVENTS.KILL_RECORDED, { killerId: 'p1', weaponId: 'pistol', enemyId: 'z1' });
+  events.emit(EVENTS.KILL_RECORDED, { killerId: 'p2', weaponId: 'pistol', enemyId: 'z2' });
+  game.session.kills = 2;
+  assert.equal(game.session.win(), true);
+  run(1);
+  const next = game.session;
+  assert.equal(next.runKills, 2, 'the earlier chapter\'s kills are counted');
+  next.context.events.emit(EVENTS.KILL_RECORDED, { killerId: 'p1', weaponId: 'pistol', enemyId: 'z3' });
+  next.kills = 1;
+  assert.deepEqual(next.results.map(row => [row.id, row.kills]), [['p1', 2], ['p2', 1]]);
+  run(1);
+  assert.equal(host.snapshots.at(-1).kills, 3, 'the snapshot carries the whole run\'s kills');
+});

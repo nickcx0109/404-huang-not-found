@@ -20,9 +20,13 @@ export class ChapterAdvance {
    * @param {() => object|null} parts.capture  what the player carries (a CarryOverState), or null
    * @param {{play(chapter: object): Promise<*>}} [parts.intermission]  shows the chapter's cutscene
    *   and resolves when it is over (also when there is none to show); default: nothing to show
+   * @param {{save(level: string): void}} [parts.runStats]  keeps the run's stats for the next chapter (G98), so the
+   *   result screens count the whole run; default: nothing kept
    */
-  constructor({ events, level, progression, launcher, store, capture, intermission = { play: async () => 'none' } }) {
+  constructor({ events, level, progression, launcher, store, capture, intermission = { play: async () => 'none' },
+    runStats = { save: () => {} } }) {
     this.level = level;
+    this.runStats = runStats;
     this.progression = progression;
     this.launcher = launcher;
     this.store = store;
@@ -52,6 +56,11 @@ export class ChapterAdvance {
     }
     // Saved even when the person carries nothing (down when the chapter was won): the AIs still standing keep theirs.
     this.store.save(next.level, carried ?? null);
+    try {
+      this.runStats.save(next.level);
+    } catch (error) {
+      // stats that cannot be kept only mean the next chapter counts from zero
+    }
     try {
       await this.intermission.play(next);
     } catch (error) {

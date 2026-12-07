@@ -248,6 +248,8 @@ export class SessionRoomGame extends RoomGame {
       const catalog = createWeaponCatalog();
       for (const player of next.session.context.players) carry.get(player.id)?.applyTo(player, id => catalog.create(id));
       if (objectiveCarry) next.session.objective.restoreCarry?.(objectiveCarry, next.session);
+      // The result screens count the whole run (G98): the next floor or chapter goes on from this one's numbers.
+      next.session.continueStats(this.session.carryStats());
     } catch (error) {
       next?.end();
       room.broadcast({ t: 'error', code: 'level-failed' });
