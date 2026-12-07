@@ -46,9 +46,11 @@ export class OutlineShell {
     const shell = this._copy(source);
     // Grown about the middle of the model, not its feet, so the rim shows all round.
     shell.updateMatrixWorld(true);
-    const centre = new THREE.Box3().setFromObject(shell).getCenter(new THREE.Vector3());
-    shell.scale.multiplyScalar(this.scale);
-    shell.position.sub(centre).multiplyScalar(this.scale).add(centre);
+    const box = new THREE.Box3().setFromObject(shell);
+    const scale = this.scaleFor(box.getSize(new THREE.Vector3()));
+    const centre = box.getCenter(new THREE.Vector3());
+    shell.scale.multiplyScalar(scale);
+    shell.position.sub(centre).multiplyScalar(scale).add(centre);
     return shell;
   }
 
@@ -59,24 +61,32 @@ export class OutlineShell {
     shell.quaternion.identity();
     shell.scale.set(1, 1, 1);
     shell.updateMatrixWorld(true);
-    const centre = new THREE.Box3().setFromObject(shell).getCenter(new THREE.Vector3());
-    shell.scale.setScalar(this.scale);
-    shell.position.copy(centre).multiplyScalar(1 - this.scale);
+    const box = new THREE.Box3().setFromObject(shell);
+    const scale = this.scaleFor(box.getSize(new THREE.Vector3()));
+    const centre = box.getCenter(new THREE.Vector3());
+    shell.scale.setScalar(scale);
+    shell.position.copy(centre).multiplyScalar(1 - scale);
     source.add(shell);
     return shell;
   }
 
-  _copy(source) {
+  /** How much bigger than a model of bounding box `size` (a THREE.Vector3) the copy is drawn; here always `scale`. */
+  scaleFor(size) {
+    return this.scale;
+  }
+
+  /** A copy of `source` drawn with `material` (default: the outline's) at `renderOrder`, without lights or shadows. */
+  _copy(source, material = this.material, renderOrder = this.renderOrder) {
     const shell = source.clone();
     shell.name = 'outline';
     const lights = [];
     shell.traverse(object => {
       if (object.isLight) lights.push(object);
       if (!object.isMesh) return;
-      object.material = this.material;
+      object.material = material;
       object.castShadow = false;
       object.receiveShadow = false;
-      object.renderOrder = this.renderOrder;
+      object.renderOrder = renderOrder;
       object.onBeforeRender = () => this.update(this.clock());
     });
     for (const light of lights) light.parent.remove(light);
