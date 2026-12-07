@@ -299,3 +299,46 @@ test('ObjectiveHandsReflex clears E only when the objective would answer it', ()
   reflex.apply(brain);
   assert.equal(brain.command.interact, false);
 });
+
+// ---- TeammateBrain ------------------------------------------------------------------------------
+
+test('TeammateBrain lists its behaviours in priority order, without boarding', async () => {
+  const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
+  assert.deepEqual(TeammateBrain.teammateBehaviours().map(b => b.name),
+    ['rescue', 'revive', 'heal', 'engage', 'investigate', 'loot', 'follow']);
+  const reflexes = TeammateBrain.teammateReflexes();
+  assert.equal(reflexes.at(-1).constructor.name, 'ObjectiveHandsReflex', 'last, so nothing presses E after it');
+});
+
+test('TeammateBrain.create builds a follow goal and staggers the second AI by one step', async () => {
+  const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
+  const pathFinder = { lineFree: () => true, createRoute: () => ({ points: [], length: 0 }) };
+  const first = TeammateBrain.create({ level: {}, collision: null, pathFinder, slot: 0 });
+  const second = TeammateBrain.create({ level: {}, collision: null, pathFinder, skill: 'expert', slot: 1 });
+  assert.equal(first.goal.constructor.name, 'FollowGoal');
+  assert.equal(first.goal.team, first.team);
+  assert.equal(second.skill.name, 'expert');
+  assert.ok(second._nextThinkAt > first._nextThinkAt);
+});
+
+test('TeammateBrain follows a person and revives a downed one through the view', async () => {
+  const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
+  const { Loadout } = await import('../web/js/bots/Loadout.js');
+  const pathFinder = { lineFree: () => true, createRoute: () => ({ points: [], length: 0 }) };
+  const brain = TeammateBrain.create({ level: {}, collision: null, pathFinder, random: () => 0.5 });
+  const mates = [mate('p1', 0, -12)];
+  const view = {
+    time: 0,
+    self: () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, health: 100, maxHealth: 100, alive: true, downed: false,
+      stamina: 1, canSprint: true }),
+    loadout: new Loadout(null), enemies: [], items: () => [], mates: () => mates, objectiveOffered: () => false,
+  };
+  let command;
+  for (let i = 0; i < 30; i++) { view.time += 1 / 30; command = brain.update(1 / 30, view); }
+  assert.equal(brain.behaviour.name, 'follow');
+  assert.equal(command.forward || command.left || command.right, true, 'walks toward the person');
+  mates[0] = mate('p1', 0, -1, { standing: false, downed: true });
+  for (let i = 0; i < 12; i++) { view.time += 1 / 30; command = brain.update(1 / 30, view); }
+  assert.equal(brain.behaviour.name, 'revive');
+  assert.equal(command.revive, true);
+});
