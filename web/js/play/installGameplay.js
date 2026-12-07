@@ -16,6 +16,7 @@ import { ChapterTitleCard } from '../ui/hud/ChapterTitleCard.js';
 import { ChapterIntermission } from './ChapterIntermission.js';import { ChapterCatalog } from '../level/ChapterCatalog.js';
 import { ChapterOpenings } from '../level/ChapterOpenings.js';
 import { ChapterTicket } from '../level/ChapterTicket.js';
+import { StartShortcut } from '../level/StartShortcut.js';
 import { ChapterLauncher } from '../level/ChapterLauncher.js';
 import { ChapterProgression } from '../level/ChapterProgression.js';
 import { ModeSwitch } from '../game/modes/ModeSwitch.js';
@@ -93,7 +94,8 @@ export async function installGameplay(app) {
   };
   // A ticket comes from the menu or from winning the chapter before (which also carries the player's things): either way
   // the first run opens on the chapter's name and goal.
-  let chosen = tickets.take(app.level.name) ? catalog.ofLevel(app.level.name) : null;
+  // `?start=1` (testing, G100) does the same without the menu: straight to this level's chapter start screen.
+  let chosen = StartShortcut.fromSearch(window.location.search).chapterFor(catalog, app.level.name, tickets.take(app.level.name));
   // The title sequence plays once, when the game is opened: not on a debug or automatic run, and
   // not on a page that continues a level, starts a chosen chapter or is about to join a team.
   app.intro = new IntroGate(IntroGate.tabStore(), {
