@@ -9,6 +9,8 @@ export const TEAM_SIZE = 3;
  *   name   what to print: the game ID when the player has one, else the name; '' when free
  *   host   true for the player who may start the game
  *   ready  true for a player who said ready while the team regroups after a lost game
+ *   id     the server's player id ('p1'..'p3'), null when free (what 「移除」 sends for an AI)
+ *   bot    true for an AI teammate
  */
 export class TeamSeats {
   /**
@@ -25,9 +27,16 @@ export class TeamSeats {
         name: player ? String(player.displayId || player.name || '') : '',
         host: Boolean(player?.host),
         ready: Boolean(player?.ready),
+        id: player?.id ?? null,
+        bot: Boolean(player?.bot),
       });
     }
     return seats;
+  }
+
+  /** Whether the room still has a free seat an AI teammate could take. */
+  static canAddBot(roster, size = TEAM_SIZE) {
+    return (roster?.length ?? 0) < size;
   }
 
   /** How many of these seats nobody has taken. */

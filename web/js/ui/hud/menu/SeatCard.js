@@ -22,6 +22,26 @@ export class SeatCard {
     this.you = node('span', 'hud-seat__tag is-you', tags);
     this.ready = node('span', 'hud-seat__tag is-ready', tags);
     this.ready.hidden = true;
+    this.bot = node('span', 'hud-seat__tag is-bot', tags);
+    this.bot.hidden = true;
+    this.removeButton = node('button', 'hud-seat__remove', this.el);
+    this.removeButton.type = 'button';
+    this.removeButton.hidden = true;
+    this._seat = null;
+    this._onRemove = null;
+    this.removeButton.onclick = () => {
+      if (this._onRemove && this._seat?.id) this._onRemove(this._seat.id);
+    };
+  }
+
+  /** @param {(id: string) => void} handler  called with the seat's player id when 「移除」 is pressed */
+  onRemove(handler) {
+    this._onRemove = handler;
+  }
+
+  dispose() {
+    this.removeButton.onclick = null;
+    this._onRemove = null;
   }
 
   /** The words on a seat, as plain text. */
@@ -32,11 +52,17 @@ export class SeatCard {
       host: taken && seat.host ? i18n.t('team.seat.host') : '',
       you: seat.state === 'you' ? i18n.t('team.seat.you') : '',
       ready: taken && seat.ready ? i18n.t('team.seat.ready') : '',
+      bot: taken && seat.bot ? i18n.t('team.seat.bot') : '',
     };
   }
 
-  /** @param {{slot: number, state: string, name: string, host: boolean, ready?: boolean}} seat  @param {string} label  read by screen readers */
-  show(seat, i18n, label) {
+  /**
+   * @param {{slot: number, state: string, name: string, host: boolean, ready?: boolean, id?: string|null, bot?: boolean}} seat
+   * @param {string} label  read by screen readers
+   * @param {{removable?: boolean}} [options]  removable: show 「移除」 (the host, on an AI seat, in the lobby)
+   */
+  show(seat, i18n, label, { removable = false } = {}) {
+    this._seat = seat;
     const text = SeatCard.describe(seat, i18n);
     this.name.textContent = text.name;
     this.host.textContent = text.host;
@@ -45,6 +71,11 @@ export class SeatCard {
     this.you.hidden = !text.you;
     this.ready.textContent = text.ready;
     this.ready.hidden = !text.ready;
+    this.bot.textContent = text.bot;
+    this.bot.hidden = !text.bot;
+    this.removeButton.hidden = !removable;
+    this.removeButton.textContent = i18n.t('team.removeBot');
+    this.removeButton.setAttribute('aria-label', i18n.t('team.removeBotLabel', { name: seat.name }));
     this.el.classList.toggle('is-empty', seat.state === 'empty');
     this.el.classList.toggle('is-you', seat.state === 'you');
     this.el.setAttribute('aria-label', label);
