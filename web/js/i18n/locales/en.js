@@ -363,6 +363,7 @@ export const en = Object.freeze({
   'action.healOther': 'HEALING {name}',
   'action.healedBy': '{name} IS HEALING YOU',
   'action.revive': 'REVIVING {name}',
+  'action.revivedBy': '{name} IS REVIVING YOU',
   'health.down': 'DOWN  WAIT FOR A TEAMMATE',
   'health.pinned': 'PINNED - TEAMMATES HELP',
   'health.pinnedMate': '{name} IS PINNED - HELP THEM',

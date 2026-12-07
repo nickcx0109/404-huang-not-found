@@ -208,6 +208,14 @@ export class PlayerStatus {
       this.actionKey = 'action.revive';
       this.actionName = revive.name;
     }
+    // The downed player sees the same bar and who is reviving them (G93); online it goes out in the snapshot's `action`.
+    const rescue = revive ? null : session.revives?.revivedBy?.(player);
+    if (rescue) {
+      this.actionKey = 'action.revivedBy';
+      this.actionName = PlayerStatus.nameOf({ name: rescue.name });
+      this.action = defaultLanguage.t(this.actionKey, { name: this.actionName });
+      this.actionProgress = rescue.fraction;
+    }
     this.state = session.state;
     this.canRestart = Boolean(session.canRestart);
     this.wave = session.wave;
