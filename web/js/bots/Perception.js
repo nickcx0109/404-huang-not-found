@@ -15,11 +15,13 @@ export const EYE_HEIGHT = 1.7;
 export class Perception {
   /**
    * @param {{raycast(origin, direction, maxDistance): number}|null} collision  walls block sight (null: nothing does)
-   * @param {{halfAngle?: number, fogDistance?: number, hearingRadius?: number, eyeHeight?: number}} [options]
+   * @param {{halfAngle?: number, fogDistance?: number, hearingRadius?: number, eyeHeight?: number,
+   *   maxSightChecks?: number}} [options]  maxSightChecks: wall checks (raycasts) per scan; only that many of the
+   *   zombies inside the view cone, nearest first, are checked, the others count as not seen (still heard)
    */
   constructor(collision, {
     halfAngle = DEFAULT_VIEW_HALF_ANGLE, fogDistance = DEFAULT_FOG_DISTANCE,
-    hearingRadius = DEFAULT_HEARING_RADIUS, eyeHeight = EYE_HEIGHT,
+    hearingRadius = DEFAULT_HEARING_RADIUS, eyeHeight = EYE_HEIGHT, maxSightChecks = Infinity,
   } = {}) {
     if (!(halfAngle > 0 && halfAngle <= Math.PI) || !(fogDistance > 0) || !(hearingRadius >= 0)) {
       throw new RangeError('Invalid perception settings');
@@ -30,6 +32,8 @@ export class Perception {
     this.fogDistance = fogDistance;
     this.hearingRadius = hearingRadius;
     this.eyeHeight = eyeHeight;
+    this.maxSightChecks = maxSightChecks;
+    this._candidates = [];
     this._origin = { x: 0, y: 0, z: 0 };
     this._direction = { x: 0, y: 0, z: 0 };
   }
@@ -80,23 +84,53 @@ export class Perception {
 
   /**
    * Every living zombie the viewer sees or hears, nearest first, as plain sightings
-   * { id, x, y, z, height, distance, seen, heard }.
+   * { id, x, y, z, height, distance, seen, heard }. Two passes: the cheap tests (fog, view cone) pick the
+   * candidates, then only the nearest `maxSightChecks` of them get the wall check.
    */
   scanEnemies(viewer, enemies) {
     const sightings = [];
+    const candidates = this._candidates;
+    candidates.length = 0;
     for (const enemy of enemies) {
       if (!enemy.active || !enemy.damageable?.alive) continue;
       const point = enemy.position;
-      const height = enemy.height ?? 1.8;
-      const seen = this.canSee(viewer, point, height);
-      const heard = !seen && this.canHear(viewer, point);
-      if (!seen && !heard) continue;
-      sightings.push({
-        id: enemy.id, x: point.x, y: point.y ?? 0, z: point.z, height, headHeight: enemy.headHeight ?? height - 0.4,
-        distance: Math.hypot(point.x - viewer.x, point.z - viewer.z), seen, heard,
-      });
+      const distance = Math.hypot(point.x - viewer.x, point.z - viewer.z);
+      if (distance < this.fogDistance && this.inView(viewer, point)) {
+        candidates.push(enemy);
+        continue;
+      }
+      this._addSighting(sightings, viewer, enemy, distance, false);
     }
+    if (candidates.length > this.maxSightChecks) {
+      candidates.sort((a, b) => this._distance(viewer, a) - this._distance(viewer, b));
+    }
+    for (let index = 0; index < candidates.length; index++) {
+      const enemy = candidates[index];
+      const distance = this._distance(viewer, enemy);
+      const seen = index < this.maxSightChecks && this._lineSeen(viewer, enemy.position, enemy.height ?? 1.8);
+      this._addSighting(sightings, viewer, enemy, distance, seen);
+    }
+    candidates.length = 0;
     return sightings.sort((a, b) => a.distance - b.distance);
+  }
+
+  _distance(viewer, enemy) {
+    return Math.hypot(enemy.position.x - viewer.x, enemy.position.z - viewer.z);
+  }
+
+  _lineSeen(viewer, point, height) {
+    return this.clearLine(viewer, point, height * 0.6) || this.clearLine(viewer, point, height * 0.9);
+  }
+
+  _addSighting(sightings, viewer, enemy, distance, seen) {
+    const point = enemy.position;
+    const heard = !seen && distance <= this.hearingRadius;
+    if (!seen && !heard) return;
+    const height = enemy.height ?? 1.8;
+    sightings.push({
+      id: enemy.id, x: point.x, y: point.y ?? 0, z: point.z, height, headHeight: enemy.headHeight ?? height - 0.4,
+      distance, seen, heard,
+    });
   }
 
   /** The items on the ground (`{id, position}`) the viewer can see now. */

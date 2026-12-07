@@ -53,3 +53,18 @@ test('Perception.forLevel takes the level fog distance', () => {
   assert.equal(Perception.forLevel({ horde: { fogDistance: 38 } }, null).fogDistance, 38);
   assert.equal(Perception.forLevel({}, null).fogDistance, DEFAULT_FOG_DISTANCE);
 });
+
+test('Perception with maxSightChecks looks past walls for only the nearest zombies in the cone', () => {
+  let casts = 0;
+  const world = { raycast: () => { casts++; return Infinity; } };
+  const crowd = [0, 1, 2, 3, 4].map(i => zombie(`z${i}`, (i - 2) * 0.5, -(10 + i)));
+  const capped = new Perception(world, { maxSightChecks: 2 }).scanEnemies(viewer, crowd);
+  assert.ok(casts <= 4, `at most two checks of two casts, got ${casts}`);
+  assert.deepEqual(capped.filter(s => s.seen).map(s => s.id), ['z0', 'z1']);
+  assert.equal(capped.length, 2, 'the others are neither seen nor close enough to hear');
+
+  const open = new Perception(world, { maxSightChecks: Infinity }).scanEnemies(viewer, crowd);
+  const plain = new Perception(world).scanEnemies(viewer, crowd);
+  assert.deepEqual(open, plain);
+  assert.equal(open.length, 5);
+});
