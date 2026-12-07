@@ -27,6 +27,7 @@
 - 房間裡最後一個人離開（或最後一個保留的位置過期），房間就刪掉。建房的人離開不會解散房間（server 跑遊戲，誰走都一樣）。
 - **房主**：建房的人是房主，只有房主能按開始。房主離開時，房主換成還在房間裡最早加入的人（`Room.host` 照加入順序取第一個；編號會被重用，所以不一定是 p1）。
 - 一個連線同時只在一個房間。
+- **共用的座位類別（G70）。** `RemoteController`、`MoveBudget`、`FeetCheck`、`ActionRegistry` 和各 `ActionHandler` 在 `web/js/seat/`，`BotSquad` 在 `web/js/bots/`；`server/game/` 同名檔案只剩一行 re-export（server 的 import 不用改）。這樣瀏覽器的單機 AI 隊友（`LocalSquad`、`LocalSeatLink`）能用同一套檢查。正式部署的 server 只送 `web/` 和 `art/`，所以 `web/js/` 不可以 import `server/`，`test/SeatModules.test.js` 會掃。
 - **AI 隊友（G51）。** 房主在 lobby 可以用 `add-bot`／`remove-bot` 把空位換成 AI 隊友。AI 是房間裡真的成員：`Room.addBot()` 放進 `BotMember`（`send()` 什麼都不做的成員），佔一個 `p1..p3`，有名字（`AI 1`、`AI 2`，不分語言）、出生點、角色、快照裡的玩家列和結算的一欄；沒有 token，不會斷線。`room.players` 裡 AI 那一筆多 `bot: true`。`Room.host` 和 `isEmpty` 只算真人：房主離開時換成下一個真人，剩 AI 時房間刪掉（`RoomServer` 照舊在 `isEmpty` 時刪，`Room.remove` 呼叫 `game.end`）。lobby 滿了而且有 AI 時，真人用邀請連結加入會頂掉最晚加入的 AI（`admitRefusal` 不回 `full`，`Room.add` 先把那個 AI 拿掉）；座位都是真人才回 `full`。開始後不能加或移除（`started`）。選角：`HeroSelectGate` 只等真人（`Room.choosers`），真人都選好、時間到或房主按「不等了」時，剩下的角色依序發給 AI（`Room.beginWhenReady` 也呼叫 `gate.force`）。全滅重來：AI 一律是準備好（`players` 在 `regroup` 時給 AI `ready: true`），只等真人（`readiness.complete(humanIds)`），角色和座位保留。
 
 ## 協定

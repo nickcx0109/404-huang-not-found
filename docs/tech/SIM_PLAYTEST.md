@@ -35,7 +35,7 @@ node tools/sim/run.mjs --level ch1 --runs 10 --skill normal
 
 ## 模擬玩家的腦（類別）
 
-全部在 `web/js/bots/`，不碰 DOM、不 import three.js，G51 已經放到 server 上用（`BotSquad` 在 `server/game/`），單機的 AI 隊友（G70）也可以直接用。
+全部在 `web/js/bots/`，不碰 DOM、不 import three.js，G51 已經放到 server 上用，單機的 AI 隊友（G70）也用同一套。`BotSquad` 在 `web/js/bots/`（`server/game/BotSquad.js` 只是一行 re-export，因為瀏覽器拿不到 `server/`）。
 
 | 類別 | 做什麼 |
 |---|---|
@@ -57,7 +57,7 @@ node tools/sim/run.mjs --level ch1 --runs 10 --skill normal
 | `FollowGoal`（G51） | 取代關卡目標：目標點在跟隨對象背後，`canFinish` 永遠是 false。 |
 | `FollowBehaviour`／`ReviveBehaviour`／`RescuePinnedBehaviour`／`LeashedLootBehaviour`（G51） | 跟隨（擋路會讓開、站著時一個顧前面一個顧後面）、救倒地的人（按住 `revive`）、打壓住隊友的撲擊者（繼承 `EngageBehaviour`）、只撿離跟隨對象 8 m 內的東西（繼承 `LootBehaviour`）。 |
 | `ObjectiveHandsReflex`（G51） | 關卡目標的零件會回應 E 的時候把 `interact` 清掉：AI 不能替人完成目標。 |
-| `BotSquad`（`server/game/`，G51） | 一個房間的 AI 座位：每個一個 `TeammateBrain` 加 `BotSeat`，共用一個尋路預算，`update(dt)` 在 `SessionRoomGame.step` 的第一行。 |
+| `BotSquad`（`web/js/bots/`，G51；單機 G70 也用） | 一個房間的 AI 座位：每個一個 `TeammateBrain` 加 `BotSeat`，共用一個尋路預算，`update(dt)` 在 `SessionRoomGame.step` 的第一行。 |
 | `BotSeat`／`SessionSeatView` | 送訊息的那一端／模擬玩家自己的「畫面」（自己的位置、血量、體力、武器，加上給 `Perception` 過濾的殭屍和物品）。 |
 
 `SessionSeatView` 為 AI 多了 `mates()`（其他座位的位置、視角、倒地、被壓）和 `objectiveOffered()`（關卡目標會不會回應 E）。

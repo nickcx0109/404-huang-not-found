@@ -12,11 +12,12 @@ flowchart TD
   Profile -- 否 --> Menu
   Name --> Menu[主選單]
   Menu --> Solo[單人模式]
+  Solo --> SoloSetup[單人設定<br>AI 隊友 0～2]
   Menu --> Multi[多人模式]
   Menu --> Settings[設定<br>語言、滑鼠靈敏度、音量、畫質]
   Menu -. 隱藏：2 秒內按 5 次 C .-> Chapter[選章節<br>demo 用]
   Settings --> Menu
-  Solo --> Opening[第一章開場過場]
+  SoloSetup --> Opening[第一章開場過場]
   Chapter --> Opening2[該章開場過場]
   Opening --> Play[開打]
   Opening2 --> Play
@@ -134,7 +135,7 @@ flowchart TD
 
 組長決定：單人模式不讓一般玩家選章節，一律從第一章開始；選章節留給 demo，藏起來。
 
-- **單人模式**：主選單按「單人模式」等於選了第一章（`CHAPTERS` 的第一筆），走上面同一條 `ChapterLauncher` 路線：有開場過場先播，播完回到第一章的 `ChapterStartScreen`，點一下開打。按太快、過場頁面還在檢查時，會等檢查完才走，所以不會漏播（`MenuHud.#startStory`）。
+- **單人模式**：主選單按「單人模式」先到設定畫面（見〈單機 AI 隊友（G70）〉），按「開始」之後才是下面的流程：等於選了第一章（`CHAPTERS` 的第一筆），走上面同一條 `ChapterLauncher` 路線：有開場過場先播，播完回到第一章的 `ChapterStartScreen`，點一下開打。按太快、過場頁面還在檢查時，會等檢查完才走，所以不會漏播（`MenuHud.#startStory`）。
 - **叫出選章節**：在主選單 **2 秒內連按 5 次 C**。畫面上沒有入口，按鍵提示也不寫。偵測是純邏輯 `SecretKeySequence`（`web/js/ui/hud/logic/SecretKeySequence.js`）：只看實體按鍵（`KeyboardEvent.code`，所以中文輸入法、鍵盤配置都一樣），按住不放的重複、Ctrl／Alt／⌘＋C（複製）不算，中間按了別的鍵就重數，在文字輸入框裡打字也不算。只有主選單會偵測；`MainMenuScreen` 的 `shortcuts` 選項可以註冊更多組隱藏快捷鍵，不用改 `onKey`。
 - **網址備案**：網址加 `&chapters=1`，「單人模式」就照舊先進選章節畫面（給不方便按鍵的 demo 情境，例如觸控板簡報）。
 
@@ -267,3 +268,17 @@ flowchart TD
 | `SeatCard` | `web/js/ui/hud/menu/SeatCard.js` | `AI` 小標、「移除」按鈕（`show(..., { removable })`、`onRemove(handler)`） |
 | `TeamRoomScreen` | `web/js/ui/hud/TeamRoomScreen.js` | 「新增 AI 隊友」按鈕（`onAddBot`）、`onRemoveBot`、說明一行、`label` 加 `（AI 隊友）`；名單快取多看房主和狀態 |
 | `HeroLineup` | `web/js/ui/hud/logic/HeroLineup.js` | `waitingFor`、`complete` 不算 AI |
+
+## 單機 AI 隊友（G70）
+
+主選單「單人模式」先到 `SoloSetupScreen`：標題、一排「AI 隊友：不帶／1 位／2 位」（`TeammatePicker`）、「開始」、「返回」。「開始」就是原本的單人模式（`#startStory`、選章節或直接開始，看 `chapters` 選項）；Esc 回主選單。預設「不帶」，進畫面時焦點在「開始」，所以「單人模式」→ Enter → Enter 跟以前一樣兩下開打。← → 在三個數量之間走。
+
+- 數量存在 `Settings.aiTeammates`（0～2，預設 0），重新開始、換層、換章、重新整理都記得；只有 lobby 能改，開打之後改設定不生效。
+- 主選單連按 5 次 C 的選章節不經過設定畫面，用記住的數量。
+- `MenuHud` 的 `soloSquad: { settings }` 選項打開這個畫面；沒給就完全照舊（舊測試不給）。`createGameplayRun` 的 `menuOptions` 會給。
+- 字串：`solo.teammates.*`（zh-TW／en 各 5 個），`menu.solo.note` 改成「從第一章開始，可以帶 AI 隊友」。AI 的名字 `AI 1`／`AI 2` 不進字串表。
+
+| 類別 | 檔案 | 做什麼 |
+|---|---|---|
+| `SoloSetupScreen` | `web/js/ui/hud/SoloSetupScreen.js` | 設定畫面；`onStart`／`onBack` 由 `MenuHud` 給 |
+| `TeammatePicker` | `web/js/ui/hud/menu/TeammatePicker.js` | 三顆數量按鈕，寫 `Settings.aiTeammates` |
