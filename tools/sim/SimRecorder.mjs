@@ -18,8 +18,11 @@ export class SimRecorder {
    * @param {{progress(x: number, z: number): number}} goal  measures route progress (LevelGoal)
    * @param {Map<string, {x: number, z: number}>} poses  player id → accepted position
    * @param {Map<string, import('../../web/js/bots/PlayerBrain.js').PlayerBrain>} [brains]
+   * @param {{ids: string[], brains: Map<string, object>}} [teammates]  the AI seats (G51): kept apart from the
+   *   simulated players, so the team numbers stay about the people; they get their own behaviour seconds,
+   *   distance to the nearest person, deaths and revives
    */
-  constructor(session, goal, poses, brains = new Map()) {
+  constructor(session, goal, poses, brains = new Map(), teammates = { ids: [], brains: new Map() }) {
     this.session = session;
     this.goal = goal;
     this.poses = poses;
@@ -41,11 +44,17 @@ export class SimRecorder {
     this.pickups = [];
     this.ammoRefills = 0;
     this.behaviourSeconds = {};
+    this.teammates = teammates;
+    this.teammateBehaviourSeconds = {};
+    this.teammateDeaths = 0;
+    this._distanceSum = 0;
+    this._distanceSamples = 0;
     this._nextSampleAt = 0;
     const players = new Set(this.ids);
     const events = session.context.events;
     this._off = [
       events.on(EVENTS.ENTITY_DAMAGED, ({ entity, amount, health }) => {
+        if (teammates.ids.includes(entity?.id) && health <= 0) this.teammateDeaths++;
         if (!players.has(entity?.id)) return;
         const progress = this.progress.get(entity.id);
         this.damageTaken += amount;
@@ -81,13 +90,45 @@ export class SimRecorder {
       const state = this.brains.get(id)?.behaviour?.name;
       if (state) this.behaviourSeconds[state] = (this.behaviourSeconds[state] ?? 0) + dt;
     }
+    for (const id of this.teammates.ids) {
+      const state = this.teammates.brains.get(id)?.behaviour?.name;
+      if (state) this.teammateBehaviourSeconds[state] = (this.teammateBehaviourSeconds[state] ?? 0) + dt;
+    }
     for (let tenth = 1; tenth <= SEGMENTS; tenth++) {
       if (this.reachedAt[tenth] === null && this.teamProgress + 1e-9 >= tenth / SEGMENTS) this.reachedAt[tenth] = round(time);
     }
     if (time + 1e-9 >= this._nextSampleAt) {
       this._nextSampleAt += 1;
       for (const id of this.ids) this.healthCurve[id].push(this.session.playerById(id)?.damageable.health ?? 0);
+      this._sampleTeammateDistance();
     }
+  }
+
+  /** Once a second: how far each AI is from the nearest simulated player. */
+  _sampleTeammateDistance() {
+    for (const id of this.teammates.ids) {
+      const mate = this.session.playerById(id);
+      if (!mate) continue;
+      let nearest = Infinity;
+      for (const person of this.ids) {
+        const pose = this.poses.get(person);
+        nearest = Math.min(nearest, Math.hypot(pose.x - mate.position.x, pose.z - mate.position.z));
+      }
+      if (nearest < Infinity) {
+        this._distanceSum += nearest;
+        this._distanceSamples++;
+      }
+    }
+  }
+
+  /** Mean distance (m) between an AI and the nearest simulated player over the run, or null with no AI. */
+  teammateDistance() {
+    return this._distanceSamples ? round(this._distanceSum / this._distanceSamples) : null;
+  }
+
+  /** Teammates the AI seats stood back up (summed from the session's results). */
+  teammateRevives() {
+    return (this.session.results ?? []).filter(row => this.teammates.ids.includes(row.id)).reduce((sum, row) => sum + row.revives, 0);
   }
 
   /** The objective was completed: the whole route counts as walked. */

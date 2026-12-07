@@ -61,3 +61,32 @@ test('seededRandom repeats for a seed and stays in [0, 1)', () => {
     assert.ok(value >= 0 && value < 1);
   }
 });
+
+test('a headless run with AI teammates records how they followed and what they did', () => {
+  const run = runOnce({ level: 'ch1', seed: 3, players: 1, teammates: 2, maxSeconds: 8 });
+  assert.equal(run.teammates, 2);
+  assert.ok(run.teammateBehaviourSeconds.follow > 0, 'the AI followed the simulated player');
+  assert.ok(Number.isFinite(run.teammateDistance), `distance ${run.teammateDistance}`);
+  assert.equal(run.teammateRevives, 0);
+  assert.equal(run.players, 1, 'the team numbers are about the simulated players');
+});
+
+test('the same seed with teammates replays the same run', () => {
+  const a = runOnce({ level: 'ch1', seed: 4, teammates: 2, maxSeconds: 8 });
+  const b = runOnce({ level: 'ch1', seed: 4, teammates: 2, maxSeconds: 8 });
+  const { wallMs: _a, ...restA } = a;
+  const { wallMs: _b, ...restB } = b;
+  assert.deepEqual(restA, restB);
+});
+
+test('players plus teammates may not exceed three seats', () => {
+  assert.throws(() => runOnce({ level: 'ch1', players: 2, teammates: 2, maxSeconds: 1 }), RangeError);
+  assert.throws(() => runOnce({ level: 'ch1', players: 1, teammates: -1, maxSeconds: 1 }), RangeError);
+});
+
+test('without teammates the record says so and has no AI numbers', () => {
+  const run = runOnce({ level: 'ch1', seed: 3, maxSeconds: 4 });
+  assert.equal(run.teammates, 0);
+  assert.deepEqual(run.teammateBehaviourSeconds, {});
+  assert.equal(run.teammateDistance, null);
+});
