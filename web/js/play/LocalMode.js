@@ -128,7 +128,7 @@ export class LocalMode extends GameMode {
   /**
    * installLevelFlow runs after the first run is built, so its remembered barricades are already gone and its
    * flow is not known yet when the run is made: hook it on the first start. A cleared barricade opens the way
-   * for the AIs' path search (LocalSquad#invalidatePaths does nothing without AIs).
+   * for the path search of the zombies and the AIs (LocalSquad#invalidatePaths, seated or not).
    */
   _watchBarricades(squad) {
     const flow = this.app.flow?.flow;

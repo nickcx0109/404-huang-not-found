@@ -228,15 +228,15 @@ test('arriveAt puts every AI and its player on the spot and frees its next input
   }
 });
 
-test('invalidatePaths asks the path finder only when an AI is seated', t => {
+test('invalidatePaths asks the path finder with or without an AI seated (the zombies search with it too, G75)', t => {
   const { squad, ctx } = setup(t);
   let calls = 0;
   ctx.pathFinder.invalidate = () => { calls++; };
   squad.invalidatePaths();
-  assert.equal(calls, 0);
+  assert.equal(calls, 1);
   squad.resize(1);
   squad.invalidatePaths();
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
 });
 
 test('after dispose a step does nothing', t => {

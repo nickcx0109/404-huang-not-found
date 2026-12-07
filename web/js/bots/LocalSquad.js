@@ -485,9 +485,12 @@ export class LocalSquad {
     });
   }
 
-  /** A cleared barricade opens the way for the AI's path search too (only worth doing with AIs seated). */
+  /**
+   * A cleared barricade opens the way: the path finder has that ground cached as blocked, and the zombies
+   * search with it as well as the AIs, so this runs with or without anyone seated (G75).
+   */
   invalidatePaths() {
-    if (this.size > 0) this.session.context.pathFinder?.invalidate?.();
+    this.session.context.pathFinder?.invalidate?.();
   }
 
   dispose() {
