@@ -111,3 +111,25 @@ test('PlayerStatus.results is empty while playing and lists every player once th
   status.read(session, 'p1');
   assert.deepEqual(status.results, []);
 });
+
+test('PlayerStatus reads the hero the single-player setup gave each player (G73)', () => {
+  const make = (id, name, hero) => ({ id, name, hero, position: { x: 0, z: 0 }, damageable: { health: 1, maxHealth: 1 }, weapons: {} });
+  const mine = make('p1', undefined, 'B');
+  const mate = make('p2', 'Ai', 'A');
+  const rows = [{ id: 'p1', kills: 1, revives: 0, downs: 0, weapon: null }, { id: 'p2', kills: 0, revives: 0, downs: 0, weapon: null }];
+  const session = { state: 'playing', wave: 1, kills: 0, results: rows, context: { time: 0, players: [mine, mate], enemies: [] } };
+  const status = new PlayerStatus();
+  status.read(session, 'p1');
+  assert.equal(status.hero, 'B');
+  assert.equal(status.mates[0].hero, 'A');
+  session.state = 'victory';
+  status.read(session, 'p1');
+  assert.deepEqual(status.results.map(row => row.hero), ['B', 'A']);
+  // nobody tagged (never chose a hero, or a server's player): all null, as before
+  delete mine.hero;
+  delete mate.hero;
+  status.read(session, 'p1');
+  assert.equal(status.hero, null);
+  assert.equal(status.mates[0].hero, null);
+  assert.deepEqual(status.results.map(row => row.hero), [null, null]);
+});

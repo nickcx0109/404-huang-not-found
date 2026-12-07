@@ -37,3 +37,9 @@ test('a lone online player keeps their name and gets no (you) suffix', () => {
   const table = ResultColumns.build([row({ you: true })], new I18n());
   assert.equal(table.columns[0].title, 'ANN');
 });
+
+test('the single player\'s column says which hero they played, once they chose one (G73)', () => {
+  assert.equal(ResultColumns.title({ name: '', hero: 'B' }, false, new I18n()), '你 · B');
+  assert.equal(ResultColumns.title({ name: '', hero: 'B' }, false, new I18n({ locale: 'en' })), 'YOU · B');
+  assert.equal(ResultColumns.title({ name: '', hero: null }, false, new I18n()), '你');
+});
