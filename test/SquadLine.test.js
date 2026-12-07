@@ -23,3 +23,19 @@ test('ContinueScreen\'s summary gets the squad line, and none for a lone player'
   const two = ContinueScreen.describe({ state: 'lobby', goal: 'lobby.summary', mates: [{}, {}] }, i18n);
   assert.equal(two.summary, i18n.t('lobby.summary') + '　·　帶 2 位 AI 隊友');
 });
+
+import { ChapterStartScreen } from '../web/js/ui/hud/ChapterStartScreen.js';
+import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
+
+test('the start screen\'s key hint names the G key only when AI teammates come along (G74b)', () => {
+  const zh = new I18n();
+  assert.equal(SquadLine.keyHint({ mates: [] }, zh), '');
+  assert.equal(SquadLine.keyHint({}, zh), '');
+  assert.equal(SquadLine.keyHint({ mates: [{}] }, zh), '／G AI 跟著我／守在這裡');
+  assert.equal(SquadLine.keyHint({ mates: [{}] }, new I18n({ locale: 'en' })), '／G AI FOLLOW / HOLD');
+  const chapter = ChapterCatalog.standard().byId('ch1');
+  const alone = ChapterStartScreen.describeChapter({ state: 'lobby', mates: [] }, chapter, zh).hint;
+  assert.equal(alone, zh.t('lobby.hint'), 'alone the hint is as before');
+  assert.equal(ChapterStartScreen.describeChapter({ state: 'lobby', mates: [{}, {}] }, chapter, zh).hint, alone + '／G AI 跟著我／守在這裡');
+  assert.equal(ContinueScreen.describe({ state: 'lobby', mates: [{}, {}] }, zh).hint, zh.t('continue.hint'), 'the continue screen\'s hint is not a key line');
+});

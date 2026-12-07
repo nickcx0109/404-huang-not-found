@@ -28,6 +28,9 @@ export const en = Object.freeze({
   'solo.skill.note.expert': 'Quick and accurate; often aims for the head and backs away while shooting.',
   'solo.squad.one': 'With 1 AI teammate',
   'solo.squad.many': 'With {n} AI teammates',
+  'squad.order.hold': 'AI teammates: holding here (G to follow)',
+  'squad.order.follow': 'AI teammates: following you',
+  'solo.squad.key': 'G AI FOLLOW / HOLD',
   'menu.multiplayer.note': 'Up to 3 players. Start a team or join with a code',
   'menu.settings.note': 'Language, mouse, volume, graphics',
   'menu.hint.move': 'Select',
@@ -97,6 +100,7 @@ export const en = Object.freeze({
   'controls.key.wheel': 'Mouse wheel',
   'controls.key.throwCombo': '5 → Left click',
   'controls.key.f': 'F',
+  'controls.key.g': 'G',
   'controls.key.esc': 'Esc',
   'controls.move': 'Move',
   'controls.look': 'Look around',
@@ -111,6 +115,7 @@ export const en = Object.freeze({
   'controls.cycle': 'Previous / next weapon',
   'controls.throw': 'Throw a grenade or Molotov',
   'controls.flashlight': 'Flashlight on / off',
+  'controls.squadOrder': 'AI teammates: follow me / hold here (single player)',
   'controls.menu': 'Free the mouse and open the menu; in menus: go back',
 
   // Pause

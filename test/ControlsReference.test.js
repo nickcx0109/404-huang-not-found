@@ -12,7 +12,7 @@ const source = path => readFileSync(new URL(`../web/js/${path}`, import.meta.url
 
 test('the sheet lists these rows, in this order', () => {
   assert.deepEqual(ControlsReference.standard().rows().map(row => row.id),
-    ['move', 'look', 'sprint', 'jump', 'fire', 'secondary', 'reload', 'interact', 'holdInteract', 'slots', 'cycle', 'throw', 'flashlight', 'menu']);
+    ['move', 'look', 'sprint', 'jump', 'fire', 'secondary', 'reload', 'interact', 'holdInteract', 'slots', 'cycle', 'throw', 'flashlight', 'squadOrder', 'menu']);
   assert.ok(Object.isFrozen(CONTROL_ROWS));
 });
 
@@ -26,7 +26,7 @@ test('every row key exists in both locales', () => {
 
 test('describe gives translated words with no key left over', () => {
   const rows = ControlsReference.standard().describe(new I18n());
-  assert.equal(rows.length, 14);
+  assert.equal(rows.length, 15);
   assert.deepEqual(rows[0], { id: 'move', caps: ['W A S D', '↑ ↓ ← →'], label: '移動' });
   for (const row of rows) {
     for (const text of [row.label, ...row.caps]) assert.ok(!text.startsWith('controls.'), text);
@@ -38,6 +38,7 @@ test('the rows still match the input code', () => {
   for (const text of ["KeyW: 'forward'", "ArrowUp: 'forward'", "ShiftLeft: 'sprint'", "Space: 'jump'"]) assert.ok(controller.includes(text), text);
   const combat = source('player/PlayerCombat.js');
   for (const text of ["'KeyR'", "'KeyE'", 'Digit[1-9]', 'event.button === 2', "'wheel'"]) assert.ok(combat.includes(text), text);
+  assert.ok(source('player/SquadOrderKey.js').includes("'KeyG'"), 'G is the squad order key');
   assert.equal(LOADOUT_SLOTS.length, 7);
   assert.equal(LOADOUT_SLOTS[4], 'throwable');
   assert.equal(allowsGameplayKey('KeyF', { play: true, debug: false, pointerLocked: true }), true);

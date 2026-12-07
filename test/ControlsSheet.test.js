@@ -20,7 +20,7 @@ test('the sheet has a title and one row per key, with kbd caps', () => {
   const [title, ...rows] = sheet.el.children;
   assert.equal(title.tag, 'h2');
   assert.equal(title.textContent, '按鍵一覽');
-  assert.equal(rows.length, 14);
+  assert.equal(rows.length, 15);
   const caps = rows[0].children[0].children;
   assert.deepEqual(caps.map(cap => cap.tag), ['kbd', 'kbd']);
   assert.deepEqual(caps.map(cap => cap.textContent), ['W A S D', '↑ ↓ ← →']);

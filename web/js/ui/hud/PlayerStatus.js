@@ -222,7 +222,7 @@ export class PlayerStatus {
     let count = 0;
     for (const other of context.players) {
       if (other === player) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null, order: null });
       const rawName = other.name ?? other.id;
       // Names are formatted only when the player or the raw name changes, not every frame.
       if (mate.id !== other.id || this.#mateNames[count] !== rawName) {
@@ -235,6 +235,7 @@ export class PlayerStatus {
       mate.down = TeamPresentation.down(other);
       mate.pinned = Boolean(other.pinned);
       mate.hero = other.hero ?? null;
+      mate.order = other.order ?? null;
       mate.healing = TeamPresentation.carriesHealing(other.weapons?.weapons);
       count++;
     }

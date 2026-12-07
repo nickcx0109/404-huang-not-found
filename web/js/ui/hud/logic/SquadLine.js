@@ -13,4 +13,9 @@ export class SquadLine {
     if (n === 0) return '';
     return '　·　' + (n === 1 ? i18n.t('solo.squad.one') : i18n.t('solo.squad.many', { n }));
   }
+
+  /** What to put after the start screen's key hint: nothing alone, else the G key (follow / hold). */
+  static keyHint(status, i18n = I18n.default) {
+    return SquadLine.count(status) === 0 ? '' : '／' + i18n.t('solo.squad.key');
+  }
 }

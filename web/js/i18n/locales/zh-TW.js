@@ -28,6 +28,9 @@ export const zhTW = Object.freeze({
   'solo.skill.note.expert': '反應快、很準、常打頭，會邊退邊打。',
   'solo.squad.one': '帶 1 位 AI 隊友',
   'solo.squad.many': '帶 {n} 位 AI 隊友',
+  'squad.order.hold': 'AI 隊友：守在這裡（G 改回跟著我）',
+  'squad.order.follow': 'AI 隊友：跟著我',
+  'solo.squad.key': 'G AI 跟著我／守在這裡',
   'menu.multiplayer.note': '最多 3 人，開隊或輸入編號加入',
   'menu.settings.note': '語言、滑鼠、音量、畫質',
   'menu.hint.move': '選擇',
@@ -97,6 +100,7 @@ export const zhTW = Object.freeze({
   'controls.key.wheel': '滾輪',
   'controls.key.throwCombo': '5 → 左鍵',
   'controls.key.f': 'F',
+  'controls.key.g': 'G',
   'controls.key.esc': 'Esc',
   'controls.move': '移動',
   'controls.look': '轉動視角',
@@ -111,6 +115,7 @@ export const zhTW = Object.freeze({
   'controls.cycle': '換到上一個／下一個武器',
   'controls.throw': '丟手榴彈或燃燒瓶',
   'controls.flashlight': '手電筒開關',
+  'controls.squadOrder': 'AI 隊友：跟著我／守在這裡（單人模式）',
   'controls.menu': '放開滑鼠、打開選單；在選單裡返回',
 
   // Pause

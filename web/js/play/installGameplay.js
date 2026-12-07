@@ -6,6 +6,7 @@ import { HuangFigure } from './HuangFigure.js';
 import { ObjectiveMarkers } from './ObjectiveMarkers.js';
 import { standardObjectiveOutlines } from '../views/outline/standardOutlines.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
+import { SquadOrderWidget } from '../ui/hud/SquadOrderWidget.js';
 import { LocalPauseMenu } from '../ui/hud/pause/LocalPauseMenu.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
@@ -251,7 +252,8 @@ export function createGameplayRun(app, {
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
     i18n: app.i18n,
     lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions()),
-    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n, menu: new LocalPauseMenu() })],
+    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n, menu: new LocalPauseMenu() }),
+      new SquadOrderWidget(document, { i18n: app.i18n })],
   });
   app.hud.onStartClick(() => app.player.requestLock());
   app.hud.updateGame(0, app.game, true);

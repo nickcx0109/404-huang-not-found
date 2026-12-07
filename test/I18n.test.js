@@ -151,3 +151,13 @@ test('the single-player hero, AI skill, squad line and pause-squad strings exist
   }
   assert.ok(zhTW['solo.squad.many'].includes('{n}') && en['solo.squad.many'].includes('{n}'));
 });
+
+test('the follow / hold strings exist in both languages (G74b)', async () => {
+  const [{ zhTW }, { en }] = await Promise.all([
+    import('../web/js/i18n/locales/zh-TW.js'), import('../web/js/i18n/locales/en.js'),
+  ]);
+  for (const key of ['controls.key.g', 'controls.squadOrder', 'squad.order.hold', 'squad.order.follow', 'solo.squad.key', 'prompt.reviveFirst']) {
+    assert.ok(typeof zhTW[key] === 'string' && zhTW[key] !== '', 'zh-TW ' + key);
+    assert.ok(typeof en[key] === 'string' && en[key] !== '', 'en ' + key);
+  }
+});

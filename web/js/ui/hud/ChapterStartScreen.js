@@ -21,7 +21,7 @@ export class ChapterStartScreen extends ContinueScreen {
     return {
       title: i18n.t('chapter.number', { n: chapter.number }) + '　' + i18n.t('chapter.' + chapter.id + '.title'),
       summary: i18n.t('chapter.' + chapter.id + '.goal') + SquadLine.suffix(status, i18n),
-      hint: i18n.t('lobby.hint'),
+      hint: i18n.t('lobby.hint') + SquadLine.keyHint(status, i18n),
       action: i18n.t('chapters.begin'),
     };
   }
