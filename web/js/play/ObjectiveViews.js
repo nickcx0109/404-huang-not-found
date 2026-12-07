@@ -6,6 +6,7 @@ import { HuangView } from '../views/objectives/HuangView.js';
 import { HuangMirror } from '../net/HuangMirror.js';
 import { FocusMirror } from '../net/FocusMirror.js';
 import { FocusOutlineViews } from '../views/objectives/FocusOutlineViews.js';
+import { DepotOutlineView } from '../views/objectives/DepotOutlineView.js';
 import { ObjectiveViewGroup } from './ObjectiveViewGroup.js';
 
 /** The barrels, from the objective's own field in single player or from the server's list online. */
@@ -25,6 +26,23 @@ const focusViews = ({ level, scene, props, objective, makeOutline, makeBeacon, m
   scene && props && makeOutline && level.objective?.focusProps
     ? new FocusOutlineViews(scene, level, objective ?? new FocusMirror(), { props, makeOutline, makeBeacon, makeBeaconOutline })
     : null;
+
+/**
+ * The outline of the prop the fuel goes to (`objective.depotProp`, chapter 3: the freight lift) while the
+ * floor still needs fuel; it reads the same barrels as the lift's sign. Nothing without a depot prop or the
+ * parts it needs.
+ */
+const depotViews = ({ level, scene, props, objective, makeOutline }) =>
+  level.objective?.depotProp && scene && props && makeOutline
+    ? DepotOutlineView.create(scene, level, objective ? objective.field : FuelMirror.fromLevel(level), { props, makeOutline })
+    : null;
+
+/** A fuel floor's barrels, plus the depot's outline when the level names one. */
+function fuelFloorViews(parts, outlines) {
+  const barrels = fuelViews(parts);
+  const depot = depotViews({ ...parts, makeOutline: outlines.depot ?? null });
+  return depot ? new ObjectiveViewGroup([barrels, depot]) : barrels;
+}
 
 /** The focus parts of an outline table (see standardObjectiveOutlines). */
 const focusParts = outlines => ({ makeOutline: outlines.focus ?? null, makeBeacon: outlines.focusBeacon ?? null,
@@ -72,11 +90,12 @@ export class ObjectiveViews {
 
   static standard(outlines = {}) {
     return new ObjectiveViews(outlines)
-      .register('fuel', fuelViews)
+      .register('fuel', parts => fuelFloorViews(parts, outlines))
       // The fuel run of a key card floor draws with the same outline as a plain fuel floor.
       .register('fuel_keycard', parts => new ObjectiveViewGroup([
         fuelViews({ ...parts, outline: outlines.fuel?.() ?? null }), ...accessViews(parts),
-        focusViews({ ...parts, ...focusParts(outlines) })]))
+        focusViews({ ...parts, ...focusParts(outlines) }),
+        depotViews({ ...parts, makeOutline: outlines.depot ?? null })]))
       .register('boss_rescue', parts => {
         const huang = rescueViews(parts);
         const focus = focusViews({ ...parts, ...focusParts(outlines) });
