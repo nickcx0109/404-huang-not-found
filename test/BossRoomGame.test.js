@@ -35,7 +35,7 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
   go('p1', 2, -11.6);
   step(2);
   for (const id of ['p1', 'p2']) {
-    assert.deepEqual(last(id).gauge, { label: 'boss.name', value: 3840, max: 3840, phase: 1 }, 'two players: 3840');
+    assert.deepEqual(last(id).gauge, { label: 'boss.name', value: 76800, max: 76800, phase: 1 }, 'two players: 76800');
     assert.equal(bossRecord(id).type, 'boss');
   }
   assert.equal(last('p1').line, 'status.boss.fight');
@@ -50,13 +50,23 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
   }
   assert.equal(hurt.length, 0);
   const casts = new Set();
+  let summonCast = null;
   for (let i = 0; i < 30 * 20; i++) {
     step();
     const cast = bossRecord('p1')?.cast;
     if (cast) casts.add(cast.kind);
+    if (cast?.kind === 'summon' && !summonCast) summonCast = last('p1');
   }
-  assert.ok(casts.has('charge') && casts.has('slam'), 'charge and slam warnings were sent: ' + [...casts]);
+  assert.ok(casts.has('charge') && casts.has('slam') && casts.has('summon'),
+    'charge, slam and summon warnings were sent: ' + [...casts]);
   assert.ok(parseServerMessage(JSON.stringify(last('p1'))), 'the browser accepts the snapshot');
+  assert.ok(parseServerMessage(JSON.stringify(summonCast)), 'and one with the summon warning');
+  const roar = summonCast.enemies.find(enemy => enemy.type === 'boss').cast;
+  assert.equal(roar.radius, 8);
+  assert.deepEqual([roar.toX, roar.toZ], [roar.x, roar.z], 'a ring round the boss');
+  const small = game.session.context.enemies.filter(enemy => enemy.type === 'walker' || enemy.type === 'runner');
+  assert.ok(small.length > 0, 'the summoned zombies are in the field');
+  assert.ok(last('p1').enemies.some(enemy => enemy.type === 'runner' || enemy.type === 'walker'), 'and in the snapshot');
 
   const boss = game.session.context.enemies.find(enemy => enemy.type === 'boss');
   game.session.context.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({ amount: 99999, sourceId: 'p1', targetId: boss.id }));

@@ -10,6 +10,7 @@ import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { EnemyFactory } from '../web/js/enemies/EnemyFactory.js';
 import { Enemy } from '../web/js/enemies/Enemy.js';
 import { Walker } from '../web/js/enemies/Walker.js';
+import { Runner } from '../web/js/enemies/Runner.js';
 import { Boss } from '../web/js/enemies/boss/Boss.js';
 import { BossBrain } from '../web/js/enemies/boss/BossBrain.js';
 import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
@@ -20,7 +21,7 @@ function fixture({ prepare = null } = {}) {
   const collision = new CollisionWorld();
   collision.bounds = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 };
   const ctx = new GameContext({ collision, pathFinder: new PathFinder(collision, { clearance: 0.002 }), events: new EventBus() });
-  const factory = new EnemyFactory(ctx, () => null, { prepare }).register('boss', Boss).register('walker', Walker);
+  const factory = new EnemyFactory(ctx, () => null, { prepare }).register('boss', Boss).register('walker', Walker).register('runner', Runner);
   const events = { damage: [], phases: [] };
   ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => events.damage.push(info));
   ctx.events.on(EVENTS.BOSS_PHASE_CHANGED, detail => events.phases.push({ ...detail }));
@@ -56,9 +57,9 @@ test('a boss is an Enemy with a BossBrain, one-player health and heavy, slow sta
   assert.ok(boss.brain instanceof BossBrain);
   assert.equal(boss.type, 'boss');
   assert.equal(boss.phase, 1);
-  assert.equal(boss.maxHealth, 2400);
-  assert.equal(boss.damageable.health, 2400);
-  assert.equal(boss.speed, 2.2);
+  assert.equal(boss.maxHealth, 48000);
+  assert.equal(boss.damageable.health, 48000);
+  assert.equal(boss.speed, BOSS_RULES.speed);
   assert.equal(boss.pushScale, BOSS_RULES.pushScale);
   assert.equal(boss.stunScale, BOSS_RULES.stunScale);
   assert.equal(boss.telegraph, null);
@@ -66,15 +67,18 @@ test('a boss is an Enemy with a BossBrain, one-player health and heavy, slow sta
   assert.throws(() => new Boss({ events: new EventBus(), pathFinder: factory.ctx.pathFinder }, { health: 0 }), RangeError);
 });
 
-test('the boss keeps the walking column of a zombie but has a 2.2 times bigger body to shoot', () => {
+test('the boss keeps the walking column of a zombie but has an 8 times bigger body to shoot', () => {
   const { factory } = fixture();
   const walker = factory.create('walker', { x: 0, z: 0 });
   const boss = factory.create('boss', { x: 0, z: 0 });
+  const scale = BOSS_RULES.scale;
+  assert.equal(scale, 8);
   assert.equal(boss.radius, walker.radius);
   assert.equal(boss.height, walker.height);
-  assert.ok(Math.abs(boss.hitVolume.maxX - boss.hitVolume.minX - 2 * walker.radius * 2.2) < 1e-9);
-  assert.ok(Math.abs(boss.hitVolume.maxY - walker.height * 2.2) < 1e-9);
-  assert.ok(Math.abs(boss.headHeight - (walker.height * 2.2 - 0.4 * 2.2)) < 1e-9);
+  assert.ok(Math.abs(boss.hitVolume.maxX - boss.hitVolume.minX - 2 * walker.radius * scale) < 1e-9);
+  assert.ok(Math.abs(boss.hitVolume.maxY - walker.height * scale) < 1e-9);
+  assert.ok(Math.abs(boss.headHeight - (walker.height * scale - 0.4 * scale)) < 1e-9);
+  assert.ok(boss.hitVolume.maxY > 14, 'about 14 m tall');
   assert.ok(boss.headHeight < boss.hitVolume.maxY && boss.headHeight > walker.height);
   // a shot over a walker's head (3 m up) and one beside it both hit the giant
   const high = { x: -10, y: 3, z: 0 };
@@ -94,11 +98,11 @@ test('muster sets maximum and current health for the team size', () => {
   const { factory } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 });
   assert.equal(boss.muster(2), boss);
-  assert.deepEqual([boss.maxHealth, boss.damageable.health, boss.damageable.maxHealth], [3840, 3840, 3840]);
+  assert.deepEqual([boss.maxHealth, boss.damageable.health, boss.damageable.maxHealth], [76800, 76800, 76800]);
   boss.muster(3);
-  assert.deepEqual([boss.maxHealth, boss.damageable.health], [5280, 5280]);
+  assert.deepEqual([boss.maxHealth, boss.damageable.health], [105600, 105600]);
   boss.muster(1);
-  assert.deepEqual([boss.maxHealth, boss.damageable.health], [2400, 2400]);
+  assert.deepEqual([boss.maxHealth, boss.damageable.health], [48000, 48000]);
   assert.throws(() => boss.muster(0), RangeError);
 });
 
@@ -106,7 +110,7 @@ test('phase 2 starts at half health of the mustered maximum, once: faster walkin
   const { ctx, factory, events } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 }).muster(2);
   assert.equal(boss.cooldownScale, 1);
-  hurt(boss, 3840 / 2 - 1);
+  hurt(boss, 76800 / 2 - 1);
   step(boss, ctx);
   assert.equal(boss.phase, 1);
   assert.deepEqual(events.phases, []);
@@ -114,7 +118,7 @@ test('phase 2 starts at half health of the mustered maximum, once: faster walkin
   step(boss, ctx);
   assert.equal(boss.phase, 2);
   assert.deepEqual(events.phases, [{ id: boss.id, phase: 2 }]);
-  assert.equal(boss.speed, 3);
+  assert.equal(boss.speed, BOSS_RULES.phaseTwoSpeed);
   assert.equal(boss.cooldownScale, 0.65);
   hurt(boss, 500);
   step(boss, ctx, 0.5);
@@ -124,7 +128,7 @@ test('phase 2 starts at half health of the mustered maximum, once: faster walkin
 test('a killing blow from phase 1 does not announce phase 2', () => {
   const { ctx, factory, events } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 });
-  hurt(boss, 2400);
+  hurt(boss, 48000);
   step(boss, ctx);
   assert.deepEqual(events.phases, []);
 });
@@ -134,33 +138,34 @@ test('Difficulty.tune composes: both phase speeds and every move get the same fa
   const { ctx, factory, events } = fixture({ prepare: enemy => difficulty.tune(enemy) });
   const boss = factory.create('boss', { x: 0, z: 0 });
   enter(boss, ctx);
-  assert.ok(Math.abs(boss.speed - 3.3) < 1e-9);
+  assert.ok(Math.abs(boss.speed - BOSS_RULES.speed * 1.5) < 1e-9);
   assert.equal(boss.damageScale, 2);
-  assert.equal(boss.maxHealth, 2400);
-  hurt(boss, 1200);
+  assert.equal(boss.maxHealth, 48000);
+  hurt(boss, 24000);
   step(boss, ctx);
-  assert.ok(Math.abs(boss.speed - 4.5) < 1e-9);
-  addPlayer(ctx, 'p', 1.5, 0);
-  step(boss, ctx, 1.5);
-  assert.ok(events.damage.some(info => info.targetId === 'p' && info.amount === 70), 'a doubled slam');
+  assert.ok(Math.abs(boss.speed - BOSS_RULES.phaseTwoSpeed * 1.5) < 1e-9);
+  addPlayer(ctx, 'p', 3.5, 0);
+  step(boss, ctx, BOSS_RULES.slamWindup + 0.3);
+  assert.ok(events.damage.some(info => info.targetId === 'p' && info.amount === BOSS_RULES.slamDamage * 2), 'a doubled slam');
 });
 
 test('the boss walks to a far player, and telegraphs a slam on a near one before it lands', () => {
   const { ctx, factory, events } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 });
   enter(boss, ctx);
-  const player = addPlayer(ctx, 'p', 0, 5);
-  step(boss, ctx, 0.5);
+  // Between slam and charge range: it walks.
+  const player = addPlayer(ctx, 'p', 0, BOSS_RULES.slamTrigger + 1.5);
+  step(boss, ctx, 0.3);
   assert.ok(boss.position.z > 0.5, 'walked toward the player');
   assert.equal(boss.chaseTarget, player);
   // now close: a slam starts and shows its ring
-  player.position.z = boss.position.z + 2;
+  player.position.z = boss.position.z + 3.5;
   step(boss, ctx);
   const warning = boss.telegraph;
   assert.ok(warning);
   assert.deepEqual(Object.keys(warning).sort(), ['kind', 'progress', 'radius', 'toX', 'toZ', 'x', 'z']);
   assert.equal(warning.kind, 'slam');
-  assert.equal(warning.radius, 4);
+  assert.equal(warning.radius, BOSS_RULES.slamRadius);
   assert.ok(Math.abs(warning.x - boss.position.x) < 1e-9 && Math.abs(warning.z - boss.position.z) < 1e-9);
   const standsAt = { ...boss.position };
   const before = warning.progress;
@@ -168,22 +173,23 @@ test('the boss walks to a far player, and telegraphs a slam on a near one before
   assert.ok(boss.telegraph.progress > before);
   assert.deepEqual(boss.position, standsAt, 'stands still while winding up');
   assert.equal(events.damage.length, 0);
-  step(boss, ctx, 0.6);
+  step(boss, ctx, BOSS_RULES.slamWindup - 0.5 + 0.1);
   assert.equal(boss.telegraph, null);
-  assert.deepEqual(events.damage.map(info => [info.sourceId, info.targetId, info.amount]), [[boss.id, 'p', 35]]);
+  assert.deepEqual(events.damage.map(info => [info.sourceId, info.targetId, info.amount]), [[boss.id, 'p', BOSS_RULES.slamDamage]]);
 });
 
 test('the boss charges a player far across the roof', () => {
   const { ctx, factory, events } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 });
   enter(boss, ctx);
-  const player = addPlayer(ctx, 'p', 10, 0);
+  const player = addPlayer(ctx, 'p', 12, 0);
   step(boss, ctx);
   assert.equal(boss.telegraph?.kind, 'charge');
-  assert.ok(Math.abs(boss.telegraph.toX - (10 + BOSS_RULES.chargeOvershoot)) < 0.2);
-  step(boss, ctx, 2);
-  assert.ok(boss.position.x > 9, 'dashed across');
-  assert.ok(events.damage.some(info => info.targetId === player.id && info.amount === 40));
+  assert.ok(Math.abs(boss.telegraph.toX - (12 + BOSS_RULES.chargeOvershoot)) < 0.2);
+  assert.equal(boss.telegraph.radius, boss.hitRadius, 'a lane as wide as its body');
+  step(boss, ctx, BOSS_RULES.chargeWindup + 1.5);
+  assert.ok(boss.position.x > 11, 'dashed across');
+  assert.ok(events.damage.some(info => info.targetId === player.id && info.amount === BOSS_RULES.chargeDamage));
 });
 
 test('a pooled boss comes back with everything reset', () => {
@@ -191,7 +197,7 @@ test('a pooled boss comes back with everything reset', () => {
   const boss = factory.create('boss', { x: 0, z: 0 }).muster(3);
   enter(boss, ctx);
   const oldId = boss.id;
-  hurt(boss, 3000);
+  hurt(boss, 60000);
   step(boss, ctx);
   addPlayer(ctx, 'p', boss.position.x + 1.5, boss.position.z);
   step(boss, ctx);
@@ -205,7 +211,7 @@ test('a pooled boss comes back with everything reset', () => {
   assert.equal(again.phase, 1);
   assert.equal(again.speed, BOSS_RULES.speed);
   assert.equal(again.cooldownScale, 1);
-  assert.deepEqual([again.maxHealth, again.damageable.health], [2400, 2400]);
+  assert.deepEqual([again.maxHealth, again.damageable.health], [48000, 48000]);
   assert.equal(again.brain.current, null);
   assert.equal(again.brain.restUntil, ctx.time + BOSS_RULES.entrance, 'a fresh entrance on every reuse');
   assert.equal(again.chaseTarget, null);
@@ -233,6 +239,35 @@ test('the boss has an entrance: for `entrance` seconds after it appears it neith
   assert.equal(events.damage.length, 0);
   step(boss, ctx, 0.2);
   assert.ok(boss.telegraph, 'a move starts right after the entrance');
+});
+
+test('soon after its entrance the boss roars and summons a horde, asked of whoever answers ENEMY_SPAWN_REQUESTED', () => {
+  const { ctx, factory } = fixture();
+  ctx.level = { spawns: { zombies: [{ x: -20, z: -20, r: 2 }, { x: 20, z: -20, r: 2 }] } };
+  ctx.events.on(EVENTS.ENEMY_SPAWN_REQUESTED, request => {
+    request.enemy = factory.create(request.type, request);
+    ctx.enemies.push(request.enemy);
+  });
+  // Almost rooted, so the player stays beyond charge range and only the summon can start.
+  const boss = new Boss({ events: ctx.events, pathFinder: ctx.pathFinder, view: null }, { speed: 0.01, phaseTwoSpeed: 0.02 });
+  boss.activate('enemy-boss', { x: 0, z: 0 }, ctx);
+  ctx.enemies.push(boss);
+  enter(boss, ctx);
+  addPlayer(ctx, 'p', 0, BOSS_RULES.chargeMaxRange + 3);
+  step(boss, ctx, BOSS_RULES.summonOpening - 0.2);
+  assert.equal(ctx.enemies.length, 1, 'nothing before the opening');
+  let roared = false;
+  for (let t = 0; t < 1.5 && !roared; t += DT) {
+    step(boss, ctx);
+    roared = boss.telegraph?.kind === 'summon';
+  }
+  assert.ok(roared, 'it roars');
+  assert.equal(boss.telegraph.radius, BOSS_RULES.summonRadius);
+  assert.deepEqual([boss.telegraph.toX, boss.telegraph.toZ], [boss.telegraph.x, boss.telegraph.z]);
+  step(boss, ctx, BOSS_RULES.summonWindup + 0.1);
+  const small = ctx.enemies.filter(enemy => enemy !== boss);
+  assert.equal(small.length, BOSS_RULES.summonCount);
+  assert.ok(small.some(enemy => enemy.type === 'runner') && small.some(enemy => enemy.type === 'walker'));
 });
 
 test('entrance 0 acts at once, as before', () => {

@@ -4,51 +4,85 @@
  */
 export const BOSS_RULES = Object.freeze({
   /** Health with one player. */
-  health: 2400,
-  /** Extra health per extra player, as a share of `health` (0.6: two players 3840, three 5280). */
+  health: 48000,
+  /** Extra health per extra player, as a share of `health` (0.6: two players 76800, three 105600). */
   healthPerExtraPlayer: 0.6,
-  /** Walking speed in phase 1 and in phase 2 (m/s). */
-  speed: 2.2,
-  phaseTwoSpeed: 3,
+  /**
+   * Walking speed in phase 1 and in phase 2 (m/s). A player walks 4.5 and sprints 7 (PlayerSpeed): phase 1 is
+   * 0.8 of walking, phase 2 as fast as walking, so backing away only gains ground while the stamina lasts.
+   */
+  speed: 3.6,
+  phaseTwoSpeed: 4.5,
   /** Phase 2 starts when health falls to this share of the maximum or below. */
   phaseTwoAt: 0.5,
   /** In phase 2 every cooldown between moves is multiplied by this. */
   phaseTwoCooldownScale: 0.65,
-  /** Size relative to a normal zombie: its hit volume and head height (the walking column stays normal). */
-  scale: 2.2,
-  /** How much of a hit's knockback / stop it takes (a tank takes 0.1 / 0.35). */
-  pushScale: 0.05,
-  stunScale: 0.15,
+  /**
+   * Size relative to a normal zombie: its hit volume and head height (the walking column stays normal).
+   * 8: about 14 m tall, a body radius of about 2.8 m.
+   */
+  scale: 8,
+  /** How much of a hit's knockback / stop it takes: none, it never reels. */
+  pushScale: 0,
+  stunScale: 0,
   /** Seconds after it appears (it has just climbed up onto the roof) before it walks or starts a move. */
   entrance: 2.5,
 
-  /** Swipe: a melee blow on the player it chases, when they are within `swipeReach` of its body. */
-  swipeDamage: 30,
-  swipeReach: 1.2,
-  swipeWindup: 0.4,
+  /** Swipe: a melee blow on the player it chases, when they are within `swipeReach` of its body's edge. */
+  swipeDamage: 40,
+  swipeReach: 2,
+  swipeWindup: 0.5,
   swipeRecover: 0.5,
-  swipeCooldown: 1.5,
+  swipeCooldown: 1,
 
   /** Slam: raises up for `slamWindup`, then hits the ground; every player within `slamRadius` with a clear line is hurt. */
-  slamDamage: 35,
-  slamRadius: 4,
+  slamDamage: 50,
+  /** Centre to the player's edge: about 4 m past the edge of its body. */
+  slamRadius: 7,
   /** It only starts a slam when the player it chases is this close (centre to centre). */
-  slamTrigger: 3.5,
-  slamWindup: 1,
+  slamTrigger: 5,
+  slamWindup: 1.2,
   slamRecover: 0.8,
-  slamCooldown: 7,
+  slamCooldown: 4.5,
 
-  /** Charge: after `chargeWindup` dashes straight at where its target stood, `chargeOvershoot` past it. */
-  chargeDamage: 40,
-  chargeWindup: 0.7,
+  /**
+   * Charge: after `chargeWindup` dashes straight at where its target stood, `chargeOvershoot` past it. The lane is
+   * as wide as its body, so a player on the line has to step about 3.2 m aside: the long wind-up leaves the time.
+   */
+  chargeDamage: 50,
+  chargeWindup: 1.1,
   chargeSpeed: 14,
   /** It only charges at a player this far away (centre to centre) with nothing in between. */
-  chargeMinRange: 6,
-  chargeMaxRange: 18,
-  chargeOvershoot: 2,
-  chargeRecover: 1,
-  chargeCooldown: 9,
+  chargeMinRange: 8,
+  chargeMaxRange: 22,
+  chargeOvershoot: 3,
+  chargeRecover: 0.8,
+  chargeCooldown: 5.5,
+
+  /**
+   * Summon: it stops and roars for `summonWindup`, then small zombies come: `summonNearShare` of them on a ring
+   * `summonRingMin`..`summonRingMax` metres around the player it chases, the rest at the level's zombie spawn areas.
+   * Usable at any distance. Its warning is a ring of `summonRadius` around the boss.
+   */
+  summonWindup: 1.5,
+  summonRecover: 1,
+  summonCooldown: 20,
+  /** Seconds from the first time the boss could pick a move (the end of its entrance) to its first summon. */
+  summonOpening: 3,
+  summonCount: 10,
+  phaseTwoSummonCount: 14,
+  /** Other enemies alive at once on the field, never more (the boss's own and the phase 2 trickle together). */
+  summonCap: 24,
+  /** Share of each summon that are runners; the rest are walkers. */
+  summonRunnerShare: 0.3,
+  summonNearShare: 0.5,
+  summonRingMin: 5,
+  summonRingMax: 8,
+  summonRadius: 8,
 });
+
+/** Rules counted in whole zombies. */
+const WHOLE = ['summonCount', 'phaseTwoSummonCount', 'summonCap'];
 
 /** BOSS_RULES with the given overrides; throws on numbers that make no game. */
 export function bossRules(overrides = {}) {
@@ -68,6 +102,10 @@ export function bossRules(overrides = {}) {
   if (rules.pushScale > 1 || rules.stunScale > 1) throw new RangeError('Push and stun scales are shares (0..1)');
   if (rules.slamTrigger > rules.slamRadius) throw new RangeError('A slam must start with its target inside the radius');
   if (rules.chargeMinRange >= rules.chargeMaxRange) throw new RangeError('Charge range is empty');
+  for (const key of WHOLE) if (!Number.isInteger(rules[key])) throw new RangeError('Boss rule "' + key + '" counts whole zombies');
+  if (rules.summonWindup <= 0) throw new RangeError('A summon needs a wind-up players can see');
+  if (rules.summonRunnerShare > 1 || rules.summonNearShare > 1) throw new RangeError('Summon shares are shares (0..1)');
+  if (rules.summonRingMin > rules.summonRingMax) throw new RangeError('Summon ring is empty');
   return Object.freeze(rules);
 }
 

@@ -80,7 +80,7 @@ test('before the boss the roof points at the pad: focus and the distance line', 
 });
 
 test('a player on the launch pad brings up one real Boss at the boss marker, sized for the team', t => {
-  for (const [ids, health] of [[['p1'], 2400], [['p1', 'p2', 'p3'], 5280]]) {
+  for (const [ids, health] of [[['p1'], 48000], [['p1', 'p2', 'p3'], 105600]]) {
     const { level, session, spawned, toPad, objective } = run(ids);
     t.after(() => session.dispose());
     toPad();
@@ -135,7 +135,9 @@ test('the boss finds its way to the players on the roof and uses its moves there
   // It stops at arm's length instead of walking into the player.
   steps(6);
   const reach = boss.hitRadius + session.context.players[0].body.radius;
-  assert.ok(Math.hypot(boss.position.x - 2, boss.position.z + 24) >= reach - 0.05, 'it does not stand inside the player');
+  // At most one step (one frame of walking) past where its body meets the player's.
+  const apart = Math.hypot(boss.position.x - 2, boss.position.z + 24);
+  assert.ok(apart >= reach - boss.speed * STEP - 0.05, 'it does not stand inside the player: ' + apart.toFixed(2));
 });
 
 test('in phase 2 small zombies join, and the boss dead brings Huang out instead of winning', t => {
@@ -143,14 +145,14 @@ test('in phase 2 small zombies join, and the boss dead brings Huang out instead 
   t.after(() => session.dispose());
   toPad();
   const boss = spawned[0];
-  shoot(boss, 1300);
+  shoot(boss, 25000);
   steps(0.5);
   assert.equal(boss.phase, 2);
   assert.equal(objective.gauge.phase, 2);
   const walkers = spawned.filter(enemy => enemy.type === 'walker');
   assert.ok(walkers.length > 0, 'walkers arrive in phase 2');
   assert.equal(session.state, 'playing');
-  shoot(boss, 5000);
+  shoot(boss, 50000);
   session.update(STEP);
   assert.equal(session.state, 'playing');
   assert.equal(objective.gauge, null);

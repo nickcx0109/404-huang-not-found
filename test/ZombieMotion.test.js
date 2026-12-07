@@ -15,13 +15,13 @@ test('the four registered zombies have distinct silhouettes and clothing', () =>
   assert.equal(zombieAppearance('constructor'), undefined);
 });
 
-test('the boss is a 2.2 times giant, unmistakable beside the four zombies', () => {
+test('the boss is an 8 times giant, unmistakable beside the four zombies', () => {
   const boss = zombieAppearance('boss');
   assert.ok(boss && Object.isFrozen(boss));
-  assert.equal(BOSS_SCALE, 2.2);
+  assert.equal(BOSS_SCALE, 8);
   assert.equal(BOSS_SCALE, BOSS_RULES.scale, 'drawn at the size its hit volume has: one number in BossRules');
   assert.equal(boss.scale, BOSS_SCALE);
-  assert.equal(zombieScale('boss'), 2.2);
+  assert.equal(zombieScale('boss'), BOSS_SCALE);
   const others = ['walker', 'runner', 'tank', 'exploder'].map(zombieAppearance);
   for (const look of others) {
     assert.equal(look.scale ?? 1, 1, 'a normal zombie is drawn at its normal size');
@@ -102,11 +102,12 @@ test('every zombie steps at a natural rate for its speed, so its feet do not sli
 test('the boss takes slow, giant strides at its walking speed, and its feet do not slide', () => {
   const look = zombieAppearance('boss');
   assert.ok(look.stride <= 1, 'within what its own (scaled) feet can swing');
-  assert.equal(zombieStride(look), look.stride * 2.2, 'a body 2.2 times as big covers 2.2 times the ground');
-  // The boss walks at about 2.2 to 3.0 m/s (its rules live with the Boss entity).
-  for (const speed of [2.2, 2.6, 3.0]) {
+  assert.equal(zombieStride(look), look.stride * BOSS_SCALE, 'a body BOSS_SCALE times as big covers that many times the ground');
+  // The boss walks at its phase 1 to phase 2 speed (its rules live with the Boss entity). A 14 m giant strides
+  // slowly: fewer steps a second than any zombie, but still a visible walk.
+  for (const speed of [BOSS_RULES.speed, (BOSS_RULES.speed + BOSS_RULES.phaseTwoSpeed) / 2, BOSS_RULES.phaseTwoSpeed]) {
     const rate = speed / (2 * zombieStride(look));
-    assert.ok(rate >= 0.7 && rate <= 3.8, `boss at ${speed} m/s steps ${rate.toFixed(2)} times a second`);
+    assert.ok(rate >= 0.3 && rate <= 3.8, `boss at ${speed} m/s steps ${rate.toFixed(2)} times a second`);
     assert.ok(rate < 2.5 / (2 * zombieStride(zombieAppearance('tank'))), 'heavier steps than even a tank');
   }
 });

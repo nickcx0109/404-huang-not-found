@@ -76,6 +76,7 @@ export class GameSession {
         if (this.canMove) this.objective.request(request.ownerId, this);
       }),
       ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => this.resolveDamage(info)),
+      ctx.events.on(EVENTS.ENEMY_SPAWN_REQUESTED, request => this.answerSpawn(request)),
       ctx.events.on(EVENTS.ENTITY_DIED, detail => this.recordDeath(detail)),
     ];
     this.objective.begin?.(this);
@@ -180,6 +181,18 @@ export class GameSession {
     ctx.enemies.push(enemy);
     ctx.events.emit(EVENTS.ENEMY_SPAWNED, { enemy, wave: this.wave });
     return enemy;
+  }
+
+  /**
+   * An enemy's request for another enemy (ENEMY_SPAWN_REQUESTED, `{ type, x, y?, z, enemy }`): spawned only while
+   * playing; the new enemy is written into `request.enemy` (null when refused).
+   * @returns {import('../enemies/Enemy.js').Enemy|null}
+   */
+  answerSpawn(request) {
+    request.enemy = null;
+    if (this.state !== 'playing') return null;
+    request.enemy = this.spawnEnemy(request.type, { x: request.x, y: request.y ?? 0, z: request.z });
+    return request.enemy;
   }
 
   /** Takes a living zombie out of the field without a death: no kill, no event. It goes back to its pool. */

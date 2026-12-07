@@ -10,7 +10,10 @@ export const BOSS_FIGHT_RULES = Object.freeze({
   addsPerWave: 3,
   /** Seconds from one arrival of small zombies to the next in phase 2. */
   addInterval: 12,
-  /** Small zombies alive at once, never more. */
+  /**
+   * The trickle only tops the field up to this many small zombies alive (every enemy but the boss, its own
+   * summons included); the boss's summons have their own, higher cap (BossRules.summonCap).
+   */
   maxAdds: 6,
   /** Registered enemy type of the small zombies. */
   addType: 'walker',

@@ -59,6 +59,12 @@ export const EVENTS = Object.freeze({
   ITEM_THROWN: 'item.thrown',
   EXPLODED: 'effect.exploded',
   ENEMY_SPAWNED: 'enemy.spawned',
+  /**
+   * { type, x, y?, z, sourceId, enemy }: an enemy asks the session to bring another enemy into the field (the final
+   * boss's summon), as DAMAGE_REQUESTED asks it to hurt. The session answers synchronously, only while playing, by
+   * spawning it and writing it into `enemy` (left null when refused). Local only, on the host / in single player.
+   */
+  ENEMY_SPAWN_REQUESTED: 'enemy.spawn-requested',
   /** { id, phase }: the final boss entered a new phase (sent once, when phase 2 starts). */
   BOSS_PHASE_CHANGED: 'boss.phase-changed',
   /** { id }: the final boss came up on the roof (sent once, when a player first reaches the trigger, before its entrance). */
