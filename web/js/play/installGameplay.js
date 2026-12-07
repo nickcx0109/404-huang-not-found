@@ -43,6 +43,7 @@ import { RecoilKick } from '../player/RecoilKick.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { DownedCamera } from '../player/DownedCamera.js';
+import { DownedHolster } from '../views/weapons/DownedHolster.js';
 import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
@@ -226,7 +227,9 @@ export function createGameplayRun(app, {
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
     new StaminaCues(app.player, ctx.events, player.id), new LocalTeammateViews(app.scene, ctx.events, player.id, squad), app.audio,
     // Down (or dead), the view lies on the floor looking up at the ceiling (G82).
-    new DownedCamera(app.player, () => player.downed || !player.damageable.alive)];
+    new DownedCamera(app.player, () => player.downed || !player.damageable.alive),
+    // ... and the weapon in hand sinks out of view, coming back up after a revive (G89).
+    new DownedHolster(() => app.overlay, () => player.downed || !player.damageable.alive)];
   // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
   const objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
     root: app.built.root, objective: app.game.objective, localId: player.id, scene: app.scene, props: app.propFactory,
