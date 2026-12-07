@@ -1,0 +1,92 @@
+const DEGREES = Math.PI / 180;
+
+/**
+ * How the local player's own view lies on the floor while downed: on going down the eye sinks to near
+ * the ground and the view tips up towards the ceiling (with a slight roll, the head turned to one side);
+ * on getting back up it glides back to the standing view. While down, looking around is held to a small
+ * range around where the player fell, so the yaw they get up with is close to the one they went down with.
+ * Pure numbers, no DOM, no three.js: DownedCamera applies the result to the camera.
+ */
+export class DownedView {
+  /**
+   * @param {{eyeHeight?: number, lyingEye?: number, lookUp?: number, roll?: number, yawRange?: number,
+   *   pitchRange?: number, fall?: number, rise?: number}} [options]
+   *   eyeHeight: standing eye above the feet (m); lyingEye: eye above the feet when down (m);
+   *   lookUp, roll, yawRange, pitchRange: degrees; fall, rise: seconds to go down and to get back up
+   */
+  constructor({ eyeHeight = 1.7, lyingEye = 0.3, lookUp = 78, roll = 9, yawRange = 20, pitchRange = 8,
+    fall = 0.6, rise = 0.8 } = {}) {
+    if (!(fall > 0) || !(rise > 0)) throw new RangeError('Invalid downed view timing');
+    if (!(lyingEye >= 0) || !(eyeHeight >= lyingEye)) throw new RangeError('Invalid downed eye height');
+    this.drop = eyeHeight - lyingEye;
+    this.lookUp = lookUp * DEGREES;
+    this.roll = roll * DEGREES;
+    this.yawRange = yawRange * DEGREES;
+    this.pitchRange = pitchRange * DEGREES;
+    this.fall = fall;
+    this.rise = rise;
+    /** 0 standing, 1 lying; moves linearly, `amount` is the eased value. */
+    this.progress = 0;
+    this.downed = false;
+    /** Where the look was when the player went down; null while standing. */
+    this.anchor = null;
+    this._pose = { drop: 0, pitch: 0, yaw: 0, roll: 0 };
+  }
+
+  /** 0 standing .. 1 lying, eased in and out. */
+  get amount() {
+    const t = this.progress;
+    return t * t * (3 - 2 * t);
+  }
+
+  /** Whether the view differs from the standing one at all. */
+  get active() {
+    return this.progress > 0;
+  }
+
+  update(dt, downed) {
+    this.downed = Boolean(downed);
+    if (this.downed) this.progress = Math.min(1, this.progress + dt / this.fall);
+    else this.progress = Math.max(0, this.progress - dt / this.rise);
+    if (!this.downed && this.progress === 0) this.anchor = null;
+  }
+
+  /**
+   * Holds the look ({pitch, yaw} in radians, changed in place) near where the player went down, only
+   * while downed; standing (and getting up) it is left alone.
+   */
+  limitLook(look) {
+    if (!this.downed) return look;
+    if (!this.anchor) this.anchor = { pitch: look.pitch, yaw: look.yaw };
+    look.yaw = clamp(look.yaw, this.anchor.yaw - this.yawRange, this.anchor.yaw + this.yawRange);
+    look.pitch = clamp(look.pitch, this.anchor.pitch - this.pitchRange, this.anchor.pitch + this.pitchRange);
+    return look;
+  }
+
+  /**
+   * The view for a look ({pitch, yaw}): `drop` metres to lower the eye, and the pitch, yaw and roll to
+   * show (radians). Standing it is the look itself; lying it looks up, nudged by the small look range.
+   * @returns {{drop: number, pitch: number, yaw: number, roll: number}} (reused object)
+   */
+  pose(look) {
+    const a = this.amount;
+    const base = this.anchor ? this.anchor.pitch : look.pitch;
+    const pose = this._pose;
+    pose.drop = a * this.drop;
+    pose.pitch = look.pitch + a * (this.lookUp - base);
+    pose.yaw = look.yaw;
+    pose.roll = a * this.roll;
+    return pose;
+  }
+
+  /** Back to standing at once (a new run). */
+  reset() {
+    this.progress = 0;
+    this.downed = false;
+    this.anchor = null;
+  }
+}
+
+function clamp(value, low, high) {
+  return Math.min(high, Math.max(low, value));
+}
