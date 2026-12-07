@@ -59,6 +59,8 @@ export class PlayerBrain {
     this.sprinting = false;
     /** `(contact) => boolean`: zombies it refuses are not shot at (EngageBehaviour). null: shoot the nearest. */
     this.targetFilter = null;
+    /** `(target) => boolean`: asked just before pulling the trigger, with the view as it points now. null: always. */
+    this.aimGuard = null;
     this.distractedUntil = -Infinity;
     this._nextThinkAt = -Infinity;
     this._started = false;

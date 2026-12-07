@@ -84,7 +84,7 @@ export class EngageBehaviour extends BotBehaviour {
     if (!weapon || !target.seen || target.distance > reach || !Loadout.usable(weapon)) return false;
     if (weapon.usesAmmo && (weapon.reloading || weapon.ammo === 0)) return false;
     // Settled on where the hand meant to aim (the aim error is already in that point).
-    return brain.aim.settled(brain.skill.aimTolerance);
+    return brain.aim.settled(brain.skill.aimTolerance) && (!brain.aimGuard || brain.aimGuard(target));
   }
 
   _move(brain, target, melee, reach) {

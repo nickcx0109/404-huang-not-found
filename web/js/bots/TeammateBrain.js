@@ -10,6 +10,7 @@ import { RescuePinnedBehaviour } from './behaviours/RescuePinnedBehaviour.js';
 import { ReviveBehaviour } from './behaviours/ReviveBehaviour.js';
 import { HealBehaviour } from './behaviours/HealBehaviour.js';
 import { EngageBehaviour } from './behaviours/EngageBehaviour.js';
+import { ClearLineBehaviour } from './behaviours/ClearLineBehaviour.js';
 import { InvestigateBehaviour } from './behaviours/InvestigateBehaviour.js';
 import { LeashedLootBehaviour } from './behaviours/LeashedLootBehaviour.js';
 import { FollowBehaviour } from './behaviours/FollowBehaviour.js';
@@ -39,13 +40,16 @@ export class TeammateBrain extends PlayerBrain {
     this.objectiveInReach = false;
     /** Never shoots a lit Exploder whose blast would reach a teammate or itself (G71). */
     this.blastSafety = new BlastSafety();
-    this.targetFilter = contact => this.blastSafety.allows(contact, this.self, this.team);
+    this.targetFilter = contact => this.blastSafety.allows(contact, this.self, this.team)
+      && !this.blastSafety.targetLineBlocked(this.self, contact);
+    /** Never pulls the trigger along a line that runs into a barrel whose blast reaches a teammate or itself (G72). */
+    this.aimGuard = target => !this.blastSafety.aimBlocked(this.self, this.aim.yaw, this.aim.pitch, target.distance);
     this._nextThinkAt = slot / 30;
   }
 
   static teammateBehaviours() {
     return [new RescuePinnedBehaviour(), new ReviveBehaviour(), new HealBehaviour(), new EngageBehaviour(),
-      new InvestigateBehaviour(), new LeashedLootBehaviour(), new FollowBehaviour()];
+      new ClearLineBehaviour(), new InvestigateBehaviour(), new LeashedLootBehaviour(), new FollowBehaviour()];
   }
 
   static teammateReflexes() {
@@ -56,6 +60,7 @@ export class TeammateBrain extends PlayerBrain {
     super.perceive(view);
     this.team.observe(view.mates(), this.self, this.time);
     this.objectiveInReach = view.objectiveOffered();
+    this.blastSafety.refresh(view.hazards?.() ?? [], this.self, this.team);
   }
 
   /**
