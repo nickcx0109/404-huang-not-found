@@ -1,4 +1,4 @@
-import { ChargeCastDrawer, SlamCastDrawer } from './castDrawers.js';
+import { ChargeCastDrawer, SlamCastDrawer, SummonCastDrawer } from './castDrawers.js';
 
 /**
  * The warning drawn on the ground while an enemy winds up a big attack. Each enemy record may carry a
@@ -25,11 +25,15 @@ export class CastViews {
     return this;
   }
 
-  /** The standard warnings: a filling ring for a slam, a strip along the path for a charge. */
+  /**
+   * The standard warnings: a filling ring for a slam, a strip along the path for a charge, a beating green
+   * glow round the boss for a summon.
+   */
   static standard(scene, THREE) {
     return new CastViews(scene)
       .register('slam', new SlamCastDrawer(THREE))
-      .register('charge', new ChargeCastDrawer(THREE));
+      .register('charge', new ChargeCastDrawer(THREE))
+      .register('summon', new SummonCastDrawer(THREE));
   }
 
   /** Once per frame, with the same records the enemy views get. */
