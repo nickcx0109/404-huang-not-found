@@ -3,6 +3,7 @@ import { LocalSeatLink } from './LocalSeatLink.js';
 import { RemoteController } from '../seat/RemoteController.js';
 import { seatPlayer } from '../game/createSession.js';
 import { TeamCarry } from '../game/TeamCarry.js';
+import { SquadChangeRule } from './SquadChangeRule.js';
 import { SoloHeroes } from '../game/heroes/SoloHeroes.js';
 
 const TAU = Math.PI * 2;
@@ -196,6 +197,58 @@ export class LocalSquad {
     this._poses.length = 0;
     this._acc = 0;
     for (const track of this._tracks) track.reset();
+  }
+
+  /**
+   * Seats one more AI while the game runs (G74), beside `near` ({x, z, yaw, y?}: the person). Only whether a seat can
+   * be made is checked here; whether anyone is down is the caller's rule (SquadChangeRule).
+   */
+  join(near) {
+    if (this.disposed || this.session.disposed || !SquadChangeRule.ACTIVE.includes(this.session.state)) return false;
+    if (this._tracks.length >= LocalSquad.MAX) return false;
+    const index = this._tracks.length;
+    const id = `p${index + 2}`;
+    const spot = this._besideSpot(near);
+    const controller = new RemoteController({ x: spot.x, y: near.y ?? 0, z: spot.z, yaw: near.yaw ?? 0 }, { now: this._clockMs });
+    const ctx = this.session.context;
+    seatPlayer(ctx, ctx.events, { id, name: `AI ${index + 1}`, controller });
+    controller.attach(this.session, id);
+    this.controllers.set(id, controller);
+    this._tracks.push(new SeatTrack(id, controller));
+    this._tagHeroes();
+    this._rebuildSquad();
+    return true;
+  }
+
+  /**
+   * Sends the last AI away while the game runs (G74); what it carried goes with it, as when an online teammate
+   * leaves. Whether anyone is down is the caller's rule (SquadChangeRule).
+   */
+  leave() {
+    if (this.disposed || this.session.disposed || !SquadChangeRule.ACTIVE.includes(this.session.state)) return false;
+    if (this._tracks.length === 0) return false;
+    const { id } = this._tracks.pop();
+    this.session.removePlayer(id);
+    this.controllers.delete(id);
+    this._rebuildSquad();
+    return true;
+  }
+
+  /** The first free place behind the person on the left, behind on the right, left, right (1.5 m); the person's own place if none. */
+  _besideSpot(near) {
+    const yaw = near.yaw ?? 0;
+    const backX = Math.sin(yaw);
+    const backZ = Math.cos(yaw);
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const offsets = [[1.5, -1], [1.5, 1], [0, -1.5], [0, 1.5]];
+    const pathFinder = this.session.context.pathFinder;
+    for (const [back, right] of offsets) {
+      const x = near.x + backX * back + rightX * right;
+      const z = near.z + backZ * back + rightZ * right;
+      if (!pathFinder || pathFinder.lineFree(near.x, near.z, x, z)) return { x, z };
+    }
+    return { x: near.x, z: near.z };
   }
 
   _spawnFor(index) {

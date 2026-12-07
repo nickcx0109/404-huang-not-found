@@ -387,3 +387,118 @@ test('setSkill with nobody seated builds nothing', t => {
   squad.setSkill('expert');
   assert.equal(squad.botSquad, null);
 });
+
+/** The game running, with the person standing at the first spawn. */
+function running(t, options) {
+  const made = setup(t, options);
+  made.session.start();
+  made.session.update(0.01);
+  return made;
+}
+const near = human => ({ x: human.controller.x, z: human.controller.z, yaw: human.controller.yaw });
+
+test('join seats an AI beside the person while the game runs (G74)', t => {
+  const { squad, ctx, session, human } = setup(t);
+  assert.equal(squad.join(near(human)), false, 'not in the lobby');
+  session.start();
+  session.update(0.01);
+  assert.equal(squad.join(near(human)), true);
+  assert.deepEqual(ctx.players.map(p => p.id), ['player-local', 'p2']);
+  assert.equal(ctx.players[1].name, 'AI 1');
+  assert.equal(ctx.players[1].weapons.inSlot('sidearm').id, 'pistol');
+  assert.equal(ctx.players[1].weapons.inSlot('melee').id, 'bat');
+  assert.ok(dist(squad.controllers.get('p2'), human.controller) <= 2, 'beside the person');
+  assert.equal(squad.size, 1);
+  assert.equal(squad.join(near(human)), true);
+  assert.equal(ctx.players[2].name, 'AI 2');
+  assert.equal(squad.join(near(human)), false, 'two is the most');
+  assert.equal(squad.size, 2);
+});
+
+test('an AI that joined steps, follows and keeps the page clock (G74)', t => {
+  const { squad, session, human } = running(t);
+  run(squad, session, 0.5);
+  const clockBefore = squad.link.now();
+  squad.join(near(human));
+  assert.ok(squad.link.now() >= clockBefore, 'the clock is not set back');
+  human.controller.x += 12;
+  human.controller.z -= 8;
+  const p2 = squad.controllers.get('p2');
+  run(squad, session, 8);
+  assert.ok(p2.ack > 0, 'its input went through accept');
+  assert.ok(dist(p2, human.controller) <= 6);
+  assert.ok(squad.link.now() > clockBefore);
+});
+
+test('a joined AI never stands in a wall, wherever the person turns', t => {
+  const { squad, ctx, human } = running(t);
+  const { bounds } = ctx.collision;
+  let seated = 0;
+  for (let i = 0; i < 120; i++) {
+    const x = bounds.minX + 2 + ((i * 37) % 100) / 100 * (bounds.maxX - bounds.minX - 4);
+    const z = bounds.minZ + 2 + ((i * 61) % 100) / 100 * (bounds.maxZ - bounds.minZ - 4);
+    if (ctx.collision.hit(x, z, 0.4, 0, 1.8)) continue;
+    human.controller.x = x;
+    human.controller.z = z;
+    human.controller.yaw = i * 0.7;
+    assert.equal(squad.join(near(human)), true);
+    const p = squad.controllers.get('p2');
+    assert.equal(ctx.collision.hit(p.x, p.z, p.body.radius, p.y, p.y + p.body.height), null, `at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    squad.leave();
+    seated++;
+  }
+  assert.ok(seated > 20, 'enough places were tried');
+});
+
+test('with every place beside the person blocked the AI stands on the person (G74)', t => {
+  const { squad, ctx, human } = running(t);
+  ctx.pathFinder.lineFree = () => false;
+  squad.join({ x: human.controller.x, z: human.controller.z, yaw: 1 });
+  const p2 = squad.controllers.get('p2');
+  assert.deepEqual([p2.x, p2.z], [human.controller.x, human.controller.z]);
+});
+
+test('a joined AI wears the hero the person left (G73 with G74)', t => {
+  const { squad, ctx, human } = running(t, { hero: 'B' });
+  squad.join(near(human));
+  assert.equal(ctx.players[1].hero, 'A');
+  squad.join(near(human));
+  assert.equal(ctx.players[2].hero, 'C');
+});
+
+test('leave sends the last AI away with its things and its revive hold (G74)', t => {
+  const { squad, ctx, session, human } = running(t);
+  squad.join(near(human));
+  squad.join(near(human));
+  session.revives.hold('p3', true);
+  assert.equal(squad.leave(), true);
+  assert.deepEqual(ctx.players.map(p => p.id), ['player-local', 'p2']);
+  assert.deepEqual(squad.ids, ['p2']);
+  assert.equal(squad.controllers.has('p3'), false);
+  assert.equal(session.revives.targetFor(human), null);
+  assert.equal(squad.leave(), true);
+  assert.equal(squad.size, 0);
+  assert.equal(squad.botSquad, null);
+  assert.equal(squad.leave(), false, 'nobody left to send');
+  assert.doesNotThrow(() => run(squad, session, 0.2));
+});
+
+test('leave does nothing in the lobby', t => {
+  const { squad } = setup(t);
+  squad.resize(1);
+  assert.equal(squad.leave(), false);
+  assert.equal(squad.size, 1);
+});
+
+test('after leave the AI that stays still plays (G74)', t => {
+  const { squad, session, human } = running(t);
+  squad.join(near(human));
+  squad.join(near(human));
+  squad.leave();
+  human.controller.x += 10;
+  const p2 = squad.controllers.get('p2');
+  const before = p2.ack;
+  run(squad, session, 4);
+  assert.ok(p2.ack > before);
+  assert.ok(dist(p2, human.controller) <= 6);
+});
