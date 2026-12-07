@@ -189,3 +189,27 @@ test('both places that build the menu hand the settings to the solo setup screen
     assert.match(source, /soloSquad:\s*[^,\n]*settings/, `${file} hands the settings to the solo setup screen`);
   }
 });
+
+import { SettingChoicePicker } from '../web/js/ui/hud/menu/SettingChoicePicker.js';
+
+test('SettingChoicePicker is a row of buttons for one setting, with a note that follows the chosen value', () => {
+  const settings = settingsStore();
+  const i18n = new I18n();
+  const picker = new SettingChoicePicker(fakeDoc(), settings, {
+    key: 'aiTeammates', values: [0, 1, 2], labelKey: 'solo.teammates.label',
+    valueKey: value => 'solo.teammates.' + value, noteKey: value => 'solo.teammates.' + value,
+  }, { i18n });
+  assert.equal(picker.buttons.size, 3);
+  assert.equal(picker.note.textContent, '不帶', 'the note is the first value\'s');
+  picker.buttons.get(2).onclick();
+  assert.equal(settings.get('aiTeammates'), 2);
+  assert.equal(picker.buttons.get(2).attributes['aria-pressed'], 'true');
+  assert.equal(picker.buttons.get(0).attributes['aria-pressed'], 'false');
+  assert.equal(picker.note.textContent, '2 位', 'the note follows the choice');
+  i18n.setLocale('en');
+  picker.retranslate();
+  assert.equal(picker.note.textContent, 'Two');
+  assert.equal(picker.label.textContent, 'AI teammates');
+  picker.dispose();
+  assert.equal(picker.buttons.get(1).onclick, null);
+});
