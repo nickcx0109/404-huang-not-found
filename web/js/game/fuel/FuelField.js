@@ -4,17 +4,19 @@ import { FuelBarrel } from './FuelBarrel.js';
 import { FuelDepot } from './FuelDepot.js';
 import { FuelProgress } from './FuelProgress.js';
 import { fuelRules } from './FuelRules.js';
+import { FuelCan } from '../../weapons/FuelCan.js';
 
 /** Level marker type of a fuel barrel. */
 export const FUEL_MARKER = 'fuel';
 /** Key of the slow-down in a player's TimedEffects. */
 const CARRY_EFFECT = 'fuel-carry';
-/** The slow-down is renewed every step and runs out this soon after the barrel leaves the back. */
+/** The slow-down is renewed every step and runs out this soon after the barrel leaves the hands. */
 const CARRY_EFFECT_SECONDS = 0.2;
 
 /**
  * The fuel barrels of one floor and the freight lift's loading spot, with the rules of carrying:
- * one barrel per player, slower while carrying. A barrel blows up only when a bullet hits it (shoot).
+ * one barrel per player, held in both hands like a weapon (FuelCan: no shooting or switching while it is held),
+ * slower while carrying; a carrier who goes down sets the barrel down where they fell, for anyone to lift again. A barrel blows up only when a bullet hits it (shoot).
  * Same interface as PickupField and AmmoCrateField (`take`, `offerFor`), so E and the prompt treat
  * it like any other thing to use. The counts are for the whole chapter (see FuelProgress): barrels
  * delivered or destroyed on another floor are known here by id.
@@ -90,6 +92,7 @@ export class FuelField {
     if (carried) {
       if (!this.depot?.reachableBy(player)) return false;
       carried.deliver();
+      FuelField._emptyHands(player);
       this._delivered.add(carried.id);
       ctx.events.emit(EVENTS.FUEL_DELIVERED, { ownerId: player.id, barrelId: carried.id,
         delivered: this.delivered, required: this.required });
@@ -99,6 +102,7 @@ export class FuelField {
     const barrel = this.nearestFor(player);
     if (!barrel?.liftBy(player.id)) return false;
     barrel.follow(player.position);
+    FuelField._fillHands(player, barrel);
     ctx.events.emit(EVENTS.FUEL_LIFTED, { ownerId: player.id, barrelId: barrel.id });
     return true;
   }
@@ -123,7 +127,10 @@ export class FuelField {
     return out;
   }
 
-  /** One simulation step: barrels ride with their carriers and slow them; a carrier who left sets theirs back. */
+  /**
+   * One simulation step: barrels ride with their carriers and slow them; a carrier who went down sets theirs down
+   * where they fell, and one who left the game sets theirs back.
+   */
   update(ctx) {
     for (let index = this.barrels.length - 1; index >= 0; index--) {
       const barrel = this.barrels[index];
@@ -131,6 +138,13 @@ export class FuelField {
       const carrier = ctx.players.find(player => player.id === barrel.carrierId);
       if (!carrier) {
         this._abandon(barrel, index);
+        continue;
+      }
+      if (carrier.downed || carrier.damageable?.alive === false) {
+        barrel.setDown(carrier.position);
+        FuelField._emptyHands(carrier);
+        ctx.events.emit(EVENTS.FUEL_DROPPED, { ownerId: carrier.id, barrelId: barrel.id,
+          x: barrel.position.x, z: barrel.position.z });
         continue;
       }
       barrel.follow(carrier.position);
@@ -155,8 +169,10 @@ export class FuelField {
   /** The barrel is gone for good; everyone near it is hurt, the carrier most of all. */
   explode(barrel, ctx, shooterId = null) {
     const ownerId = barrel.carrierId ?? shooterId;
+    const carrier = barrel.carried ? ctx.players?.find(player => player.id === barrel.carrierId) : null;
     const centre = { x: barrel.position.x, y: 0.9, z: barrel.position.z };
     if (!barrel.destroy()) return false;
+    if (carrier) FuelField._emptyHands(carrier);
     this._destroyed.add(barrel.id);
     const { blastDamage, blastEdgeDamage, blastRadius } = this.rules;
     ctx.events.emit(EVENTS.FUEL_DESTROYED, { ownerId, barrelId: barrel.id, usable: this.usable, required: this.required });
@@ -195,8 +211,23 @@ export class FuelField {
         barrel = new FuelBarrel(id, player.position, { radius: this.rules.barrelReach, visiting: true });
         this.barrels.push(barrel);
       }
-      if (barrel.liftBy(player.id)) barrel.follow(player.position);
+      if (!barrel.liftBy(player.id)) continue;
+      barrel.follow(player.position);
+      FuelField._fillHands(player, barrel);
     }
     return this;
+  }
+
+  /** The barrel goes into the player's hands (a player without a loadout, as in some tests, just carries it). */
+  static _fillHands(player, barrel) {
+    const holder = player.weapons;
+    if (typeof holder?.equip !== 'function') return;
+    const can = new FuelCan(barrel.id);
+    if (holder.canEquip(can)) holder.equip(can);
+  }
+
+  /** The barrel left the hands: its slot is emptied and the hands go back to a weapon. */
+  static _emptyHands(player) {
+    player?.weapons?.release?.(new FuelCan().slot);
   }
 }
