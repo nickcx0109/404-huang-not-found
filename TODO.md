@@ -31,7 +31,7 @@
   - [ ] **G94 第三章二樓殭屍多一點**：`ch3_2f.json` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒（仍比第二章少）。
   - [ ] **G95 權限卡只留外框、拿掉往上打的光柱**：`ch3_2f.json` 的 `keycard_east_office` 拿掉 `beacon: true` 和放大 3 倍的 `scale`，只剩 G86 的外框。
   - [ ] **G96 頂樓 BOSS 加強**（使用者 12/7 實測：太小隻、太弱）。起點 `web/js/enemies/boss/`（`BossRules.js` 是數值，`BossBrain`、`SlamMove`／`ChargeMove`／`SwipeMove` 是招式）、`web/js/play/zombieMotion.js`（`BOSS_SCALE`）、`web/js/game/objectives/RescueObjective.js`、`web/js/views/objectives/HuangView.js`。可以拆成幾項各自認領：
-    - [ ] **G96a 外型放大二十倍、碰撞箱不變**：畫面上的模型放大到現在的 20 倍（`BossRules.scale` 現在 2.2；開工前先跟使用者確認「二十倍」是指身高還是體積，體積 20 倍約等於身高 2.7 倍），但碰撞箱和尋路用的大小維持現在的，免得卡在頂樓的設施之間。
+    - [ ] **G96a 外型放大二十倍、碰撞箱不變**：畫面上的模型長、寬、高都放大到現在的 20 倍（使用者 12/7 確認：長寬都要超大；`BossRules.scale` 2.2 → 44；招式範圍、頭上血條、老黃爆出來的位置要跟著調），但碰撞箱和尋路用的大小維持現在的，免得卡在頂樓的設施之間。
     - [ ] **G96b 血量二十倍**：`BossRules.health` 2400 → 48000（多一位玩家多的比例 `healthPerExtraPlayer` 照舊）。
     - [ ] **G96c 不會被擊退、攻擊更猛**：`BossRules` 的擊退和硬直比例（`pushScale`、`stunScale`）設成 0；招式間隔縮短、傷害提高。
     - [ ] **G96d 新招式：吐腐蝕液**：新的 `Move` 子類別（照 `SlamMove` 等的寫法註冊進 `BossBrain`），朝玩家吐一團腐蝕液，落地留下一灘會持續扣血的區域（可參考燃燒瓶的火焰區域），單機和線上都要畫出來。
