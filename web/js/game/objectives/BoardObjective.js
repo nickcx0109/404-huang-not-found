@@ -21,6 +21,14 @@ export class BoardObjective extends ReachObjective {
   /** Nothing happens by standing there. */
   update() {}
 
+  /**
+   * Getting in takes free hands: a player held down by a pouncer (`pinned`) cannot board, and is not
+   * offered E, until a teammate frees them.
+   */
+  isInside(player, level) {
+    return !player?.pinned && super.isInside(player, level);
+  }
+
   request(playerId, session) {
     const player = session.playerById(playerId);
     if (this.isInside(player, session.context.level)) session.win();

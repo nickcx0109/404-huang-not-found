@@ -83,6 +83,18 @@ test('chapter 1 is won by pressing E beside the jeep, through the session', asyn
   session.dispose();
 });
 
+test('a player pinned by a pouncer at the jeep cannot get in, and is not offered E', () => {
+  const board = new BoardObjective({ marker: 'pad' });
+  const player = standing(10, 0, { pinned: true });
+  const session = fakeSession([player], level([pad]));
+  board.request('p1', session);
+  assert.equal(session.won, 0, 'held down: no boarding');
+  assert.equal(board.isInside(player, level([pad])), false);
+  player.pinned = false;
+  board.request('p1', session);
+  assert.equal(session.won, 1, 'freed, they get in');
+});
+
 test('ObjectivePrompt offers E only while the local player stands at the beacon', () => {
   const events = new EventBus();
   const shown = [];
