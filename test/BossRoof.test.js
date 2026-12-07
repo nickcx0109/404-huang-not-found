@@ -80,7 +80,7 @@ test('before the boss the roof points at the pad: focus and the distance line', 
 });
 
 test('a player on the launch pad brings up one real Boss at the boss marker, sized for the team', t => {
-  for (const [ids, health] of [[['p1'], 48000], [['p1', 'p2', 'p3'], 105600]]) {
+  for (const [ids, health] of [[['p1'], 24000], [['p1', 'p2', 'p3'], 52800]]) {
     const { level, session, spawned, toPad, objective } = run(ids);
     t.after(() => session.dispose());
     toPad();
@@ -145,7 +145,7 @@ test('in phase 2 small zombies join, and the boss dead brings Huang out instead 
   t.after(() => session.dispose());
   toPad();
   const boss = spawned[0];
-  shoot(boss, 25000);
+  shoot(boss, 12500);
   steps(0.5);
   assert.equal(boss.phase, 2);
   assert.equal(objective.gauge.phase, 2);

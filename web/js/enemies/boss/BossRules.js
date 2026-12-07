@@ -4,8 +4,8 @@
  */
 export const BOSS_RULES = Object.freeze({
   /** Health with one player. */
-  health: 48000,
-  /** Extra health per extra player, as a share of `health` (0.6: two players 76800, three 105600). */
+  health: 24000,
+  /** Extra health per extra player, as a share of `health` (0.6: two players 38400, three 52800). */
   healthPerExtraPlayer: 0.6,
   /**
    * Walking speed in phase 1 and in phase 2 (m/s). A player walks 4.5 and sprints 7 (PlayerSpeed): phase 1 is

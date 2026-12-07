@@ -57,8 +57,8 @@ test('a boss is an Enemy with a BossBrain, one-player health and heavy, slow sta
   assert.ok(boss.brain instanceof BossBrain);
   assert.equal(boss.type, 'boss');
   assert.equal(boss.phase, 1);
-  assert.equal(boss.maxHealth, 48000);
-  assert.equal(boss.damageable.health, 48000);
+  assert.equal(boss.maxHealth, 24000);
+  assert.equal(boss.damageable.health, 24000);
   assert.equal(boss.speed, BOSS_RULES.speed);
   assert.equal(boss.pushScale, BOSS_RULES.pushScale);
   assert.equal(boss.stunScale, BOSS_RULES.stunScale);
@@ -98,11 +98,11 @@ test('muster sets maximum and current health for the team size', () => {
   const { factory } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 });
   assert.equal(boss.muster(2), boss);
-  assert.deepEqual([boss.maxHealth, boss.damageable.health, boss.damageable.maxHealth], [76800, 76800, 76800]);
+  assert.deepEqual([boss.maxHealth, boss.damageable.health, boss.damageable.maxHealth], [38400, 38400, 38400]);
   boss.muster(3);
-  assert.deepEqual([boss.maxHealth, boss.damageable.health], [105600, 105600]);
+  assert.deepEqual([boss.maxHealth, boss.damageable.health], [52800, 52800]);
   boss.muster(1);
-  assert.deepEqual([boss.maxHealth, boss.damageable.health], [48000, 48000]);
+  assert.deepEqual([boss.maxHealth, boss.damageable.health], [24000, 24000]);
   assert.throws(() => boss.muster(0), RangeError);
 });
 
@@ -110,7 +110,7 @@ test('phase 2 starts at half health of the mustered maximum, once: faster walkin
   const { ctx, factory, events } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 }).muster(2);
   assert.equal(boss.cooldownScale, 1);
-  hurt(boss, 76800 / 2 - 1);
+  hurt(boss, 38400 / 2 - 1);
   step(boss, ctx);
   assert.equal(boss.phase, 1);
   assert.deepEqual(events.phases, []);
@@ -128,7 +128,7 @@ test('phase 2 starts at half health of the mustered maximum, once: faster walkin
 test('a killing blow from phase 1 does not announce phase 2', () => {
   const { ctx, factory, events } = fixture();
   const boss = factory.create('boss', { x: 0, z: 0 });
-  hurt(boss, 48000);
+  hurt(boss, 24000);
   step(boss, ctx);
   assert.deepEqual(events.phases, []);
 });
@@ -140,8 +140,8 @@ test('Difficulty.tune composes: both phase speeds and every move get the same fa
   enter(boss, ctx);
   assert.ok(Math.abs(boss.speed - BOSS_RULES.speed * 1.5) < 1e-9);
   assert.equal(boss.damageScale, 2);
-  assert.equal(boss.maxHealth, 48000);
-  hurt(boss, 24000);
+  assert.equal(boss.maxHealth, 24000);
+  hurt(boss, 12000);
   step(boss, ctx);
   assert.ok(Math.abs(boss.speed - BOSS_RULES.phaseTwoSpeed * 1.5) < 1e-9);
   addPlayer(ctx, 'p', 3.5, 0);
@@ -197,7 +197,7 @@ test('a pooled boss comes back with everything reset', () => {
   const boss = factory.create('boss', { x: 0, z: 0 }).muster(3);
   enter(boss, ctx);
   const oldId = boss.id;
-  hurt(boss, 60000);
+  hurt(boss, 30000);
   step(boss, ctx);
   addPlayer(ctx, 'p', boss.position.x + 1.5, boss.position.z);
   step(boss, ctx);
@@ -211,7 +211,7 @@ test('a pooled boss comes back with everything reset', () => {
   assert.equal(again.phase, 1);
   assert.equal(again.speed, BOSS_RULES.speed);
   assert.equal(again.cooldownScale, 1);
-  assert.deepEqual([again.maxHealth, again.damageable.health], [48000, 48000]);
+  assert.deepEqual([again.maxHealth, again.damageable.health], [24000, 24000]);
   assert.equal(again.brain.current, null);
   assert.equal(again.brain.restUntil, ctx.time + BOSS_RULES.entrance, 'a fresh entrance on every reuse');
   assert.equal(again.chaseTarget, null);
