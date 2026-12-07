@@ -41,6 +41,8 @@ import { TeamRoomScreen } from '../ui/hud/TeamRoomScreen.js';
 import { ReadyRoomScreen } from '../ui/hud/ReadyRoomScreen.js';
 import { HeroSelectScreen } from '../ui/hud/HeroSelectScreen.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
+import { SquadOrderWidget } from '../ui/hud/SquadOrderWidget.js';
+import { SquadOrderKey } from '../player/SquadOrderKey.js';
 import { OnlinePauseMenu } from '../ui/hud/pause/OnlinePauseMenu.js';
 import { ConnectionScreen } from '../ui/hud/ConnectionScreen.js';
 import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
@@ -210,6 +212,9 @@ export class OnlineMode extends GameMode {
     });
     // The first seconds of a run bring no zombies (server StartGrace); this shows how many are left.
     this.hud.add(new StartCountdownWidget(document, { i18n: app.i18n }));
+    // G tells the room's AI teammates to hold here or follow again (G79); the snapshots say what they were told.
+    this.hud.add(new SquadOrderWidget(document, { i18n: app.i18n }));
+    this.orderKey = new SquadOrderKey(window, player, events, id);
     app.hud = this.hud;
     this.hud.onStartClick(() => player.requestLock());
     this.teamScreen.onStart(() => this.startGame());
@@ -550,6 +555,7 @@ export class OnlineMode extends GameMode {
     this.flowMirror?.dispose();
     this.app.events.emit(EVENTS.PROMPT_CHANGED, { id: 'online-level-flow', text: null });
     this.combat.dispose();
+    this.orderKey.dispose();
     this.staminaCues.dispose();
     this.forwarder.dispose();
     this.swingHits.dispose();

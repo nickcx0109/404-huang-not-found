@@ -127,7 +127,7 @@ export const zhTW = Object.freeze({
   'controls.cycle': '換到上一個／下一個武器',
   'controls.throw': '丟手榴彈或燃燒瓶',
   'controls.flashlight': '手電筒開關',
-  'controls.squadOrder': 'AI 隊友：跟著我／守在這裡（單人模式）',
+  'controls.squadOrder': 'AI 隊友：跟著我／守在這裡',
   'controls.squadAddressee': 'AI 隊友：下一個指令給誰（全部 → AI 1 → AI 2），G 和 V 照這個（單人模式）',
   'controls.squadPoint': 'AI 隊友：去準星指的地方守著，或去撿準星指的武器（單人模式）',
   'controls.menu': '放開滑鼠、打開選單；在選單裡返回',

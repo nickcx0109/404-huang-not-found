@@ -174,7 +174,7 @@ ch1 · normal · 1 player(s) · 10 runs
 
 `--teammates` 讓同一個 `SessionRoomGame` 多幾個 `bot: true` 的座位，由房間自己的 `BotSquad` 在 `game.step()` 裡驅動，跟線上一模一樣；模擬玩家（`PlayerBrain`）仍由 `SimRun` 驅動，在這裡扮演「真人」。跟模擬玩家的差別：AI 跟著人走、救倒地的人、打壓住隊友的撲擊者、不完成關卡目標（見 GAMEPLAY.md〈G51 AI 隊友〉）。
 
-隊友大腦的行為清單在 G74b 多了 `hold`（只有單機給了指令物件 `SquadOrder` 的大腦才會想做），`revive`／`rescue` 換成 `LeashedReviveBehaviour`／`LeashedRescueBehaviour`（名字不變，沒有指令物件時就是原本的行為），所以 sim 的結果不變。
+隊友大腦的行為清單在 G74b 多了 `hold`（只有單機給了指令物件 `SquadOrder` 的大腦才會想做），`revive`／`rescue` 換成 `LeashedReviveBehaviour`／`LeashedRescueBehaviour`（名字不變，沒有指令物件時就是原本的行為），所以 sim 的結果不變。G79 起 `SessionRoomGame` 的大腦也都包了房間的 `SquadOrder`（線上可以下令），但 sim 沒有人送 `order`，指令一直是跟隨，守點的行為不會發生，結果仍然不變。
 
 - **效能預算（每一步、每個房間，最多 2 個 AI）。** 尋路：整隊共用一個 `PathBudget(1)`，`Navigator` 被拒絕就沿用舊路線，`FollowGoal` 的目標點每 0.5 秒或對象移動 2 m 才換；視線 raycast：每個 AI 每 0.1 秒看一次、兩個 AI 錯開一步、`Perception` 每次最多對最近的 12 隻打 raycast（`maxSightChecks`）；不替 AI 組快照。
 - **量到的數字**（開發機，ch1，`--max-seconds 60`，`wallMs / (秒 × 30)`）：`--teammates 0` 每步 0.060 ms，`--teammates 2` 每步 0.115 ms（兩次重複 0.114／0.116），多約 0.055 ms，遠低於 1 ms 的目標（這個差包含 AI 讓場上殭屍變多的成本）。

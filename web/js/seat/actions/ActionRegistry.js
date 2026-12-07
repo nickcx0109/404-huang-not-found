@@ -1,5 +1,6 @@
 /** Shared by the server (SessionRoomGame) and single-player AI seats (G70). */
 import { InteractAction } from './InteractAction.js';
+import { OrderAction } from './OrderAction.js';
 import { EVENTS } from '../../game/events.js';
 import {
   ActionHandler, RequestAction, PositionedAction, AimedAction, FireAction, SwitchAction, CycleAction, ReviveAction,
@@ -24,6 +25,7 @@ export class ActionRegistry {
       new PositionedAction('board', EVENTS.OBJECTIVE_REQUESTED),
       new ReviveAction(),
       new InteractAction(),
+      new OrderAction(),
     ]);
   }
 

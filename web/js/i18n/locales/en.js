@@ -127,7 +127,7 @@ export const en = Object.freeze({
   'controls.cycle': 'Previous / next weapon',
   'controls.throw': 'Throw a grenade or Molotov',
   'controls.flashlight': 'Flashlight on / off',
-  'controls.squadOrder': 'AI teammates: follow me / hold here (single player)',
+  'controls.squadOrder': 'AI teammates: follow me / hold here',
   'controls.squadAddressee': 'AI teammates: who the next order is for (all → AI 1 → AI 2), for G and V (single player)',
   'controls.squadPoint': 'AI teammates: go and hold where the crosshair points, or pick up the weapon it is on (single player)',
   'controls.menu': 'Free the mouse and open the menu; in menus: go back',

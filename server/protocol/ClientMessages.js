@@ -61,6 +61,8 @@ export function actionSchema() {
     board: {},
     interact: { holding: new BooleanField() },
     revive: { holding: new BooleanField() },
+    // G79: follow me <-> hold here for the room's AI teammates; the server decides whether it counts.
+    order: {},
   });
 }
 

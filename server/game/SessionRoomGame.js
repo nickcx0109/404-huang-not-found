@@ -17,6 +17,7 @@ import { ActionRegistry } from './actions/ActionRegistry.js';
 import { ChapterProgression } from '../../web/js/level/ChapterProgression.js';
 import { StartGrace } from './StartGrace.js';
 import { BotSquad } from './BotSquad.js';
+import { RoomSquadOrder } from './RoomSquadOrder.js';
 
 /** Simulation step and snapshot period (docs/tech/NETWORK.md, 手感 5). */
 export const STEP_SECONDS = 1 / 30;
@@ -62,6 +63,8 @@ export class SessionRoomGame extends RoomGame {
     this.botOptions = bots;
     /** The AI seats' BotSquad (G51), or null while the room has none running. */
     this.squad = null;
+    /** What the people told the AI seats (G79, follow me / hold here); a fresh one (follow) for every start. */
+    this.squadOrder = new RoomSquadOrder();
     /** The running level's start grace (StartGrace), or null. */
     this.grace = null;
     /** Which chapter follows the one being played (「下一章」). */
@@ -117,7 +120,9 @@ export class SessionRoomGame extends RoomGame {
       (target, from) => { this.pendingLevel ??= { target, from }; }, this.now);
     this.levelFlow.notify = message => room.broadcast(message);
     this.squad?.dispose();
-    this.squad = BotSquad.forRoom(room, session, controllers, this.botOptionsFor(room));
+    // A start, a regroup or a new level: the AI seats follow again, as on a new single-player page.
+    this.squadOrder = new RoomSquadOrder();
+    this.squad = BotSquad.forRoom(room, session, controllers, this.squadOrder.botOptions(this.botOptionsFor(room)));
     this.squad.connect(this._botLink(room));
     session.start();
     return true;
@@ -258,6 +263,7 @@ export class SessionRoomGame extends RoomGame {
     this.grace = next.grace;
     this.squad?.dispose();
     this.squad = next.squad;
+    this.squadOrder = next.squadOrder;
     next.squad = null;
     this.squad?.connect(this._botLink(room));
     this.objectiveCarry = objectiveCarry;
@@ -288,6 +294,7 @@ export class SessionRoomGame extends RoomGame {
     this.inputs.get(playerId)?.flush(this.now());
     this.actions.dispatch({
       session: this.session, levelFlow: this.levelFlow, playerId, controller, message, now: this.now(), rewind: this.rewind,
+      squad: this.squad, controllers: this.controllers, squadOrder: this.squadOrder,
     });
   }
 
