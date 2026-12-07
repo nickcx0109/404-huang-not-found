@@ -5,7 +5,7 @@
  * prop's outline and hides the others. It never checks the objective type or the level name, so a new
  * guided step needs only a `focusMarker()` and a `focusProps` entry. An entry may also carry `scale`
  * (outline size), `strength` (0..1 opacity factor, default 1) and `beacon: true`: an upright see-through
- * marker above the prop (from `makeBeacon(prop)`, drawn with its own outline from the same factory), for
+ * marker above the prop (from `makeBeacon(prop)`, drawn with its own outline from `makeBeaconOutline`), for
  * a prop that is flat or small and cannot be seen from afar. It shows and hides with the prop's outline.
  *
  * Each outline is built from a fresh copy of the prop made with the PropFactory, not from the level's own
@@ -18,11 +18,12 @@ export class FocusOutlineViews {
    * @param {{add(object: object): void, remove(object: object): void}} scene
    * @param {object} level  LevelData: `objective.focusProps`, `props`, `collider(id)`, `collisionBox(id)`
    * @param {{focus: string|null, apply?(value: *): boolean}} source  where the focus comes from
-   * @param {{props: {create(prop: object, collider?: object, box?: object): object}, makeOutline: (options: {scale?: number, strength?: number}) => object, makeBeacon?: (prop: object) => object}} parts
+   * @param {{props: {create(prop: object, collider?: object, box?: object): object}, makeOutline: (options: {scale?: number, strength?: number}) => object, makeBeacon?: (prop: object) => object, makeBeaconOutline?: (options: object) => object}} parts
    *   `makeOutline` makes an OutlineShell; `scale` and `strength` are passed through only when the level gives them;
-   *   `makeBeacon` makes the source of a `beacon` marker (none: no beacons)
+   *   `makeBeacon` makes the source of a `beacon` marker (none: no beacons); `makeBeaconOutline` draws it
+   *   (default: `makeOutline`)
    */
-  constructor(scene, level, source, { props, makeOutline, makeBeacon = null }) {
+  constructor(scene, level, source, { props, makeOutline, makeBeacon = null, makeBeaconOutline = makeOutline }) {
     this.scene = scene;
     this.source = source;
     /** Prop name -> { outline, shell }, one per distinct prop. */
@@ -47,7 +48,7 @@ export class FocusOutlineViews {
         scene.add(shell);
         const parts = [{ outline, shell }];
         if (entry.beacon && makeBeacon) {
-          const beaconOutline = makeOutline({});
+          const beaconOutline = makeBeaconOutline({});
           const beaconShell = beaconOutline.around(makeBeacon(prop));
           beaconShell.name = 'focus-beacon';
           beaconShell.visible = false;
