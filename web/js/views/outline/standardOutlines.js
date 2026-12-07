@@ -22,6 +22,9 @@ export function standardObjectiveOutlines({ clock } = {}) {
   return {
     // Chapter 3: the barrels the players are looking for; a rim shown through walls so they are easy to find.
     fuel: () => new RimXrayOutlineShell({ color: '#ffb03a', pulse: new OutlinePulse({ min: XRAY_MIN, max: XRAY_MAX }), clock }),
+    // Chapter 3: where the fuel goes (the freight lift) while it still needs fuel; the barrels' rim and
+    // brightness, in the next step's blue (DepotOutlineView).
+    depot: () => new RimXrayOutlineShell({ color: FOCUS_COLOR, pulse: new OutlinePulse({ min: XRAY_MIN, max: XRAY_MAX }), clock }),
     // The next step's thing (chapter 3: key card, lift, stairs, launch pad), a blue rim through walls;
     // FocusOutlineViews calls it once per prop, with its own scale (none: a rim of a few centimetres).
     // `strength` (0..1, default 1) scales its opacity.
