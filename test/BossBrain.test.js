@@ -4,6 +4,7 @@ import { Brain } from '../web/js/enemies/Brain.js';
 import { STATUS } from '../web/js/enemies/behaviour/Nodes.js';
 import { BossBrain } from '../web/js/enemies/boss/BossBrain.js';
 import { BossMove } from '../web/js/enemies/boss/BossMove.js';
+import { CollisionWorld, Aabb } from '../web/js/CollisionWorld.js';
 
 const DT = 1 / 30;
 
@@ -119,7 +120,7 @@ test("BossBrain keeps the move going even if its target goes down, and shows onl
 test('BossBrain stops walking where its body meets the player, instead of walking into them', () => {
   const brain = new BossBrain([]);
   const actor = boss();
-  const ctx = { time: 0 };
+  const ctx = { time: 0, collision: new CollisionWorld() };
   const target = player('p', 1.2, 0);
   tick(brain, actor, [target], ctx);
   assert.deepEqual(actor.moved, ['p'], 'still a step away: 1.2 m apart, bodies meet at 0.77 + 0.35');
@@ -128,4 +129,14 @@ test('BossBrain stops walking where its body meets the player, instead of walkin
   assert.equal(actor.chaseTarget, target, 'it still faces and chases them');
   assert.deepEqual(actor.moved, ['p'], 'touching: no more walking');
   assert.equal(BossBrain.touching({ radius: 0.35 }, {}), 0.35, 'a body without hitRadius or a target without a body');
+});
+
+test('BossBrain keeps finding its way when its body meets the player across a wall', () => {
+  const brain = new BossBrain([]);
+  const actor = boss();
+  const ctx = { time: 0, collision: new CollisionWorld() };
+  ctx.collision.add(new Aabb(0.5, 0, -2, 0.6, 3, 2));
+  const target = player('p', 1.1, 0);
+  tick(brain, actor, [target], ctx);
+  assert.deepEqual(actor.moved, ['p'], 'a wall in between: it walks round');
 });

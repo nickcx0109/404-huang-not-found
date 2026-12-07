@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { EnemyViewSet } from '../web/js/play/EnemyViewSet.js';
 import { localEnemyRecord } from '../web/js/play/localEnemyRecords.js';
 import { zombieAppearance } from '../web/js/play/zombieMotion.js';
+import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
+
+const GIANT = BOSS_RULES.scale;
 
 const SIZE = { radius: 0.35, height: 1.8 };
 function fakeMesh() {
@@ -39,7 +42,7 @@ const silence = fn => {
   try { fn(); } finally { console.warn = warn; }
 };
 
-test('a boss record is built 2.2 times as tall as a zombie; a walker at its normal height', () => {
+test('a boss record is built BossRules.scale times as tall as a zombie; a walker at its normal height', () => {
   const { set } = views();
   set.update([
     { id: 'b', type: 'boss', x: 1, z: 2, state: 'alive' },
@@ -47,18 +50,18 @@ test('a boss record is built 2.2 times as tall as a zombie; a walker at its norm
   ], 0.016);
   const [boss, walker] = set.assets.built;
   assert.equal(boss.type, 'boss');
-  assert.ok(Math.abs(boss.height - 1.8 * 2.2) < 1e-9, `boss height ${boss.height}`);
+  assert.ok(Math.abs(boss.height - 1.8 * GIANT) < 1e-9, `boss height ${boss.height}`);
   assert.equal(walker.height, 1.8);
   assert.equal(set.views.get('b').recoil, zombieAppearance('boss').recoil);
 });
 
-test('without a model the stand-in box of a boss is 2.2 times as big and stands on the floor', () => {
+test('without a model the stand-in box of a boss is BossRules.scale times as big and stands on the floor', () => {
   silence(() => {
     const { set, boxes } = views({ assets: fakeAssets({ fail: true }) });
     set.update([{ id: 'b', type: 'boss', x: 0, y: 3, z: 0, state: 'alive' }, { id: 'w', type: 'walker', x: 0, z: 0, state: 'alive' }], 0.016);
-    assert.ok(Math.abs(boxes[0].size.radius - 0.35 * 2.2) < 1e-9 && Math.abs(boxes[0].size.height - 1.8 * 2.2) < 1e-9);
+    assert.ok(Math.abs(boxes[0].size.radius - 0.35 * GIANT) < 1e-9 && Math.abs(boxes[0].size.height - 1.8 * GIANT) < 1e-9);
     assert.deepEqual(boxes[1].size, SIZE);
-    assert.ok(Math.abs(set.views.get('b').mesh.position.y - (3 + 1.8 * 2.2 / 2)) < 1e-9);
+    assert.ok(Math.abs(set.views.get('b').mesh.position.y - (3 + 1.8 * GIANT / 2)) < 1e-9);
   });
 });
 

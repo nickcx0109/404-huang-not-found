@@ -100,7 +100,7 @@ test('a move goes wind-up, active, recover, then waits out its cooldown (scaled 
   assert.equal(poke.target, null);
 });
 
-test('swipe hits the chased player in reach for 30 after its wind-up, through DamageInfo', () => {
+test('swipe hits the chased player in reach for swipeDamage after its wind-up, through DamageInfo', () => {
   const { ctx, damage } = world();
   const swipe = new SwipeMove(BOSS_RULES);
   const actor = boss();
@@ -115,7 +115,7 @@ test('swipe hits the chased player in reach for 30 after its wind-up, through Da
   assert.equal(damage.length, 1);
   assert.ok(damage[0] instanceof DamageInfo);
   assert.deepEqual({ amount: damage[0].amount, sourceId: damage[0].sourceId, targetId: damage[0].targetId },
-    { amount: 30, sourceId: 'boss-1', targetId: 'near' });
+    { amount: BOSS_RULES.swipeDamage, sourceId: 'boss-1', targetId: 'near' });
   runOut(swipe, actor, ctx);
   assert.equal(damage.length, 1, 'one blow per swipe');
 });
@@ -144,16 +144,16 @@ test('a move hurts more on a harder difficulty (boss damageScale)', () => {
   const actor = boss(0, 0, { damageScale: 1.5 });
   swipe.start(actor, player(ctx, 'p', 1, 0), ctx);
   runOut(swipe, actor, ctx);
-  assert.equal(damage[0].amount, 45);
+  assert.equal(damage[0].amount, BOSS_RULES.swipeDamage * 1.5);
 });
 
-test('slam warns for 1 s with a ring on the boss, then hurts every standing player in 4 m with a clear line', () => {
+test('slam warns for its wind-up with a ring on the boss, then hurts every standing player in its radius with a clear line', () => {
   const { ctx, damage } = world();
   const slam = new SlamMove(BOSS_RULES);
   const actor = boss(2, -1);
   const target = player(ctx, 'target', 4, -1);
-  const edge = player(ctx, 'edge', 2, -1 + 4 + 0.3);
-  const outside = player(ctx, 'outside', 2 - 4.5, -1);
+  const edge = player(ctx, 'edge', 2, -1 + BOSS_RULES.slamRadius + 0.3);
+  const outside = player(ctx, 'outside', 2 - BOSS_RULES.slamRadius - 0.5, -1);
   const covered = player(ctx, 'covered', 2, -4);
   const downed = player(ctx, 'downed', 1, -1, { alive: false, downed: true });
   ctx.collision.add(new Aabb(1, 0, -3, 3, 3, -2.8));
@@ -166,14 +166,14 @@ test('slam warns for 1 s with a ring on the boss, then hurts every standing play
   while (damage.length === 0 && seconds < 5) {
     const warning = slam.telegraph(actor, out);
     assert.equal(warning, out, 'writes into the reused object');
-    assert.deepEqual({ ...warning, progress: 0 }, { kind: 'slam', x: 2, z: -1, toX: 2, toZ: -1, radius: 4, progress: 0 });
+    assert.deepEqual({ ...warning, progress: 0 }, { kind: 'slam', x: 2, z: -1, toX: 2, toZ: -1, radius: BOSS_RULES.slamRadius, progress: 0 });
     assert.ok(warning.progress >= 0 && warning.progress <= 1);
     ctx.time += DT; seconds += DT;
     slam.update(actor, DT, ctx);
   }
-  assert.ok(Math.abs(seconds - 1) < DT + 1e-9, 'one second of warning');
+  assert.ok(Math.abs(seconds - BOSS_RULES.slamWindup) < DT + 1e-9, 'the whole wind-up of warning');
   assert.equal(slam.telegraph(actor, out), null, 'no warning once it lands');
-  assert.deepEqual(damage.map(info => [info.targetId, info.amount]).sort(), [['edge', 35], ['target', 35]]);
+  assert.deepEqual(damage.map(info => [info.targetId, info.amount]).sort(), [['edge', BOSS_RULES.slamDamage], ['target', BOSS_RULES.slamDamage]]);
   void outside; void covered; void downed;
   runOut(slam, actor, ctx);
   assert.equal(damage.length, 2, 'one hit per slam');
@@ -218,9 +218,9 @@ test('charge warns with a lane for its wind-up, then dashes at where the target 
     ctx.time += DT;
     charge.update(actor, DT, ctx);
   }
-  assert.ok(Math.abs(actor.position.x - 12) < 1e-6, 'went straight at where the target stood, 2 m past');
+  assert.ok(Math.abs(actor.position.x - (10 + BOSS_RULES.chargeOvershoot)) < 1e-6, 'went straight at where the target stood, a little past');
   assert.ok(Math.abs(actor.position.z) < 1e-6, 'ignored where the target ran to');
-  assert.deepEqual(damage.map(info => [info.targetId, info.amount]), [['bystander', 40]]);
+  assert.deepEqual(damage.map(info => [info.targetId, info.amount]), [['bystander', BOSS_RULES.chargeDamage]]);
   void aside;
   runOut(charge, actor, ctx);
   assert.equal(damage.length, 1);
