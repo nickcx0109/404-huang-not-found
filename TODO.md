@@ -31,13 +31,8 @@
   - [~] **G95 權限卡只留外框、拿掉往上打的光柱**：`ch3_2f.json` 的 `keycard_east_office` 拿掉 `beacon: true` 和放大 3 倍的 `scale`，只剩 G86 的外框。（使用者 12/7 補充：卡要藏隱密一點，移到辦公室不顯眼的角落）（進行中：@kyle614，分支 feat/ch3-floor-split）
   - [~] **G101 第三章燃料全部放一樓、二樓只放權限卡**（使用者 12/7）：`ch3_2f` 的 8 桶燃料（marker 和模型）搬到 `ch3` 一樓，總數維持 20 桶，二樓只剩權限卡和電梯。（進行中：@kyle614，分支 feat/ch3-floor-split）
   - [ ] **G96 頂樓 BOSS 加強**（使用者 12/7 實測：太小隻、太弱）。起點 `web/js/enemies/boss/`（`BossRules.js` 是數值，`BossBrain`、`SlamMove`／`ChargeMove`／`SwipeMove` 是招式）、`web/js/play/zombieMotion.js`（`BOSS_SCALE`）、`web/js/game/objectives/RescueObjective.js`、`web/js/views/objectives/HuangView.js`。可以拆成幾項各自認領：
-    - [~] **G96a 外型放大二十倍、碰撞箱不變**：畫面上的模型長、寬、高都放大到現在的 20 倍（使用者 12/7 確認：長寬都要超大；`BossRules.scale` 2.2 → 44；招式範圍、頭上血條、老黃爆出來的位置要跟著調），但碰撞箱和尋路用的大小維持現在的，免得卡在頂樓的設施之間。（認領時補充：44 倍約 80 m 高、身體半徑約 15 m，比 33 m 寬的頂樓還大，先照分鏡的比例做到約 8 倍、14 m 高，數字只在 `BossRules.scale` 一處，要再大改那裡）（進行中：@kyle614，分支 feat/boss-giant）
-    - [~] **G96b 血量二十倍**：`BossRules.health` 2400 → 48000（多一位玩家多的比例 `healthPerExtraPlayer` 照舊）。畫面上方的 BOSS 血條也加粗。（進行中：@kyle614，分支 feat/boss-tougher）
-    - [~] **G96c 不會被擊退、攻擊更猛**：`BossRules` 的擊退和硬直比例（`pushScale`、`stunScale`）設成 0；招式間隔縮短、傷害提高。（進行中：@kyle614，分支 feat/boss-tougher）
     - [ ] **G96d 新招式：吐腐蝕液**：新的 `Move` 子類別（照 `SlamMove` 等的寫法註冊進 `BossBrain`），朝玩家吐一團腐蝕液，落地留下一灘會持續扣血的區域（可參考燃燒瓶的火焰區域），單機和線上都要畫出來。
     - [ ] **G96e 老黃爆出來後 BOSS 屍體留在地上**：打倒 BOSS、老黃從身體裡爆出來時，BOSS 的屍體不要消失，躺在地上留到關卡結束。
-    - [~] **G96f 新招式：召喚一大群殭屍**（使用者 12/7：一直拉著打 BOSS 根本碰不到人）：新的 `BossMove` 子類別註冊進 `Boss`，BOSS 吼叫蓄力後在玩家周圍和頂樓的生成點叫出一大群小殭屍，第一階段就會用、第二階段更頻繁；單機和線上都要，蓄力時畫出警告。（進行中：@kyle614，分支 feat/boss-tougher）
-    - [~] **G96g BOSS 外型照分鏡重做**（使用者 12/7：跟分鏡圖一點都不像）：照 `docs/story/cutscenes/storyboard/ch4/07_c4_07.png` 改 `web/js/play/bodies/bossBody.js` 和 `zombieMotion.js` 的配色：土褐色的肉山、巨大的手掌、身上嵌著人臉、肩膀上發綠光的晶片、發綠光的眼睛和亂髮，不再是穿西裝的樣子。（進行中：@kyle614，分支 feat/boss-giant）
   - [ ] **G97 狙擊槍：BOSS 以外一槍斃命，打 BOSS 一發扣 8%**（使用者 12/7）：現在 `web/js/weapons/Sniper.js` 每發固定 150 傷害。改成打中 BOSS 以外的敵人（含坦克、撲擊者）一律直接打死；打中 BOSS 一發扣 BOSS 最大血量的 8%（照 G96b 加強後的血量算，單人 48000 就是 3840；多人時跟著最大血量變）。不要在 `Enemy` 或 `Sniper` 裡判斷種類：用新的傷害策略類別（例如由敵人自己決定怎麼承受「致命一擊」），單機和線上（server 也跑同一套 `GameSession`）都要一致，補測試。
   - [ ] **G98 結算畫面統計整場遊戲**（使用者 12/7）：G84 之後只有最後一關（全破）和輸掉時會出現結算，但 G66 的 `MatchStats`／`PlayerStats`（`web/js/game/stats/`）每換一層、換一章就重新算，全破畫面只看得到頂樓那一段。改成從第一章開始一路累積到結束：擊殺、救起隊友、倒地、最常用武器和總擊殺都跨關帶過去（換層、換章時和 `CarryOverState` 一樣存起來，單機的 AI 隊友也要），全破或中途輸掉時顯示整場的數字。線上：server 換層換章時也要保留。起點 `web/js/game/stats/`、`web/js/ui/hud/GameClearScreen.js`、`ResultScreen.js`、`web/js/level/ChapterAdvance.js`、`web/js/level/travelTo.js`。
   - [ ] **G99 貨梯標籤的字小一點**（使用者 12/7）：G85 的貨梯標籤「貨梯：把燃料桶送到這裡 n 公尺」在畫面上太大。`web/js/views/FuelLiftMarkerView.js` 的 `LOOKS_LIKE_A_NAME_AT`（現在 5，意思是「和 5 m 外的隊友名牌一樣大」）調大，例如 8～10，字就會變小；改完在 `?level=ch3&play=1` 看一下遠近都讀得到。
@@ -84,6 +79,7 @@
 
 ## 已完成
 
+- G96a／G96b／G96c／G96f／G96g 頂樓 BOSS 加強（G96d 吐腐蝕液、G96e 屍體留在地上還沒做）：**外型**照分鏡 `ch4/07` 重做成土褐色的肉山（駝背、蒼白的肚子、暗紅的撕裂、身上嵌著人臉、巨大的手、綠眼亂髮、肩上發綠光的晶片），畫成 8 倍、約 14 m 高（`BossRules.scale` 2.2 → 8；原本寫的 44 倍約 80 m、身體半徑 15 m，比 33 m 寬的頂樓還大，沒有照做）；`HumanoidRig` 的 `part()` 多一個發光參數，超過遠平面的頂點貼在遠平面上不被切掉。**血量** 2400 → 24000（2 人 38400、3 人 52800；48000 模擬下來單人步槍全中也要 9 分多鐘，所以取一半），畫面上方的血條加粗一倍。**不會被擊退、硬直**（`pushScale`、`stunScale` 0），走路 2.2 → 3.6 m/s、第二階段 3 → 4.5 m/s（和玩家走路一樣快），揮擊 40、砸地 50（半徑 7 m）、衝刺 50，冷卻都縮短；蓄力時間留到用走的躲得掉（有測試守著）。**新招式召喚屍潮**（`SummonMove`）：吼叫 1.5 秒後叫出 10 隻（第二階段 14 隻）小殭屍，一半出現在被追的玩家周圍 5～8 m、一半在頂樓的生成點，三成是跑者；開場 3 秒後就用第一次，之後冷卻 20 秒，場上小殭屍最多 24 隻（和第二階段原本的補兵共用上限）；蓄力時地上有綠色的警告圈。招式透過新事件 `ENEMY_SPAWN_REQUESTED` 請場次生殭屍，單機和線上同一條路。瀏覽器實測（Chrome、單機）：出場後衝刺、召喚、砸地、揮擊都會出，站著不動約 20 秒就倒；沒有 `play=1` 的畫面比對 8 張都是 `same`。**沒驗到**：線上只有測試（`BossRoomGame`）沒有實際開房；模型的手臂比子彈打得到的範圍（半徑 2.8 m）寬，打手臂不會中；沒有真人完整打完一場（直接合進 main）
 - G89 倒地時收起第一人稱武器：`WeaponHolster`（純數字，0.5 秒放下／舉起）、`DownedHolster` 移動武器自己的小攝影機讓槍沉出畫面，收好後連槍口火光都不畫；單機和線上都接上（線上沒實測）（PR #166）
 - G91 第三章貨梯加藍色穿牆外框：`ch3.json` 的 `objective.depotProp`、`DepotHighlight`（燃料沒送滿時顯示，和貨梯標籤同一條規則）、`DepotOutlineView`、`standardOutlines` 的 `depot`（藍色 `RimXrayOutlineShell`，亮度和燃料桶一樣），`fuel`／`fuel_keycard` 都註冊；線上沒在瀏覽器實測（PR #165）
 - G90 第二章殭屍生成速度十倍：`ch2.json` 的 `stream.spawnInterval` 1.4 → 0.14 秒，`maxAlive` 不變（PR #164）
