@@ -29,8 +29,13 @@ export class EngageBehaviour extends BotBehaviour {
     return reach < MELEE_REACH ? Math.min(brain.skill.engageRange, 8) : Math.min(brain.skill.engageRange, reach);
   }
 
+  /** The zombie to shoot at, or null. Subclasses pick a different one (RescuePinnedBehaviour). */
+  chooseTarget(brain) {
+    return brain.awareness.target(brain.time, EngageBehaviour.range(brain));
+  }
+
   wants(brain) {
-    return Boolean(brain.awareness.target(brain.time, EngageBehaviour.range(brain)));
+    return Boolean(this.chooseTarget(brain));
   }
 
   enter() {
@@ -38,7 +43,7 @@ export class EngageBehaviour extends BotBehaviour {
   }
 
   update(dt, brain) {
-    const target = brain.awareness.target(brain.time, EngageBehaviour.range(brain));
+    const target = this.chooseTarget(brain);
     if (!target) {
       brain.standStill();
       return;
