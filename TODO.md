@@ -25,7 +25,7 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - [~] **G70 單機的 AI 隊友**：G51 只做了線上房間（一個人要先建立隊伍）。單機要能加 AI：LocalMode 多座位（CombatPlayer + 一般 controller）、用 RemotePlayerViews 的方式畫隊友、在瀏覽器跑 BotSquad 的 TeammateBrain、CarryOverState 帶多人。起點：docs/tech/GAMEPLAY.md〈G51 AI 隊友〉、web/js/play/installGameplay.js、server/game/BotSquad.js。（進行中：@kyle614，分支 feat/local-ai-teammate）
-- [~] **G71 AI 隊友不在隊友旁邊引爆**：AI 打死貼著真人的 Exploder（或打到燃料桶）會炸到隊友；瞄準前檢查目標種類和離隊友的距離（Perception 的 sighting 要多帶 type）。起點：web/js/bots/behaviours/EngageBehaviour.js、web/js/enemies/Exploder.js。（進行中：@kyle614，分支 feat/ai-blast-safety）
+- [ ] **G72 AI 子彈不打到燃料桶**：燃料桶（第三章）被子彈打到真的會炸（半徑 3），AI 朝殭屍開槍時如果桶剛好在射線上會被擋下並引爆；G71 只處理 Exploder。`Perception` 要多回報桶的位置，`BlastSafety` 在射線被桶擋住、而桶的爆炸碰得到隊友或自己時不開槍。起點：web/js/bots/BlastSafety.js、web/js/game/fuel/FuelBarrelTargets.js。
 
 ## 介面與流程
 
@@ -63,6 +63,7 @@
 
 ## 已完成
 
+- G71 AI 隊友不在隊友旁邊引爆：Exploder 沒點燃時被打死不會爆，所以只擋「已點燃、爆炸碰得到隊友或自己」的那一隻（`BlastSafety`、`PlayerBrain.targetFilter`，sighting 多帶 `type`／`fusing`／`blastRadius`），別的殭屍照打；G50 模擬玩家不變。PR 待開
 - G51 AI 隊友：組隊畫面房主可以「新增 AI 隊友」（最多補滿 3 人，真人加入會頂掉 AI）；AI 是房間裡真的座位，server 用 G50 的大腦（TeammateBrain、BotSquad）只送 input／action，跟著真人、打殭屍、救倒地和被撲倒的隊友，不完成關卡目標；tools/sim 加 --teammates。單機另見 G70（直接合進 main）
 - S3 第一章擺模型和打光：模型和三盞暖色燈之前已經擺好；這次補「霧的流動」（眼睛高度 14 片被風吹著走的霧團，一個 mesh）和「遠景剪影」（跟著鏡頭的圓環上畫對面山的稜線和比霧亮一點的天空），都在 `props/ch1/Weather.js`，強度在 `chapters/ch1.json` 的 `ch1FogBank`／`ch1Sky`。`art/style/refs/ch1/` 重拍 10 張，比較寫在 `STYLE_GUIDE.md`。只多 2 個 draw call、124 個三角面；每張 164～261 個 draw call、33～41 萬個三角面、動態燈 4 盞（直接合進 main）
 - S8 第三章擺模型和打光：一、二樓放了走廊口、辦公室門、牆面飾條、柱子護角和燒過的燃料桶（有自己的碰撞箱）；燈管可以指定一直亮（`ch3_ceiling_lamp_on`，樓梯口）或會閃（`ch3_ceiling_lamp_flicker`），亮著的燈管下面多一道很淡的光錐；機櫃改成相鄰兩排面對面、走道地上有綠光；頂樓籠子吃一點探照燈的光（探照燈打火箭是上一輪做的）。全部是畫的，動態燈沒有增加。`art/style/refs/ch3/` 重拍 20 張，比較寫在 `STYLE_GUIDE.md`。一樓最多 236 個 draw call／6.5 萬面，二樓 271／11 萬面（接近 300 的上限），頂樓 71／1.2 萬面（直接合進 main）

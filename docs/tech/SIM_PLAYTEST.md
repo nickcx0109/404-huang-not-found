@@ -51,6 +51,7 @@ node tools/sim/run.mjs --level ch1 --runs 10 --skill normal
 | `LevelGoals` | 目標種類 → 目標類別的註冊表：`board`／`reach` → `RouteGoal`（沿 `horde.route` 走到標記），`hold`／`hack` → `HoldGoal`（站到標記旁），其他 → `SurviveGoal`（原地活下去）。 |
 | `Navigator` | 直線走得到就直走，不然用 `PathFinder.findPathInto` 繞，取直線可達的最遠點；卡住會側移一下再重算。 |
 | `TeammateBrain`（G51） | 繼承 `PlayerBrain`，換掉 behaviours／reflexes 的清單：`rescue`、`revive`、`heal`、`engage`、`investigate`、`loot`（綁繩）、`follow`；沒有 `board`。 |
+| `BlastSafety`（G71） | 已點燃的 `Exploder` 的爆炸碰得到隊友或自己就不朝牠開槍（沒點燃的照打）；`TeammateBrain` 用 `targetFilter` 掛上，`PlayerBrain` 沒有。 |
 | `TeamAwareness`（G51） | AI 對隊友的認知：跟哪個真人（黏性 5 m）、誰倒地、誰被壓、他在不在走。 |
 | `FollowGoal`（G51） | 取代關卡目標：目標點在跟隨對象背後，`canFinish` 永遠是 false。 |
 | `FollowBehaviour`／`ReviveBehaviour`／`RescuePinnedBehaviour`／`LeashedLootBehaviour`（G51） | 跟隨（擋路會讓開、站著時一個顧前面一個顧後面）、救倒地的人（按住 `revive`）、打壓住隊友的撲擊者（繼承 `EngageBehaviour`）、只撿離跟隨對象 8 m 內的東西（繼承 `LootBehaviour`）。 |
