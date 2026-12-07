@@ -15,7 +15,8 @@ export class ChapterAdvance {
    * @param {string} parts.level  the level this page shows
    * @param {ChapterProgression} parts.progression
    * @param {{enter(chapter: object): string}} parts.launcher  a ChapterLauncher
-   * @param {{save(level: string, state: object): boolean}} parts.store  a CarryOverStore
+   * @param {{save(level: string, state: object|null): boolean}} parts.store  a PartyCarryStore; `state` is null
+   *   when the person carries nothing
    * @param {() => object|null} parts.capture  what the player carries (a CarryOverState), or null
    * @param {{play(chapter: object): Promise<*>}} [parts.intermission]  shows the chapter's cutscene
    *   and resolves when it is over (also when there is none to show); default: nothing to show
@@ -49,7 +50,8 @@ export class ChapterAdvance {
     } catch (error) {
       carried = null; // nothing worth keeping (e.g. no health left): the next chapter starts fresh
     }
-    if (carried) this.store.save(next.level, carried);
+    // Saved even when the person carries nothing (down when the chapter was won): the AIs still standing keep theirs.
+    this.store.save(next.level, carried ?? null);
     try {
       await this.intermission.play(next);
     } catch (error) {

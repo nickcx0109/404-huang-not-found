@@ -14,6 +14,12 @@ export class PartyCarryStore {
     this.captureMates = captureMates;
   }
 
+  /**
+   * @param {string} level
+   * @param {object|null} state  the person's CarryOverState; null when they carry nothing (down at the end of the
+   *   chapter): the teammates are saved all the same
+   * @returns {boolean} whether the person's state was written
+   */
   save(level, state) {
     try {
       const states = this.captureMates();
@@ -21,6 +27,6 @@ export class PartyCarryStore {
     } catch (error) {
       // the person's own state is saved all the same
     }
-    return this.person.save(level, state);
+    return state ? this.person.save(level, state) : false;
   }
 }

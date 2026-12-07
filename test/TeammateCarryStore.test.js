@@ -108,3 +108,27 @@ test('winning a chapter saves the teammates and the person under the next chapte
   assert.equal(new CarryOverStore(storage).take(entered[0]).health, 80);
   advance.dispose();
 });
+
+test('winning a chapter while the person is down still saves the teammates who stand', async () => {
+  const storage = new MemoryStorage();
+  const events = new EventBus();
+  const store = new PartyCarryStore(new CarryOverStore(storage), new TeammateCarryStore(storage), () => [state(30), null]);
+  const advance = new ChapterAdvance({
+    events, level: 'ch2', progression: new ChapterProgression(),
+    launcher: { enter: () => 'level' }, store,
+    // a downed person has no health to carry (CarryOverState refuses it)
+    capture: () => new CarryOverState({ health: 0 }),
+  });
+  assert.equal(await advance.advance(), 'level');
+  assert.deepEqual(new TeammateCarryStore(storage).take('ch3').map(s => s?.health ?? null), [30, null]);
+  assert.equal(new CarryOverStore(storage).take('ch3'), null, 'the person starts the chapter fresh');
+  advance.dispose();
+});
+
+test('PartyCarryStore saves only the teammates when the person carries nothing', () => {
+  const saved = [];
+  const person = { save: (level, s) => { saved.push(['person', level, s]); return true; } };
+  const mates = { save: (level, s) => { saved.push(['mates', level, s]); return true; } };
+  assert.equal(new PartyCarryStore(person, mates, () => [state(40)]).save('ch3', null), false);
+  assert.deepEqual(saved.map(entry => entry[0]), ['mates']);
+});
