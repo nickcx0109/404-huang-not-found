@@ -26,6 +26,8 @@ export const zhTW = Object.freeze({
   'solo.skill.note.novice': '反應慢、常打偏、很少打頭，殭屍靠近也不會邊退邊打。',
   'solo.skill.note.normal': '跟一般玩家差不多。',
   'solo.skill.note.expert': '反應快、很準、常打頭，會邊退邊打。',
+  'solo.squad.one': '帶 1 位 AI 隊友',
+  'solo.squad.many': '帶 {n} 位 AI 隊友',
   'menu.multiplayer.note': '最多 3 人，開隊或輸入編號加入',
   'menu.settings.note': '語言、滑鼠、音量、畫質',
   'menu.hint.move': '選擇',

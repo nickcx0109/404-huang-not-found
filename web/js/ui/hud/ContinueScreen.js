@@ -1,4 +1,5 @@
 import { LobbyScreen } from './LobbyScreen.js';
+import { SquadLine } from './logic/SquadLine.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
@@ -15,7 +16,7 @@ export class ContinueScreen extends LobbyScreen {
     if (status.state !== 'lobby') return null;
     return {
       title: i18n.t('continue.title'),
-      summary: i18n.t(status.goal ?? 'lobby.summary'),
+      summary: i18n.t(status.goal ?? 'lobby.summary') + SquadLine.suffix(status, i18n),
       hint: i18n.t('continue.hint'),
       action: i18n.t('continue.action'),
     };

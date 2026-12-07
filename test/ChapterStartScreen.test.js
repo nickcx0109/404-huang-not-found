@@ -58,3 +58,11 @@ test('ChapterStartScreen names the chosen chapter and hides once the game runs',
   screen.sync({ state: 'playing' });
   assert.equal(screen.el.hidden, true);
 });
+
+test('ChapterStartScreen adds 「帶 N 位 AI 隊友」 to the goal only when AI teammates come along (G74)', () => {
+  const i18n = new I18n();
+  const chapter = ChapterCatalog.standard().list()[0];
+  const goal = ChapterStartScreen.describeChapter({ state: 'lobby' }, chapter, i18n).summary;
+  assert.equal(ChapterStartScreen.describeChapter({ state: 'lobby', mates: [] }, chapter, i18n).summary, goal);
+  assert.equal(ChapterStartScreen.describeChapter({ state: 'lobby', mates: [{}, {}] }, chapter, i18n).summary, goal + '　·　帶 2 位 AI 隊友');
+});

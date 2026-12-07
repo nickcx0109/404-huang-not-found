@@ -26,6 +26,8 @@ export const en = Object.freeze({
   'solo.skill.note.novice': 'Slow to react and often misses; rarely aims for the head and never backs away while shooting.',
   'solo.skill.note.normal': 'About as good as a typical player.',
   'solo.skill.note.expert': 'Quick and accurate; often aims for the head and backs away while shooting.',
+  'solo.squad.one': 'With 1 AI teammate',
+  'solo.squad.many': 'With {n} AI teammates',
   'menu.multiplayer.note': 'Up to 3 players. Start a team or join with a code',
   'menu.settings.note': 'Language, mouse, volume, graphics',
   'menu.hint.move': 'Select',
