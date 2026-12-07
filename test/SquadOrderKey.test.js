@@ -36,6 +36,33 @@ test('other keys, and G with the mouse free, do nothing', () => {
   assert.deepEqual(seen, []);
 });
 
+test('standard() makes G, T and V, each sending its own request while the mouse is locked (G81)', () => {
+  const listeners = [];
+  const target = {
+    addEventListener: (type, listener) => listeners.push([type, listener]),
+    removeEventListener: (type, listener) => { const i = listeners.findIndex(entry => entry[1] === listener); if (i >= 0) listeners.splice(i, 1); },
+  };
+  const controller = { locked: true };
+  const events = new EventBus();
+  const seen = [];
+  for (const name of ['SQUAD_ORDER_REQUESTED', 'SQUAD_ADDRESSEE_REQUESTED', 'SQUAD_POINT_REQUESTED']) {
+    events.on(EVENTS[name], detail => seen.push([name, detail.ownerId]));
+  }
+  const keys = SquadOrderKey.standard(target, controller, events, 'me');
+  assert.deepEqual(keys.map(key => key.code), ['KeyG', 'KeyT', 'KeyV']);
+  const press = code => { for (const [type, listener] of [...listeners]) if (type === 'keydown') listener({ code, repeat: false }); };
+  press('KeyT');
+  press('KeyV');
+  press('KeyG');
+  press('KeyR');
+  assert.deepEqual(seen, [['SQUAD_ADDRESSEE_REQUESTED', 'me'], ['SQUAD_POINT_REQUESTED', 'me'], ['SQUAD_ORDER_REQUESTED', 'me']]);
+  controller.locked = false;
+  press('KeyV');
+  assert.equal(seen.length, 3, 'not with the mouse free');
+  for (const key of keys) key.dispose();
+  assert.equal(listeners.length, 0);
+});
+
 test('dispose takes the listener away', () => {
   const { press, seen, key, listeners } = rig();
   key.dispose();

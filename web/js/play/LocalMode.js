@@ -82,6 +82,11 @@ export class LocalMode extends GameMode {
     this.squadCommands = new SquadCommands(app.events, {
       squad: () => this.squad, session: () => app.game, settings: app.settings, near: () => app.player,
       allowed: () => !this.advance?.leaving && !this.story.holding, refresh: () => app.hud?.updateGame(0, app.game),
+      // V (G81) points with the camera as it is now, the way a shot does (PlayerCombat.updateAim writes ctx.aim).
+      aim: () => {
+        app.combat?.updateAim();
+        return app.game?.context.aim ?? null;
+      },
     });
   }
 

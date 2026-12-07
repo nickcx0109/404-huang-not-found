@@ -23,7 +23,7 @@ import { PageUnloadLifecycle } from './PageUnloadLifecycle.js';
 import { LocalMode } from './LocalMode.js';
 import { RunStart, RetryStart, ChapterStart, ChainStart, RunStarts } from './RunStarts.js';
 import { RunEntrance } from '../game/GameplayLifecycle.js';
-import { LobbyScreen } from '../ui/hud/LobbyScreen.js';
+import { SoloLobbyScreen } from '../ui/hud/SoloLobbyScreen.js';
 import { LocalEnemyViews } from './LocalEnemyViews.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { EVENTS } from '../game/events.js';
@@ -151,7 +151,7 @@ function runStarts(app, host, chosen, carried) {
     .register(RunEntrance.FIRST, first)
     .register(RunEntrance.MENU, menu)
     .register(RunEntrance.RETRY, new RetryStart(doc => (chapterHere
-      ? new ChapterStartScreen(doc, chapterHere, { i18n }) : new LobbyScreen(doc, { i18n }))));
+      ? new ChapterStartScreen(doc, chapterHere, { i18n }) : new SoloLobbyScreen(doc, { i18n }))));
 }
 
 /**
@@ -193,8 +193,9 @@ export function createGameplayRun(app, {
   const unwatchSkill = app.settings?.onChange('aiSkill', name => squad.setSkill(name)) ?? (() => {});
   // The hero chosen on the setup screen, which only shows in the lobby; later changes wait for the next run.
   const unwatchHero = app.settings?.onChange('soloHero', hero => { if (app.game?.state === 'lobby') squad.setHero(hero); }) ?? (() => {});
-  // G tells the AI teammates to hold here or follow again; with none it does nothing.
-  const orderKey = new SquadOrderKey(window, app.player, ctx.events, player.id);
+  // G tells the AI teammates to hold here or follow again, T picks who the next order is for, V sends them where the
+  // crosshair points (G81); with none they do nothing.
+  const orderKeys = SquadOrderKey.standard(window, app.player, ctx.events, player.id);
   app.squad = squad;
   if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);
   if (carryOver) {
@@ -294,7 +295,7 @@ export function createGameplayRun(app, {
     unwatchSquad();
     unwatchHero();
     unwatchSkill();
-    orderKey.dispose();
+    for (const key of orderKeys) key.dispose();
     squad.dispose();
     app.squad = null;
     session.dispose();

@@ -4,9 +4,12 @@ import { RemoteController } from '../seat/RemoteController.js';
 import { seatPlayer } from '../game/createSession.js';
 import { TeamCarry } from '../game/TeamCarry.js';
 import { SquadOrder } from './SquadOrder.js';
+import { HoldOrder, GoToOrder, FetchOrder } from './orders/MateOrder.js';
+import { PointedTarget } from './orders/PointedTarget.js';
 import { TeammateBrain } from './TeammateBrain.js';
 import { SquadChangeRule } from './SquadChangeRule.js';
 import { SoloHeroes } from '../game/heroes/SoloHeroes.js';
+import { LeftBehind } from '../game/LeftBehind.js';
 
 const TAU = Math.PI * 2;
 
@@ -85,8 +88,10 @@ export class LocalSquad {
     this.clock = clock;
     this.onStep = onStep;
     this._hero = hero;
-    /** What the person told the AIs to do (G74b); every brain this squad builds obeys it. */
+    /** What the person told the AIs to do (G74b, per AI from G81); every brain this squad builds obeys it. */
     this.order = new SquadOrder();
+    /** Who the next order is for (G81, the T key): null = every AI, else one AI's slot. */
+    this.addressee = null;
     /** Counts changes of hero, so the drawn models know to be made again (RemotePlayerViews keeps the look it was built with). */
     this.heroVersion = 0;
     this.controllers = new Map();
@@ -194,39 +199,135 @@ export class LocalSquad {
    * is kept, because RemoteController.accept earns its movement allowance from it.
    */
   _rebuildSquad() {
-    // The seats changed, so a held spot means nothing any more: the squad follows again.
-    this.order.follow();
-    this._tagOrders();
+    this._resetOrder();
     this.botSquad?.dispose();
-    this.botSquad = this._tracks.length > 0
-      ? new BotSquad({
-        session: this.session, controllers: this.controllers, botIds: this.ids,
-        createBrain: options => SquadOrder.equip(TeammateBrain.create(options), this.order), ...this.botOptions,
-      }).connect(this.link)
-      : null;
+    this.botSquad = this._tracks.length > 0 ? this._createSquad() : null;
     this._poses.length = 0;
     this._acc = 0;
     for (const track of this._tracks) track.reset();
   }
 
-  /** Writes the order's name on each AI player, for the HUD to read (a label like `hero`; it changes no rule). */
-  _tagOrders() {
-    for (const track of this._tracks) {
-      const player = this.session.playerById(track.id);
-      if (player) player.order = this.order.kind;
-    }
+  /** A BotSquad for the AIs seated now, whose brains obey this squad's order. */
+  _createSquad() {
+    return new BotSquad({
+      session: this.session, controllers: this.controllers, botIds: this.ids,
+      createBrain: options => SquadOrder.equip(TeammateBrain.create(options), this.order), ...this.botOptions,
+    }).connect(this.link);
+  }
+
+  /** The seats changed, so a held spot means nothing any more: the squad follows again, and orders go to all. */
+  _resetOrder() {
+    this.order.follow();
+    this.addressee = null;
+    this._tagOrders();
   }
 
   /**
-   * Follow me <-> hold here for all AIs (G74b). Holding keeps each AI where it stands now. Returns the new order's
-   * name, or null when there is nobody to tell or the game is not running.
+   * Writes each AI's order name, and whether the next order is for it, on its player for the HUD to read (labels like
+   * `hero`; they change no rule). Seat order is slot order: AIs only ever leave from the end.
+   */
+  _tagOrders() {
+    this._tracks.forEach((track, slot) => {
+      const player = this.session.playerById(track.id);
+      if (!player) return;
+      player.order = this.order.kindFor(slot);
+      player.addressed = this.addressee === slot;
+    });
+  }
+
+  /** Whether there is anyone to give an order to, in a running game. */
+  _canOrder() {
+    return !this.disposed && this._tracks.length > 0 && SquadChangeRule.ACTIVE.includes(this.session.state);
+  }
+
+  /**
+   * T (G81): the next order goes to every AI → AI 1 → AI 2 → every AI again. Returns whether it changed (not with
+   * nobody to tell, nor outside a running game).
+   */
+  cycleAddressee() {
+    if (!this._canOrder()) return false;
+    const next = this.addressee === null ? 0 : this.addressee + 1;
+    this.addressee = next < this._tracks.length ? next : null;
+    this._tagOrders();
+    return true;
+  }
+
+  /**
+   * G: follow me <-> hold here (G74b). For every AI, exactly as before G81, while the order is for all of them: if
+   * anyone is under an order they all follow, else each holds where it stands now. For one AI (T chose it, G81) the
+   * same for that one alone. Returns the new order's name, or null when there is nobody to tell or the game is not
+   * running.
    */
   toggleOrder() {
-    if (this.disposed || this._tracks.length === 0 || !SquadChangeRule.ACTIVE.includes(this.session.state)) return null;
-    if (this.order.holding) this.order.follow();
-    else this.order.hold(this._tracks.map(({ controller }) => ({ x: controller.x, z: controller.z, yaw: controller.yaw })));
+    if (!this._canOrder()) return null;
+    const slot = this.addressee;
+    if (slot === null) {
+      if (this.order.holding) this.order.follow();
+      else this.order.hold(this._tracks.map(({ controller }) => ({ x: controller.x, z: controller.z, yaw: controller.yaw })));
+    } else if (this.order.kindFor(slot) !== SquadOrder.FOLLOW) {
+      this.order.follow(slot);
+    } else {
+      const { controller } = this._tracks[slot];
+      this.order.give(slot, new HoldOrder({ x: controller.x, z: controller.z, yaw: controller.yaw }));
+    }
     this._tagOrders();
-    return this.order.kind;
+    return slot === null ? this.order.kind : this.order.kindFor(slot);
+  }
+
+  /**
+   * V (G81): "pick that up" when the crosshair is on a weapon on the ground — the AI the order is for, or with the
+   * order for all the nearest standing AI, walks there and presses E — else "go there": the AI (or each AI, side by
+   * side) walks to where the crosshair meets the floor and holds that spot. Returns 'fetch', 'goto' or null (nobody
+   * to tell, no running game, or the crosshair points at nothing within reach).
+   * @param {{origin: object, direction: object}} aim  the person's (ctx.aim, written by PlayerCombat every frame)
+   */
+  pointAt(aim) {
+    if (!this._canOrder()) return null;
+    const ctx = this.session.context;
+    const target = PointedTarget.find(aim, {
+      collision: ctx.collision, pickups: this.session.pickups?.weaponPickups?.pickups ?? [],
+      floorY: ctx.players[0]?.position.y ?? 0,
+    });
+    if (!target) return null;
+    if (target.item) {
+      const slot = this.addressee ?? this._nearestStanding(target.item);
+      if (slot === null) return null;
+      this.order.give(slot, new FetchOrder(target.item));
+    } else {
+      const yaw = Math.atan2(-aim.direction.x, -aim.direction.z);
+      const slots = this.addressee === null ? this._tracks.map((_, slot) => slot) : [this.addressee];
+      for (const slot of slots) {
+        this.order.give(slot, new GoToOrder({ ...this._sideBySide(target.spot, yaw, slot, slots.length), yaw }));
+      }
+    }
+    this._tagOrders();
+    return target.item ? SquadOrder.FETCH : SquadOrder.GOTO;
+  }
+
+  /** The slot of the standing AI nearest `point`, or null when none stands. */
+  _nearestStanding(point) {
+    let best = null;
+    let bestDistance = Infinity;
+    this._tracks.forEach((track, slot) => {
+      const player = this.session.playerById(track.id);
+      if (!player?.damageable.alive || player.downed) return;
+      const distance = Math.hypot(track.controller.x - point.x, track.controller.z - point.z);
+      if (distance < bestDistance) {
+        best = slot;
+        bestDistance = distance;
+      }
+    });
+    return best;
+  }
+
+  /** With two AIs sent to one place, slot 0 stands 0.8 m to its left and slot 1 to its right (facing `yaw`), if no wall is between. */
+  _sideBySide(spot, yaw, slot, count) {
+    if (count < 2) return { x: spot.x, z: spot.z };
+    const side = slot === 0 ? -0.8 : 0.8;
+    const x = spot.x + Math.cos(yaw) * side;
+    const z = spot.z - Math.sin(yaw) * side;
+    const pathFinder = this.session.context.pathFinder;
+    return !pathFinder || pathFinder.lineFree(spot.x, spot.z, x, z) ? { x, z } : { x: spot.x, z: spot.z };
   }
 
   /**
@@ -246,21 +347,34 @@ export class LocalSquad {
     this.controllers.set(id, controller);
     this._tracks.push(new SeatTrack(id, controller));
     this._tagHeroes();
-    this._rebuildSquad();
+    // The AI already here keeps its brain (G81): it does not have to find the zombies again.
+    if (this.botSquad) this.botSquad.add(id);
+    else this.botSquad = this._createSquad();
+    this._resetOrder();
     return true;
   }
 
   /**
-   * Sends the last AI away while the game runs (G74); what it carried goes with it, as when an online teammate
-   * leaves. Whether anyone is down is the caller's rule (SquadChangeRule).
+   * Sends the last AI away while the game runs (G74). What it carried that someone else could take is left on the
+   * ground where it stood (G81, LeftBehind); its pistol and bat go with it. Whether anyone is down is the caller's
+   * rule (SquadChangeRule). The AI that stays keeps its brain (G81).
    */
   leave() {
     if (this.disposed || this.session.disposed || !SquadChangeRule.ACTIVE.includes(this.session.state)) return false;
     if (this._tracks.length === 0) return false;
     const { id } = this._tracks.pop();
+    const { context } = this.session;
+    const pathFinder = context.pathFinder;
+    new LeftBehind({ lineFree: pathFinder ? (ax, az, bx, bz) => pathFinder.lineFree(ax, az, bx, bz) : undefined })
+      .drop(this.session.playerById(id), this.session.pickups?.weaponPickups, context.events);
     this.session.removePlayer(id);
     this.controllers.delete(id);
-    this._rebuildSquad();
+    this.botSquad?.remove(id);
+    if (this._tracks.length === 0) {
+      this.botSquad?.dispose();
+      this.botSquad = null;
+    }
+    this._resetOrder();
     return true;
   }
 
@@ -327,6 +441,8 @@ export class LocalSquad {
       this._stats.maxMs = Math.max(this._stats.maxMs, took);
       this.onStep?.(took);
     }
+    // A brain finishes an errand by itself (FetchBehaviour, G81): the HUD's labels follow.
+    if (steps > 0) this._tagOrders();
   }
 
   /** How far the page is from the last step to the next, 0..1. */

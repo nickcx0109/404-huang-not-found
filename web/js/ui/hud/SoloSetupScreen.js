@@ -39,9 +39,9 @@ export class SoloSetupScreen extends MenuScreen {
     this.startButton.focus({ preventScroll: true });
   }
 
-  /** The rows of buttons the arrow keys walk, top to bottom. */
+  /** The rows of buttons the arrow keys walk, top to bottom; 「不選角色」 (G81) sits alone under the hero cards. */
   get rows() {
-    return [this.heroes.buttons, [...this.picker.buttons.values()], [...this.skill.buttons.values()]];
+    return [this.heroes.buttons, [this.heroes.clearButton], [...this.picker.buttons.values()], [...this.skill.buttons.values()]];
   }
 
   /** Left and right walk the row the focus is on; anywhere else the arrow keys are the menu's. Esc is left to the menu. */

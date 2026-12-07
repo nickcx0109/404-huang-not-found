@@ -13,14 +13,16 @@ import { EngageBehaviour } from './behaviours/EngageBehaviour.js';
 import { ClearLineBehaviour } from './behaviours/ClearLineBehaviour.js';
 import { InvestigateBehaviour } from './behaviours/InvestigateBehaviour.js';
 import { HoldPositionBehaviour } from './behaviours/HoldPositionBehaviour.js';
+import { FetchBehaviour } from './behaviours/FetchBehaviour.js';
 import { LeashedLootBehaviour } from './behaviours/LeashedLootBehaviour.js';
 import { FollowBehaviour } from './behaviours/FollowBehaviour.js';
 
 /**
  * An AI teammate (G51): the same player brain with a different list of behaviours and reflexes, so nothing of
  * how it sees, aims or walks is written twice. Priority: rescue a pinned teammate, revive a downed one, heal,
- * fight, turn toward a noise, hold the spot it was told to hold (only with a SquadOrder, G74b: the single-player
- * person's order; the server's brains have none), pick up what lies near the person it follows, follow that person. There is no
+ * fight, turn toward a noise, fetch the weapon it was sent for, hold the spot it was told to hold or sent to (both
+ * only with a SquadOrder, G74b/G81: the single-player person's orders; the server's brains have none), pick up what
+ * lies near the person it follows, follow that person. There is no
  * boarding behaviour, its goal is a FollowGoal that never finishes, and ObjectiveHandsReflex keeps E off the
  * level's own parts, so an AI helps but cannot finish the level for the people.
  *
@@ -51,8 +53,8 @@ export class TeammateBrain extends PlayerBrain {
 
   static teammateBehaviours() {
     return [new LeashedRescueBehaviour(), new LeashedReviveBehaviour(), new HealBehaviour(), new EngageBehaviour(),
-      new ClearLineBehaviour(), new InvestigateBehaviour(), new HoldPositionBehaviour(), new LeashedLootBehaviour(),
-      new FollowBehaviour()];
+      new ClearLineBehaviour(), new InvestigateBehaviour(), new FetchBehaviour(), new HoldPositionBehaviour(),
+      new LeashedLootBehaviour(), new FollowBehaviour()];
   }
 
   static teammateReflexes() {

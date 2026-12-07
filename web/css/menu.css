@@ -737,6 +737,8 @@
 /* Solo setup: three rows that share one left edge — the row's name, then its choices, then a note under them. */
 .hud-solo-setup .hud-heroes.is-compact { margin: 1.2em 0 0; }
 .hud-solo-setup .hud-heroes.is-compact > .hud-heroes__wide { text-align: left; }
+/* 「不選角色」 (G81): one choice button on its own line under the cards, on the same left edge. */
+.hud-solo-setup .hud-heroes.is-compact > .hud-heroes__none { justify-self: start; text-align: center; }
 .hud-solo-setup .hud-net-chapters { justify-content: flex-start; align-items: center; gap: 0.5em 0.6em; margin: 1.2em 0 0; }
 .hud-solo-setup .hud-net-chapters > .hud-net-field-label { flex: 0 0 5.5em; }
 .hud-solo-setup .hud-net-chapters > .hud-net-note { flex-basis: 100%; }

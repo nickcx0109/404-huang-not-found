@@ -33,22 +33,30 @@ export class BotSquad {
     this.session = session;
     this._link = null;
     this.budget = new PathBudget(searchesPerStep);
+    this._controllers = controllers;
+    this._seatOptions = { pathFinder, skill, randomFor, maxSightChecks, createBrain };
     // The first search of a level is the slow one; do it now, once, not in the middle of a step.
     pathFinder?.warm?.();
-    this._bots = botIds.map((id, index) => {
-      const link = {
-        input: message => this._link?.input(id, message),
-        action: message => this._link?.action(id, message),
-        now: () => this._link?.now() ?? 0,
-      };
-      const seat = new BotSeat(controllers.get(id), link);
-      const brain = createBrain({
-        level: session.context.level, collision: session.context.collision, pathFinder, skill,
-        random: randomFor(index), slot: index, budget: this.budget, maxSightChecks,
-      });
-      const view = new SessionSeatView(session, id, controllers.get(id), seat, { isBot: other => this.has(other) });
-      return { id, seat, brain, view };
+    this._bots = botIds.map((id, index) => this._seat(id, index));
+  }
+
+  /** One AI seat: its BotSeat, its brain (whose `slot` is `index`) and what its screen shows. */
+  _seat(id, index) {
+    const { session } = this;
+    const { pathFinder, skill, randomFor, maxSightChecks, createBrain } = this._seatOptions;
+    const controller = this._controllers.get(id);
+    const link = {
+      input: message => this._link?.input(id, message),
+      action: message => this._link?.action(id, message),
+      now: () => this._link?.now() ?? 0,
+    };
+    const seat = new BotSeat(controller, link);
+    const brain = createBrain({
+      level: session.context.level, collision: session.context.collision, pathFinder, skill,
+      random: randomFor(index), slot: index, budget: this.budget, maxSightChecks,
     });
+    const view = new SessionSeatView(session, id, controller, seat, { isBot: other => this.has(other) });
+    return { id, slot: index, seat, brain, view };
   }
 
   /** The squad of a room: its `players` flagged `bot`. */
@@ -81,6 +89,20 @@ export class BotSquad {
     if (this.session.disposed) return;
     this.budget.refill();
     for (const bot of this._bots) bot.seat.send(bot.brain.update(dt, bot.view), dt);
+  }
+
+  /**
+   * Seats one more AI while the squad plays (G81, single player's 「加入一位 AI 隊友」): a fresh brain for `id` (its
+   * RemoteController must already be in the controllers map), in the lowest slot no other bot has. The bots already
+   * here keep their brains, so what they have seen and remember stays. Returns whether a bot was added.
+   */
+  add(id) {
+    if (this.has(id) || !this._controllers.has(id)) return false;
+    const used = new Set(this._bots.map(bot => bot.slot));
+    let slot = 0;
+    while (used.has(slot)) slot++;
+    this._bots.push(this._seat(id, slot));
+    return true;
   }
 
   remove(id) {

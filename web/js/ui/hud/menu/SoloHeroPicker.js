@@ -4,8 +4,9 @@ import { HERO_APPEARANCES } from '../../../play/heroAppearances.js';
 import { I18n } from '../../../i18n/I18n.js';
 
 /**
- * The solo setup screen's 「你的角色」 row (G73): the online hero cards, small, writing Settings.soloHero. Looks only;
- * there is no way back to "not chosen" once a card is pressed.
+ * The solo setup screen's 「你的角色」 row (G73): the online hero cards, small, writing Settings.soloHero. Looks only.
+ * Under the cards one more toggle button, 「不選角色」 (G81), goes back to "not chosen" (null, as single player always
+ * looked); it is the selected one until a card is pressed.
  */
 export class SoloHeroPicker {
   /** @param {Document} doc  @param {Settings} settings  @param {{i18n?: I18n}} [options] */
@@ -21,13 +22,20 @@ export class SoloHeroPicker {
       const look = HERO_APPEARANCES.find(candidate => candidate.id === hero.id) ?? null;
       return new HeroCard(doc, hero, look, { i18n, onPick: id => this.choose(id) });
     });
+    this.clearButton = doc.createElement('button');
+    this.clearButton.type = 'button';
+    // The same toggle button as the other rows' choices.
+    this.clearButton.className = 'hud-net-chapter hud-heroes__none';
+    this.clearButton.onclick = () => this.choose(null);
     this.note = doc.createElement('p');
     this.note.className = 'hud-net-note';
-    // The label and the note span the card grid's width.
+    // The label, the "no hero" button and the note span the card grid's width.
     this.label.classList.add('hud-heroes__wide');
+    this.clearButton.classList.add('hud-heroes__wide');
     this.note.classList.add('hud-heroes__wide');
     this.el.appendChild(this.label);
     for (const card of this.cards) this.el.appendChild(card.el);
+    this.el.appendChild(this.clearButton);
     this.el.appendChild(this.note);
     this.retranslate();
     this.refresh();
@@ -47,6 +55,9 @@ export class SoloHeroPicker {
   refresh() {
     const chosen = this.settings.get('soloHero');
     for (const card of this.cards) card.show({ state: card.hero.id === chosen ? 'mine' : 'free', owner: '' }, this.i18n);
+    const none = chosen === null;
+    this.clearButton.setAttribute('aria-pressed', String(none));
+    this.clearButton.classList.toggle('is-selected', none);
   }
 
   retranslate() {
@@ -54,10 +65,12 @@ export class SoloHeroPicker {
     this.label.textContent = text;
     this.el.setAttribute('aria-label', text);
     this.note.textContent = this.i18n.t('solo.hero.note');
+    this.clearButton.textContent = this.i18n.t('solo.hero.none');
     for (const card of this.cards) card.retranslate(this.i18n);
   }
 
   dispose() {
     for (const card of this.cards) card.dispose();
+    this.clearButton.onclick = null;
   }
 }

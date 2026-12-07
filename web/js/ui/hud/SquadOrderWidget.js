@@ -4,7 +4,8 @@ import { I18n } from '../../i18n/I18n.js';
 
 /**
  * Bottom middle, a line above the prompt: what the person told the AI teammates (G74b), 「AI 隊友：守在這裡（G 改回跟著我）」
- * for as long as they hold, and 「AI 隊友：跟著我」 for two seconds after. Single player only (it is added by
+ * for as long as they hold, and 「AI 隊友：跟著我」 for two seconds after; when the AIs do different things (G81) it names
+ * each one, 「AI 隊友　AI 1：守在指定地點　AI 2：跟著我」, with ▶ before the one T chose. Single player only (it is added by
  * installGameplay); online the team records carry no order and the line never shows. The words come from
  * SquadOrderLine; this only draws them, and only when they change.
  */
@@ -26,15 +27,16 @@ export class SquadOrderWidget extends HudWidget {
   }
 
   advance(dt) {
-    const { key, visible } = this.line.update(this._mates, dt);
+    const { visible } = this.line.update(this._mates, dt);
     this.attention.pin(visible);
-    if (key === this._key) return;
-    this._key = key;
+    // From G81 the words can change while the line's key stays (one AI's order), so compare the whole line.
+    if (this.line.signature === this._key) return;
+    this._key = this.line.signature;
     this.el.hidden = !visible;
     this._write();
   }
 
   _write() {
-    this.text.textContent = this._key ? this.i18n.t(this._key) : '';
+    this.text.textContent = this.line.text(this.i18n);
   }
 }

@@ -28,6 +28,8 @@ function rig(t, { size = 1, state = 'playing', joinResult = true, leaveResult = 
     join(near) { calls.push(['join', near]); if (joinResult) this.size++; return joinResult; },
     leave() { calls.push(['leave']); if (leaveResult) this.size--; return leaveResult; },
     toggleOrder() { calls.push(['order']); return 'hold'; },
+    cycleAddressee() { calls.push(['addressee']); return true; },
+    pointAt(aim) { calls.push(['point', aim]); return 'goto'; },
   };
   const settings = new Settings();
   const refreshes = [];
@@ -112,6 +114,32 @@ test('an order request toggles the squad\'s order once, with no refresh and no n
   options.allowed = false;
   events.emit(EVENTS.SQUAD_ORDER_REQUESTED, { ownerId: 'me' });
   assert.equal(calls.length, 1, 'the owner\'s veto stops it');
+});
+
+test('T asks the squad for the next addressee, V points it at the session\'s shared aim (G81)', t => {
+  const { events, calls, refreshes, options, session } = rig(t);
+  events.emit(EVENTS.SQUAD_ADDRESSEE_REQUESTED, { ownerId: 'me' });
+  events.emit(EVENTS.SQUAD_POINT_REQUESTED, { ownerId: 'me' });
+  assert.deepEqual(calls, [['addressee'], ['point', session.context.aim]]);
+  assert.deepEqual(refreshes, [], 'orders need no refresh');
+  options.allowed = false;
+  events.emit(EVENTS.SQUAD_ADDRESSEE_REQUESTED);
+  events.emit(EVENTS.SQUAD_POINT_REQUESTED);
+  assert.equal(calls.length, 2, 'the owner\'s veto stops both');
+});
+
+test('V uses the aim the owner gives, and asks nothing without one', t => {
+  const events = new EventBus();
+  const calls = [];
+  const squad = { pointAt: aim => calls.push(aim) };
+  const given = { origin: { x: 0, y: 1, z: 0 }, direction: { x: 0, y: -1, z: 0 } };
+  let aim = given;
+  const commands = new SquadCommands(events, { squad: () => squad, session: () => null, near: () => ({}), aim: () => aim });
+  t.after(() => commands.dispose());
+  events.emit(EVENTS.SQUAD_POINT_REQUESTED);
+  aim = null;
+  events.emit(EVENTS.SQUAD_POINT_REQUESTED);
+  assert.deepEqual(calls, [given]);
 });
 
 test('an order request with no squad does nothing, and none after dispose', t => {

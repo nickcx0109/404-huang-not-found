@@ -483,6 +483,42 @@ test('leave sends the last AI away with its things and its revive hold (G74)', t
   assert.doesNotThrow(() => run(squad, session, 0.2));
 });
 
+test('an AI sent away leaves its gun and items on the ground where it stood, for the person to take (G81)', t => {
+  const { squad, session, ctx, human } = running(t);
+  squad.join(near(human));
+  const ai = session.playerById('p2');
+  const rifle = new Rifle();
+  rifle.ammo = 9;
+  ai.weapons.equip(rifle);
+  ai.weapons.equip(createWeaponCatalog().create('bandage'));
+  const at = { x: ai.position.x, z: ai.position.z };
+  const field = session.pickups.weaponPickups;
+  const before = field.pickups.length;
+  const dropped = [];
+  ctx.events.on(EVENTS.WEAPON_DROPPED, event => dropped.push(event.weaponId));
+  assert.equal(squad.leave(), true);
+  assert.deepEqual(dropped, ['rifle', 'bandage']);
+  const laid = field.pickups.slice(before);
+  assert.deepEqual(laid.map(pickup => pickup.weapon.id), ['rifle', 'bandage']);
+  assert.equal(laid[0].weapon, rifle, 'the very gun, with its rounds');
+  assert.equal(rifle.ammo, 9);
+  for (const pickup of laid) assert.ok(dist(pickup.position, at) <= 1, 'where the AI stood');
+  // The person walks over and takes the rifle.
+  human.controller.x = laid[0].position.x;
+  human.controller.z = laid[0].position.z;
+  session.update(0.01);
+  assert.equal(field.take(human, ctx), true);
+  assert.equal(human.weapons.inSlot('primary'), rifle);
+});
+
+test('an AI that leaves with only its pistol and bat leaves nothing behind (G81)', t => {
+  const { squad, session, human } = running(t);
+  squad.join(near(human));
+  const before = session.pickups.weaponPickups.pickups.length;
+  squad.leave();
+  assert.equal(session.pickups.weaponPickups.pickups.length, before);
+});
+
 test('leave does nothing in the lobby', t => {
   const { squad } = setup(t);
   squad.resize(1);
@@ -501,6 +537,36 @@ test('after leave the AI that stays still plays (G74)', t => {
   run(squad, session, 4);
   assert.ok(p2.ack > before);
   assert.ok(dist(p2, human.controller) <= 6);
+});
+
+test('join and leave keep the brain of the AI who stays: it does not rediscover the zombies (G81)', t => {
+  const { squad, session, human } = running(t);
+  squad.join(near(human));
+  const p2 = squad.controllers.get('p2');
+  session.spawnEnemy('walker', { x: p2.x, z: p2.z - 8 });
+  run(squad, session, 1.5);
+  const built = squad.botSquad;
+  const brain = built.brains.get('p2');
+  assert.ok(brain.awareness.nearestDistance(brain.time) < Infinity, 'it has seen the zombie');
+  squad.join(near(human));
+  assert.equal(squad.botSquad, built, 'the squad is not rebuilt');
+  assert.equal(squad.botSquad.brains.get('p2'), brain, 'AI 1 keeps its brain and what it saw');
+  assert.ok(brain.awareness.nearestDistance(brain.time) < Infinity);
+  assert.equal(squad.botSquad.brains.get('p3').slot, 1);
+  assert.equal(squad.botSquad.brains.get('p3').order, squad.order, 'the new brain obeys the squad order too');
+  squad.leave();
+  assert.equal(squad.botSquad, built);
+  assert.equal(squad.botSquad.brains.get('p2'), brain, 'and after the other leaves');
+  assert.deepEqual(squad.botSquad.ids, ['p2']);
+});
+
+test('the first AI to join a run with none builds the squad; the last to leave drops it (G81)', t => {
+  const { squad, human } = running(t);
+  assert.equal(squad.botSquad, null);
+  squad.join(near(human));
+  assert.deepEqual(squad.botSquad.ids, ['p2']);
+  squad.leave();
+  assert.equal(squad.botSquad, null);
 });
 
 // ---- the order (G74b) ----------------------------------------------------------------------------
@@ -600,6 +666,153 @@ test('resize, join and leave put the order back to follow (G74b)', t => {
   squad.join(near(human));
   assert.equal(squad.order.kind, 'follow');
   assert.deepEqual(squad.ids.map(id => session.playerById(id).order), ['follow', 'follow']);
+});
+
+// ---- one at a time, go there, pick that up (G81) ---------------------------------------------------
+
+/** A spot `distance` m from the person that a straight line reaches, and the aim (from the eye) at its floor. */
+function pointable(ctx, human, distance = 7) {
+  const from = human.controller;
+  for (let i = 0; i < 16; i++) {
+    const angle = i * Math.PI / 8;
+    const x = from.x + Math.sin(angle) * distance;
+    const z = from.z + Math.cos(angle) * distance;
+    const origin = { x: from.x, y: 1.7, z: from.z };
+    const raw = { x: x - origin.x, y: -1.7, z: z - origin.z };
+    const length = Math.hypot(raw.x, raw.y, raw.z);
+    const direction = { x: raw.x / length, y: raw.y / length, z: raw.z / length };
+    if (ctx.pathFinder.lineFree(from.x, from.z, x, z) && ctx.collision.raycast(origin, direction, length + 1) > length) {
+      return { spot: { x, z }, aim: { origin, direction } };
+    }
+  }
+  throw new Error('no free direction');
+}
+
+test('T walks the addressee all → AI 1 → AI 2 → all, and only in a running game with AIs (G81)', t => {
+  const { squad, session, ctx } = setup(t);
+  assert.equal(squad.cycleAddressee(), false, 'nobody seated');
+  squad.resize(2);
+  assert.equal(squad.cycleAddressee(), false, 'not in the lobby');
+  session.start();
+  session.update(0.01);
+  const seen = [];
+  for (let i = 0; i < 4; i++) {
+    squad.cycleAddressee();
+    seen.push([squad.addressee, ctx.players.slice(1).map(p => p.addressed)]);
+  }
+  assert.deepEqual(seen, [[0, [true, false]], [1, [false, true]], [null, [false, false]], [0, [true, false]]]);
+});
+
+test('with one AI, T goes all → AI 1 → all', t => {
+  const { squad, human } = running(t);
+  squad.join(near(human));
+  squad.cycleAddressee();
+  assert.equal(squad.addressee, 0);
+  squad.cycleAddressee();
+  assert.equal(squad.addressee, null);
+});
+
+test('G with one AI chosen tells only that one; with all chosen it is the old squad-wide toggle (G81)', t => {
+  const { squad, ctx, human } = running(t);
+  squad.join(near(human));
+  squad.join(near(human));
+  squad.cycleAddressee();
+  squad.cycleAddressee();
+  assert.equal(squad.addressee, 1);
+  assert.equal(squad.toggleOrder(), 'hold');
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['follow', 'hold']);
+  const p3 = squad.controllers.get('p3');
+  assert.deepEqual(squad.order.spotFor(1), { x: p3.x, z: p3.z, yaw: p3.yaw });
+  assert.equal(squad.toggleOrder(), 'follow');
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['follow', 'follow']);
+  squad.toggleOrder();
+  squad.cycleAddressee();
+  assert.equal(squad.addressee, null);
+  assert.equal(squad.toggleOrder(), 'follow', 'one AI holding: G for all calls everyone back');
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['follow', 'follow']);
+  assert.equal(squad.toggleOrder(), 'hold');
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['hold', 'hold']);
+});
+
+test('V sends every AI to the floor the crosshair points at, side by side, to hold it (G81)', t => {
+  const { squad, session, ctx, human } = running(t);
+  squad.join(near(human));
+  squad.join(near(human));
+  const { spot, aim } = pointable(ctx, human);
+  assert.equal(squad.pointAt(aim), 'goto');
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['goto', 'goto']);
+  const [a, b] = [squad.order.spotFor(0), squad.order.spotFor(1)];
+  assert.ok(dist(a, spot) <= 0.81 && dist(b, spot) <= 0.81, 'beside the pointed spot');
+  run(squad, session, 8);
+  for (const [slot, id] of [[0, 'p2'], [1, 'p3']]) {
+    const at = squad.controllers.get(id);
+    assert.ok(dist(at, squad.order.spotFor(slot)) <= 2, `${id} is ${dist(at, squad.order.spotFor(slot)).toFixed(1)} m from where it was sent`);
+  }
+  human.controller.x += 10;
+  run(squad, session, 3);
+  assert.ok(dist(squad.controllers.get('p2'), a) <= 2, 'and it holds there while the person walks away');
+});
+
+test('V with one AI chosen sends only that one (G81)', t => {
+  const { squad, ctx, human } = running(t);
+  squad.join(near(human));
+  squad.join(near(human));
+  squad.cycleAddressee();
+  const { spot, aim } = pointable(ctx, human);
+  squad.pointAt(aim);
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['goto', 'follow']);
+  assert.ok(dist(squad.order.spotFor(0), spot) < 1e-9, 'one AI goes to the very spot');
+});
+
+test('V on a weapon on the ground sends the nearest AI to pick it up, then it follows again (G81)', t => {
+  const { squad, session, ctx, human } = running(t);
+  squad.join(near(human));
+  const { spot, aim } = pointable(ctx, human);
+  const rifle = new Rifle();
+  const pickup = session.pickups.weaponPickups.place(rifle, spot);
+  assert.equal(squad.pointAt(aim), 'fetch');
+  assert.equal(squad.order.itemFor(0).id, pickup.id);
+  assert.equal(ctx.players[1].order, 'fetch');
+  run(squad, session, 10, 1 / 60, () => {});
+  const ai = session.playerById('p2');
+  assert.equal(ai.weapons.inSlot('primary'), rifle, 'the AI took the rifle');
+  assert.equal(pickup.empty, true);
+  assert.equal(squad.order.kindFor(0), 'follow', 'and follows again');
+  assert.equal(ctx.players[1].order, 'follow', 'the HUD label follows too');
+});
+
+test('V on a weapon goes to the nearest standing AI when the order is for all', t => {
+  const { squad, session, ctx, human } = running(t);
+  squad.join(near(human));
+  squad.join(near(human));
+  const { spot, aim } = pointable(ctx, human);
+  session.pickups.weaponPickups.place(new Rifle(), spot);
+  const p2 = squad.controllers.get('p2');
+  const p3 = squad.controllers.get('p3');
+  p3.x = spot.x; p3.z = spot.z;
+  p2.x = spot.x + 30; p2.z = spot.z;
+  squad.pointAt(aim);
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['follow', 'fetch']);
+});
+
+test('V does nothing with nobody to tell, in the lobby, or at the sky', t => {
+  const { squad, session, human, ctx } = setup(t);
+  const sky = { origin: { x: human.controller.x, y: 1.7, z: human.controller.z }, direction: { x: 0, y: 1, z: 0 } };
+  assert.equal(squad.pointAt(sky), null);
+  squad.resize(1);
+  assert.equal(squad.pointAt(pointable(ctx, human).aim), null, 'lobby');
+  session.start();
+  session.update(0.01);
+  assert.equal(squad.pointAt(sky), null);
+  assert.equal(squad.order.kindFor(0), 'follow');
+});
+
+test('join and leave also send the next order back to all (G81)', t => {
+  const { squad, human } = running(t);
+  squad.join(near(human));
+  squad.cycleAddressee();
+  squad.join(near(human));
+  assert.equal(squad.addressee, null);
 });
 
 test('the brains the squad builds obey its order, and a test brain still wins over that', t => {

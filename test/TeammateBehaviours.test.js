@@ -309,7 +309,7 @@ test('ObjectiveHandsReflex clears E only when the objective would answer it', ()
 test('TeammateBrain lists its behaviours in priority order, without boarding', async () => {
   const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
   assert.deepEqual(TeammateBrain.teammateBehaviours().map(b => b.name),
-    ['rescue', 'revive', 'heal', 'engage', 'clear-line', 'investigate', 'hold', 'loot', 'follow']);
+    ['rescue', 'revive', 'heal', 'engage', 'clear-line', 'investigate', 'fetch', 'hold', 'loot', 'follow']);
   const reflexes = TeammateBrain.teammateReflexes();
   assert.equal(reflexes.at(-1).constructor.name, 'ObjectiveHandsReflex', 'last, so nothing presses E after it');
 });
