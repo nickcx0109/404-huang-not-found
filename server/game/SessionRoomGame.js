@@ -117,10 +117,18 @@ export class SessionRoomGame extends RoomGame {
       (target, from) => { this.pendingLevel ??= { target, from }; }, this.now);
     this.levelFlow.notify = message => room.broadcast(message);
     this.squad?.dispose();
-    this.squad = BotSquad.forRoom(room, session, controllers, this.botOptions);
+    this.squad = BotSquad.forRoom(room, session, controllers, this.botOptionsFor(room));
     this.squad.connect(this._botLink(room));
     session.start();
     return true;
+  }
+
+  /**
+   * The BotSquad options for `room`: the game's own, with the skill the room's host chose (room.botSkill, G80).
+   * A room that says none (the simulator's stand-in) keeps the game's `bots.skill`.
+   */
+  botOptionsFor(room) {
+    return typeof room.botSkill === 'string' ? { ...this.botOptions, skill: room.botSkill } : this.botOptions;
   }
 
   /** Where the AI seats send their `input` / `action`: the same entry points a browser's messages come in by. */
@@ -230,7 +238,7 @@ export class SessionRoomGame extends RoomGame {
       const carry = TeamCarry.capture(players, { freshFallen });
       next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions, progression: this.progression, startGraceSeconds: this.startGraceSeconds, bots: this.botOptions });
       next.cleared = this.cleared;
-      next.start({ level: target, players: room.players, broadcast: () => {} });
+      next.start({ level: target, players: room.players, botSkill: room.botSkill, broadcast: () => {} });
       next.levelFlow.arriveFrom(from);
       const catalog = createWeaponCatalog();
       for (const player of next.session.context.players) carry.get(player.id)?.applyTo(player, id => catalog.create(id));

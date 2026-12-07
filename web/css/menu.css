@@ -589,6 +589,10 @@
 .hud-seat__remove:hover, .hud-seat__remove:focus-visible { color: var(--amber); border-color: var(--amber); }
 .hud-room-botnote { margin: 0.6em 0 0; font: 0.9em var(--type); letter-spacing: 0.04em; color: rgba(216, 210, 196, 0.75); }
 .hud-room-botnote[hidden], .hud-net-addbot[hidden] { display: none; }
+/* The AI skill row of the team room (G80): the solo setup's row, shown only while the room has an AI seat. */
+.hud-room-skill { justify-content: flex-start; align-items: center; margin: 0.8em 0 0; }
+.hud-room-skill > .hud-net-field-label { flex: 0 0 auto; margin-right: 0.4em; }
+.hud-room-skill[hidden], .hud-room-skill > .hud-net-note[hidden] { display: none; }
 .hud-seat.is-you { border-color: var(--bone); }
 .hud-seat.is-empty { border-style: dashed; background: rgba(var(--ink), 0.4); }
 .hud-seat.is-empty .hud-seat__no { color: rgba(216, 210, 196, 0.6); background: none; outline: 1px dashed rgba(216, 210, 196, 0.45); }

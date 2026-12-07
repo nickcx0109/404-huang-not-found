@@ -197,6 +197,7 @@ export const zhTW = Object.freeze({
   'team.seat.bot': 'AI',
   'team.botSuffix': '（AI 隊友）',
   'team.botNote': 'AI 隊友會跟著你、幫忙打殭屍、救倒地的人，但不會替你完成任務。',
+  'team.skillHostOnly': '由房主選擇。',
 
   // Hero select (online, after the host pressed start)
   'heroes.title': '選擇角色',

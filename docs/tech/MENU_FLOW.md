@@ -261,12 +261,14 @@ flowchart TD
 - 邀請的人用連結加入一個有 AI 的滿房時，會頂掉最晚加入的 AI，不需要房主先移除。
 - 選角時 AI 不選：選角畫面不會寫「等 AI 選角」，真人都選好就開始，AI 拿剩下的角色。全滅重來時準備畫面把 AI 算成準備好（`1/2`），只等真人。
 - 瀏覽器只送 `add-bot`／`remove-bot`（`OnlineMode.addBot`／`removeBot`，只有房主才送），名單來自 `room.players[].bot`；`?play=1&debug=1` 時 `__netDebug.addBot()`、`removeBot(id)` 可以用。
+- **AI 身手（G80）。** 房間有 AI 座位時，說明那行下面多一排「AI 身手：新手／一般／高手」，就是單人設定畫面那個 `SkillPicker`（同樣的 `solo.skill.*` 字串）。選中的是房間的 `room.botSkill`（沒選過是「一般」）。每個人都看得到；房主在 lobby 可以按，按了送 `bot-skill`（`OnlineMode.setBotSkill`），等 server 回新的 `room` 才換選中的那顆，所以所有人同時看到同一個值；不是房主的人按鈕停用，下面多一行「由房主選擇。」（`team.skillHostOnly`）。`starting` 時按鈕停用，選角和重來的準備畫面沒有這一排。`__netDebug.botSkill('expert')` 可以用。
 
 | 類別 | 檔案 | 改了什麼 |
 |---|---|---|
+| `RoomSkillChoice`（G80） | `web/js/ui/hud/logic/RoomSkillChoice.js` | 給 `SkillPicker` 用的「設定」：`get` 是房間的身手，`set` 只透過 handler 要求 server 改 |
 | `TeamSeats` | `web/js/ui/hud/logic/TeamSeats.js` | 座位記錄多 `id`、`bot`；新的 `canAddBot(roster, size)` |
 | `SeatCard` | `web/js/ui/hud/menu/SeatCard.js` | `AI` 小標、「移除」按鈕（`show(..., { removable })`、`onRemove(handler)`） |
-| `TeamRoomScreen` | `web/js/ui/hud/TeamRoomScreen.js` | 「新增 AI 隊友」按鈕（`onAddBot`）、`onRemoveBot`、說明一行、`label` 加 `（AI 隊友）`；名單快取多看房主和狀態 |
+| `TeamRoomScreen` | `web/js/ui/hud/TeamRoomScreen.js` | 「新增 AI 隊友」按鈕（`onAddBot`）、`onRemoveBot`、說明一行、`label` 加 `（AI 隊友）`；名單快取多看房主和狀態；G80 多一排 AI 身手（`skill`、`onSkill`、`syncSkill`） |
 | `HeroLineup` | `web/js/ui/hud/logic/HeroLineup.js` | `waitingFor`、`complete` 不算 AI |
 
 ## 單機 AI 隊友（G70）
@@ -283,7 +285,7 @@ flowchart TD
 | `SoloSetupScreen` | `web/js/ui/hud/SoloSetupScreen.js` | 設定畫面；`onStart`／`onBack` 由 `MenuHud` 給 |
 | `TeammatePicker` | `web/js/ui/hud/menu/TeammatePicker.js` | 三顆數量按鈕，寫 `Settings.aiTeammates` |
 | `SettingChoicePicker` | `web/js/ui/hud/menu/SettingChoicePicker.js` | 一排互斥按鈕寫一個設定，說明可以跟著選到的值變；`TeammatePicker`、`SkillPicker` 繼承它 |
-| `SkillPicker` | `web/js/ui/hud/menu/SkillPicker.js` | 三顆身手按鈕，寫 `Settings.aiSkill` |
+| `SkillPicker` | `web/js/ui/hud/menu/SkillPicker.js` | 三顆身手按鈕，寫 `Settings.aiSkill`（線上組隊畫面也用，換成 `RoomSkillChoice`，G80） |
 | `SquadLine` | `web/js/ui/hud/logic/SquadLine.js` | 開始畫面 summary 後面的「帶 N 位 AI 隊友」 |
 | `SoloHeroPicker` | `web/js/ui/hud/menu/SoloHeroPicker.js` | 三張角色卡（沿用線上的 `HeroCard`），寫 `Settings.soloHero`；只是外觀 |
 

@@ -33,3 +33,20 @@ export class RemoveBotCommand extends Command {
     if (result !== BotResult.OK) server.fail(client, result);
   }
 }
+
+/**
+ * `bot-skill {skill}`: the host chooses how well the room's AI teammates play (G80), 'novice', 'normal' or
+ * 'expert' (the schema refuses anything else as `bad-message`). Everyone hears the new `room.botSkill`.
+ * Errors: `no-room`, `not-host`, `started` (only the lobby may change it).
+ */
+export class BotSkillCommand extends Command {
+  constructor() { super('bot-skill'); }
+
+  execute(server, client, { skill }) {
+    if (!client.inRoom) return server.fail(client, ErrorCode.NO_ROOM);
+    const room = client.room;
+    if (!room.isHost(client.playerId)) return server.fail(client, ErrorCode.NOT_HOST);
+    const result = room.setBotSkill(skill);
+    if (result !== BotResult.OK) server.fail(client, result);
+  }
+}

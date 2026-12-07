@@ -4,6 +4,7 @@ import { RejoinTokens } from './RejoinTokens.js';
 import { StartGate, GateResult } from './StartGate.js';
 import { ReadyCheck } from './ReadyCheck.js';
 import { BotMember } from './BotMember.js';
+import { SkillProfile } from '../../web/js/bots/SkillProfile.js';
 
 /**
  * `picking`: the host pressed start and the room's StartGate holds the game until everyone has a hero.
@@ -22,7 +23,7 @@ export const StartResult = Object.freeze({
 /** Outcome of Room.regroup() and Room.ready(). */
 export const RegroupResult = Object.freeze({ OK: 'ok', NOT_OVER: 'not-over', NOT_REGROUPING: 'not-regrouping' });
 
-/** Outcome of Room.addBot() and Room.removeBot(); the values are the protocol's error codes where one applies. */
+/** Outcome of Room.addBot(), Room.removeBot() and Room.setBotSkill(); the values are the protocol's error codes where one applies. */
 export const BotResult = Object.freeze({ OK: 'ok', FULL: 'full', STARTED: 'started', NOT_BOT: 'not-bot' });
 
 /**
@@ -37,7 +38,9 @@ export const BotResult = Object.freeze({ OK: 'ok', FULL: 'full', STARTED: 'start
  * The host may fill free seats with AI teammates (`addBot`, G51) while the room is a lobby. An AI seat is a
  * member like any other (it has a player id, a spawn, a hero and a place in the roster) whose member is a
  * BotMember that receives nothing; the game plays it (BotSquad). Only people count for `host` and `isEmpty`,
- * and a person who joins a full lobby takes the seat of the AI that joined last.
+ * and a person who joins a full lobby takes the seat of the AI that joined last. How well the AI seats play
+ * (`botSkill`, a SkillProfile name, 'normal' until the host picks another with `setBotSkill`, G80) is part of
+ * every `room` message and is what the game builds their brains with.
  *
  * When a game is lost, a member's `regroup` ends it and brings the team back together in the room
  * (`regroup`), with the same code, members and heroes. Each member says `ready`; when all of them
@@ -58,7 +61,11 @@ export class Room {
     this.members = new Map();
     /** Who is ready to play again while the room regroups; empty in every other state. */
     this.readiness = new ReadyCheck();
+    /** How well the AI seats play: a SkillProfile name (G80). */
+    this.botSkill = Room.DEFAULT_BOT_SKILL;
   }
+
+  static DEFAULT_BOT_SKILL = 'normal';
 
   get size() { return this.members.size; }
   /** No person is left; AI seats alone do not keep a room alive. */
@@ -204,6 +211,20 @@ export class Room {
     if (!this.isBot(playerId)) return BotResult.NOT_BOT;
     if (this.state !== RoomState.LOBBY) return BotResult.STARTED;
     this.remove(playerId);
+    return BotResult.OK;
+  }
+
+  /**
+   * The host chooses how well the AI seats play (G80); everyone hears the new `room`. Like the seats themselves
+   * it is settled in the lobby: once start was pressed the team plays with what was chosen.
+   * @param {string} skill  a SkillProfile name ('novice', 'normal', 'expert')
+   * @returns {string} a BotResult: 'ok', or 'started' outside the lobby
+   */
+  setBotSkill(skill) {
+    if (!SkillProfile.names().includes(skill)) throw new RangeError(`Unknown AI skill "${skill}"`);
+    if (this.state !== RoomState.LOBBY) return BotResult.STARTED;
+    this.botSkill = skill;
+    this.announce();
     return BotResult.OK;
   }
 
@@ -398,7 +419,7 @@ export class Room {
   /** The `room` message as one member sees it, with that member's own rejoin token. */
   describeFor(playerId) {
     const message = { t: 'room', code: this.code, you: playerId, host: this.host, players: this.players, level: this.level,
-      state: this.state, token: this.members.get(playerId)?.token ?? null };
+      state: this.state, botSkill: this.botSkill, token: this.members.get(playerId)?.token ?? null };
     // While the room is held, how long the hold lasts at most, so the screen can say so.
     const hold = this.state === RoomState.PICKING ? this.gate.holdSeconds : null;
     if (hold) message.pickSeconds = hold;
