@@ -59,6 +59,9 @@
 ## 修 bug 與效能
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
+- [~] **B36 第一章全面抓 bug**（使用者 12/7 要求）：從頭到尾檢查 `ch1` 的玩法（`play=1`）找漏洞，找到就修、補測試；清單上已有的項目不碰。（進行中：@kyle614，分支 feat/bug-sweep）
+- [~] **B37 第二章全面抓 bug**（使用者 12/7 要求）：同 B36，範圍 `ch2`。（進行中：@kyle614，分支 feat/bug-sweep）
+- [~] **B38 第三章全面抓 bug**（使用者 12/7 要求）：同 B36，範圍 `ch3`、`ch3_2f`、`ch3_roof`；G96 的 BOSS 檔案有人在改，不碰。（進行中：@kyle614，分支 feat/bug-sweep）
 - [ ] **G88 `npm test` 在 Windows 有一項失敗**：「nothing under web/js imports server/」把路徑拼成 `C:\C:\Users\...`（用了 URL 的 pathname 當檔案路徑），在 Windows 上一定 ENOENT；改用 `fileURLToPath`。
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
