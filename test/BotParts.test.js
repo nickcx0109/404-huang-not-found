@@ -167,3 +167,33 @@ test('Navigator skips a path search the shared budget refuses and plans on the n
   navigator.waypoint({ x: 0, z: 0 }, goal, 0.03);
   assert.equal(searches, 1, 'the next step with budget does');
 });
+
+test('SessionSeatView.mates lists the other seats and objectiveOffered asks the objective parts', async () => {
+  const { SessionSeatView } = await import('../web/js/bots/SessionSeatView.js');
+  const player = (id, x, extra = {}) => ({
+    id, position: { x, z: 0 }, controller: { yaw: 0.5 }, damageable: { alive: true }, downed: false,
+    pinned: false, pin: null, ...extra,
+  });
+  const holder = { id: 'z9' };
+  const players = [
+    player('p1', 0), player('p2', 3, { downed: true }),
+    player('p3', 6, { pinned: true, pin: { holder } }),
+  ];
+  const offers = { value: null };
+  const session = {
+    context: { players, time: 4 },
+    playerById: id => players.find(p => p.id === id),
+    objective: { interactions: [{ offerFor: () => offers.value }] },
+  };
+  const view = new SessionSeatView(session, 'p1', { x: 0, z: 0 }, { stamina: {} }, { isBot: id => id === 'p2' });
+  const mates = view.mates();
+  assert.deepEqual(mates.map(m => m.id), ['p2', 'p3']);
+  assert.deepEqual([mates[0].human, mates[0].downed, mates[0].standing], [false, true, false]);
+  assert.deepEqual([mates[1].human, mates[1].pinned, mates[1].holderId, mates[1].standing], [true, true, 'z9', true]);
+  assert.equal(view.mates(), mates, 'the array is reused');
+  assert.equal(view.objectiveOffered(), false);
+  offers.value = { label: 'board' };
+  assert.equal(view.objectiveOffered(), true);
+  session.objective = null;
+  assert.equal(view.objectiveOffered(), false);
+});
