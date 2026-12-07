@@ -529,7 +529,7 @@ stateDiagram-v2
 
 ### G48 第三章權限卡和電梯
 
-- 規則：權限卡放在 `ch3_2f` 東邊辦公室（x 6..16、z -12..8）的桌子旁，marker `keycard_east_office`；HUD 最上面那一行在燃料送滿前是燃料那行加「燃料 n / 10」，送滿後變 `status.keycard.find`（找權限卡），拿到卡後變 `status.elevator.take`（搭電梯上頂樓），一樓和二樓都一樣。拿卡是全隊的旗標（單機、線上都是一個人拿全隊有），不放進任何人的背包。通往頂樓的樓梯永遠封死，只有電梯能上去，電梯要「燃料送滿」且「拿到權限卡」。線上由按 E 的那個人用既有的 `SessionRoomGame.changeLevel` 帶全隊上去。
+- 規則：權限卡放在 `ch3_2f` 東邊辦公室（x 6..16、z -12..8）南邊角落、翻倒的桌子後面的地上（G95：從辦公室門口看不到，也沒有光柱和放大的外框），marker `keycard_east_office`；HUD 最上面那一行在燃料送滿前是燃料那行加「燃料 n / 10」，送滿後變 `status.keycard.find`（找權限卡），拿到卡後變 `status.elevator.take`（搭電梯上頂樓），一樓和二樓都一樣。拿卡是全隊的旗標（單機、線上都是一個人拿全隊有），不放進任何人的背包。通往頂樓的樓梯永遠封死，只有電梯能上去，電梯要「燃料送滿」且「拿到權限卡」。線上由按 E 的那個人用既有的 `SessionRoomGame.changeLevel` 帶全隊上去。
 - 決定：卡要燃料送滿後才拿得到（之前只顯示 `prompt.keycard.fuelFirst`）；電梯在二樓樓梯間 `elevator_core`，取代原本的 `to_ch3_roof` 出口；頂樓的 `to_ch3_2f` 也拿掉（樓梯毀了，下不去），到頂樓站在原本的玩家出生點；卡和電梯門的模型是 S12，找路靠 G60 的穿牆藍框和距離提示。
 - 關卡檔：`ch3`、`ch3_2f` 的 `objective` 是 `"type": "fuel_keycard"`，`ch3_2f` 多一個 `"to": "ch3_roof"`（電梯去的那一層，樓層有電梯 marker 就必須寫）；marker 種類 `keycard`（一層最多一個）、`elevator`（一層最多一個，`r` 是按電梯的距離）。二樓的 `block_to_ch3_roof` 碰撞盒和 `ch3_barricade` 道具留著，沒有 `to_ch3_roof` 出口，`LevelFlow` 就不會把它當成可以搬開的障礙，變成一面牆。卡的 marker 不能放在桌子的碰撞盒裡（`ColliderFootprint` 測試會擋），所以放在桌子前緣外面。
 - `game/access/`（純邏輯）：`ReachSpot`（有距離的一個點，從玩家身體邊緣算）、`KeycardPickup`（卡，一個 Interaction）、`ElevatorCall`（電梯按鈕，一個 Interaction；鎖著時 `take` 回 `false`，E 交給後面的武器和彈藥）、`ElevatorLock`（有順序的需求清單，Strategy，`missing` 是第一個還沒滿足的語系鍵）、`AccessProgress`（純資料：有沒有卡、誰先拿；`toJSON`／`fromJSON`）。`game/objectives/FuelKeycardObjective` 繼承 `FuelObjective`（不覆寫 `begin`／`update`），把它們組起來，`interactions` 是燃料場、卡、電梯，`accessStatus` 是 `{ keycard, open }`。事件 `KEYCARD_TAKEN`、`ELEVATOR_CALLED`（只在本機，不轉送）；拿卡和電梯解鎖的字卡、音效見 G62。
@@ -583,7 +583,7 @@ stateDiagram-v2
 | 一樓 `ch3` | 燃料沒滿 | `null` | 無 |
 | 一樓 | 燃料滿了（卡沒拿或已拿） | `to_ch3_2f`（`upstairs`；「上二樓找權限卡」／「上二樓搭電梯」） | 樓梯 `ch3_stairs` |
 | 二樓 `ch3_2f` | 燃料沒滿 | `null` | 無 |
-| 二樓 | 燃料滿了、卡沒拿 | `keycard_east_office` | 權限卡（`scale: 3`） |
+| 二樓 | 燃料滿了、卡沒拿 | `keycard_east_office` | 權限卡（原尺寸，G95 拿掉了 `scale: 3` 和光柱） |
 | 二樓 | 卡拿了、還沒搭 | `elevator_core` | 電梯門 |
 | 頂樓 | Boss 還沒出現 | `pad_deck` | 發射台 `launch_pad` |
 | 頂樓 | 打 Boss | `null` | 無 |

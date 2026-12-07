@@ -91,7 +91,7 @@ test('dispose puts the props back as the level built them', () => {
   assert.deepEqual(access.leaves.map(l => [l.object.position.x, l.object.scale.x]), [[-0.4, 1], [0.4, 1]]);
 });
 
-test('the second floor has one card on the desk by its marker and one door at the lift marker', async () => {
+test('the second floor has one card on the floor by its marker and one door at the lift marker', async () => {
   const { readFileSync } = await import('node:fs');
   const level = JSON.parse(readFileSync(new URL('../web/levels/ch3_2f.json', import.meta.url), 'utf8'));
   const only = name => {
@@ -102,9 +102,10 @@ test('the second floor has one card on the desk by its marker and one door at th
   const marker = type => level.markers.find(entry => entry.type === type);
   const card = only(KEYCARD_PROP);
   const door = only(ELEVATOR_DOOR_PROP);
-  const desk = level.colliders.find(box => Math.abs(card.x - box.x) < box.w / 2 && Math.abs(card.z - box.z) < box.d / 2);
-  assert.ok(desk, 'the card lies on something');
-  assert.equal(card.y, desk.h, 'on its top');
+  // G95: hidden on the floor behind the flipped desk, not on a desk top under the lamp.
+  const under = level.colliders.find(box => Math.abs(card.x - box.x) < box.w / 2 && Math.abs(card.z - box.z) < box.d / 2);
+  assert.equal(under, undefined, 'nothing solid under the card');
+  assert.ok(card.y > 0 && card.y < 0.05, 'it lies on the floor');
   assert.ok(Math.hypot(card.x - marker('keycard').x, card.z - marker('keycard').z) < 1, 'within arm\'s reach of where E takes it');
   assert.ok(Math.hypot(door.x - marker('elevator').x, door.z - marker('elevator').z) <= marker('elevator').r, 'the door is where E calls the lift');
 });

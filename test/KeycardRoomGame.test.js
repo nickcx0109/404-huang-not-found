@@ -147,7 +147,7 @@ test('online, shipped files: the card on 2F and then the elevator move the room 
   step(2);
   game.session.objective.restoreCarry({ type: 'fuel', version: 1, destroyed: [], carried: {}, required: 10, total: 20,
     delivered: Array.from({ length: 10 }, (_, i) => 'fuel_' + String(i + 1).padStart(2, '0')) }, game.session);
-  go('p1', 11.6, -1.85);
+  go('p1', 12.4, -8.85);
   pressE('p1');
   step(1);
   go('p1', -12.7, -47.3);

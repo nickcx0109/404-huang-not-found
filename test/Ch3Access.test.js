@@ -14,7 +14,7 @@ import { KeycardPickup } from '../web/js/game/access/KeycardPickup.js';
 const read = name => JSON.parse(readFileSync(new URL('../web/levels/' + name + '.json', import.meta.url), 'utf8'));
 const [ground, upper, roof] = ['ch3', 'ch3_2f', 'ch3_roof'].map(read);
 const markersOf = (level, type) => level.markers.filter(marker => marker.type === type);
-const CARD_STAND = { x: 11.6, z: -1.85 };
+const CARD_STAND = { x: 12.4, z: -8.85 };
 const LIFT_STAND = { x: -12.7, z: -47.3 };
 const FULL_FUEL = { type: 'fuel', version: 1, delivered: Array.from({ length: 10 }, (_, i) => 'fuel_' + String(i + 1).padStart(2, '0')),
   destroyed: [], carried: {}, required: 10, total: 20 };
@@ -114,8 +114,9 @@ test('every focusProps entry names a marker and a prop of its level', () => {
   }
 });
 
-test('the key card has a beacon and nothing else does; the launch pad rim keeps full strength', () => {
-  assert.deepEqual(Object.entries(upper.objective.focusProps).filter(([, e]) => e.beacon).map(([id]) => id), ['keycard_east_office']);
+test('the key card is hidden: no beacon and no enlarged outline; the launch pad rim keeps full strength', () => {
+  assert.deepEqual(Object.entries(upper.objective.focusProps).filter(([, e]) => e.beacon).map(([id]) => id), []);
+  assert.deepEqual(upper.objective.focusProps.keycard_east_office, { prop: 'ch3_keycard' });
   assert.equal(roof.objective.focusProps.pad_deck.strength, undefined);
   assert.equal(ground.objective.focusProps.to_ch3_2f.beacon, undefined);
 });
