@@ -137,7 +137,7 @@ export class App {
     this.atmosphere.configureFlashlight(this.flashlight);
     this.flashlight.on = options.flashlight;
     this.renderer.shadowMap.enabled = this.atmosphere.wantsShadows();
-    this.postfx = new PostFX(this.renderer, { antialias: this.quality.antialias });
+    this.postfx = new PostFX(this.renderer, this._postOptions());
     this.atmosphere.configurePost(this.postfx);
 
     // Level: collision + visuals.
@@ -212,10 +212,15 @@ export class App {
     this.atmosphere.configureFlashlight(this.flashlight);
     this.renderer.shadowMap.enabled = this.atmosphere.wantsShadows();
     const previous = this.postfx;
-    this.postfx = new PostFX(this.renderer, { antialias: this.quality.antialias });
+    this.postfx = new PostFX(this.renderer, this._postOptions());
     this.atmosphere.configurePost(this.postfx);
     this._resize();
     previous.dispose();
+  }
+
+  /** PostFX options: gameplay also asks for a stencil (the x-ray outlines' rim mask); a still scene does not. */
+  _postOptions() {
+    return { antialias: this.quality.antialias, stencil: Boolean(this.options.play && !this.options.shot) };
   }
 
   _createRenderer() {
