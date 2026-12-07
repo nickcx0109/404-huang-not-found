@@ -42,6 +42,7 @@ import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { RecoilKick } from '../player/RecoilKick.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
+import { DownedCamera } from '../player/DownedCamera.js';
 import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
@@ -221,7 +222,9 @@ export function createGameplayRun(app, {
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
-    new StaminaCues(app.player, ctx.events, player.id), new LocalTeammateViews(app.scene, ctx.events, player.id, squad), app.audio];
+    new StaminaCues(app.player, ctx.events, player.id), new LocalTeammateViews(app.scene, ctx.events, player.id, squad), app.audio,
+    // Down (or dead), the view lies on the floor looking up at the ceiling (G82).
+    new DownedCamera(app.player, () => player.downed || !player.damageable.alive)];
   // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.
   const objectiveView = ObjectiveViews.standard(standardObjectiveOutlines()).create(app.level, {
     root: app.built.root, objective: app.game.objective, localId: player.id, scene: app.scene, props: app.propFactory,
