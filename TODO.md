@@ -24,6 +24,13 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
+- 12/7 實測回饋（使用者自己玩過後提出）：
+  - [~] **G82 倒地時視角看天花板**：現在倒地後鏡頭還停在站著的高度和方向，看起來怪；倒地要躺下、鏡頭慢慢轉成朝上看天花板，被救起來再回到原本的視角。（進行中：@Hsu，分支 feat/downed-view）
+  - [~] **G83 步槍後座力加大**：`RecoilKick.standard` 的 `rifle` 現在每發只上抬 0.9 度，連射幾乎沒感覺，調高。（進行中：@Hsu，分支 feat/rifle-recoil）
+  - [~] **G84 過關不顯示結算、直接播過場**：單機打贏一章（還有下一章）時不要跳「勝利」結算畫面，直接播下一章的過場；只有最後一關（全破）才顯示結算。線上換章沒有過場（C3b），先不動。（進行中：@Hsu，分支 feat/skip-chapter-result）
+  - [~] **G85 第三章貨梯標記改成固定標籤**：G59 的 `LiftMarker` 背燃料桶時會放大、脈動，改成和隊友名牌一樣固定大小的標籤。（進行中：@Hsu，分支 feat/lift-tag）
+  - [~] **G86 穿牆高光只留外框、調暗**：`XrayOutlineShell` 關掉深度測試後整個外殼蓋在模型上，看起來是一整塊實心的亮色（火箭、燃料桶等）；所有會變成實心覆蓋的高光都改成只畫模型外圍一圈，並降低亮度。（進行中：@Hsu，分支 feat/outline-rim）
+  - [~] **G87 倒地和被撲倒的隊友加紅色外框**：隊友倒地或被撲擊者壓住時，身上加一圈紅色外框高光（隔牆也看得到，用 G86 的外框做法），救起或脫困就消失；單機 AI 和線上隊友都要有。（進行中：@Hsu，分支 feat/teammate-alert-outline，等 G86 合進 main 再開工）
 
 
 ## 介面與流程
