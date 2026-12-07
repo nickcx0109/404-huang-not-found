@@ -13,6 +13,7 @@ export class LocalTeammateViews {
     this.doc = doc;
     this.views = null;
     this._seats = 0;
+    this._heroVersion = squad.heroVersion;
   }
 
   update(dt) {
@@ -21,8 +22,13 @@ export class LocalTeammateViews {
       this.dispose();
       return;
     }
-    // The person comes first, so the AIs wear the second and third look.
-    const roster = () => [{ id: this.localId }, ...squad.ids.map(id => ({ id }))];
+    // The person comes first, so the AIs wear the second and third look, unless a hero was chosen (G73).
+    const roster = () => squad.roster(this.localId);
+    // The models keep the look they were built with, so another hero means making them again.
+    if (squad.heroVersion !== this._heroVersion) {
+      this._heroVersion = squad.heroVersion;
+      this.dispose();
+    }
     this.views ??= new RemotePlayerViews(this.scene, this.events, this.localId, id => squad.nameOf(id), {
       players: roster(), doc: this.doc,
     });

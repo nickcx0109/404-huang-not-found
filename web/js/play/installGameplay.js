@@ -179,7 +179,7 @@ export function createGameplayRun(app, {
   // The AI teammates (G70): seated now, while the session is still in the lobby; none when the setting is 0.
   const squad = new LocalSquad({
     session: app.game, humanSpawn: Math.min(app.options.spawn, app.level.spawns.players.length - 1),
-    clock: () => performance.now(),
+    clock: () => performance.now(), hero: app.settings?.get('soloHero') ?? null,
   });
   squad.resize(app.settings?.get('aiTeammates') ?? 0);
   if (teammateCarry) {
@@ -187,6 +187,8 @@ export function createGameplayRun(app, {
     squad.applyCarry(teammateCarry, id => weapons.create(id));
   }
   const unwatchSquad = app.settings?.onChange('aiTeammates', count => squad.resize(count)) ?? (() => {});
+  // The hero chosen on the setup screen, which only shows in the lobby; later changes wait for the next run.
+  const unwatchHero = app.settings?.onChange('soloHero', hero => { if (app.game?.state === 'lobby') squad.setHero(hero); }) ?? (() => {});
   app.squad = squad;
   if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);
   if (carryOver) {
@@ -283,6 +285,7 @@ export function createGameplayRun(app, {
     app.gameViews = [];
     app.combat.dispose();
     unwatchSquad();
+    unwatchHero();
     squad.dispose();
     app.squad = null;
     session.dispose();
