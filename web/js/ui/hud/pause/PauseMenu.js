@@ -11,6 +11,9 @@ export class PauseMenu {
   /** i18n key of a line of note under the title, or null. */
   get noteKey() { return null; }
 
+  /** i18n key of the note for this HUD status (G74): the fixed one unless a menu's note depends on the game. */
+  noteFor(status) { return this.noteKey; }
+
   describe(entered, i18n = I18n.default) {
     return entered
       ? { title: i18n.t('pause.title'), resume: i18n.t('pause.resume') }

@@ -8,6 +8,9 @@ export class PauseEntry {
 
   /** @param {EventBus|null} events */
   activate(events) { throw new Error(`${this.constructor.name} must implement activate`); }
+
+  /** Whether the button can be pressed now, given the HUD's status (G74); always, unless a subclass says otherwise. */
+  enabled(status) { return true; }
 }
 
 /** An entry that only announces its event on the bus. */

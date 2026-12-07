@@ -22,6 +22,8 @@ export class PauseHud extends HudWidget {
   /** True once the mouse was locked while this run was active. */
   #entered = false;
   #resume = null;
+  /** The key of the note shown now (PauseMenu#noteFor of the latest status). */
+  #noteKey = null;
   #unsubscribe = [];
 
   constructor(doc, settings, qualityOverride, { i18n = I18n.default, menu = new PauseMenu() } = {}) {
@@ -31,6 +33,7 @@ export class PauseHud extends HudWidget {
     this.el.classList.add('hud-screen');
     this.el.hidden = true;
     this.attention.pin(true);
+    this.#noteKey = menu.noteKey;
     this.pause = new MenuScreen(doc, i18n.t('pause.readyTitle'));
     this.note = this.pause.part('p', 'hud-screen-summary hud-pause-note');
     this.note.hidden = true;
@@ -73,7 +76,11 @@ export class PauseHud extends HudWidget {
     this.resumeButton.textContent = text.resume;
     this.settingsButton.textContent = this.i18n.t('pause.settings');
     this.exits.retranslate();
-    const note = this.menu.noteKey ? this.i18n.t(this.menu.noteKey) : '';
+    this.#writeNote(this.#noteKey);
+  }
+
+  #writeNote(key) {
+    const note = key ? this.i18n.t(key) : '';
     this.note.textContent = note;
     this.note.hidden = !note;
   }
@@ -95,6 +102,12 @@ export class PauseHud extends HudWidget {
     if (this.#active && this.doc.pointerLockElement && !this.#entered) {
       this.#entered = true;
       this.retranslate();
+    }
+    this.exits.refresh(status);
+    const noteKey = this.menu.noteFor(status);
+    if (noteKey !== this.#noteKey) {
+      this.#noteKey = noteKey;
+      this.#writeNote(noteKey);
     }
     this.#refresh();
   }
