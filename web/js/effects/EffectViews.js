@@ -29,7 +29,7 @@ export class EffectViews {
     return this;
   }
 
-  /** The standard looks: grenade, fire bottle and burning ground. */
+  /** The standard looks: grenade, fire bottle, burning ground, the boss's acid glob and acid pool. */
   static standard(scene, ctx, events) {
     const grenade = new THREE.MeshStandardMaterial({ color: '#3d4a33', roughness: 0.6, metalness: 0.4 });
     const bottle = new THREE.MeshStandardMaterial({ color: '#7a5a2a', roughness: 0.3, emissive: '#ff6a00',
@@ -67,7 +67,33 @@ export class EffectViews {
         group.userData.flicker = true;
         return group;
       });
-    views._owned = [grenade, bottle, fire, flames, sphere, cylinder, disc, tongue];
+    // The boss's acid (G96d): a glob as big as a fist of a 14 m giant, and a bubbling yellow-green pool.
+    const acid = glow('#9ee01c', 0.95);
+    const acidPool = glow('#5f8f0a', 0.6);
+    const acidFoam = glow('#c8ff3a', 0.8);
+    const glob = new THREE.SphereGeometry(0.45, 12, 10);
+    const bubble = new THREE.SphereGeometry(0.18, 8, 6);
+    views
+      .register('acid', () => new THREE.Mesh(glob, acid))
+      .register('acidPool', effect => {
+        const group = new THREE.Group();
+        const ground = new THREE.Mesh(disc, acidPool);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = 0.03;
+        ground.scale.setScalar(effect.radius ?? 3);
+        group.add(ground);
+        for (let index = 0; index < 9; index++) {
+          const angle = index / 9 * Math.PI * 2 + index * 1.3;
+          const reach = (effect.radius ?? 3) * (0.1 + 0.75 * ((index * 29) % 9) / 9);
+          const foam = new THREE.Mesh(bubble, acidFoam);
+          foam.position.set(Math.cos(angle) * reach, 0.05, Math.sin(angle) * reach);
+          foam.scale.set(1, 0.5, 1);
+          group.add(foam);
+        }
+        group.userData.flicker = true;
+        return group;
+      });
+    views._owned = [grenade, bottle, fire, flames, sphere, cylinder, disc, tongue, acid, acidPool, acidFoam, glob, bubble];
     return views;
   }
 

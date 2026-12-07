@@ -134,6 +134,48 @@ export class SummonCastDrawer extends CastDrawer {
   }
 }
 
+/** The acid's colour: the warning ring and the pool it announces (EffectViews) are the same yellow-green. */
+export const ACID_GREEN = '#b8f02a';
+
+/**
+ * An acid spit: a ring the size of the pool where the glob will land (toX/toZ), its centre filling in as the
+ * boss rears back, so the player it aims at sees where not to stand.
+ */
+export class SpitCastDrawer extends CastDrawer {
+  constructor(THREE) {
+    super(THREE);
+    this.edge = this.shared(new THREE.RingGeometry(0.88, 1, 40));
+    this.disc = this.shared(new THREE.CircleGeometry(1, 40));
+  }
+
+  create() {
+    const edgeMaterial = this.material(0.4, ACID_GREEN);
+    const fillMaterial = this.material(0.12, ACID_GREEN);
+    const object = new this.THREE.Group();
+    const edge = this.flat(this.edge, edgeMaterial);
+    const fill = this.flat(this.disc, fillMaterial);
+    object.add(edge, fill);
+    object.visible = false;
+    return {
+      object,
+      draw(cast, record) {
+        if (!(cast.radius > 0) || !Number.isFinite(cast.toX) || !Number.isFinite(cast.toZ)) return false;
+        const progress = castProgress(cast);
+        object.position.set(cast.toX, (record.y ?? 0) + CAST_LIFT, cast.toZ);
+        edge.scale.setScalar(cast.radius);
+        fill.scale.setScalar(cast.radius * Math.max(0.05, progress));
+        edgeMaterial.opacity = 0.4 + 0.55 * progress;
+        fillMaterial.opacity = 0.12 + 0.33 * progress;
+        return true;
+      },
+      dispose() {
+        edgeMaterial.dispose();
+        fillMaterial.dispose();
+      },
+    };
+  }
+}
+
 /** A charge: a lane from where the dash starts to where it ends, filling toward the end as it winds up. */
 export class ChargeCastDrawer extends CastDrawer {
   constructor(THREE) {
