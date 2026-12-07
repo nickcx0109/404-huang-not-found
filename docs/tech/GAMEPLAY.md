@@ -620,9 +620,9 @@ stateDiagram-v2
 - **`ctx.aim`。** 所有武器開火時讀共用的 `ctx.aim`。`squad.step` 在 `combat.update` **前面**，所以進入 `game.update` 時 `ctx.aim` 是真人的；AI 的槍在它自己的 `action` 裡同步打完。不要把順序換掉。
 - **畫面。** `LocalTeammateViews` 把 `LocalSquad.poses()`（上一步和這一步之間內插）交給線上用的 `RemotePlayerViews`；AI 照順序拿 B、C 兩位主角的外觀。AI 一律給 `alive: true`，倒地就躺下。HUD 隊友列、救人提示、結算每人一欄讀 `ctx.players`，沒有改。
 - **換層。** `TeamTravel.canLeave(players)`：有人倒地（包括 AI）就不能走出口、清路障或搭電梯（電梯的出發被丟掉），`SessionRoomGame.changeLevel` 用同一條。從出口走進新的一層時，`LocalMode.start()` 讓 AI 站到真人的位置（`LocalSquad.arriveAt`）。清掉路障時有 AI 的話 `invalidatePaths()`。
-- **還沒有（G70b 之前）。** 新的一層、新的一章 AI 是全新的（滿血、手槍＋球棒），不帶上一層撿到的槍。
+- **帶東西（G70b）。** 規則和線上一樣：換層時全隊都活著才能走，所以每個 AI 都帶（血量、每個欄位的武器和彈藥）；換章（贏了、`ChapterAdvance`）時站著的 AI 帶、倒地的 AI 重新開始（`TeamCarry.capture(players, { freshFallen })`，`SessionRoomGame.changeLevel` 也用它）。換頁前 `travelTo` 把 `LocalMode.teammateCarry()`（`LocalSquad.carry`）存進 `TeammateCarryStore`（sessionStorage，只給那一關、讀一次就清掉）；贏了一章時 `PartyCarryStore` 把真人和 AI 的一起存。新的一局 `createGameplayRun` 在放好座位後 `LocalSquad.applyCarry`。壞掉的資料、沒有 storage、AI 數量不一樣都只是「那些 AI 是新的」。真人什麼都沒帶（倒地）時 `ChapterAdvance` 不存，AI 也就不帶。`重新開始` 一律全新。
 - 除錯：`__gameDebug.setTeammates(n)`（只在主選單有效）、`__gameDebug.squad()`（`ids`、`stats`、`poses`；`stats.maxMs` 是單一步最慢的毫秒數）。
-- **測試**：`LocalSquad.test.js`、`LocalSeatLink.test.js`、`TeamTravel.test.js`、`SeatPlayer.test.js`、`SoloSetup.test.js`、`SeatModules.test.js`。
+- **測試**：`TeamCarry.test.js`、`TeammateCarryStore.test.js`（含 `PartyCarryStore`、`travelTo`、`ChapterAdvance`）、`LocalSquad.test.js`、`LocalSeatLink.test.js`、`TeamTravel.test.js`、`SeatPlayer.test.js`、`SoloSetup.test.js`、`SeatModules.test.js`。
 
 ## 新增 HUD 元件
 
