@@ -162,10 +162,12 @@ function runStarts(app, host, chosen, carried) {
  *   lobbyScreen: start screen supplied by OnlineHost to wire the multiplayer entry; carryOver: what the player brought from the previous level, put on the new player, with
  *   `continueScreen` (「點一下繼續」, or the chapter's own start screen after 「下一章」) instead of the start screen;
  *   objectiveCarry: what the previous level's objective carried, handed to this level's objective;
- *   teammateCarry: what the AI teammates carried (one CarryOverState or null per AI), put on the seated AIs
+ *   teammateCarry: what the AI teammates carried (one CarryOverState or null per AI), put on the seated AIs;
+ *   leadsOn: whether winning goes straight on to the next chapter's cutscene, with no result screen (G84)
  */
 export function createGameplayRun(app, {
   lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null, teammateCarry = null,
+  leadsOn = () => false,
 } = {}) {
   if (document.pointerLockElement) document.exitPointerLock();
   app.player._releaseKeys();
@@ -251,7 +253,7 @@ export function createGameplayRun(app, {
     soloSquad: app.settings ? { settings: app.settings } : null,
   });
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
-    i18n: app.i18n,
+    i18n: app.i18n, leadsOn,
     lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions()),
     extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n, menu: new LocalPauseMenu() }),
       new SquadOrderWidget(document, { i18n: app.i18n })],
