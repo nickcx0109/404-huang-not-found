@@ -27,6 +27,8 @@
 - 12/7 實測回饋（使用者自己玩過後提出）：
   - [~] **G89 倒地時收起第一人稱武器**：G82 倒地後鏡頭躺下朝上看，但手上的槍模型還照常畫在畫面右下，看起來像浮在空中；倒地時把武器放下或藏起來，救起後拿回來。（進行中：@Hsu，分支 feat/downed-holster）
   - [~] **G91 第三章貨梯加藍色穿牆外框**：一樓還在收集燃料時，貨梯（`freight_elevator`）也要有和燃料桶一樣的穿牆外框（G86 的 `RimXrayOutlineShell`），顏色用藍色（`FOCUS_COLOR`）；燃料送滿就消失。單機和線上都要。（進行中：@Hsu，分支 feat/lift-outline）
+  - [ ] **G92 燃料桶改成和武器一樣的手持物件，倒地就掉在地上**：現在背燃料桶是 `FuelField` 讓桶子跟著背的人走（`barrel.follow`、`CARRY_EFFECT` 變慢），背的人倒地時桶子還黏在身上。改成和武器一樣的類別（拿在手上、佔住手、有第一人稱模型），倒地時把桶子放在倒地的位置，其他人可以撿起來繼續送。單機和線上都要；起點 `web/js/game/fuel/FuelField.js`、`FuelRules.js`、`web/js/weapons/`、`LoadoutHolder`。
+  - [ ] **G93 被救的人也要看到救援進度條**：現在只有救人的那位 HUD 有進度（`PlayerStatus` 用 `session.revives.progressFor(player)`），倒地的人自己看不到被救到哪裡；倒地的人也要顯示同一條進度和「（名字）正在救你」。單機（AI 救你）和線上都要；起點 `web/js/ui/hud/PlayerStatus.js`、`SnapshotStatus.js`、`web/js/pickups/ReviveInteraction.js`。
 
 
 ## 介面與流程
