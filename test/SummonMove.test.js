@@ -9,6 +9,8 @@ import { SummonMove } from '../web/js/enemies/boss/SummonMove.js';
 
 const DT = 1 / 30;
 const AREA = { x: -20, z: -20, r: 2 };
+/** The shipped boss sends nobody next to a player (G104); the ring tests ask for half to keep that code covered. */
+const RING = bossRules({ summonNearShare: 0.5 });
 
 function seeded(seed = 5) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -135,15 +137,15 @@ test('phase 1 brings summonCount, phase 2 phaseTwoSummonCount, a share of them r
 
 test('half come on a ring round the player it chases, clear of every player and of its body; the rest at the spawn areas', () => {
   const { ctx } = world();
-  const move = new SummonMove(BOSS_RULES);
+  const move = new SummonMove(RING);
   const actor = boss(ctx, 0, 0);
   const target = player(ctx, 'target', 0, 9);
   const mate = player(ctx, 'mate', 4, 9);
   summon(move, actor, target, ctx);
   const near = move.summoned.filter(enemy => Math.hypot(enemy.position.x - AREA.x, enemy.position.z - AREA.z) > AREA.r + 1e-9);
   const areas = move.summoned.filter(enemy => !near.includes(enemy));
-  assert.equal(near.length, Math.round(BOSS_RULES.summonCount * BOSS_RULES.summonNearShare));
-  assert.equal(areas.length, BOSS_RULES.summonCount - near.length);
+  assert.equal(near.length, Math.round(RING.summonCount * RING.summonNearShare));
+  assert.equal(areas.length, RING.summonCount - near.length);
   for (const enemy of near) {
     const { x, z } = enemy.position;
     const fromTarget = Math.hypot(x - target.position.x, z - target.position.z);
@@ -158,7 +160,7 @@ test('ring points stay inside the bounds and out of colliders, and fall back to 
   // A player in a corner, walled in on the open sides: no free point on the ring.
   ctx.collision.add(new Aabb(14, 0, 14, 30, 3, 24.5));
   ctx.collision.add(new Aabb(14, 0, 24.5, 24.5, 3, 30));
-  const move = new SummonMove(BOSS_RULES);
+  const move = new SummonMove(RING);
   const actor = boss(ctx, 0, 0);
   const target = player(ctx, 'cornered', 27, 27);
   summon(move, actor, target, ctx);
@@ -168,12 +170,23 @@ test('ring points stay inside the bounds and out of colliders, and fall back to 
   }
 
   const open = world();
-  const second = new SummonMove(BOSS_RULES);
+  const second = new SummonMove(RING);
   const edge = player(open.ctx, 'edge', 29, 0);
   summon(second, boss(open.ctx, -10, 0), edge, open.ctx);
   for (const enemy of second.summoned) {
     assert.ok(enemy.position.x + 0.35 <= 30 && enemy.position.x - 0.35 >= -30, 'inside the bounds');
     assert.ok(!open.ctx.collision.hit(enemy.position.x, enemy.position.z, 0.35, 0, 1.8));
+  }
+});
+
+test('the shipped rules bring every zombie from the spawn areas, none on a ring round the player (G104)', () => {
+  const { ctx } = world();
+  const move = new SummonMove(BOSS_RULES);
+  assert.equal(BOSS_RULES.summonNearShare, 0);
+  summon(move, boss(ctx, 0, 0), player(ctx, 'target', 0, 9), ctx);
+  assert.equal(move.summoned.length, BOSS_RULES.summonCount);
+  for (const enemy of move.summoned) {
+    assert.ok(Math.hypot(enemy.position.x - AREA.x, enemy.position.z - AREA.z) <= AREA.r + 1e-9, 'from the spawn area');
   }
 });
 
