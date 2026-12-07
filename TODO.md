@@ -30,11 +30,13 @@
   - [ ] **G94 第三章二樓殭屍多一點**：`ch3_2f.json` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒（仍比第二章少）。
   - [ ] **G95 權限卡只留外框、拿掉往上打的光柱**：`ch3_2f.json` 的 `keycard_east_office` 拿掉 `beacon: true` 和放大 3 倍的 `scale`，只剩 G86 的外框。
   - [ ] **G96 頂樓 BOSS 加強**（使用者 12/7 實測：太小隻、太弱）。起點 `web/js/enemies/boss/`（`BossRules.js` 是數值，`BossBrain`、`SlamMove`／`ChargeMove`／`SwipeMove` 是招式）、`web/js/play/zombieMotion.js`（`BOSS_SCALE`）、`web/js/game/objectives/RescueObjective.js`、`web/js/views/objectives/HuangView.js`。可以拆成幾項各自認領：
-    - [ ] **G96a 外型放大二十倍、碰撞箱不變**：畫面上的模型長、寬、高都放大到現在的 20 倍（使用者 12/7 確認：長寬都要超大；`BossRules.scale` 2.2 → 44；招式範圍、頭上血條、老黃爆出來的位置要跟著調），但碰撞箱和尋路用的大小維持現在的，免得卡在頂樓的設施之間。
-    - [ ] **G96b 血量二十倍**：`BossRules.health` 2400 → 48000（多一位玩家多的比例 `healthPerExtraPlayer` 照舊）。
-    - [ ] **G96c 不會被擊退、攻擊更猛**：`BossRules` 的擊退和硬直比例（`pushScale`、`stunScale`）設成 0；招式間隔縮短、傷害提高。
+    - [~] **G96a 外型放大二十倍、碰撞箱不變**：畫面上的模型長、寬、高都放大到現在的 20 倍（使用者 12/7 確認：長寬都要超大；`BossRules.scale` 2.2 → 44；招式範圍、頭上血條、老黃爆出來的位置要跟著調），但碰撞箱和尋路用的大小維持現在的，免得卡在頂樓的設施之間。（認領時補充：44 倍約 80 m 高、身體半徑約 15 m，比 33 m 寬的頂樓還大，先照分鏡的比例做到約 8 倍、14 m 高，數字只在 `BossRules.scale` 一處，要再大改那裡）（進行中：@kyle614，分支 feat/boss-giant）
+    - [~] **G96b 血量二十倍**：`BossRules.health` 2400 → 48000（多一位玩家多的比例 `healthPerExtraPlayer` 照舊）。畫面上方的 BOSS 血條也加粗。（進行中：@kyle614，分支 feat/boss-tougher）
+    - [~] **G96c 不會被擊退、攻擊更猛**：`BossRules` 的擊退和硬直比例（`pushScale`、`stunScale`）設成 0；招式間隔縮短、傷害提高。（進行中：@kyle614，分支 feat/boss-tougher）
     - [ ] **G96d 新招式：吐腐蝕液**：新的 `Move` 子類別（照 `SlamMove` 等的寫法註冊進 `BossBrain`），朝玩家吐一團腐蝕液，落地留下一灘會持續扣血的區域（可參考燃燒瓶的火焰區域），單機和線上都要畫出來。
     - [ ] **G96e 老黃爆出來後 BOSS 屍體留在地上**：打倒 BOSS、老黃從身體裡爆出來時，BOSS 的屍體不要消失，躺在地上留到關卡結束。
+    - [~] **G96f 新招式：召喚一大群殭屍**（使用者 12/7：一直拉著打 BOSS 根本碰不到人）：新的 `BossMove` 子類別註冊進 `Boss`，BOSS 吼叫蓄力後在玩家周圍和頂樓的生成點叫出一大群小殭屍，第一階段就會用、第二階段更頻繁；單機和線上都要，蓄力時畫出警告。（進行中：@kyle614，分支 feat/boss-tougher）
+    - [~] **G96g BOSS 外型照分鏡重做**（使用者 12/7：跟分鏡圖一點都不像）：照 `docs/story/cutscenes/storyboard/ch4/07_c4_07.png` 改 `web/js/play/bodies/bossBody.js` 和 `zombieMotion.js` 的配色：土褐色的肉山、巨大的手掌、身上嵌著人臉、肩膀上發綠光的晶片、發綠光的眼睛和亂髮，不再是穿西裝的樣子。（進行中：@kyle614，分支 feat/boss-giant）
   - [ ] **G97 狙擊槍：BOSS 以外一槍斃命，打 BOSS 一發扣 8%**（使用者 12/7）：現在 `web/js/weapons/Sniper.js` 每發固定 150 傷害。改成打中 BOSS 以外的敵人（含坦克、撲擊者）一律直接打死；打中 BOSS 一發扣 BOSS 最大血量的 8%（照 G96b 加強後的血量算，單人 48000 就是 3840；多人時跟著最大血量變）。不要在 `Enemy` 或 `Sniper` 裡判斷種類：用新的傷害策略類別（例如由敵人自己決定怎麼承受「致命一擊」），單機和線上（server 也跑同一套 `GameSession`）都要一致，補測試。
   - [ ] **G98 結算畫面統計整場遊戲**（使用者 12/7）：G84 之後只有最後一關（全破）和輸掉時會出現結算，但 G66 的 `MatchStats`／`PlayerStats`（`web/js/game/stats/`）每換一層、換一章就重新算，全破畫面只看得到頂樓那一段。改成從第一章開始一路累積到結束：擊殺、救起隊友、倒地、最常用武器和總擊殺都跨關帶過去（換層、換章時和 `CarryOverState` 一樣存起來，單機的 AI 隊友也要），全破或中途輸掉時顯示整場的數字。線上：server 換層換章時也要保留。起點 `web/js/game/stats/`、`web/js/ui/hud/GameClearScreen.js`、`ResultScreen.js`、`web/js/level/ChapterAdvance.js`、`web/js/level/travelTo.js`。
   - [ ] **G99 貨梯標籤的字小一點**（使用者 12/7）：G85 的貨梯標籤「貨梯：把燃料桶送到這裡 n 公尺」在畫面上太大。`web/js/views/FuelLiftMarkerView.js` 的 `LOOKS_LIKE_A_NAME_AT`（現在 5，意思是「和 5 m 外的隊友名牌一樣大」）調大，例如 8～10，字就會變小；改完在 `?level=ch3&play=1` 看一下遠近都讀得到。
