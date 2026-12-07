@@ -49,9 +49,9 @@ export class FuelLiftMarkerView {
     this.tag.show(marker.text((key, params) => this.i18n.t(key, params)), COLORS[marker.emphasis]);
   }
 
-  /** Online: the server's word on the barrels. In single player the field is the session's own. */
+  /** Online: the server's word on the barrels and on how many are in. In single player the field is the session's own. */
   applySnapshot(snapshot) {
-    this.field.apply?.(snapshot?.fuel);
+    this.field.applySnapshot?.(snapshot);
   }
 
   dispose() {

@@ -43,9 +43,9 @@ export class DepotOutlineView {
     this.shell.visible = this.highlight.update(this.field);
   }
 
-  /** Online: the server's word on the barrels. In single player the field is the objective's own. */
+  /** Online: the server's word on the barrels and on how many are in. In single player the field is the objective's own. */
   applySnapshot(snapshot) {
-    this.field.apply?.(snapshot?.fuel);
+    this.field.applySnapshot?.(snapshot);
   }
 
   dispose() {

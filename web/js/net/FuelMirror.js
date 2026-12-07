@@ -14,10 +14,26 @@ export class FuelMirror {
   /** @param {Array<{id: string, x: number, z: number}>} spots */
   constructor(spots = []) {
     this.barrels = spots.map(spot => new FuelBarrel(spot.id, { x: spot.x, y: 0, z: spot.z }));
+    /**
+     * Barrels in the lift on every floor together, as the server counts them (its `tally`), or undefined until it
+     * has said. The list alone cannot tell: a barrel from another floor loaded on an earlier visit is not in it.
+     */
+    this.delivered = undefined;
   }
 
   static fromLevel(level) {
     return new FuelMirror((level.markers ?? []).filter(marker => marker.type === FUEL_MARKER));
+  }
+
+  /**
+   * Takes one whole snapshot: its barrel list (`fuel`, see apply) and the objective's count (`tally.count`, the same
+   * number the HUD shows). A snapshot without either changes nothing.
+   * @returns {string[]} ids whose state or carrier changed
+   */
+  applySnapshot(snapshot) {
+    const count = snapshot?.tally?.count;
+    if (Number.isFinite(count)) this.delivered = count;
+    return this.apply(snapshot?.fuel);
   }
 
   /**
