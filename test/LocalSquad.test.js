@@ -202,6 +202,16 @@ test('poses are blended between the last two steps, the short way round, in one 
   assert.equal(squad.poseOf('p2'), squad.poses()[0]);
 });
 
+test('a pose says when its AI is pinned, for the red teammate alert outline', t => {
+  const { squad } = setup(t);
+  squad.resize(1);
+  assert.equal(squad.poses()[0].pinned, false);
+  squad.session.playerById('p2').pin = {};
+  assert.equal(squad.poses()[0].pinned, true);
+  squad.session.playerById('p2').pin = null;
+  assert.equal(squad.poses()[0].pinned, false);
+});
+
 test('arriveAt puts every AI and its player on the spot and frees its next input', t => {
   const { squad, session } = setup(t);
   squad.resize(2);
