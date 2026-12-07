@@ -53,6 +53,14 @@ export class GameMode {
   }
 
   /**
+   * What the AI teammates take along when the level flow loads another level (G70b): one CarryOverState or null
+   * per AI, in seat order; null for none. Only single player has AI teammates.
+   */
+  teammateCarry() {
+    return null;
+  }
+
+  /**
    * Called when the page is unloading (reload, navigation, tab close) rather than switching modes
    * in-place. Defaults to `dispose()`; online play overrides it to close the socket without
    * leaving the team so the server holds the seat for a rejoin.
