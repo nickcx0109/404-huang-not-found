@@ -503,6 +503,36 @@ test('after leave the AI that stays still plays (G74)', t => {
   assert.ok(dist(p2, human.controller) <= 6);
 });
 
+test('join and leave keep the brain of the AI who stays: it does not rediscover the zombies (G81)', t => {
+  const { squad, session, human } = running(t);
+  squad.join(near(human));
+  const p2 = squad.controllers.get('p2');
+  session.spawnEnemy('walker', { x: p2.x, z: p2.z - 8 });
+  run(squad, session, 1.5);
+  const built = squad.botSquad;
+  const brain = built.brains.get('p2');
+  assert.ok(brain.awareness.nearestDistance(brain.time) < Infinity, 'it has seen the zombie');
+  squad.join(near(human));
+  assert.equal(squad.botSquad, built, 'the squad is not rebuilt');
+  assert.equal(squad.botSquad.brains.get('p2'), brain, 'AI 1 keeps its brain and what it saw');
+  assert.ok(brain.awareness.nearestDistance(brain.time) < Infinity);
+  assert.equal(squad.botSquad.brains.get('p3').slot, 1);
+  assert.equal(squad.botSquad.brains.get('p3').order, squad.order, 'the new brain obeys the squad order too');
+  squad.leave();
+  assert.equal(squad.botSquad, built);
+  assert.equal(squad.botSquad.brains.get('p2'), brain, 'and after the other leaves');
+  assert.deepEqual(squad.botSquad.ids, ['p2']);
+});
+
+test('the first AI to join a run with none builds the squad; the last to leave drops it (G81)', t => {
+  const { squad, human } = running(t);
+  assert.equal(squad.botSquad, null);
+  squad.join(near(human));
+  assert.deepEqual(squad.botSquad.ids, ['p2']);
+  squad.leave();
+  assert.equal(squad.botSquad, null);
+});
+
 // ---- the order (G74b) ----------------------------------------------------------------------------
 
 test('toggleOrder tells every AI to hold, then to follow; nobody to tell, or no game, gives null', t => {

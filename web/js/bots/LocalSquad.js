@@ -194,19 +194,26 @@ export class LocalSquad {
    * is kept, because RemoteController.accept earns its movement allowance from it.
    */
   _rebuildSquad() {
-    // The seats changed, so a held spot means nothing any more: the squad follows again.
-    this.order.follow();
-    this._tagOrders();
+    this._resetOrder();
     this.botSquad?.dispose();
-    this.botSquad = this._tracks.length > 0
-      ? new BotSquad({
-        session: this.session, controllers: this.controllers, botIds: this.ids,
-        createBrain: options => SquadOrder.equip(TeammateBrain.create(options), this.order), ...this.botOptions,
-      }).connect(this.link)
-      : null;
+    this.botSquad = this._tracks.length > 0 ? this._createSquad() : null;
     this._poses.length = 0;
     this._acc = 0;
     for (const track of this._tracks) track.reset();
+  }
+
+  /** A BotSquad for the AIs seated now, whose brains obey this squad's order. */
+  _createSquad() {
+    return new BotSquad({
+      session: this.session, controllers: this.controllers, botIds: this.ids,
+      createBrain: options => SquadOrder.equip(TeammateBrain.create(options), this.order), ...this.botOptions,
+    }).connect(this.link);
+  }
+
+  /** The seats changed, so a held spot means nothing any more: the squad follows again. */
+  _resetOrder() {
+    this.order.follow();
+    this._tagOrders();
   }
 
   /** Writes the order's name on each AI player, for the HUD to read (a label like `hero`; it changes no rule). */
@@ -246,13 +253,16 @@ export class LocalSquad {
     this.controllers.set(id, controller);
     this._tracks.push(new SeatTrack(id, controller));
     this._tagHeroes();
-    this._rebuildSquad();
+    // The AI already here keeps its brain (G81): it does not have to find the zombies again.
+    if (this.botSquad) this.botSquad.add(id);
+    else this.botSquad = this._createSquad();
+    this._resetOrder();
     return true;
   }
 
   /**
    * Sends the last AI away while the game runs (G74); what it carried goes with it, as when an online teammate
-   * leaves. Whether anyone is down is the caller's rule (SquadChangeRule).
+   * leaves. Whether anyone is down is the caller's rule (SquadChangeRule). The AI that stays keeps its brain (G81).
    */
   leave() {
     if (this.disposed || this.session.disposed || !SquadChangeRule.ACTIVE.includes(this.session.state)) return false;
@@ -260,7 +270,12 @@ export class LocalSquad {
     const { id } = this._tracks.pop();
     this.session.removePlayer(id);
     this.controllers.delete(id);
-    this._rebuildSquad();
+    this.botSquad?.remove(id);
+    if (this._tracks.length === 0) {
+      this.botSquad?.dispose();
+      this.botSquad = null;
+    }
+    this._resetOrder();
     return true;
   }
 
