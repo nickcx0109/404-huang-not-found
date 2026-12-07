@@ -214,6 +214,8 @@ export class OnlineMode extends GameMode {
     this.hud.onStartClick(() => player.requestLock());
     this.teamScreen.onStart(() => this.startGame());
     this.teamScreen.onLeave(() => this.leave());
+    this.teamScreen.onAddBot(() => this.addBot());
+    this.teamScreen.onRemoveBot(id => this.removeBot(id));
     this.heroScreen.onPick(hero => this.pickHero(hero));
     this.heroScreen.onForce(() => this.startGame());
     this.heroScreen.onLeave(() => this.leave());
@@ -267,6 +269,20 @@ export class OnlineMode extends GameMode {
     if (!this.view.isHost) return;
     this.view.notice = null;
     if (this.client.start()) this.view.starting = true;
+  }
+
+  /** The team room's 「新增 AI 隊友」, the host's only: the server answers everyone with the new roster. */
+  addBot() {
+    if (!this.view.isHost) return;
+    this.view.notice = null;
+    this.client.addBot();
+  }
+
+  /** 「移除」 on an AI seat of the team room, the host's only. */
+  removeBot(id) {
+    if (!this.view.isHost) return;
+    this.view.notice = null;
+    this.client.removeBot(id);
   }
 
   /** A hero card was pressed: ask the server, which answers everyone with the new roster. */
@@ -489,6 +505,8 @@ export class OnlineMode extends GameMode {
         lights: this.app.stats.lights,
       }),
       start: () => this.startGame(),
+      addBot: () => this.addBot(),
+      removeBot: id => this.removeBot(id),
       aimAt: (x, z, y = 1.2) => {
         const player = this.app.player;
         const dx = x - player.x;
