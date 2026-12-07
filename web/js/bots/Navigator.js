@@ -7,14 +7,19 @@
 export class Navigator {
   /**
    * @param {import('../PathFinder.js').PathFinder} pathFinder  shared by every bot of a level is fine
-   * @param {{replanSeconds?: number, stuckSeconds?: number, stuckDistance?: number, random?: () => number}} [options]
+   * @param {{replanSeconds?: number, stuckSeconds?: number, stuckDistance?: number, random?: () => number,
+   *   budget?: {take(): boolean}|null}} [options]  budget: a game/PathBudget shared by several bots; a search it
+   *   refuses is tried again on the next step while the bot keeps walking its old route (null: no limit)
    */
-  constructor(pathFinder, { replanSeconds = 1, stuckSeconds = 1.2, stuckDistance = 0.4, random = Math.random } = {}) {
+  constructor(pathFinder, {
+    replanSeconds = 1, stuckSeconds = 1.2, stuckDistance = 0.4, random = Math.random, budget = null,
+  } = {}) {
     this.pathFinder = pathFinder;
     this.replanSeconds = replanSeconds;
     this.stuckSeconds = stuckSeconds;
     this.stuckDistance = stuckDistance;
     this.random = random;
+    this.budget = budget;
     this.route = pathFinder?.createRoute() ?? null;
     this.index = 0;
     this.goal = null;
@@ -61,6 +66,7 @@ export class Navigator {
   }
 
   _plan(from, goal, time) {
+    if (this.budget && !this.budget.take()) return;
     this.goal = { x: goal.x, z: goal.z };
     this.plannedAt = time;
     this.index = 0;

@@ -149,3 +149,21 @@ test('BotSeat sends revive only when the key changes', () => {
     { t: 'action', kind: 'revive', holding: false },
   ]);
 });
+
+test('Navigator skips a path search the shared budget refuses and plans on the next step', () => {
+  let searches = 0;
+  const route = { points: [0, -5, 0, -10], length: 0 };
+  const finder = {
+    lineFree: () => false,
+    createRoute: () => route,
+    findPathInto: () => { searches++; route.length = 2; return true; },
+  };
+  let allowed = false;
+  const navigator = new Navigator(finder, { budget: { take: () => allowed } });
+  const goal = { x: 0, z: -20 };
+  navigator.waypoint({ x: 0, z: 0 }, goal, 0);
+  assert.equal(searches, 0, 'a refused step does not search');
+  allowed = true;
+  navigator.waypoint({ x: 0, z: 0 }, goal, 0.03);
+  assert.equal(searches, 1, 'the next step with budget does');
+});
