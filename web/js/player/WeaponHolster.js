@@ -9,9 +9,10 @@ export class WeaponHolster {
   /**
    * @param {{lower?: number, raise?: number, drop?: number, tilt?: number}} [options]
    *   lower, raise: seconds to put the weapon away and to bring it back; drop: how far it sinks (m, in the
-   *   weapon's own view); tilt: how far it dips forward on the way (degrees)
+   *   weapon's own view); tilt: how far it dips forward on the way (degrees). The weapon sits a hand's
+   *   breadth from its camera, so a little of each takes it right off the bottom of the screen
    */
-  constructor({ lower = 0.5, raise = 0.5, drop = 0.5, tilt = 30 } = {}) {
+  constructor({ lower = 0.5, raise = 0.5, drop = 0.12, tilt = 12 } = {}) {
     if (!(lower > 0) || !(raise > 0)) throw new RangeError('Invalid holster timing');
     if (!(drop >= 0) || !(tilt >= 0)) throw new RangeError('Invalid holster distance');
     this.lower = lower;
