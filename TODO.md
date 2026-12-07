@@ -27,8 +27,9 @@
 - 12/7 實測回饋（使用者自己玩過後提出）：
   - [ ] **G92 燃料桶改成和武器一樣的手持物件，倒地就掉在地上**：現在背燃料桶是 `FuelField` 讓桶子跟著背的人走（`barrel.follow`、`CARRY_EFFECT` 變慢），背的人倒地時桶子還黏在身上。改成和武器一樣的類別（拿在手上、佔住手、有第一人稱模型），倒地時把桶子放在倒地的位置，其他人可以撿起來繼續送。單機和線上都要；起點 `web/js/game/fuel/FuelField.js`、`FuelRules.js`、`web/js/weapons/`、`LoadoutHolder`。
   - [ ] **G93 被救的人也要看到救援進度條**：現在只有救人的那位 HUD 有進度（`PlayerStatus` 用 `session.revives.progressFor(player)`），倒地的人自己看不到被救到哪裡；倒地的人也要顯示同一條進度和「（名字）正在救你」。單機（AI 救你）和線上都要；起點 `web/js/ui/hud/PlayerStatus.js`、`SnapshotStatus.js`、`web/js/pickups/ReviveInteraction.js`。
-  - [ ] **G94 第三章二樓殭屍多一點**：`ch3_2f.json` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒（仍比第二章少）。
-  - [ ] **G95 權限卡只留外框、拿掉往上打的光柱**：`ch3_2f.json` 的 `keycard_east_office` 拿掉 `beacon: true` 和放大 3 倍的 `scale`，只剩 G86 的外框。
+  - [~] **G94 第三章二樓殭屍多一點**：`ch3_2f.json` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒（仍比第二章少）。（進行中：@kyle614，分支 feat/ch3-floor-split）
+  - [~] **G95 權限卡只留外框、拿掉往上打的光柱**：`ch3_2f.json` 的 `keycard_east_office` 拿掉 `beacon: true` 和放大 3 倍的 `scale`，只剩 G86 的外框。（使用者 12/7 補充：卡要藏隱密一點，移到辦公室不顯眼的角落）（進行中：@kyle614，分支 feat/ch3-floor-split）
+  - [~] **G101 第三章燃料全部放一樓、二樓只放權限卡**（使用者 12/7）：`ch3_2f` 的 8 桶燃料（marker 和模型）搬到 `ch3` 一樓，總數維持 20 桶，二樓只剩權限卡和電梯。（進行中：@kyle614，分支 feat/ch3-floor-split）
   - [ ] **G96 頂樓 BOSS 加強**（使用者 12/7 實測：太小隻、太弱）。起點 `web/js/enemies/boss/`（`BossRules.js` 是數值，`BossBrain`、`SlamMove`／`ChargeMove`／`SwipeMove` 是招式）、`web/js/play/zombieMotion.js`（`BOSS_SCALE`）、`web/js/game/objectives/RescueObjective.js`、`web/js/views/objectives/HuangView.js`。可以拆成幾項各自認領：
     - [~] **G96a 外型放大二十倍、碰撞箱不變**：畫面上的模型長、寬、高都放大到現在的 20 倍（使用者 12/7 確認：長寬都要超大；`BossRules.scale` 2.2 → 44；招式範圍、頭上血條、老黃爆出來的位置要跟著調），但碰撞箱和尋路用的大小維持現在的，免得卡在頂樓的設施之間。（認領時補充：44 倍約 80 m 高、身體半徑約 15 m，比 33 m 寬的頂樓還大，先照分鏡的比例做到約 8 倍、14 m 高，數字只在 `BossRules.scale` 一處，要再大改那裡）（進行中：@kyle614，分支 feat/boss-giant）
     - [~] **G96b 血量二十倍**：`BossRules.health` 2400 → 48000（多一位玩家多的比例 `healthPerExtraPlayer` 照舊）。畫面上方的 BOSS 血條也加粗。（進行中：@kyle614，分支 feat/boss-tougher）
