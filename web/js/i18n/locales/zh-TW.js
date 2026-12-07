@@ -167,6 +167,12 @@ export const zhTW = Object.freeze({
   'team.inviteCopied': '已複製邀請連結',
   'team.inviteFailed': '按 {keys} 複製連結',
   'team.inviteNote': '隊友打開這個連結就會直接進這一隊。',
+  'team.addBot': '新增 AI 隊友',
+  'team.removeBot': '移除',
+  'team.removeBotLabel': '移除 {name}',
+  'team.seat.bot': 'AI',
+  'team.botSuffix': '（AI 隊友）',
+  'team.botNote': 'AI 隊友會跟著你、幫忙打殭屍、救倒地的人，但不會替你完成任務。',
 
   // Hero select (online, after the host pressed start)
   'heroes.title': '選擇角色',
@@ -219,6 +225,7 @@ export const zhTW = Object.freeze({
   'error.not-regrouping': '現在不是準備重來的時候。',
   'error.regrouping': '隊伍正在準備重來，等大家都按「準備」。',
   'error.server-error': '伺服器發生錯誤，請再試一次。',
+  'error.not-bot': '那個位置不是 AI 隊友。',
   'error.bad-code': '隊伍編號是 4 個字元。',
   'error.timeout': '伺服器沒有回應，請稍後再試。',
   'error.connection-failed': '連不上伺服器。',
