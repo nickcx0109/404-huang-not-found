@@ -41,6 +41,21 @@ export function buildBandage(kit) {
   return kit.build('bandage');
 }
 
+/**
+ * Chapter 3 fuel barrel held in both hands (FuelCan): a red drum with ribs, a glowing yellow band like the
+ * level's barrels, and two bungs on the lid. The origin is the middle of the drum.
+ */
+export function buildFuelBarrel(kit) {
+  const drum = { roughness: 0.6, metalness: 0.35 };
+  kit.cylinder(0.2, 0.2, 0.5, '#8e2a1e', [0, 0, 0], { axis: 'y', sides: 20, look: drum });
+  for (const y of [-0.16, 0.16]) kit.torus(0.203, 0.008, '#5d1b14', [0, y, 0], { rot: [Math.PI / 2, 0, 0], sides: 20, look: drum });
+  kit.cylinder(0.204, 0.204, 0.06, '#e8b923', [0, 0.02, 0], { axis: 'y', sides: 20, look: { glow: 0.6, roughness: 0.5 } });
+  kit.cylinder(0.19, 0.19, 0.01, '#5d1b14', [0, 0.252, 0], { axis: 'y', sides: 20, look: drum });
+  kit.cylinder(0.03, 0.03, 0.02, 'gun_steel_worn', [0.11, 0.262, 0.03], { axis: 'y', sides: 8, look: { metalness: 0.6 } });
+  kit.cylinder(0.02, 0.02, 0.02, 'gun_steel_worn', [-0.11, 0.262, 0.02], { axis: 'y', sides: 8, look: { metalness: 0.6 } });
+  return kit.build('fuel_barrel');
+}
+
 /** Adrenaline injector: barrel, plunger and short metal tip. */
 export function buildAdrenaline(kit) {
   kit.cylinder(0.014, 0.014, 0.09, 'cloth', [0, 0, 0], { axis: 'y', sides: 12 });

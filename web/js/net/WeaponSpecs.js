@@ -2,6 +2,7 @@ import { createWeaponCatalog } from '../game/createSession.js';
 import { StarterPistol } from '../weapons/StarterPistol.js';
 import { Bat } from '../weapons/Bat.js';
 import { CarriedItem } from '../weapons/CarriedItem.js';
+import { FuelCan } from '../weapons/FuelCan.js';
 
 /**
  * What an online client needs to know about each weapon id without running it: how fast it
@@ -16,7 +17,7 @@ export class WeaponSpecs {
   }
 
   static standard() {
-    const specs = new WeaponSpecs().add(new StarterPistol()).add(new Bat());
+    const specs = new WeaponSpecs().add(new StarterPistol()).add(new Bat()).add(new FuelCan());
     const catalog = createWeaponCatalog();
     for (const id of catalog.entries.keys()) specs.add(catalog.create(id));
     return specs;
