@@ -25,15 +25,6 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
-  - [~] **G92 燃料桶改成和武器一樣的手持物件，倒地就掉在地上**：現在背燃料桶是 `FuelField` 讓桶子跟著背的人走（`barrel.follow`、`CARRY_EFFECT` 變慢），背的人倒地時桶子還黏在身上。改成和武器一樣的類別（拿在手上、佔住手、有第一人稱模型），倒地時把桶子放在倒地的位置，其他人可以撿起來繼續送。單機和線上都要；起點 `web/js/game/fuel/FuelField.js`、`FuelRules.js`、`web/js/weapons/`、`LoadoutHolder`。（進行中：@kyle614，分支 feat/fuel-held）
-  - [~] **G93 被救的人也要看到救援進度條**：現在只有救人的那位 HUD 有進度（`PlayerStatus` 用 `session.revives.progressFor(player)`），倒地的人自己看不到被救到哪裡；倒地的人也要顯示同一條進度和「（名字）正在救你」。單機（AI 救你）和線上都要；起點 `web/js/ui/hud/PlayerStatus.js`、`SnapshotStatus.js`、`web/js/pickups/ReviveInteraction.js`。（進行中：@kyle614，分支 feat/revive-progress-downed）
-  - [ ] **G96 頂樓 BOSS 加強**（使用者 12/7 實測：太小隻、太弱）。起點 `web/js/enemies/boss/`（`BossRules.js` 是數值，`BossBrain`、`SlamMove`／`ChargeMove`／`SwipeMove` 是招式）、`web/js/play/zombieMotion.js`（`BOSS_SCALE`）、`web/js/game/objectives/RescueObjective.js`、`web/js/views/objectives/HuangView.js`。可以拆成幾項各自認領：
-    - [~] **G96d 新招式：吐腐蝕液**：新的 `Move` 子類別（照 `SlamMove` 等的寫法註冊進 `BossBrain`），朝玩家吐一團腐蝕液，落地留下一灘會持續扣血的區域（可參考燃燒瓶的火焰區域），單機和線上都要畫出來。（進行中：@kyle614，分支 feat/boss-acid）
-    - [~] **G96e 老黃爆出來後 BOSS 屍體留在地上**：打倒 BOSS、老黃從身體裡爆出來時，BOSS 的屍體不要消失，躺在地上留到關卡結束。（進行中：@kyle614，分支 feat/boss-corpse）
-  - [~] **G97 狙擊槍：BOSS 以外一槍斃命，打 BOSS 一發扣 1%**（使用者 12/7）：現在 `web/js/weapons/Sniper.js` 每發固定 150 傷害。改成打中 BOSS 以外的敵人（含坦克、撲擊者）一律直接打死；打中 BOSS 一發扣 BOSS 最大血量的 1%（使用者 12/7 改成 1%；照目前的最大血量算，多人時跟著最大血量變）。不要在 `Enemy` 或 `Sniper` 裡判斷種類：用新的傷害策略類別（例如由敵人自己決定怎麼承受「致命一擊」），單機和線上（server 也跑同一套 `GameSession`）都要一致，補測試。（進行中：@kyle614，分支 feat/sniper-execute）
-  - [~] **G98 結算畫面統計整場遊戲**（使用者 12/7）：G84 之後只有最後一關（全破）和輸掉時會出現結算，但 G66 的 `MatchStats`／`PlayerStats`（`web/js/game/stats/`）每換一層、換一章就重新算，全破畫面只看得到頂樓那一段。改成從第一章開始一路累積到結束：擊殺、救起隊友、倒地、最常用武器和總擊殺都跨關帶過去（換層、換章時和 `CarryOverState` 一樣存起來，單機的 AI 隊友也要），全破或中途輸掉時顯示整場的數字。線上：server 換層換章時也要保留。起點 `web/js/game/stats/`、`web/js/ui/hud/GameClearScreen.js`、`ResultScreen.js`、`web/js/level/ChapterAdvance.js`、`web/js/level/travelTo.js`。（進行中：@kyle614，分支 feat/match-stats-run）
-  - [~] **G99 貨梯標籤的字小一點**（使用者 12/7）：G85 的貨梯標籤「貨梯：把燃料桶送到這裡 n 公尺」在畫面上太大。`web/js/views/FuelLiftMarkerView.js` 的 `LOOKS_LIKE_A_NAME_AT`（現在 5，意思是「和 5 m 外的隊友名牌一樣大」）調大，例如 8～10，字就會變小；改完在 `?level=ch3&play=1` 看一下遠近都讀得到。（進行中：@kyle614，分支 feat/lift-tag-smaller）
-  - [~] **G100 測試用網址直接開指定關卡**（使用者 12/7 實測時卡住）：開 `?level=ch3_roof&play=1` 會先播片頭、進主選單，按「單人模式」又一律跳回第一章（`MenuHud.#startStory`），`&chapters=1` 的選章節也只能選章、選不到二樓和頂樓，所以沒辦法直接測後面的樓層。加一個測試用網址參數（例如 `&start=1`）：跳過片頭和主選單，直接開網址上那一層的開始畫面；不帶參數時流程不變。起點 `web/js/App.js`（網址參數）、`web/js/play/installGameplay.js`（`IntroGate`、`ChapterTicket`）、`docs/tech/MENU_FLOW.md`。（進行中：@kyle614，分支 feat/start-url）
 
 
 ## 介面與流程
@@ -78,7 +69,7 @@
 
 ## 已完成
 
-- G96a／G96b／G96c／G96f／G96g 頂樓 BOSS 加強（G96d 吐腐蝕液、G96e 屍體留在地上還沒做）：**外型**照分鏡 `ch4/07` 重做成土褐色的肉山（駝背、蒼白的肚子、暗紅的撕裂、身上嵌著人臉、巨大的手、綠眼亂髮、肩上發綠光的晶片），畫成 8 倍、約 14 m 高（`BossRules.scale` 2.2 → 8；原本寫的 44 倍約 80 m、身體半徑 15 m，比 33 m 寬的頂樓還大，沒有照做）；`HumanoidRig` 的 `part()` 多一個發光參數，超過遠平面的頂點貼在遠平面上不被切掉。**血量** 2400 → 24000（2 人 38400、3 人 52800；48000 模擬下來單人步槍全中也要 9 分多鐘，所以取一半），畫面上方的血條加粗一倍。**不會被擊退、硬直**（`pushScale`、`stunScale` 0），走路 2.2 → 3.6 m/s、第二階段 3 → 4.5 m/s（和玩家走路一樣快），揮擊 40、砸地 50（半徑 7 m）、衝刺 50，冷卻都縮短；蓄力時間留到用走的躲得掉（有測試守著）。**新招式召喚屍潮**（`SummonMove`）：吼叫 1.5 秒後叫出 10 隻（第二階段 14 隻）小殭屍，一半出現在被追的玩家周圍 5～8 m、一半在頂樓的生成點，三成是跑者；開場 3 秒後就用第一次，之後冷卻 20 秒，場上小殭屍最多 24 隻（和第二階段原本的補兵共用上限）；蓄力時地上有綠色的警告圈。招式透過新事件 `ENEMY_SPAWN_REQUESTED` 請場次生殭屍，單機和線上同一條路。瀏覽器實測（Chrome、單機）：出場後衝刺、召喚、砸地、揮擊都會出，站著不動約 20 秒就倒；沒有 `play=1` 的畫面比對 8 張都是 `same`。**沒驗到**：線上只有測試（`BossRoomGame`）沒有實際開房；模型的手臂比子彈打得到的範圍（半徑 2.8 m）寬，打手臂不會中；沒有真人完整打完一場（直接合進 main）
+- G96a／G96b／G96c／G96f／G96g 頂樓 BOSS 加強：**外型**照分鏡 `ch4/07` 重做成土褐色的肉山（駝背、蒼白的肚子、暗紅的撕裂、身上嵌著人臉、巨大的手、綠眼亂髮、肩上發綠光的晶片），畫成 8 倍、約 14 m 高（`BossRules.scale` 2.2 → 8；原本寫的 44 倍約 80 m、身體半徑 15 m，比 33 m 寬的頂樓還大，沒有照做）；`HumanoidRig` 的 `part()` 多一個發光參數，超過遠平面的頂點貼在遠平面上不被切掉。**血量** 2400 → 24000（2 人 38400、3 人 52800；48000 模擬下來單人步槍全中也要 9 分多鐘，所以取一半），畫面上方的血條加粗一倍。**不會被擊退、硬直**（`pushScale`、`stunScale` 0），走路 2.2 → 3.6 m/s、第二階段 3 → 4.5 m/s（和玩家走路一樣快），揮擊 40、砸地 50（半徑 7 m）、衝刺 50，冷卻都縮短；蓄力時間留到用走的躲得掉（有測試守著）。**新招式召喚屍潮**（`SummonMove`）：吼叫 1.5 秒後叫出 10 隻（第二階段 14 隻）小殭屍，一半出現在被追的玩家周圍 5～8 m、一半在頂樓的生成點，三成是跑者；開場 3 秒後就用第一次，之後冷卻 20 秒，場上小殭屍最多 24 隻（和第二階段原本的補兵共用上限）；蓄力時地上有綠色的警告圈。招式透過新事件 `ENEMY_SPAWN_REQUESTED` 請場次生殭屍，單機和線上同一條路。瀏覽器實測（Chrome、單機）：出場後衝刺、召喚、砸地、揮擊都會出，站著不動約 20 秒就倒；沒有 `play=1` 的畫面比對 8 張都是 `same`。**沒驗到**：線上只有測試（`BossRoomGame`）沒有實際開房；模型的手臂比子彈打得到的範圍（半徑 2.8 m）寬，打手臂不會中；沒有真人完整打完一場（直接合進 main）
 - G89 倒地時收起第一人稱武器：`WeaponHolster`（純數字，0.5 秒放下／舉起）、`DownedHolster` 移動武器自己的小攝影機讓槍沉出畫面，收好後連槍口火光都不畫；單機和線上都接上（線上沒實測）（PR #166）
 - G91 第三章貨梯加藍色穿牆外框：`ch3.json` 的 `objective.depotProp`、`DepotHighlight`（燃料沒送滿時顯示，和貨梯標籤同一條規則）、`DepotOutlineView`、`standardOutlines` 的 `depot`（藍色 `RimXrayOutlineShell`，亮度和燃料桶一樣），`fuel`／`fuel_keycard` 都註冊；線上沒在瀏覽器實測（PR #165）
 - G90 第二章殭屍生成速度十倍：`ch2.json` 的 `stream.spawnInterval` 1.4 → 0.14 秒，`maxAlive` 不變（PR #164）
@@ -287,3 +278,11 @@
 - G101 第三章燃料全部放一樓：`ch3_2f` 的 8 桶（fuel_13～fuel_20，marker 和模型）搬到 `ch3` 一樓，位置用碰撞和尋路挑過（離其他桶至少 7.5 m、不在殭屍生成點和燒過的桶旁邊），總數仍是 20 桶；二樓只剩權限卡和電梯。直接合進 main
 - G95 權限卡藏起來：拿掉 `beacon: true` 和 `scale: 3`，卡從辦公室中間的桌上移到南邊角落、翻倒的桌子後面的地上（從辦公室門口看不到）；燃料送滿後仍有 G86 的穿牆外框。直接合進 main
 - G94 第三章二樓殭屍多一點：`ch3_2f` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒。直接合進 main
+- G92 燃料桶改成手持：`FuelCan`（`CarriedItem`，第 8 格 `carry`）拿在手上、佔住手（`Weapon.locksHands`、`LoadoutHolder.handsLocked`）、第一人稱模型 `FuelCanView`；拿著的人倒地或死掉就放在原地（`FuelBarrel.setDown`、`FUEL_DROPPED`），誰都可以再撿；線上快照的燃料帶 `x`、`z`。直接合進 main
+- G93 倒地的人也看得到救援進度條和「（名字）正在救你」：`ReviveInteraction.revivedBy`、`PlayerStatus` 的 `action.revivedBy`，線上走原本的快照 `action`。直接合進 main
+- G96d BOSS 新招式吐腐蝕液：`SpitMove`、`AcidGlob`、`AcidPool`（3 m、6 秒、每秒 12 傷害，只傷站著的玩家）、落點警告 `SpitCastDrawer`，數值在 `BossRules` 的 `spit*`。直接合進 main
+- G96e BOSS 屍體留在頂樓到關卡結束：`zombieMotion` 的 `remains: true`、`EnemyViewSet` 不收屍。直接合進 main
+- G97 狙擊槍：BOSS 以外一槍斃命，打 BOSS 一發扣最大血量 1%（使用者 12/7 從 8% 改成 1%）：`ShotDamage` 策略（`FlatShotDamage`、`LethalShotDamage`）、`Enemy.lethalHitDamage()`（`Boss` 覆寫，`BossRules.lethalHitShare`）、`DamageInfo.fixed` 讓爆頭不加倍。直接合進 main
+- G98 結算統計整場累積：`RunTally`、`RunStatsStore`、`MatchStats.carry/seed`、`GameSession.runKills`；換層、換章（單機和線上）帶過去，重新開始從 0 算。直接合進 main
+- G99 貨梯標籤的字小一點：`LOOKS_LIKE_A_NAME_AT` 5 → 8。直接合進 main
+- G100 測試用網址 `&start=1`：跳過片頭和主選單，直接開網址那一層所屬章節的開始畫面（`StartShortcut`）。直接合進 main
