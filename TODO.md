@@ -26,7 +26,6 @@
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
   - [~] **G89 倒地時收起第一人稱武器**：G82 倒地後鏡頭躺下朝上看，但手上的槍模型還照常畫在畫面右下，看起來像浮在空中；倒地時把武器放下或藏起來，救起後拿回來。（進行中：@Hsu，分支 feat/downed-holster）
-  - [~] **G91 第三章貨梯加藍色穿牆外框**：一樓還在收集燃料時，貨梯（`freight_elevator`）也要有和燃料桶一樣的穿牆外框（G86 的 `RimXrayOutlineShell`），顏色用藍色（`FOCUS_COLOR`）；燃料送滿就消失。單機和線上都要。（進行中：@Hsu，分支 feat/lift-outline）
   - [ ] **G92 燃料桶改成和武器一樣的手持物件，倒地就掉在地上**：現在背燃料桶是 `FuelField` 讓桶子跟著背的人走（`barrel.follow`、`CARRY_EFFECT` 變慢），背的人倒地時桶子還黏在身上。改成和武器一樣的類別（拿在手上、佔住手、有第一人稱模型），倒地時把桶子放在倒地的位置，其他人可以撿起來繼續送。單機和線上都要；起點 `web/js/game/fuel/FuelField.js`、`FuelRules.js`、`web/js/weapons/`、`LoadoutHolder`。
   - [ ] **G93 被救的人也要看到救援進度條**：現在只有救人的那位 HUD 有進度（`PlayerStatus` 用 `session.revives.progressFor(player)`），倒地的人自己看不到被救到哪裡；倒地的人也要顯示同一條進度和「（名字）正在救你」。單機（AI 救你）和線上都要；起點 `web/js/ui/hud/PlayerStatus.js`、`SnapshotStatus.js`、`web/js/pickups/ReviveInteraction.js`。
   - [ ] **G94 第三章二樓殭屍多一點**：`ch3_2f.json` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒（仍比第二章少）。
@@ -81,6 +80,7 @@
 
 ## 已完成
 
+- G91 第三章貨梯加藍色穿牆外框：`ch3.json` 的 `objective.depotProp`、`DepotHighlight`（燃料沒送滿時顯示，和貨梯標籤同一條規則）、`DepotOutlineView`、`standardOutlines` 的 `depot`（藍色 `RimXrayOutlineShell`，亮度和燃料桶一樣），`fuel`／`fuel_keycard` 都註冊；線上沒在瀏覽器實測（PR #165）
 - G90 第二章殭屍生成速度十倍：`ch2.json` 的 `stream.spawnInterval` 1.4 → 0.14 秒，`maxAlive` 不變（PR #164）
 - G87 倒地和被撲倒的隊友加紅色外框：`TeammateAlert` 決定、`PushedRimOutlineShell`（骨架模型在 vertex shader 沿法線外推 3.5 cm）、`RemotePlayerViews` 掛上，單機 AI 和線上隊友共用；`LocalSquad` 姿勢多 `pinned`；倒地隊友改成躺著畫（G76 的部分）。線上沒實測（PR #163）
 - G86 穿牆高光只留外框、調暗：`RimXrayOutlineShell` 先用模板緩衝把模型本身蓋掉，只畫外圍一圈；`RimScale` 讓外框約 8 cm；燃料和焦點高光透明度 0.3～0.55（原本到 1）；模板緩衝只在 `play=1` 開（關掉時 ch2 畫面不變）；發射台拿掉 `strength: 0.4`（PR #162）
