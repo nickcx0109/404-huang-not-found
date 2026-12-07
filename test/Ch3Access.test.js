@@ -114,8 +114,8 @@ test('every focusProps entry names a marker and a prop of its level', () => {
   }
 });
 
-test('the key card has a beacon and the launch pad a lowered strength; nothing else does', () => {
+test('the key card has a beacon and nothing else does; the launch pad rim keeps full strength', () => {
   assert.deepEqual(Object.entries(upper.objective.focusProps).filter(([, e]) => e.beacon).map(([id]) => id), ['keycard_east_office']);
-  assert.ok(roof.objective.focusProps.pad_deck.strength > 0 && roof.objective.focusProps.pad_deck.strength < 1);
+  assert.equal(roof.objective.focusProps.pad_deck.strength, undefined);
   assert.equal(ground.objective.focusProps.to_ch3_2f.beacon, undefined);
 });
