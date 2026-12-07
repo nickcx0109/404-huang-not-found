@@ -8,6 +8,7 @@ import { CarryOverStore } from '../level/CarryOverStore.js';
 import { travelTo } from '../level/travelTo.js';
 import { PauseExits } from '../game/PauseExits.js';
 import { StoryCues } from '../game/story/StoryCues.js';
+import { TeamTravel } from '../game/TeamTravel.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
@@ -23,10 +24,15 @@ export class LocalMode extends GameMode {
    *   first run gets it, a restart starts fresh
    * @param {object|null} [objectiveCarry]  what the previous level's objective carried
    *   (Objective.carryState); the same: only the first run continues it
+   * @param {string|null} [arrivedFrom]  the level the person walked in from (the URL's `from`); the AI
+   *   teammates of the first run join them at the exit when it starts
    */
-  constructor(app, starts = new RunStarts(), arrival = null, objectiveCarry = null) {
+  constructor(app, starts = new RunStarts(), arrival = null, objectiveCarry = null, arrivedFrom = null) {
     super();
     this.app = app;
+    /** The first run opens with the person on an exit marker: the AIs stand there too once it starts (start()). */
+    this._arrived = Boolean(arrivedFrom);
+    this._flowHooked = false;
     /** Loads another level of the chapter, the way a level exit does. */
     this.travel = target => travelTo(app, target, app.level.name);
     let carryOver = arrival;
@@ -66,6 +72,11 @@ export class LocalMode extends GameMode {
     return this.app.game;
   }
 
+  /** The run's AI teammates (LocalSquad); empty when the person plays alone. */
+  get squad() {
+    return this.lifecycle.current?.squad ?? null;
+  }
+
   get canMove() {
     return this.app.game.canMove;
   }
@@ -76,7 +87,28 @@ export class LocalMode extends GameMode {
   }
 
   start() {
+    const squad = this.squad;
+    if (this._arrived) squad?.arriveAt(this.app.player);
+    this._arrived = false;
+    this._watchBarricades(squad);
     this.app.game.start();
+  }
+
+  /**
+   * installLevelFlow runs after the first run is built, so its remembered barricades are already gone and its
+   * flow is not known yet when the run is made: hook it on the first start. A cleared barricade opens the way
+   * for the AIs' path search (LocalSquad#invalidatePaths does nothing without AIs).
+   */
+  _watchBarricades(squad) {
+    const flow = this.app.flow?.flow;
+    if (!flow || this._flowHooked) return;
+    this._flowHooked = true;
+    const previous = flow.onCleared;
+    flow.onCleared = box => {
+      previous?.(box);
+      this.squad?.invalidatePaths();
+    };
+    squad?.invalidatePaths();
   }
 
   /** Restarts at once, whatever the state (debug only; the result screen goes through RESTART). */
@@ -87,10 +119,13 @@ export class LocalMode extends GameMode {
   frame(dt, locked) {
     if (!locked || this.story.holding) return; // Esc pauses the game clock; so does a cutscene
     const app = this.app;
+    // Before combat.update: an AI's shot writes the shared aim (ctx.aim), and the person's own aim must be written
+    // last so game.update sees it, as it always did.
+    this.squad?.step(dt);
     app.combat.update(dt);
     app.game.update(dt);
     const departure = app.game.objective?.takeDeparture?.() ?? null;
-    if (departure) this.travel(departure.target);
+    if (departure && TeamTravel.canLeave(app.game.context.players)) this.travel(departure.target);
     app.hud.updateGame(dt, app.game);
     // Views that move every frame (thrown objects, fire, ammo boxes); set up by createGameplayRun.
     for (const view of app.gameViews ?? []) view.update(dt);
@@ -99,7 +134,8 @@ export class LocalMode extends GameMode {
   blocksLevelFlow() {
     const game = this.app.game;
     const local = game.context.players[0];
-    return !game.canMove || !local?.damageable.alive || Boolean(game.revives.targetFor(local));
+    return !game.canMove || !local?.damageable.alive || Boolean(game.revives.targetFor(local))
+      || !TeamTravel.canLeave(game.context.players);
   }
 
   carryOver() {
