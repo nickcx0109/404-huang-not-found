@@ -292,3 +292,20 @@ test('carry with no AI is an empty list', t => {
   const { squad } = setup(t);
   assert.deepEqual(squad.carry(), []);
 });
+
+test('onStep is told how long each squad step took (G78)', t => {
+  let now = 0;
+  const times = [];
+  const { squad } = setup(t, { clock: () => (now += 3), onStep: ms => times.push(ms) });
+  squad.resize(1);
+  squad.step(0.05);
+  assert.deepEqual(times, [3], 'one 30 Hz step in 0.05 s, from two clock reads 3 ms apart');
+  squad.step(0.5);
+  assert.equal(times.length, 3, 'a long frame is capped at MAX_STEPS');
+});
+
+test('without onStep a step is as before', t => {
+  const { squad } = setup(t);
+  squad.resize(1);
+  assert.doesNotThrow(() => squad.step(0.05));
+});

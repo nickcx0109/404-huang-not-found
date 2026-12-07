@@ -71,12 +71,14 @@ export class LocalSquad {
    * @param {number} [parts.humanSpawn]  spawn index the person took; AIs take the others in order
    * @param {object} [parts.botOptions]  BotSquad options (skill, randomFor, searchesPerStep, maxSightChecks, createBrain)
    * @param {() => number} [parts.clock]  ms, only for stats (performance.now in the page)
+   * @param {(ms: number) => void} [parts.onStep]  told how long each BotSquad.update took (the browser bench, G78)
    */
-  constructor({ session, humanSpawn = 0, botOptions = {}, clock = () => 0 }) {
+  constructor({ session, humanSpawn = 0, botOptions = {}, clock = () => 0, onStep = null }) {
     this.session = session;
     this.humanSpawn = humanSpawn;
     this.botOptions = botOptions;
     this.clock = clock;
+    this.onStep = onStep;
     this.controllers = new Map();
     this.link = new LocalSeatLink({ session, controllers: this.controllers, now: () => this._clockMs });
     this.botSquad = null;
@@ -181,6 +183,7 @@ export class LocalSquad {
       this._stats.steps++;
       this._stats.lastMs = took;
       this._stats.maxMs = Math.max(this._stats.maxMs, took);
+      this.onStep?.(took);
     }
   }
 
