@@ -14,6 +14,7 @@ node tools/sim/run.mjs --level ch1 --runs 10 --skill normal
 | `--runs N` | `10` | 跑幾次；第 i 次用 seed `seed + i` |
 | `--skill novice\|normal\|expert` | `normal` | 模擬玩家的程度（見下面〈技術設定檔〉） |
 | `--players 1..3` | `1` | 幾個模擬玩家一起玩 |
+| `--teammates 0..2` | `0` | 幾個 AI 隊友（G51）跟在模擬玩家後面；`--players` 加 `--teammates` 最多 3。模擬玩家在這裡扮演「真人」 |
 | `--seed N` | `1` | 第一次的亂數種子；同一個 seed 一定重播出同一局 |
 | `--max-seconds S` | `600` | 遊戲時間超過這麼久還沒結束就算 `timeout` |
 | `--out file.json` | 無 | 另外把每一局的完整紀錄和總結寫成 JSON |
@@ -34,7 +35,7 @@ node tools/sim/run.mjs --level ch1 --runs 10 --skill normal
 
 ## 模擬玩家的腦（類別）
 
-全部在 `web/js/bots/`，不碰 DOM、不 import three.js，G51 可以直接放到 server 上用。
+全部在 `web/js/bots/`，不碰 DOM、不 import three.js，G51 已經放到 server 上用（`BotSquad` 在 `server/game/`），單機的 AI 隊友（G70）也可以直接用。
 
 | 類別 | 做什麼 |
 |---|---|
@@ -49,7 +50,15 @@ node tools/sim/run.mjs --level ch1 --runs 10 --skill normal
 | `WeaponChoiceReflex`／`ReloadReflex` | 主武器 → 手槍 → 特殊 → 近戰，拿還能用的；彈匣空了換彈，附近沒威脅且彈匣低於 `tacticalReloadAt` 也先換。 |
 | `LevelGoals` | 目標種類 → 目標類別的註冊表：`board`／`reach` → `RouteGoal`（沿 `horde.route` 走到標記），`hold`／`hack` → `HoldGoal`（站到標記旁），其他 → `SurviveGoal`（原地活下去）。 |
 | `Navigator` | 直線走得到就直走，不然用 `PathFinder.findPathInto` 繞，取直線可達的最遠點；卡住會側移一下再重算。 |
+| `TeammateBrain`（G51） | 繼承 `PlayerBrain`，換掉 behaviours／reflexes 的清單：`rescue`、`revive`、`heal`、`engage`、`investigate`、`loot`（綁繩）、`follow`；沒有 `board`。 |
+| `TeamAwareness`（G51） | AI 對隊友的認知：跟哪個真人（黏性 5 m）、誰倒地、誰被壓、他在不在走。 |
+| `FollowGoal`（G51） | 取代關卡目標：目標點在跟隨對象背後，`canFinish` 永遠是 false。 |
+| `FollowBehaviour`／`ReviveBehaviour`／`RescuePinnedBehaviour`／`LeashedLootBehaviour`（G51） | 跟隨（擋路會讓開、站著時一個顧前面一個顧後面）、救倒地的人（按住 `revive`）、打壓住隊友的撲擊者（繼承 `EngageBehaviour`）、只撿離跟隨對象 8 m 內的東西（繼承 `LootBehaviour`）。 |
+| `ObjectiveHandsReflex`（G51） | 關卡目標的零件會回應 E 的時候把 `interact` 清掉：AI 不能替人完成目標。 |
+| `BotSquad`（`server/game/`，G51） | 一個房間的 AI 座位：每個一個 `TeammateBrain` 加 `BotSeat`，共用一個尋路預算，`update(dt)` 在 `SessionRoomGame.step` 的第一行。 |
 | `BotSeat`／`SessionSeatView` | 送訊息的那一端／模擬玩家自己的「畫面」（自己的位置、血量、體力、武器，加上給 `Perception` 過濾的殭屍和物品）。 |
+
+`SessionSeatView` 為 AI 多了 `mates()`（其他座位的位置、視角、倒地、被壓）和 `objectiveOffered()`（關卡目標會不會回應 E）。
 
 工具本身在 `tools/sim/`：`SimRun.mjs`（跑一局）、`SimRecorder.mjs`（聽 session 的事件記錄）、`SimSummary.mjs`（彙整）、`run.mjs`（指令）。
 
@@ -159,10 +168,30 @@ ch1 · normal · 1 player(s) · 10 runs
 
 三個人（`--players 3`，normal）2 局都過關，約 66 s。
 
+## AI 隊友（G51）
+
+`--teammates` 讓同一個 `SessionRoomGame` 多幾個 `bot: true` 的座位，由房間自己的 `BotSquad` 在 `game.step()` 裡驅動，跟線上一模一樣；模擬玩家（`PlayerBrain`）仍由 `SimRun` 驅動，在這裡扮演「真人」。跟模擬玩家的差別：AI 跟著人走、救倒地的人、打壓住隊友的撲擊者、不完成關卡目標（見 GAMEPLAY.md〈G51 AI 隊友〉）。
+
+- **效能預算（每一步、每個房間，最多 2 個 AI）。** 尋路：整隊共用一個 `PathBudget(1)`，`Navigator` 被拒絕就沿用舊路線，`FollowGoal` 的目標點每 0.5 秒或對象移動 2 m 才換；視線 raycast：每個 AI 每 0.1 秒看一次、兩個 AI 錯開一步、`Perception` 每次最多對最近的 12 隻打 raycast（`maxSightChecks`）；不替 AI 組快照。
+- **量到的數字**（開發機，ch1，`--max-seconds 60`，`wallMs / (秒 × 30)`）：`--teammates 0` 每步 0.060 ms，`--teammates 2` 每步 0.115 ms（兩次重複 0.114／0.116），多約 0.055 ms，遠低於 1 ms 的目標（這個差包含 AI 讓場上殭屍變多的成本）。
+- **`--out` 多的欄位**：`teammates`（AI 數）、`teammateBehaviourSeconds`（AI 各行為的秒數加總）、`teammateRevives`（AI 救起人的次數）、`teammateDistance`（每秒取樣 AI 離最近的模擬玩家的距離，平均）、`teammateDeaths`、`teammateStuck`。隊伍數字（`deaths`、`damageTaken`、`progress`…）只算模擬玩家，不含 AI。
+- **結果**（2026-12-07，normal，1 個模擬玩家 + 2 個 AI，同一批 seed）：
+
+| 關 | AI | 局數 | 過關率 | 模擬玩家平均死亡 | 備註 |
+|---|---|---|---|---|---|
+| ch1 | 0 | 10 | 60% | 0.4 | 平均 138 s |
+| ch1 | 2 | 10 | 100% | 0 | 平均 104 s；AI 離人平均 6.1 m；AI 時間：follow 101 s、engage 88 s、loot 18 s |
+| ch2 | 0 | 5 | 0%（只會走到標記旁守著，全部死亡） | 1.0 | |
+| ch2 | 2 | 5 | 100% | 0 | 平均 180 s（模擬玩家到標記旁守著，AI 幫忙守） |
+| ch3 | 0 | 5 | 0% | 1.0 | |
+| ch3 | 2 | 5 | 0%（5 局活到 600 s 逾時，沒有死亡結局） | 0.2 | AI 平均救起人 0.6 次、AI 自己倒下 0.4 次 |
+
+  所以加了 AI 並沒有因為殭屍變多而變難：模擬玩家死得更少。ch3 沒有過關是因為模擬玩家不會玩燃料目標（`SurviveGoal`），AI 也刻意不完成目標。
+
 ## 限制
 
-- **ch2／ch3 還不會玩目標。** ch2（`hack`）只會走到標記旁邊守著，不會操作駭入；ch3（`fuel_keycard`，繼承 `fuel`）沒有對應的目標類別，只會原地求生。兩關的 `progress` 都是 0，有意義的只有存活時間、擊殺、血量曲線。要加的話寫新的 `LevelGoal` 子類別、在 `LevelGoals.standard()` 註冊，不用改 `PlayerBrain`。
-- **不會救人、不丟投擲物、不用腎上腺素、不用右鍵（`secondary`）。** 多人模擬時隊友倒地沒有人會去救。
+- **ch2／ch3 還不會玩目標。** ch2（`hack`）只會走到標記旁邊守著，不會操作駭入；ch3（`fuel_keycard`，繼承 `fuel`）沒有對應的目標類別，只會原地求生。兩關的 `progress` 都是 0，有意義的只有存活時間、擊殺、血量曲線。要加的話寫新的 `LevelGoal` 子類別、在 `LevelGoals.standard()` 註冊，不用改 `PlayerBrain`。AI 隊友不需要目標，每一關都跟著人走（`FollowGoal`）。
+- **模擬玩家（`PlayerBrain`）還是不會救人；AI 隊友（`TeammateBrain`）會。** 兩者都不丟投擲物、不用腎上腺素、不用右鍵（`secondary`）。多人模擬時沒有 `--teammates`，隊友倒地沒有人會去救。
 - **不會用 `interact`（樓梯那類按住 E 的關卡流程）。**
 - **治療很少用。** 模擬玩家要 6 m 內沒殭屍才包紮，ch1 屍潮很密，常常找不到空檔。這比較像真人還是太保守，要拿試玩資料判斷。
 - **`Math.random` 是工具端暫時換掉的。** 遊戲碼裡直接呼叫 `Math.random` 的地方（散彈、血花）因此可以重播；若之後遊戲碼改用 session 的 `rng`，工具端的替換就可以拿掉。

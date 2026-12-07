@@ -159,8 +159,8 @@ classDiagram
 | 模式 | 實際位置與理由 |
 |---|---|
 | Template Method | `Weapon.fire` 固定開火流程，`Pistol.createShot` 提供射擊規格，`onFired` 為選用 hook |
-| Strategy | Weapon 注入 fire-mode 物件，Enemy 注入 Brain，Session 注入 separation.apply(ctx) 物件；可替換行為而不用改使用者 |
-| State | 五種 State 經由現有 StateMachine 管理；不能在 enter／exit 遞迴切換，要在 update 請 Session 轉換；結束狀態的 canRestart hook 供通用重開流程使用 |
+| Strategy | Weapon 注入 fire-mode 物件，Enemy 注入 Brain，Session 注入 separation.apply(ctx) 物件；可替換行為而不用改使用者。AI 隊友的 `TeammateBrain` 繼承 `PlayerBrain`，只換掉 behaviours／reflexes 的清單和目標（`FollowGoal`） |
+| State | 五種 State 經由現有 StateMachine 管理；不能在 enter／exit 遞迴切換，要在 update 請 Session 轉換；結束狀態的 canRestart hook 供通用重開流程使用。AI 隊友的 `FollowBehaviour`、`ReviveBehaviour`、`RescuePinnedBehaviour` 也是 `BotBehaviour`（`State` 子類），由 `PlayerBrain` 的 StateMachine 依優先順序切換 |
 | Strategy（過關條件） | Session 注入一個 `Objective`，每個模擬步呼叫 `update(dt, session)`，達成時由它呼叫 `session.win()`；`Objectives` 依關卡資料的 `type` 建立已註冊的子類，Session 不知道有哪幾種 |
 | Observer | 所有玩法通知及輸入命令名稱統一在 `game/events.js`，用 App 的 EventBus 解耦 |
 | Chain of Responsibility | DamagePipeline 串接 DamageRule.next，先前規則輸出交給下一個；目前只提供爆頭範例 |
@@ -583,6 +583,30 @@ stateDiagram-v2
 - 頂樓的觸發標記 `pad_deck`（type `boss_trigger`，中心 (2, -18)、r 6.5）蓋住整個發射台，`triggerReach` 仍是 0。它的中心在 `rocket` 碰撞盒裡，所以 `LevelData` 的「marker 不能在碰撞盒裡」檢查和除錯畫面的 unreachable 檢查（`level/findUnreachable.js`）都跳過 `boss_trigger`。
 - 新增一個有指引的步驟：在過關條件裡實作 `focusMarker()`，再在關卡的 `focusProps` 加一筆（marker id → 道具名）。
 
+## G51 AI 隊友
+
+線上房間的 AI 座位，由 server 跑 G50 的大腦。單機沒有（G70）。
+
+- **AI 是座位，不是特例。** 組隊畫面房主按「新增 AI 隊友」，`Room.addBot()` 放一個 `bot: true` 的成員（`BotMember`），佔一個 `p1..p3`。`SessionRoomGame` 開始時用 `BotSquad.forRoom` 替每個 AI 座位建一個 `TeammateBrain` 加一個 `BotSeat`，每一步 `squad.update()` 先送 `input`／`action` 進 `SessionRoomGame.input()`／`action()`，所以速度、牆、體力、開槍倒回時間都和真人同一套檢查。不替 AI 組快照。`changeLevel` 把 squad 帶到新的一層，AI 不放進 `reloading`。細節見 NETWORK.md 的「AI 隊友（G51）」。
+- **大腦**（`web/js/bots/`，不碰 DOM、不 import three.js，可以直接用在單機）：`TeammateBrain extends PlayerBrain`，換掉 behaviours 和 reflexes 的清單。`TeamAwareness` 是它對隊友的認知（`SessionSeatView.mates()`：誰在哪、誰倒地、誰被壓、跟誰；倒地隊友 40 m 內一律知道，相當於語音喊救命）。
+- **優先順序**：
+
+| 順序 | behaviour | 條件 |
+|---|---|---|
+| 1 | `rescue`（`RescuePinnedBehaviour`） | 隊友被撲倒，20 m 內：打壓人的那一隻，站穩打；還看不到就往被壓的人走 |
+| 2 | `revive`（`ReviveBehaviour`） | 有倒地隊友，沒在包紮，3 m 內沒有看得到的殭屍（已經開始救就不管殭屍）：走到 1.4 m 內，按住 `revive` |
+| 3 | `heal` | G50 原本的 |
+| 4 | `engage` | G50 原本的；推進的方向是 `FollowGoal` |
+| 5 | `investigate` | G50 原本的 |
+| 6 | `loot`（`LeashedLootBehaviour`） | 只撿離跟隨對象 8 m 內的東西 |
+| 7 | `follow`（`FollowBehaviour`） | 預設：走到跟隨對象背後 |
+
+  Reflex：選武器、換彈、`ObjectiveHandsReflex`（最後）。沒有 `board`。
+- **`FollowGoal` 取代關卡目標。** 距離最近的站著的真人 > 6 m 開始跟、< 3.5 m 停（遲滯），目標點在他背後 2.5 m、側邊 ±1.2 m（兩個 AI 一左一右），每 0.5 秒或他移動超過 2 m 才重算，在牆後就改成他本人的位置；> 10 m 而且體力允許才衝刺。因為每一關都是跟著真人走，ch2、ch3 不需要另外的 `LevelGoal`。擋在走路的真人前面（門口）就往旁邊讓。
+- **`ObjectiveHandsReflex`：AI 不完成關卡目標。** `PickupInteraction` 先問關卡目標的零件再問地上的槍，所以 AI 站在電梯旁邊按 E 撿槍會叫電梯。`SessionSeatView.objectiveOffered()` 用的是 server 上同一個 `offerFor`（和 HUD 的 E 提示同一個來源），為真時 reflex 把 `interact` 清掉。代價：放在電梯或燃料旁邊的槍 AI 拿不到。AI 也不破解、不背燃料、不拿卡、不搭電梯、不丟投擲物、不用腎上腺素。
+- **人數規則**：AI 算進人數。`StreamSettings.maxAliveFor`、`AmbientHordeDirector`、`BossObjective.muster` 都數 `ctx.players`，所以加了 AI 殭屍和 Boss 血量也會多（實測見 SIM_PLAYTEST.md）。誤傷沒有新規則：子彈打不到隊友，AI 打死貼在隊友旁邊的 Exploder 爆炸會傷到隊友（G71）。
+- **測試**：`TeammateBehaviours.test.js`（純邏輯）、`BotSquad.test.js`、`TeammateRevive.test.js`（真的 `SessionRoomGame`）、`BotRoom.test.js`、`BotCommands.test.js`、`TeamRoomBots.test.js`。
+
 ## 新增 HUD 元件
 
 1. 從 `ui/hud/HudWidget.js`、`ui/hud/HealthWidget.js`、`test/HudSurvivalHud.test.js` 開始，在 `ui/hud/` 新增自己的 `HudWidget` 子類，一個元件一個檔案。
@@ -630,6 +654,7 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - `GameSession.revives` owns a DOM-free `ReviveInteraction`: defaults are 2 m range, 3 seconds held E, and 40 HP restored. Constructor options `radius`, `seconds`, and `health` tune these values. A `canReach(rescuer, downed)` option filters targets; `GameSession` passes `LineOfSight#clear` (a chest-height ray through `ctx.collision`), so a wall between the two blocks the prompt and cancels progress.
 - `hold(playerId, holding)` supplies input; release, blur, pointer unlock, lost range, or a downed rescuer cancels progress. `targetFor`, `offerFor`, and `progressFor` expose the same priority to input, HUD, and level interactions. Rescue takes E before pickups/ammo and pauses obstacle clearing. Healing remains on mouse buttons.
 - The existing `PlayerStatus.action/actionProgress` and `PromptWidget` draw rescue progress. Downed players cannot walk, shoot, reload, switch, or take items; enemy brains select the nearest standing player. Playing and WaveBreak enter GameOver only when no player has positive health.
+- AI 隊友（G51）用同一個 `revive` action 救人（`ReviveBehaviour` 設 `BotCommand.revive`，`BotSeat` 只在值變了的時候送 `action {kind:'revive', holding}`），沒有另一套規則。真人全倒、AI 還站著時遊戲繼續（沒有人有正的血量才 GameOver，規則沒改）；AI 被打倒後就是全滅。
 - With `?play=1&debug=1`, `__gameDebug.spawnTeammate()` creates a stationary fake teammate and returns its ID. `kill(id)` downs that player (omitting ID targets the local player); `holdRevive(holding, ownerId)` supplies rescue input; `moveTeammate(id, x, z)` changes position for cancellation checks. `snapshot().players` contains IDs, downed flags, and health. A fake teammate may rescue the local player through `holdRevive(true, mateId)`.
 
 ## G15 / G16b Team HUD
@@ -673,6 +698,7 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - 出怪：`WaveTable.js` 的 `SPAWN_TYPES`（`ENEMY_TYPES` 加 `pouncer`）是加權出怪（`horde`、`stream`、`ambush` 的 `types`）可以寫的種類；波次表（第幾波各幾隻）仍用 `ENEMY_TYPES`，沒有撲擊者。第一章 `horde.types` 3（約 2.9%，`ramp` 最前面兩個點設 0，開頭一段路不會出現）和 `bend` 組 4（約 4%）；第二章 `stream.types` 4（約 3.8%）；第三章（兩層樓和頂樓 Boss 戰）沒有。
 - 除錯：`?play=1&debug=1` 時 `__gameDebug.spawnEnemy(type, x, z)` 在指定位置放一隻（回傳 id），`snapshot().enemies` 多了 `type` 和 `pose`，`snapshot().pinned` 是本機玩家有沒有被壓住。
 - 測試：`PinnedState.test.js`、`PinnedInput.test.js`、`PouncerStates.test.js`（預警時間、撲的時間、命中與撲空）、`PouncerPin.test.js`（持續傷害、被打死或打下來、4 秒自己掙脫、倒地放開）、`PouncerFactory.test.js`、`PinnedHud.test.js`（HUD、快照、client 不能開火）、`PouncerBody.test.js`、`PouncerLevels.test.js`、`PouncerSession.test.js`（用 `createSession` 的真 Session 跑一次）。
+- AI 隊友（G51）會優先打壓住隊友的那一隻（`RescuePinnedBehaviour`，不管旁邊有沒有更近的殭屍），站穩打到它死或被打下來。
 - 隊友被壓（G67）：其他人的畫面也要知道誰被撲倒了。`PlayerStatus.mates`／`SnapshotStatus.mates` 的每筆多一個 `pinned`（單機讀 `player.pinned`，線上讀快照玩家的 `pinned`），`status.pinnedMates` 是「被壓住且還沒倒地的隊友」的顯示名字（同一個 `mate.name`，和隊友面板一樣），由不碰 DOM 的 `ui/hud/logic/PinnedTeammates.names(mates, out)` 算，`out` 重用不配置新陣列；本機玩家不在 `mates` 裡，所以看不到自己的名字，自己那行 `health.pinned` 不變。`ui/hud/PinnedAlertWidget.js`（`HudWidget` 子類，`SurvivalHud.standard()` 在 `TeamWidget` 後面註冊）每個被壓的隊友畫一行：`health.pinnedMate`（zh-TW「{name}被撲倒了！快支援他」、en `{name} IS PINNED - HELP THEM`），好幾人就一人一行往下疊，脫困或倒地（改由隊友面板的 DOWN 接手）就消失；名單沒變就不寫 DOM。位置在畫面上中、事件字卡下面（`top: 31%`，置中，`hud.css` 的 `.hud-pinned-alert`）。單機沒有真隊友，`pinnedMates` 永遠是空陣列，widget 隱藏，但單機和線上走同一條路。測試：`PinnedTeammates.test.js`、`PinnedTeammateStatus.test.js`（單機和快照）、`PinnedAlertWidget.test.js`（兩種語言、疊行、整個 HUD）、`HudLayout.test.js`。
 
 ## 殭屍的打擊感（G31）
