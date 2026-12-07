@@ -138,6 +138,7 @@ flowchart TD
 - **單人模式**：主選單按「單人模式」先到設定畫面（見〈單機 AI 隊友（G70）〉），按「開始」之後才是下面的流程：等於選了第一章（`CHAPTERS` 的第一筆），走上面同一條 `ChapterLauncher` 路線：有開場過場先播，播完回到第一章的 `ChapterStartScreen`，點一下開打。按太快、過場頁面還在檢查時，會等檢查完才走，所以不會漏播（`MenuHud.#startStory`）。
 - **叫出選章節**：在主選單 **2 秒內連按 5 次 C**。畫面上沒有入口，按鍵提示也不寫。偵測是純邏輯 `SecretKeySequence`（`web/js/ui/hud/logic/SecretKeySequence.js`）：只看實體按鍵（`KeyboardEvent.code`，所以中文輸入法、鍵盤配置都一樣），按住不放的重複、Ctrl／Alt／⌘＋C（複製）不算，中間按了別的鍵就重數，在文字輸入框裡打字也不算。只有主選單會偵測；`MainMenuScreen` 的 `shortcuts` 選項可以註冊更多組隱藏快捷鍵，不用改 `onKey`。
 - **網址備案**：網址加 `&chapters=1`，「單人模式」就照舊先進選章節畫面（給不方便按鍵的 demo 情境，例如觸控板簡報）。
+- **測試用捷徑**（G100）：網址加 `&start=1`（要和 `play=1` 一起），不播片頭、不進主選單，直接是網址上那一層所屬章節的「第 N 章　章名／點一下開始」，單人模式（AI 隊友照設定）。任何一層都行，例如 `?level=ch3_2f&play=1&start=1`、`?level=ch3_roof&play=1&start=1`；不屬於任何一章的關卡照原本流程。不帶參數時流程不變。判斷在 `StartShortcut`（`web/js/level/StartShortcut.js`，純邏輯），和 `ChapterTicket` 一樣交給 `installGameplay` 的 `chosen`。
 
 ## 結算畫面的兩個選擇
 
