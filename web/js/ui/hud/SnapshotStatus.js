@@ -1,4 +1,5 @@
 import { PlayerStatus } from './PlayerStatus.js';
+import { PinnedTeammates } from './logic/PinnedTeammates.js';
 
 /**
  * PlayerStatus filled from a NetworkedSession instead of a GameSession, so every HUD widget
@@ -58,6 +59,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.health = me ? me.health : 0;
     this.maxHealth = me?.maxHealth > 0 ? me.maxHealth : 100;
     this.down = Boolean(me?.downed);
+    this.pinned = Boolean(me?.pinned);
     this.readStamina(this.controller);
     const ammo = me ? view.ammo : null;
     this.armed = Boolean(spec) && ammo !== null && spec.usesAmmo;
@@ -112,7 +114,19 @@ export class SnapshotStatus extends PlayerStatus {
     this.enemies = count;
     this._copyMates(view, playerId);
     this._copyTeam(view, playerId);
+    this._copyResults(view, playerId);
     return this;
+  }
+
+  /** The server's per-player result rows (snapshot `stats`), with names and heroes from the roster; empty until the run has ended. */
+  _copyResults(view, playerId) {
+    const rows = view.canRestart && Array.isArray(view.latest?.stats) ? view.latest.stats : [];
+    this.results.length = 0;
+    for (const row of rows) {
+      this.results.push({ id: row.id, kills: row.kills, revives: row.revives, downs: row.downs, weapon: row.weapon ?? null,
+        name: PlayerStatus.nameOf({ name: view.nameOf(row.id), id: row.id }), hero: view.heroOf?.(row.id) ?? null,
+        you: row.id === playerId });
+    }
   }
 
   _copyTeam(view, playerId) {
@@ -159,7 +173,7 @@ export class SnapshotStatus extends PlayerStatus {
     let count = 0;
     for (const other of players) {
       if (other.id === playerId) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false, hero: null });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null });
       const name = PlayerStatus.nameOf({ name: view.nameOf(other.id), id: other.id });
       if (mate.id !== other.id || mate.name !== name) {
         mate.id = other.id;
@@ -168,10 +182,12 @@ export class SnapshotStatus extends PlayerStatus {
       mate.health = other.health;
       mate.maxHealth = other.maxHealth > 0 ? other.maxHealth : 100;
       mate.down = Boolean(other.downed);
+      mate.pinned = Boolean(other.pinned);
       mate.healing = Boolean(other.healing);
       mate.hero = view.heroOf?.(other.id) ?? null;
       count++;
     }
     this.mates.length = count;
+    PinnedTeammates.names(this.mates, this.pinnedMates);
   }
 }

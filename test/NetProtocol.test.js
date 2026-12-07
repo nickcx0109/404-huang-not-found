@@ -160,3 +160,14 @@ test('parseServerMessage accepts any error code string, including future ones', 
     assert.deepEqual(parseServerMessage(JSON.stringify({ t: 'error', code })), { t: 'error', code });
   }
 });
+
+test('parseServerMessage takes snapshot result rows and drops a snapshot with a malformed one', () => {
+  const row = { id: 'p1', kills: 4, revives: 1, downs: 2, weapon: 'rifle' };
+  for (const stats of [undefined, [], [row], [row, { ...row, id: 'p2', weapon: null }]]) {
+    const message = { ...COMPLETE.snapshot, stats };
+    assert.deepEqual(parseServerMessage(JSON.stringify(message)), JSON.parse(JSON.stringify(message)));
+  }
+  for (const stats of [{}, [{ ...row, id: 3 }], [{ ...row, kills: '4' }], [{ ...row, downs: null }], [{ ...row, weapon: 7 }], [null]]) {
+    assert.equal(parseServerMessage(JSON.stringify({ ...COMPLETE.snapshot, stats })), null, JSON.stringify(stats));
+  }
+});

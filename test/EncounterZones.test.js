@@ -134,7 +134,7 @@ test('the trickle is null until the players stand in a cleared zone', () => {
   release(groups.b);
   zones.update(0.1, ctx);
   assert.equal(zones.inClearedZone, true);
-  assert.deepEqual({ ...zones.trickle }, { maxAlive: 2, interval: 6 });
+  assert.deepEqual({ ...zones.trickle }, { maxAlive: 2, interval: 6, batch: 1, quietSeconds: 0, perExtraPlayer: { batch: 0, maxAlive: 0 } });
   ctx.players[0].controller.z = -60; // into the next zone, whose group has not been put out
   zones.update(0.1, ctx);
   assert.equal(zones.inClearedZone, false);
@@ -180,4 +180,41 @@ test('GuardPost is what tells a zone\'s zombies apart', () => {
   const group = new AmbushGroup({ id: 'a', x: 0, z: 0, radius: 1, count: 1, wakeDistance: 18 });
   group.begin(1, 10);
   assert.ok(group.post instanceof GuardPost);
+});
+
+test('the trickle stays quiet for quietSeconds after a zone is cleared, counted in update time', () => {
+  const groups = groupSet();
+  const events = new EventBus();
+  const settings = { ...SETTINGS(), trickle: { maxAlive: 8, interval: 6, batch: 4, quietSeconds: 18 } };
+  const zones = new EncounterZones(settings, { guide: guide(), groups: () => Object.values(groups) });
+  const ctx = { players: [player(-5)], enemies: [], events };
+  zones.start(1, ctx);
+  zones.update(10, ctx); // 10 s pass before anything is cleared
+  assert.equal(zones.trickle, null);
+  release(groups.a);
+  release(groups.b);
+  zones.update(0, ctx);
+  assert.equal(zones.clearedAt[0], 10, 'noted in simulated time');
+  assert.equal(zones.trickle.maxAliveFor(3), 0, 'quiet: nothing may be alive');
+  assert.equal(zones.trickle.batchFor(3), 0, 'and no batch comes');
+  zones.update(17.9, ctx);
+  assert.equal(zones.trickle.maxAliveFor(1), 0, 'still quiet 17.9 s after the clear');
+  zones.update(0.1, ctx);
+  assert.equal(zones.trickle, zones.settings.trickle, 'the real trickle at 18 s');
+  assert.equal(zones.trickle.maxAliveFor(1), 8);
+  assert.equal(zones.trickle.batchFor(1), 4);
+});
+
+test('a new run starts the clock and the zones over', () => {
+  const groups = groupSet();
+  const settings = { ...SETTINGS(), trickle: { maxAlive: 8, interval: 6, quietSeconds: 5 } };
+  const zones = new EncounterZones(settings, { guide: guide(), groups: () => Object.values(groups) });
+  const ctx = { players: [player(-5)], enemies: [], events: new EventBus() };
+  zones.start(1, ctx);
+  release(groups.a);
+  release(groups.b);
+  zones.update(3, ctx);
+  zones.start(1, ctx);
+  assert.equal(zones.elapsed, 0);
+  assert.deepEqual(zones.clearedAt, [null, null]);
 });

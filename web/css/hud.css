@@ -56,6 +56,21 @@
 .hud-screen-story { font: 1.25em/1.6 var(--type); margin: 0 0 1em; }
 .hud-game-clear-screen .hud-screen-title { color: var(--amber); }
 .hud-screen-hint { font: 1em/1.8 var(--type); margin: 2em 0; }
+/* G66: one column per player under the totals: name, then four label / number rows. */
+.hud-result-table { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5em 2.5em; margin: 1.5em 0 0; }
+.hud-result-table[hidden], .hud-result-column[hidden] { display: none; }
+.hud-result-column { min-width: 9em; text-align: left; }
+.hud-result-name {
+  font: 700 1.25em var(--num);
+  letter-spacing: 0.08em;
+  margin: 0 0 0.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--ash);
+  text-shadow: var(--edge);
+}
+.hud-result-row { display: flex; justify-content: space-between; gap: 1.5em; font: 1em/1.8 var(--type); }
+.hud-result-label { color: var(--bone); opacity: 0.7; }
+.hud-result-value { font-family: var(--num); letter-spacing: 0.06em; text-align: right; }
 .hud-screen-action {
   cursor: pointer;
   color: var(--bone);
@@ -228,6 +243,18 @@
   text-shadow: var(--edge);
 }
 .hud-health__down[hidden] { display: none; }
+/* Pinned under a zombie: the same line as being down, in the warning colour. */
+.hud-health__pin {
+  margin-bottom: 0.5em;
+  font: 1.05em var(--type);
+  letter-spacing: 0.14em;
+  color: var(--fresh);
+  white-space: pre;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-health__pin[hidden] { display: none; }
 /* Your hero's face (HeroPortrait) beside the number, round like a teammate's. */
 .hud-health.has-hero { padding-left: 4em; }
 .hud-health__face {
@@ -246,7 +273,8 @@
 .hud-health.is-low .hud-health__face,
 .hud-health.is-down .hud-health__face { border-color: var(--fresh); }
 /* The line makes your own block taller, so the teammates move up by as much. */
-.hud:has(> .hud-health.is-down) > .hud-team { bottom: 10.6em; }
+.hud:has(> .hud-health.is-down) > .hud-team,
+.hud:has(> .hud-health.is-pinned) > .hud-team { bottom: 10.6em; }
 
 .hud-health__num {
   transition: transform 0.3s ease-out;
@@ -980,6 +1008,28 @@
   text-shadow: var(--edge);
   filter: var(--hud-rough, none);
 }
+
+/* ---- a teammate is pinned, upper middle under the event card ----------------- */
+
+.hud-pinned-alert {
+  left: 0;
+  right: 0;
+  top: 31%;
+  text-align: center;
+  pointer-events: none;
+}
+.hud-pinned-alert[hidden] { display: none; }
+.hud-pinned-alert__line {
+  margin-bottom: 0.35em;
+  font: 1.15em var(--type);
+  letter-spacing: 0.14em;
+  color: var(--fresh);
+  white-space: pre;
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-pinned-alert__line[hidden] { display: none; }
 
 /* ---- teammates, bottom left above the player's health ---------------------- */
 

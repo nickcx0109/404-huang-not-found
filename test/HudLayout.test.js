@@ -36,3 +36,16 @@ test('the boss bar sits top centre and never on the status line, the countdown o
   assert.doesNotMatch(rule('.hud-boss__fill'), /transition: (?!transform)/, 'only transform is animated');
   assert.match(css, /prefers-reduced-motion[\s\S]*\.hud-boss__fill \{\s*transition: none;/, 'and not at all without motion');
 });
+
+test('the pinned-teammate alert sits upper middle under the event card, clear of the top bars and the health corner', () => {
+  const alert = rule('.hud-pinned-alert');
+  assert.match(alert, /left: 0;[\s\S]*right: 0;/, 'centred across the screen');
+  assert.match(alert, /text-align: center/);
+  const card = parseFloat(/top: ([\d.]+)%/.exec(rule('.hud-card'))[1]);
+  const top = parseFloat(/top: ([\d.]+)%/.exec(alert)[1]);
+  assert.ok(top > card + 10, 'under the event card text, which starts at 17% and is 3.4em tall');
+  assert.ok(top < 40, 'above the crosshair');
+  assert.doesNotMatch(alert, /bottom:/, 'it does not enter the bottom left corner');
+  assert.match(css, /\.hud-pinned-alert\[hidden\] \{ display: none; \}/);
+  assert.match(css, /\.hud-pinned-alert__line\[hidden\] \{ display: none; \}/);
+});

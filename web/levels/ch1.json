@@ -1282,13 +1282,13 @@
     "rest": { "sleepDistance": 40, "wakeDistance": 24, "aheadAngle": 75, "maxDormant": 120, "drift": 1, "interval": 0.25, "wakePerCheck": 3 },
     "directions": { "front": 0.6, "sides": 0.4, "back": 0 },
     "arcs": { "front": 90, "back": 180 },
-    "types": { "walker": 55, "runner": 33, "tank": 4, "exploder": 8 },
+    "types": { "walker": 55, "runner": 33, "tank": 4, "exploder": 8, "pouncer": 3 },
     "route": [[0, 8], [0, -100], [90, -100], [90, -194]],
     "sight": { "verticalHalfAngle": 45, "eyeHeight": 1.7, "heights": [0.1, 0.9, 1.4, 1.85], "halfWidth": 0.55, "cover": [], "trunkScale": 0.8, "boxCover": false },
     "woods": { "inner": 6.6, "outer": 8.1 },
     "zones": {
       "clearedAlive": 2,
-      "trickle": { "maxAlive": 2, "interval": 6 },
+      "trickle": { "quietSeconds": 18, "interval": 6, "batch": 4, "maxAlive": 8, "perExtraPlayer": { "batch": 3, "maxAlive": 6 } },
       "list": [
         { "id": "camp", "to": 0.32, "groups": ["camp", "truck"] },
         { "id": "bend", "to": 0.53, "groups": ["bend", "mid"] },
@@ -1299,8 +1299,8 @@
     },
     "ramp": {
       "points": [
-        { "at": 0, "strength": 0.35, "types": { "runner": 0.3 } },
-        { "at": 0.2, "strength": 0.35, "types": { "runner": 0.3 } },
+        { "at": 0, "strength": 0.35, "types": { "runner": 0.3, "pouncer": 0 } },
+        { "at": 0.2, "strength": 0.35, "types": { "runner": 0.3, "pouncer": 0 } },
         { "at": 0.6, "strength": 1 }
       ]
     }
@@ -1314,7 +1314,7 @@
     "groups": [
       { "id": "camp", "at": [0, -46], "radius": 6, "count": 5, "types": { "walker": 85, "runner": 15 } },
       { "id": "truck", "at": [0, -72], "radius": 6, "count": 6, "types": { "walker": 85, "runner": 15 } },
-      { "id": "bend", "at": [-1, -98], "radius": 6, "count": 7, "types": { "walker": 70, "runner": 25, "exploder": 5 } },
+      { "id": "bend", "at": [-1, -98], "radius": 6, "count": 7, "types": { "walker": 66, "runner": 25, "exploder": 5, "pouncer": 4 } },
       { "id": "mid", "at": [30, -100], "radius": 6, "count": 7 },
       { "id": "cabin", "at": [62, -99], "radius": 6, "count": 8 },
       { "id": "corner", "at": [90, -118], "radius": 6, "count": 8 },

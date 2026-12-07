@@ -174,6 +174,9 @@ classDiagram
 | Command／Registry（連線動作） | `ActionRegistry` 依 `action.kind` 找 `ActionHandler` 子類（`FireAction`、`SwitchAction`、`ReviveAction`…），轉成 Session 原本的 `*_REQUESTED` 命令，沒有 switch |
 | Observer（事件轉送） | `EventRelay` 訂閱 Session 的 EventBus，依 `RelayedEvent` 清單把事件抄成純資料送給房間裡每個人 |
 | Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`、`StoryBeatSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
+| State（撲擊者） | `Pouncer` 的攻擊是一台小狀態機，沿用 session 的同一個 `core/StateMachine` 和 `core/State`：`PouncerState` 子類 `StalkState`（保持距離）、`CrouchState`（蹲下預警）、`LeapState`（直線飛撲）、`PinState`（壓住並抓）、`RecoverState`（落地硬直）；`Pouncer.update` 只問目前的狀態，沒有 `switch`，要換階段就 `go('名稱')` |
+| Status effect（被壓住） | `PinnedState` 是掛在 `CombatPlayer.pin` 的狀態效果（和 G21 的 `TimedEffects` 同一類：玩家自己持有、`update` 時過期、倒地時 `clearEffects` 清掉）；`GameSession.canAct`、`isRooted`、`ReviveInteraction.targetFor` 只問 `player.pinned`，不認識撲擊者 |
+| Strategy＋Registry（撲擊者的腦和身體） | `PouncerBrain extends Brain` 選目標後讓狀態機動；身體樣子登記在 `play/bodies/zombieBodies.js`（`addPouncerParts`），姿勢登記在 `zombieMotion.js` 的 `zombieStance` 表，`ZombieMeshes`、`EnemyViewSet` 都不判斷種類 |
 | Strategy／Registry（受擊反應） | `HitReactions` 依武器 id（沒有就依傷害種類）查出一個 `HitReaction`：停頓、推開、身體後仰、頭往後甩、停格、鏡頭晃動各多少。和 `SlashStyles` 一樣，加武器只多一行 `register`，武器類別裡沒有 `if` |
 | Observer（G31） | `HitReactionSystem` 聽 `ENTITY_DAMAGED` 啟動殭屍的 `Stagger`；`BloodOnHit` 聽同一個事件噴血；`HitShake`、`HitStop` 聽自己這位玩家打出去的傷害 |
 | Observer（G46） | `AutoReload` 聽 `WEAPON_FIRED`，彈匣打空且備彈未盡就送 `RELOAD_REQUESTED`；`GameSession` 建立並在 `dispose()` 取消，所以單機和 server 都有，client 預測的槍聲（`predicted`）不算 |
@@ -196,6 +199,9 @@ classDiagram
 | `ENTITY_DAMAGED` | `entity.damaged` | `{entity,info,amount,health}`；Damageable 通知，amount 為實際扣血 |
 | `ENTITY_DIED` | `entity.died` | 同上；Damageable 通知，單一生命只發一次 |
 | `ENTITY_HEALED` | `entity.healed` | `{entity,sourceId,amount,health}`；`Damageable.heal` 通知，amount 為實際補的血 |
+| `KILL_RECORDED` | `game.kill-recorded` | `{killerId,weaponId,enemyId}`；`GameSession.recordDeath` 把一隻殭屍算進 `kills` 的同時通知（G66），`weaponId` 是 `DamageInfo.weaponId`，沒有就是 `null`。不轉送到線上 |
+| `PLAYER_DOWNED` | `player.downed` | `{ownerId}`；`DownedHealth` 在玩家血量歸零倒地的那一刻通知一次（G66）。不轉送到線上 |
+| `PLAYER_REVIVED` | `player.revived` | `{ownerId,targetId}`；`ReviveInteraction` 救起人時通知，`ownerId` 是救人的、`targetId` 是被救的（G66）。不轉送到線上 |
 | `AMMO_REFILLED` | `ammo.refilled` | `{ownerId,crateId}`；彈藥箱補滿時通知 |
 | `ITEM_THROWN` | `item.thrown` | `{ownerId,itemId,effect}`；`ThrowFire` 通知 |
 | `EXPLODED` | `effect.exploded` | `{kind,x,y,z,radius,ownerId}`；手榴彈爆炸通知，`EffectViews` 畫閃光 |
@@ -275,7 +281,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - 只有 `play=1` 才裝：`installGameplay` 呼叫 `audio/installAudio.js`，它回傳的物件放進 `gameViews` 每幀 `update`。瀏覽器規定要先點一下或按鍵才會出聲，`WebAudioOutput.unlock()` 在第一次 `pointerdown`／`keydown` 才建立 AudioContext。遊戲暫停（滑鼠解鎖）時 `installAudio` 聽 `pointerlockchange` 呼叫 `pause()` 讓 AudioContext 停住，電鋸的循環聲和正在播的音效一起停，暫停中按鍵也不會喚醒；鎖回滑鼠時 `resume()`。
 - 分兩層：`SoundBoard`（純邏輯，有測試）決定播什麼、多大聲、左右聲道；`WebAudioOutput`（瀏覽器）決定聽起來怎樣。`SoundBoard` 用 `SpatialMix` 把世界座標換成左右 pan 和距離音量（30 m 外聽不到），`cooldown` 防止同一個音效疊太多次，`hold`／`loop` 管電鋸這種持續的聲音。
-- 規則都是 `SoundRule` 子類，只聽事件：`WeaponSounds`（自己的 `WEAPON_FIRED`、`WEAPON_CHANGED`、`WEAPON_RELOADED`，用 `register(武器 id, { fire, hit, held, working, casing, round, reload })` 查表；`round` 是一發一發裝時每發的聲音，`reload` 是換彈完成的聲音，被開火打斷的換彈不播）、`HitSounds`（自己子彈的命中、爆頭、擊殺）、`PlayerSounds`（受傷、治療、丟東西）、`PickupSounds`（`register(武器 id, 音效)`：槍是金屬卡榫聲、刀和電鋸是拿起重物的聲音，沒登記的補給品是塞進包包的沙沙聲；彈藥箱是壓子彈的喀喀聲。不用叮咚提示音）、`ZombieSounds`（`register(敵人類別, { spawn, groan, death })`，沒登記的用 `Enemy` 的；隨機一隻每 1.5～3.5 秒叫一聲）、`WorldSounds`（爆炸、波次開始、清完、結束）、`StoryBeatSounds`（`register(beat, 音效)`，表在 `audio/storyBeatCues.js`；同一刻的兩個 beat 相隔 0.6 秒播，用 `SoundBoard.later`）、`TeammateWeaponSounds`（只有線上才裝：隊友的 `WEAPON_FIRED` 在隊友的位置播，用和 `WeaponSounds` 同一張武器音效表的 `fire`／`hit`，不播電鋸循環；自己的槍不歸它管；槍聲傳得比較遠，用 `SoundBoard.play` 的 `range` 改成 60 m）。武器音效表在 `installAudio.js` 的 `WEAPON_CUES`，新武器加一行，兩個規則都會有。
+- 規則都是 `SoundRule` 子類，只聽事件：`WeaponSounds`（自己的 `WEAPON_FIRED`、`WEAPON_CHANGED`、`WEAPON_RELOADED`，用 `register(武器 id, { fire, hit, held, working, casing, round, reload })` 查表；`round` 是一發一發裝時每發的聲音，`reload` 是換彈完成的聲音，被開火打斷的換彈不播）、`HitSounds`（自己子彈的命中、爆頭、擊殺）、`PlayerSounds`（受傷、治療、丟東西）、`PickupSounds`（`register(武器 id, 音效)`：槍是金屬卡榫聲、刀和電鋸是拿起重物的聲音，沒登記的補給品是塞進包包的沙沙聲；彈藥箱是壓子彈的喀喀聲。不用叮咚提示音）、`ZombieSounds`（`register(敵人類別, { spawn, groan, death, groanEvery })`，沒登記的用 `Enemy` 的，表在 `audio/zombieVoices.js`；隨機一隻每 1.5～3.5 秒叫一聲；叫之前先問 `enemy.canGroan()`，預設 true；撲擊者登記 `groanEvery: [5, 9]`，每隻自己計時、不搶共用的叫聲，只在走動（`Pouncer.canGroan()`，pose 為空）時發出小丑般的狂笑 `pouncer_laugh`，蹲下、跳、壓住、恢復時不笑，計時到了就等回到走動再笑；線上靠快照的 `pose` 寫進替身的 `snapshotPose`，一樣會笑）、`WorldSounds`（爆炸、波次開始、清完、結束）、`StoryBeatSounds`（`register(beat, 音效)`，表在 `audio/storyBeatCues.js`；同一刻的兩個 beat 相隔 0.6 秒播，用 `SoundBoard.later`）、`TeammateWeaponSounds`（只有線上才裝：隊友的 `WEAPON_FIRED` 在隊友的位置播，用和 `WeaponSounds` 同一張武器音效表的 `fire`／`hit`，不播電鋸循環；自己的槍不歸它管；槍聲傳得比較遠，用 `SoundBoard.play` 的 `range` 改成 60 m）。武器音效表在 `installAudio.js` 的 `WEAPON_CUES`，新武器加一行，兩個規則都會有。
 - 音檔在 `web/assets/sfx/`：刀、爆炸、殭屍從舊專案複製（CC0）；五把槍的槍聲（`gun/`）來自 gunsoundeffect.com；電鋸剪自 BigSoundBank 的 Stihl MS260 錄音（CC0，G28b，`tools/audio/cut_chainsaw.py`）；其他（換彈、一發一發裝、彈殼、子彈打中、受傷、撿東西、丟東西、波次）在 `real/`，來自 BigSoundBank 和 OpenGameArt（CC0，G28，`tools/audio/cut_sfx.py` 剪）。來源都在 `CREDITS.md`。`manifest.json` 是「音效名稱 → 檔名（陣列就隨機挑）」。`SynthSounds.js` 的合成配方只在音檔載入前或載入失敗時出現。
 - 受傷聲：`PlayerSounds` 用 `volume` 1.35 和 `duck: true` 播 `hurt`；`WebAudioOutput` 讓它走自己的 bus（仍受音效音量滑桿控制），同時用 `DuckEnvelope` 把其他音效和音樂壓低約 6 dB 約 0.3 秒再回來，所以槍聲和殭屍叫聲裡也聽得到。`hurt` 的 `cooldown` 是 0.35 秒：被三隻圍住每秒約響兩到三次，不會疊成噪音。
 - 手槍、衝鋒槍、步槍、狙擊槍開槍後 0.45 秒有彈殼落地聲（`WEAPON_CUES` 的 `casing`，`WeaponSounds` 用 `SoundBoard.later` 照遊戲時鐘延遲，暫停時一起停）。
@@ -348,23 +354,23 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ### G47 一區一區清（`EncounterZones`）
 
-G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上「區」的概念：把路切成幾區，清空一區後那一區的隨機細流再壓低，讓玩家可以停下來撿東西、換彈，進下一區才再來一群。關卡檔 `horde.zones`（要有 `horde.route`；沒寫的關卡照舊，第二、三章沒有）：
+G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上「區」的概念：把路切成幾區，清空一區後那一區的隨機生怪改成「先安靜 18 秒喘口氣，之後每 6 秒一批，單人每批 4 隻、場上最多 8 隻，每多一人每批多 3 隻、上限多 6 隻」（G63 改成一批一批來，G64 加上喘口氣和照人數調整；原本是壓成零星一兩隻），讓玩家清完一區後還要面對一波波追上來的殭屍、邊走邊打進下一區。關卡檔 `horde.zones`（要有 `horde.route`；沒寫的關卡照舊，第二、三章沒有）：
 
 ```json
 "zones": {
   "clearedAlive": 2,
-  "trickle": { "maxAlive": 2, "interval": 6 },
+  "trickle": { "quietSeconds": 18, "interval": 6, "batch": 4, "maxAlive": 8, "perExtraPlayer": { "batch": 3, "maxAlive": 6 } },
   "list": [ { "id": "camp", "to": 0.32, "groups": ["camp", "truck"] }, ... ]
 }
 ```
 
-- `ZoneSettings`（`game/horde/`，由 `HordeSettings.zones` 讀）：`list` 依序把路切成幾段，`to` 是路線進度（0～1）的終點，起點是上一區的 `to`，最後一區要到 1；`groups` 是這一區的 `ambush.groups` 的 id，一個 id 只能在一區。`clearedAlive`：這一區的固定群都放完後，還活著的（站在這一區崗哨下的）殭屍剩這麼多以下，就算「已清空」。`trickle`：清空的區裡，隨機生怪最多同時活幾隻、兩隻之間至少隔幾秒。欄位錯誤會帶路徑丟錯。
-- `EncounterZones`（`game/`，`WaveDirector` 的子類別、從不生怪）：每一步看最前面那位活著的玩家走到路線的幾成（只增不減，回頭不會讓清掉的區重來），算出目前在哪一區；每一區的所有群都 `done`、而且屬於這些群的殭屍（用 `GuardPost` 辨認）活著的不超過 `clearedAlive`，就標成已清空並發一次 `EVENTS.ZONE_CLEARED { zoneId, index }`。清空是永久的。`trickle` 屬性：玩家所在的區已清空才有值，否則是 `null`。
-- `ZoneRamp`（`game/horde/`，`HordeRamp` 的 Decorator）：包住原本的 `RouteHordeRamp`，`count()` 取原本和 `trickle.maxAlive` 的較小者，`interval()` 取原本和 `trickle.interval` 的較大者，只會更少、更慢，不會更多；種類比例照舊。`AmbientHordeDirector` 沒有加任何判斷，它本來就問 ramp。所以每一區的強度還是照 `HordeRamp`（越後面越強），清空後只是再壓低。
+- `ZoneSettings`（`game/horde/`，由 `HordeSettings.zones` 讀）：`list` 依序把路切成幾段，`to` 是路線進度（0～1）的終點，起點是上一區的 `to`，最後一區要到 1；`groups` 是這一區的 `ambush.groups` 的 id，一個 id 只能在一區。`clearedAlive`：這一區的固定群都放完後，還活著的（站在這一區崗哨下的）殭屍剩這麼多以下，就算「已清空」。`trickle`（讀成 `ZoneTrickle`）：清空的區裡，單人時隨機生怪最多同時活幾隻（`maxAlive`）、幾秒來一次（`interval`）、一次來幾隻（`batch`，整數 1 以上，沒寫就是 1）；`quietSeconds`（0 以上，沒寫就是 0）是清空後先完全不生怪的秒數；`perExtraPlayer { batch, maxAlive }`（0 以上，沒寫就是 0）是每多一位玩家加多少，寫法和 `HordeSettings.maxAliveFor` 一樣，`maxAliveFor(players)`、`batchFor(players)` 算出實際數字。舊的關卡檔沒有新欄位也照樣能用。欄位錯誤會帶路徑丟錯。
+- `EncounterZones`（`game/`，`WaveDirector` 的子類別、從不生怪）：每一步看最前面那位活著的玩家走到路線的幾成（只增不減，回頭不會讓清掉的區重來），算出目前在哪一區；每一區的所有群都 `done`、而且屬於這些群的殭屍（用 `GuardPost` 辨認）活著的不超過 `clearedAlive`，就標成已清空並發一次 `EVENTS.ZONE_CLEARED { zoneId, index }`。清空是永久的。`trickle` 屬性：玩家所在的區沒清空是 `null`；清空後前 `quietSeconds` 秒是 `QuietTrickle`（狀態物件，`maxAliveFor()` 和 `batchFor()` 都回 0，所以什麼都不生；時間是每步 `update(dt)` 累加的模擬時間，不用牆上時鐘，每區各記清空的時間 `clearedAt`）；之後才是 `ZoneTrickle`。`EVENTS.ZONE_CLEARED` 還是會發、也還是轉給線上玩家（別的程式可以聽），只是 HUD 不再顯示提示。
+- `ZoneRamp`（`game/horde/`，`HordeRamp` 的 Decorator）：包住原本的 `RouteHordeRamp`，清空的區裡 `count()` 直接是 `trickle.maxAliveFor(人數)`、`interval()` 直接是 `trickle.interval`、`batch()` 是 `trickle.batchFor(人數)`，人數是 `survey(standing)` 看到的還站著的玩家（倒地的不算；取代原本的，不是只往下壓；所以可以比原本的 6 隻、4 秒更多更快）；沒清空的區原樣穿過去。種類比例照舊，照 `HordeRamp`（越後面越強）。`HordeRamp.batch()`（基底回 1）是一次生幾隻的多型方法，`AmbientHordeDirector` 等間隔時間到，就生到 `ramp.batch()` 隻為止，每隻都照原本的規則（不在玩家後方、不在視線內、從樹林邊緣、`DirectionMix`／`HordeSight`／`FoliageCover`），場上活的到了 `count()` 或找不到合適的點就提早收，然後才開始算下一個間隔；導演裡沒有任何關卡判斷。沒清空的區和第二、三章 `batch()` 都是 1，行為和以前一樣。
 - 接法：`directors.js` 的 `ambush` 那一列，`horde.zones` 有寫才建 `EncounterZones`，把 `ambient.ramp` 換成 `ZoneRamp`，並把 `EncounterZones` 放進 `LayeredDirector` 的最後一個部分（`spawned[2]` 恆為 0）。zones 裡寫了 `ambush.groups` 沒有的 id 會在建導演時丟錯。單機和 server 都經過 `createSession()`，規則一樣；`ZONE_CLEARED` 由 `EventRelay` 轉給線上玩家，`NetEventTranslator` 照名稱再發一次。
-- HUD：`EventCard` 聽 `ZONE_CLEARED`，上方顯示「這一區安全了，往前走」／`AREA CLEAR - MOVE UP`（`card.zoneSafe`）。
-- 第一章五區（路線進度）：`camp` 0～0.32（`camp`、`truck`，11 隻）、`bend` ～0.53（`bend`、`mid`，14 隻）、`cabin` ～0.70（`cabin`，8 隻）、`corner` ～0.88（`corner`、`wrecks`，17 隻）、`finale` ～1（`last_leg`、`car`，16 隻）。清空後隨機細流最多 2 隻、每 6 秒一隻（原本最多 6 隻、每 4 秒）。
-- 驗收：`test/ZoneSettings.test.js`、`test/EncounterZones.test.js`、`test/ZoneRamp.test.js`、`test/Ch1EncounterZones.test.js`（資料涵蓋所有群、真的 `createSession` 走到第一區清空）、`test/ZoneClearedRelay.test.js`、`test/HudSurvivalHud.test.js`。
+- HUD：沒有提示（G63 拿掉了「這一區安全了」，`EventCard` 不再聽 `ZONE_CLEARED`）。
+- 第一章五區（路線進度）：`camp` 0～0.32（`camp`、`truck`，11 隻）、`bend` ～0.53（`bend`、`mid`，14 隻）、`cabin` ～0.70（`cabin`，8 隻）、`corner` ～0.88（`corner`、`wrecks`，17 隻）、`finale` ～1（`last_leg`、`car`，16 隻）。清空後先安靜 18 秒，之後每 6 秒一批：1 人每批 4 隻、場上最多 8 隻；2 人 7／14；3 人 10／20（原本最多 6 隻、每 4 秒一隻）。
+- 驗收：`test/ZoneSettings.test.js`、`test/EncounterZones.test.js`、`test/ZoneRamp.test.js`、`test/Ch1EncounterZones.test.js`（資料涵蓋所有群、真的 `createSession` 走到第一區清空、清空後 18 秒內不生怪、之後單人每批 4 隻不超過 8 隻、三人每批最多 10 隻不超過 20 隻）、`test/AmbientHordeBatch.test.js`（導演一次生一批）、`test/HordeRamp.test.js`、`test/ZoneClearedRelay.test.js`。
 - 調整：改 `ch1.json` 的 `horde.zones`（邊界、哪些群算同一區、門檻、細流），不用改程式。
 
 ## 新增武器
@@ -416,7 +422,7 @@ G54 之後第一章已經是「每區一大群、打完不補」，G47 再補上
 ## 新增敵人類型
 
 殭屍近戰的高低差規則（`enemies/AttackReach.js`，數字在 `enemies/attackReachSettings.js`）：`Enemy.canAttack` 先比雙方腳底高度，目標比殭屍高超過 `up`（1 公尺）或低超過 `down`（1 公尺）就打不到，單機和 server 共用同一份 `Enemy`，所以兩邊一樣。殭屍不會爬箱子，玩家站地面、起跳（最高約 0.81 公尺）、站在 1 公尺以下的矮箱上都還是打得到；站在 1.1 公尺以上的高箱（第二章有 1.1、1.15、1.4）或殭屍所在樓層差超過 1 公尺的地方，近戰碰不到。這是刻意只擋高箱：低箱殭屍還是打得到，所以矮箱不是安全點；高箱要玩家先跳上去（一次最多爬 0.85 公尺，見 `Footing`），能站上去的地方本來就有限，站上去也只是躲近戰，仍然會被爆炸和遠程效果影響。`Exploder` 沿用同一個判定，所以也不會在高箱下點燃引信。
-已註冊 `walker`、`runner`、`tank`、`exploder`，以及第三章頂樓的 `boss`（見下面「G38 最終 Boss」）。Runner：40 HP、速度 5.4、近戰 6（共用 `Enemy` 預設）；Tank：240 HP、速度 2.5、近戰 18；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家（高度差在 `AttackReach` 範圍內、視線無遮擋）時點燃引信（`FuseState`，秒數在 `enemies/exploderSettings.js`，目前 0.7 秒），引信燒著時原地不動、身體閃紅、發出 `ENEMY_FUSE_LIT`（播嘶嘶聲）；時間到，或引信期間被打死，就立刻爆炸：以身體中心為球心、半徑 3 公尺（含目標身體半徑）內、無牆壁遮擋的存活玩家**和其他殭屍**各受 40 爆炸傷害（`effects/AreaDamage.js` 的 `damageInRadius`，`spherical`），再向自己送出致死傷害，並發出 `EXPLODED`（`kind: 'exploder'`，和手榴彈同一套火光與爆炸聲）。全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline；Session 只讓標了 `friendlyFire` 的殭屍範圍傷害打到別的殭屍。自己引爆不算玩家擊殺，引信期間被玩家打死算擊殺；爆炸打死的殭屍不算擊殺；被炸死的另一隻 Exploder 若引信正燒著也會跟著爆。每次池重生只可自爆一次；引信還沒點燃就被打死不會爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
+已註冊 `walker`、`runner`、`tank`、`exploder`、`pouncer`（見下面「G65 撲擊者」），以及第三章頂樓的 `boss`（見下面「G38 最終 Boss」）。Runner：40 HP、速度 5.4、近戰 6（共用 `Enemy` 預設）；Tank：240 HP、速度 2.5、近戰 18；兩者沿用每秒一次近戰。Exploder：50 HP、速度 4.8，接觸玩家（高度差在 `AttackReach` 範圍內、視線無遮擋）時點燃引信（`FuseState`，秒數在 `enemies/exploderSettings.js`，目前 0.7 秒），引信燒著時原地不動、身體閃紅、發出 `ENEMY_FUSE_LIT`（播嘶嘶聲）；時間到，或引信期間被打死，就立刻爆炸：以身體中心為球心、半徑 3 公尺（含目標身體半徑）內、無牆壁遮擋的存活玩家**和其他殭屍**各受 40 爆炸傷害（`effects/AreaDamage.js` 的 `damageInRadius`，`spherical`），再向自己送出致死傷害，並發出 `EXPLODED`（`kind: 'exploder'`，和手榴彈同一套火光與爆炸聲）。全部走 `DAMAGE_REQUESTED` → Session → DamagePipeline；Session 只讓標了 `friendlyFire` 的殭屍範圍傷害打到別的殭屍。自己引爆不算玩家擊殺，引信期間被玩家打死算擊殺；爆炸打死的殭屍不算擊殺；被炸死的另一隻 Exploder 若引信正燒著也會跟著爆。每次池重生只可自爆一次；引信還沒點燃就被打死不會爆。數值是此版灰盒平衡，不實作參考文件的敵人屬性成長；預設混合出怪使用上方 G3 波次資料。
 
 1. 從 `enemies/Enemy.js`、`enemies/Walker.js`、`enemies/Brain.js`、`test/Enemy.test.js` 開始，新增自己的 Enemy 子類。
 2. constructor 接收 Factory 傳入的 dependencies，呼叫 `super(dependencies,{health,speed,brain})`。所有新生命狀態在 activate 重設；有自訂狀態時覆寫 activate 並先呼叫 super。
@@ -633,6 +639,16 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - The existing `HealthWidget` / `HealthMeter` show local health at bottom right, red below 30%; ammo sits above it.
 - Debug-only `__gameDebug.damagePlayer(id, amount)` and `giveBandage(id)` support teammate HUD checks, alongside `spawnTeammate()` and `kill(id)`.
 
+## G66 結算畫面每人一欄
+
+- 過關（`VictoryScreen`）、輸了（`GameOverScreen`）和全破（`GameClearScreen`）除了原本的標題和總擊殺，下面多一排欄位：每位玩家一欄，四列：**擊殺**（這個人打死的殭屍，和 `kills` 同一個算法，各欄加起來等於總數）、**救起隊友**（`PLAYER_REVIVED` 的 `ownerId` 次數）、**倒地**（`PLAYER_DOWNED` 次數）、**最常用武器**（`WEAPON_FIRED` 次數最多的武器：開槍、揮、丟都算一次，平手取先用的；一次都沒開過顯示「-」）。選「開火次數」而不是「擊殺數」，因為手榴彈、火焰的擊殺沒有武器，開火次數每次都有 `weaponId`。
+- 純邏輯在 `game/stats/`：`PlayerStats`（一個人的計數器，`toJSON()` 是 `{id,kills,revives,downs,weapon}`）和 `MatchStats`（事件匯流排的 Observer：聽 `KILL_RECORDED`、`PLAYER_REVIVED`、`PLAYER_DOWNED`、`WEAPON_FIRED`，`rows(ids)` 照座位順序回傳每人一筆，沒做事的人是 0）。`GameSession.stats` 是它，`GameSession.results` 是 `rows`，`dispose()` 時一起放掉。
+- `PlayerStatus.results`：只在 `game-over`／`victory` 才有內容（其他時候是空陣列），每筆是 `{id,name,hero,you,kills,revives,downs,weapon}`；單機 `name` 是空字串（畫面寫「你」），`hero` 是 `null`。`SnapshotStatus` 從快照的 `stats` 填同樣的欄位，名字和英雄從房間名單來。
+- 畫面：`ResultScreen` 在總擊殺和提示之間多一個 `hud-result-table`，文字由不碰 DOM 的 `ui/hud/logic/ResultColumns` 算（標題「名字 · 英雄」，多人時自己那欄加「（你）」；武器名稱查 `item.<id>`，查不到就顯示 id）；節點每人建一次、之後只改文字，人變少時多的欄隱藏。`describe()` 只在有 `results` 時才多一個 `players` 欄位，沒有就和以前一樣（舊 server 也一樣）。字串在 `result.col.*`（zh-TW 和 en）。樣式在 `hud.css` 的 `.hud-result-*`。
+- 線上：server 的 `SnapshotWriter` 在 `state` 是 `game-over` 或 `victory` 時，每張快照多送 `stats: [{id,kills,revives,downs,weapon}]`（`GameSession.results`），其他時候沒有這個欄位；`protocol.js` 驗它的形狀。client 不自己算：房間裡每個人看到同一份。
+- 換樓層（B15）：每層是新的頁面、新的 `GameSession`，`kills` 本來就從 0 重算，這些數字也一樣只算這一層，不跨章；全破畫面顯示的是頂樓這一場。
+- 測試：`PlayerStats.test.js`、`MatchStats.test.js`、`StatEvents.test.js`（三個事件和 session 的 `results`）、`HudPlayerStatus.test.js`、`NetViewModel.test.js`（`SnapshotStatus`）、`SnapshotWriter.test.js`／`NetProtocol.test.js`（快照）、`ResultColumns.test.js`、`ResultTable.test.js`（三個畫面）。
+
 ## G21 Adrenaline / timed stat effects
 
 - `Adrenaline extends CarriedItem`: inventory slot 7 (`booster`), maximum one. Primary use consumes it instantly. `registerHealingItems(catalog)` registers bandage and adrenaline in the independent `healing` ItemDeck; healing markers deal both before repeating. Weapons and throwables never draw these items.
@@ -642,6 +658,22 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - `CombatPlayer.syncStats(time)` supplies the controller multiplier for both walking and sprinting. Expired entries are pruned after weapon updates; downing clears effects immediately, and player disposal resets the shared controller on restart/level teardown. Reviving does not restore buffs. No timers or extra event listeners are installed.
 - The existing inventory widget shows the injector icon and one-item count, and the ordinary item view shows an injector. No separate buff HUD is introduced.
 - Debug-only `__gameDebug.giveAdrenaline()` equips one injector; `fire()` uses it. `snapshot()` exposes `speedMultiplier`, `reloadRate`, and the current weapon's `reloadEndsAt` for smoke checks.
+
+## G65 撲擊者（Pouncer）
+
+原創的特殊殭屍：瘦、駝背、手臂長到膝蓋，會和玩家保持距離，蹲下一下，然後直線撲過來把人壓在地上。被壓住的人不能走、不能開槍、不能換武器、不能撿東西，要隊友把它打死或打下來；一個人玩時自己也會在幾秒後掙脫，不會卡死。
+
+- 類別：`enemies/Pouncer.js`（`extends Enemy`，生命 45、速度 4.6，比衝刺慢，所以甩得掉），腦是 `enemies/pouncer/PouncerBrain.js`（`extends Brain`，選最近的站著的玩家，已被別隻壓住的不選），攻擊是 `PouncerState` 的五個子類（`enemies/pouncer/`）。所有數字都在 `pouncerSettings.js`（凍結物件），不寫死在類別裡。
+- 階段：`StalkState` 太遠就走近、太近（< 6 m）就退開、在 6～14 m 且視線無遮擋（`LineOfSight`）且冷卻完就蹲；被逼到牆角退不了時，距離 ≥ 2 m 也會撲。`CrouchState` 蹲 0.8 秒（預警；期間被打到會被打斷，回到 `stalk` 並多等 2 秒，玩家走出 15 m 或躲到牆後也取消）。蹲完朝**當下**玩家的位置鎖定直線，`LeapState` 以 13 m/s 飛過去（弧高 1.1 m 只是畫面，判定一直在地面），碰到第一個站著的玩家（身體半徑加 0.4 m 內、高低差在 `AttackReach` 內）就壓住；撞牆或飛到線的盡頭就是撲空，進 `RecoverState`（1.4 秒，打它的空檔），之後再等 4 秒才會蹲下一次。玩家側身一步就能閃開。
+- 壓住：`PinState`。它落在玩家身後 0.6 m，每 0.5 秒抓一次（`DAMAGE_REQUESTED`，`kind: 'melee'`，傷害是 `attackDamage` 4，所以每秒 8，會被 `Difficulty.damage` 倍率影響）。三種方式放開：隊友把它打死（`PinnedState.over` 看到壞掉的 holder 就放人）；它在壓住期間累積受到 20 點傷害（`shakeOffDamage`，被打下來，不是死）；被壓住的人 4 秒後自己掙脫（`escapeSeconds`）。倒地時 `DownedHealth` 呼叫 `clearEffects()`，壓住也一併清掉。放開時撲擊者被甩到 1.5 m 外進 `recover`，玩家有 1.5 秒不會被再次壓住（`graceSeconds`）。
+- 玩家這邊：`player/PinnedState.js` 掛在 `CombatPlayer.pin`，有 `holder`、`over(time)`、`progress(time)`；`pinBy(holder, time, seconds, grace)` 和 `releasePin(time)` 是進出口。`GameSession.canAct(player)` 取代原本各處的「`canMove && alive`」：開火、換彈、副鍵、換武器、輪替、撿東西都先過它；`isRooted` 也包含 `pinned`，所以 server 的 `RemoteController` 不會移動被壓住的玩家，單機的 `MovementLock` 也一樣。`ReviveInteraction.targetFor` 不讓被壓住的人救人。
+- HUD：`PlayerStatus.pinned`（線上是 `SnapshotStatus.pinned`），`HealthWidget` 在血量上方多一行（`health.pinned`：「被撲倒了！隊友快救你」／`PINNED - TEAMMATES HELP`，倒地時換成倒地那行）。
+- 網路：同一份 `Pouncer` 在 server 的 Session 跑。快照的玩家只在被壓住時多 `pinned: true`；殭屍只在非走路時多 `pose`（`crouch`、`leap`、`pin`、`recover`）和在空中時多 `lift`（公尺），`protocol.js` 各檢查型別。`NetworkedSession.canAct` 在 `pinned` 時為假，所以線上的 `ActionForwarder` 根本不送開火。`EntityStandIns.standard()` 登記了 `pouncer`，音效和血條照常抓得到。
+- 畫面：身體在 `play/bodies/pouncerBody.js`（程序產生，沒有 GLB），外觀數字在 `zombieMotion.js` 的 `pouncer` 項；`zombieStance('crouch'|'leap'|'pin'|'recover')` 是姿勢表，`ZombieMeshes` 的 `ZombieView` 依記錄的 `pose` 以 `blendStance` 慢慢變過去，抓的時候的揮爪（`attackAt`）疊在上面。`EnemyViewSet` 讀 `record.pose` 和 `record.lift`，單機的 `localEnemyRecord` 也帶這兩欄。
+- 出怪：`WaveTable.js` 的 `SPAWN_TYPES`（`ENEMY_TYPES` 加 `pouncer`）是加權出怪（`horde`、`stream`、`ambush` 的 `types`）可以寫的種類；波次表（第幾波各幾隻）仍用 `ENEMY_TYPES`，沒有撲擊者。第一章 `horde.types` 3（約 2.9%，`ramp` 最前面兩個點設 0，開頭一段路不會出現）和 `bend` 組 4（約 4%）；第二章 `stream.types` 4（約 3.8%）；第三章（兩層樓和頂樓 Boss 戰）沒有。
+- 除錯：`?play=1&debug=1` 時 `__gameDebug.spawnEnemy(type, x, z)` 在指定位置放一隻（回傳 id），`snapshot().enemies` 多了 `type` 和 `pose`，`snapshot().pinned` 是本機玩家有沒有被壓住。
+- 測試：`PinnedState.test.js`、`PinnedInput.test.js`、`PouncerStates.test.js`（預警時間、撲的時間、命中與撲空）、`PouncerPin.test.js`（持續傷害、被打死或打下來、4 秒自己掙脫、倒地放開）、`PouncerFactory.test.js`、`PinnedHud.test.js`（HUD、快照、client 不能開火）、`PouncerBody.test.js`、`PouncerLevels.test.js`、`PouncerSession.test.js`（用 `createSession` 的真 Session 跑一次）。
+- 隊友被壓（G67）：其他人的畫面也要知道誰被撲倒了。`PlayerStatus.mates`／`SnapshotStatus.mates` 的每筆多一個 `pinned`（單機讀 `player.pinned`，線上讀快照玩家的 `pinned`），`status.pinnedMates` 是「被壓住且還沒倒地的隊友」的顯示名字（同一個 `mate.name`，和隊友面板一樣），由不碰 DOM 的 `ui/hud/logic/PinnedTeammates.names(mates, out)` 算，`out` 重用不配置新陣列；本機玩家不在 `mates` 裡，所以看不到自己的名字，自己那行 `health.pinned` 不變。`ui/hud/PinnedAlertWidget.js`（`HudWidget` 子類，`SurvivalHud.standard()` 在 `TeamWidget` 後面註冊）每個被壓的隊友畫一行：`health.pinnedMate`（zh-TW「{name}被撲倒了！快支援他」、en `{name} IS PINNED - HELP THEM`），好幾人就一人一行往下疊，脫困或倒地（改由隊友面板的 DOWN 接手）就消失；名單沒變就不寫 DOM。位置在畫面上中、事件字卡下面（`top: 31%`，置中，`hud.css` 的 `.hud-pinned-alert`）。單機沒有真隊友，`pinnedMates` 永遠是空陣列，widget 隱藏，但單機和線上走同一條路。測試：`PinnedTeammates.test.js`、`PinnedTeammateStatus.test.js`（單機和快照）、`PinnedAlertWidget.test.js`（兩種語言、疊行、整個 HUD）、`HudLayout.test.js`。
 
 ## 殭屍的打擊感（G31）
 

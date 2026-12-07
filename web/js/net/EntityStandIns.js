@@ -3,6 +3,7 @@ import { Walker } from '../enemies/Walker.js';
 import { Runner } from '../enemies/Runner.js';
 import { Tank } from '../enemies/Tank.js';
 import { Exploder } from '../enemies/Exploder.js';
+import { Pouncer } from '../enemies/Pouncer.js';
 import { ENEMY_ID_PREFIX } from '../enemies/EnemyFactory.js';
 import { PLAYER_BODY } from '../player/PlayerBody.js';
 
@@ -28,7 +29,8 @@ export class EntityStandIns {
       .register('walker', Walker)
       .register('runner', Runner)
       .register('tank', Tank)
-      .register('exploder', Exploder);
+      .register('exploder', Exploder)
+      .register('pouncer', Pouncer);
   }
 
   register(type, enemyClass) {
@@ -76,6 +78,7 @@ export class EntityStandIns {
       enemy.position.x = record.x;
       enemy.position.z = record.z;
       if (Number.isFinite(record.health)) enemy.damageable.health = record.health;
+      enemy.snapshotPose = record.pose ?? '';
     }
     return enemy;
   }

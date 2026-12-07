@@ -245,6 +245,11 @@ export const en = Object.freeze({
   'result.gameClear': 'GAME CLEARED',
   'result.gameClearStory': 'Lao Huang is saved. The four of them board the rocket for Mars.',
   'result.killSummary': 'KILLS  {kills}',
+  'result.col.kills': 'KILLS',
+  'result.col.revives': 'REVIVES',
+  'result.col.downs': 'DOWNED',
+  'result.col.weapon': 'MAIN WEAPON',
+  'result.noWeapon': '-',
 
   // Status Line
   'status.restart': 'CLICK RESTART OR PRESS ENTER',
@@ -312,6 +317,8 @@ export const en = Object.freeze({
   'action.healedBy': '{name} IS HEALING YOU',
   'action.revive': 'REVIVING {name}',
   'health.down': 'DOWN  WAIT FOR A TEAMMATE',
+  'health.pinned': 'PINNED - TEAMMATES HELP',
+  'health.pinnedMate': '{name} IS PINNED - HELP THEM',
   'ammo.reload': 'R  RELOAD',
   'ammo.reloading': 'RELOADING',
   'ammo.out': 'NO AMMO',
@@ -320,7 +327,6 @@ export const en = Object.freeze({
   'card.keycard': 'GOT THE KEY CARD',
   'card.liftOpen': 'ELEVATOR UNLOCKED',
   'card.bossPhase': 'IT\'S ENRAGED',
-  'card.zoneSafe': 'AREA CLEAR - MOVE UP',
 
   // Survival HUD instructions
   'hud.instructions': 'Mouse: Look / Left click: Fire, Use  Right click: Heal teammate  WASD: Move  Space: Jump  R: Reload  E: Pick up  1-7, Wheel: Switch weapon',

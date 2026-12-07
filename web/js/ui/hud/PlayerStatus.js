@@ -1,4 +1,5 @@
 import { TeamPresentation } from './logic/TeamPresentation.js';
+import { PinnedTeammates } from './logic/PinnedTeammates.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
@@ -23,6 +24,10 @@ export class PlayerStatus {
     this.maxHealth = 1;
     /** True while this player lies on the ground waiting for a teammate. */
     this.down = false;
+    /** True while a zombie (the Pouncer) holds this player to the ground: no walking, no weapons. */
+    this.pinned = false;
+    /** Names of the teammates a zombie (the Pouncer) holds to the ground right now, for the "help them" line; empty when nobody is. */
+    this.pinnedMates = [];
     /** Sprint stamina, 0 (empty) to 1 (full); `staminaLocked` is true from running dry until sprinting is allowed again. */
     this.stamina = 1;
     this.staminaLocked = false;
@@ -85,6 +90,12 @@ export class PlayerStatus {
     this.yaw = 0;
     /** Enemies as plain records { id, x, z }, so a widget can tell where a hit came from. */
     this.threats = [];
+    /**
+     * Each player's part of a finished run, on the result screens only (empty while playing): plain records
+     * { id, name, hero, you, kills, revives, downs, weapon }; name is '' for the single player (the screen says
+     * 「你」), weapon is the id of the weapon fired or swung most, or null.
+     */
+    this.results = [];
     /** The other players as plain records { id, name, health, maxHealth, down, healing, hero }; hero is the one they picked online, else null. */
     this.mates = [];
   }
@@ -154,6 +165,7 @@ export class PlayerStatus {
     this.health = player ? player.damageable.health : 0;
     this.maxHealth = player ? player.damageable.maxHealth : 1;
     this.down = player ? TeamPresentation.down(player) : false;
+    this.pinned = Boolean(player?.pinned);
     this.readStamina(player?.controller);
     // Melee weapons have no rounds to show, so the ammo display treats them as unarmed.
     this.armed = weapon !== null && weapon.usesAmmo !== false;
@@ -209,7 +221,7 @@ export class PlayerStatus {
     let count = 0;
     for (const other of context.players) {
       if (other === player) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, healing: false, hero: null });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null });
       const rawName = other.name ?? other.id;
       // Names are formatted only when the player or the raw name changes, not every frame.
       if (mate.id !== other.id || this.#mateNames[count] !== rawName) {
@@ -220,10 +232,24 @@ export class PlayerStatus {
       mate.health = other.damageable.health;
       mate.maxHealth = other.damageable.maxHealth;
       mate.down = TeamPresentation.down(other);
+      mate.pinned = Boolean(other.pinned);
       mate.healing = TeamPresentation.carriesHealing(other.weapons?.weapons);
       count++;
     }
     this.mates.length = count;
+    PinnedTeammates.names(this.mates, this.pinnedMates);
+    this._readResults(session, context, player);
     return this;
+  }
+
+  /** Fills `results` once the run has ended (a win or a loss); before that it stays empty and costs nothing. */
+  _readResults(session, context, player) {
+    const ended = session.state === 'game-over' || session.state === 'victory';
+    const rows = ended ? session.results ?? [] : [];
+    this.results.length = 0;
+    for (const row of rows) {
+      const owner = context.players.find(candidate => candidate.id === row.id);
+      this.results.push({ ...row, name: owner?.name ? PlayerStatus.nameOf(owner) : '', hero: null, you: owner === player });
+    }
   }
 }

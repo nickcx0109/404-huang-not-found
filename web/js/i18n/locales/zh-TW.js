@@ -245,6 +245,11 @@ export const zhTW = Object.freeze({
   'result.gameClear': '全破',
   'result.gameClearStory': '老黃得救了，四人搭上火箭前往火星。',
   'result.killSummary': '擊殺 {kills}',
+  'result.col.kills': '擊殺',
+  'result.col.revives': '救起隊友',
+  'result.col.downs': '倒地',
+  'result.col.weapon': '最常用武器',
+  'result.noWeapon': '-',
 
   // Status Line
   'status.restart': '點擊重新開始或按 Enter',
@@ -312,6 +317,8 @@ export const zhTW = Object.freeze({
   'action.healedBy': '{name} 正在治療你',
   'action.revive': '正在救起 {name}',
   'health.down': '倒地　等隊友救援',
+  'health.pinned': '被撲倒了！隊友快救你',
+  'health.pinnedMate': '{name}被撲倒了！快支援他',
   'ammo.reload': 'R　換彈',
   'ammo.reloading': '換彈中',
   'ammo.out': '彈藥用盡',
@@ -320,7 +327,6 @@ export const zhTW = Object.freeze({
   'card.keycard': '拿到權限卡',
   'card.liftOpen': '電梯解鎖了',
   'card.bossPhase': '巨型殭屍暴怒了',
-  'card.zoneSafe': '這一區安全了，往前走',
 
   // Survival HUD instructions
   'hud.instructions': '滑鼠：視角／左鍵開火、使用　右鍵：治療隊友　WASD：移動　空白鍵：跳　R：換彈　E：撿起　1–7、滾輪：換武器',

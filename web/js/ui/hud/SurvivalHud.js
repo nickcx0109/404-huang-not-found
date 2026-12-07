@@ -10,6 +10,7 @@ import { DamageOverlay } from './DamageOverlay.js';
 import { PromptWidget } from './PromptWidget.js';
 import { EventCard } from './EventCard.js';
 import { TeamWidget } from './TeamWidget.js';
+import { PinnedAlertWidget } from './PinnedAlertWidget.js';
 import { InventoryWidget } from './InventoryWidget.js';
 import { SlashWidget } from './SlashWidget.js';
 import { ObjectiveWidget } from './ObjectiveWidget.js';
@@ -94,6 +95,7 @@ export class SurvivalHud extends Hud {
       .add(new CarryWidget(doc, language))
       .add(new BossBarWidget(doc, language))
       .add(new StoryBeatWidget(doc, language))
+      .add(new PinnedAlertWidget(doc, language))
       .add(lobby)
       .add(new GameOverScreen(doc, language))
       .add(new VictoryScreen(doc, language))

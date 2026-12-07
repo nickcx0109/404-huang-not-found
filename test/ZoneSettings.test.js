@@ -12,7 +12,7 @@ const valid = () => ({
 test('valid zones become frozen specs that start where the one before ended', () => {
   const settings = new ZoneSettings(valid());
   assert.equal(settings.clearedAlive, 2);
-  assert.deepEqual({ ...settings.trickle }, { maxAlive: 2, interval: 6 });
+  assert.deepEqual({ ...settings.trickle }, { maxAlive: 2, interval: 6, batch: 1, quietSeconds: 0, perExtraPlayer: { batch: 0, maxAlive: 0 } }, 'a missing batch is one at a time, and the rest is off');
   assert.equal(settings.list.length, 2);
   assert.ok(settings.list[0] instanceof ZoneSpec);
   assert.deepEqual([settings.list[0].from, settings.list[0].to], [0, 0.4]);
@@ -21,11 +21,41 @@ test('valid zones become frozen specs that start where the one before ended', ()
   assert.ok(Object.isFrozen(settings) && Object.isFrozen(settings.list[0]));
 });
 
+test('a trickle batch is kept', () => {
+  const data = valid();
+  data.trickle = { maxAlive: 20, interval: 6, batch: 10 };
+  assert.deepEqual({ ...new ZoneSettings(data).trickle }, { maxAlive: 20, interval: 6, batch: 10, quietSeconds: 0, perExtraPlayer: { batch: 0, maxAlive: 0 } });
+});
+
+test('the quiet time and the per-player numbers are kept, and count by players', () => {
+  const data = valid();
+  data.trickle = { quietSeconds: 18, maxAlive: 8, interval: 6, batch: 4, perExtraPlayer: { batch: 3, maxAlive: 6 } };
+  const trickle = new ZoneSettings(data).trickle;
+  assert.equal(trickle.quietSeconds, 18);
+  assert.deepEqual([1, 2, 3].map(n => trickle.maxAliveFor(n)), [8, 14, 20]);
+  assert.deepEqual([1, 2, 3].map(n => trickle.batchFor(n)), [4, 7, 10]);
+  assert.equal(trickle.maxAliveFor(0), 8, 'nobody standing counts as one player');
+  assert.ok(Object.isFrozen(trickle) && Object.isFrozen(trickle.perExtraPlayer));
+});
+
+test('an old trickle without the new fields does not change with the players', () => {
+  const trickle = new ZoneSettings(valid()).trickle;
+  assert.equal(trickle.quietSeconds, 0);
+  assert.equal(trickle.maxAliveFor(3), 2);
+  assert.equal(trickle.batchFor(3), 1);
+});
+
 const bad = [
   ['clearedAlive', d => { d.clearedAlive = -1; }, /horde\.zones\.clearedAlive/],
   ['trickle', d => { delete d.trickle; }, /horde\.zones\.trickle must be an object/],
   ['trickle.maxAlive', d => { d.trickle.maxAlive = 0; }, /trickle\.maxAlive/],
   ['trickle.interval', d => { d.trickle.interval = 0; }, /trickle\.interval/],
+  ['trickle.batch zero', d => { d.trickle.batch = 0; }, /trickle\.batch/],
+  ['trickle.batch fraction', d => { d.trickle.batch = 2.5; }, /trickle\.batch/],
+  ['trickle.quietSeconds', d => { d.trickle.quietSeconds = -1; }, /trickle\.quietSeconds/],
+  ['trickle.perExtraPlayer', d => { d.trickle.perExtraPlayer = 3; }, /trickle\.perExtraPlayer must be an object/],
+  ['trickle.perExtraPlayer.batch', d => { d.trickle.perExtraPlayer = { batch: -1 }; }, /perExtraPlayer\.batch/],
+  ['trickle.perExtraPlayer.maxAlive', d => { d.trickle.perExtraPlayer = { maxAlive: -2 }; }, /perExtraPlayer\.maxAlive/],
   ['empty list', d => { d.list = []; }, /list must list at least one zone/],
   ['blank id', d => { d.list[0].id = ' '; }, /list\[0\]\.id/],
   ['duplicate id', d => { d.list[1].id = 'a'; }, /used twice/],

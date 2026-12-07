@@ -11,9 +11,10 @@ const FUSE_RED = 0xff240b;
 
 /**
  * Presentation owns its meshes independently of simulation pooling and snapshot removal. Each record is
- * `{id, type, x, y?, z, yaw?, state, fusing?, cast?}`; its `type` picks the look and the size (`zombieScale`)
- * from the appearance table, `fusing` (a lit exploder) flashes it red, and a `cast` (an attack winding up) is
- * drawn on the ground by `casts`.
+ * `{id, type, x, y?, z, yaw?, state, fusing?, pose?, lift?, cast?}`; its `type` picks the look and the size
+ * (`zombieScale`) from the appearance table, `fusing` (a lit exploder) flashes it red, `pose` (a Pouncer's
+ * 'crouch', 'leap', 'pin' or 'recover') holds the body in that stance, `lift` raises it that many metres off the
+ * ground, and a `cast` (an attack winding up) is drawn on the ground by `casts`.
  * This class does not touch three.js itself: EnemyViews hands it the real model builders.
  */
 export class EnemyViewSet {
@@ -85,14 +86,14 @@ export class EnemyViewSet {
       // Hit stop: the zombie that was just struck holds still for a few frames.
       if (this.time < view.holdUntil) continue;
       const distance = Math.hypot(record.x - view.mesh.position.x, record.z - view.mesh.position.z);
-      view.mesh.position.set(record.x, (record.y ?? 0) + view.offset, record.z);
+      view.mesh.position.set(record.x, (record.y ?? 0) + (record.lift ?? 0) + view.offset, record.z);
       if (Number.isFinite(record.yaw)) view.mesh.rotation.y = record.yaw;
       const hitAge = this.time - view.hitAt;
       // Sliding back from a blow is not walking: the legs stay out of it.
       const stepped = view.rocked && hitAge < view.react.seconds ? 0 : distance;
       // A jump of more than two of its own body sizes in one frame is a teleport, not a step.
       view.zombie?.update(dt, stepped > 2 * view.scale ? 0 : stepped, this.time - view.attackAt, hitAge, 0,
-        view.rocked ? view.react : null, fuseFlash);
+        view.rocked ? view.react : null, fuseFlash, record.pose ?? '');
     }
     this.casts?.update(records);
     for (const [id, view] of this.views) {

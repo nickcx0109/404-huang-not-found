@@ -1,6 +1,8 @@
+import { EVENTS } from '../game/events.js';
+
 /** DOM-free held interaction. Release, lost range, or incapacity resets all progress. */
 export class ReviveInteraction {
-  constructor(players, { radius = 2, seconds = 3, health = 40, canReach = () => true } = {}) {
+  constructor(players, { radius = 2, seconds = 3, health = 40, canReach = () => true, events = null } = {}) {
     if (![radius, seconds, health].every(value => Number.isFinite(value) && value > 0)) throw new RangeError('Invalid revive tuning');
     this.players = players;
     this.radius = radius;
@@ -8,12 +10,14 @@ export class ReviveInteraction {
     this.health = health;
     /** (rescuer, downed) => boolean; e.g. LineOfSight#clear so walls block a rescue. */
     this.canReach = canReach;
+    /** An EventBus, or null: PLAYER_REVIVED { ownerId: the rescuer, targetId } goes out when someone is stood back up. */
+    this.events = events;
     this.held = new Set();
     this.tasks = new Map();
   }
 
   targetFor(player) {
-    if (!player?.damageable.alive || player.downed) return null;
+    if (!player?.damageable.alive || player.downed || player.pinned) return null;
     let target = null, distance = this.radius;
     for (const mate of this.players) {
       if (mate === player || !mate.downed) continue;
@@ -45,7 +49,7 @@ export class ReviveInteraction {
       if (task?.target !== target) { task = { target, elapsed: 0 }; this.tasks.set(player.id, task); }
       task.elapsed += dt;
       if (task.elapsed + 1e-9 >= this.seconds) {
-        target.damageable.revive(this.health);
+        if (target.damageable.revive(this.health)) this.events?.emit(EVENTS.PLAYER_REVIVED, { ownerId: player.id, targetId: target.id });
         this.tasks.delete(player.id);
       }
     }

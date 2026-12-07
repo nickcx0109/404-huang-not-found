@@ -65,6 +65,8 @@ export class SnapshotWriter {
     if (access) message.access = access;
     const huang = this.huang(session);
     if (huang) message.huang = huang;
+    const stats = this.stats(session);
+    if (stats) message.stats = stats;
     const effects = this.effects(session);
     if (effects) message.effects = effects;
     return message;
@@ -95,13 +97,13 @@ export class SnapshotWriter {
    * the loadout, the magazine size, reloading, whether they carry healing, and the pickup offer
    * and timed action text the single-player HUD would show, `carrying` (language key of what they carry
    * for the objective, e.g. a fuel barrel, or null; PlayerStatus.carrying); `rooted` (the server will not move
-   * them: downed, dead or bandaging, GameSession.isRooted) and `speed` (their speed multiplier,
+   * them: downed, dead, pinned or bandaging, GameSession.isRooted) and `speed` (their speed multiplier,
    * e.g. 1.3 under adrenaline) let the browser predict its own walking the way the server checks it.
    */
   hud(player, session) {
     const weapon = player.weapons.current;
     const status = this._status.read(session, player.id);
-    return {
+    const record = {
       maxHealth: coord(player.damageable.maxHealth),
       magazine: weapon && weapon.usesAmmo !== false && Number.isFinite(weapon.magazine) ? weapon.magazine : null,
       reloading: Boolean(weapon?.reloading),
@@ -117,6 +119,9 @@ export class SnapshotWriter {
       rooted: session.isRooted(player.id),
       speed: coord(player.controller.speedMultiplier ?? 1),
     };
+    // Only while a zombie holds them down, like an enemy's `fusing`: the HUD line and the blocked weapons follow it.
+    if (player.pinned) record.pinned = true;
+    return record;
   }
 
   /** The level's objective status as the HUD reads it ({ label, seconds } or { label, progress }), otherwise null. */
@@ -146,6 +151,9 @@ export class SnapshotWriter {
       state: !enemy.damageable.alive ? 'dead' : enemy.chaseTarget ? 'chase' : 'idle',
     };
     if (enemy.fusing) record.fusing = true;
+    // What a Pouncer is doing ('crouch', 'leap', 'pin', 'recover') and how high it is in the air, only while set.
+    if (enemy.pose) record.pose = enemy.pose;
+    if (enemy.lift > 0) record.lift = coord(enemy.lift);
     if (enemy.telegraph) record.cast = this.cast(enemy.telegraph);
     return record;
   }
@@ -222,6 +230,15 @@ export class SnapshotWriter {
   access(session) {
     const status = session.objective?.accessStatus;
     return status ? { keycard: status.keycard, open: status.open } : undefined;
+  }
+
+  /**
+   * Each player's part of a finished run, [{id, kills, revives, downs, weapon}] (GameSession.results), for the result
+   * screens: only while the state is game-over or victory (every snapshot until the team leaves it), undefined otherwise.
+   */
+  stats(session) {
+    if (session.state !== 'game-over' && session.state !== 'victory') return undefined;
+    return session.results;
   }
 
   /** Huang on the roof after the boss, { state, x, z, yaw, rise }; undefined when the objective has no Huang. */

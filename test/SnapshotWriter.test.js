@@ -242,3 +242,23 @@ test('every relayed event names a real game event', () => {
   const known = new Set(Object.values(EVENTS));
   for (const { name } of standardRelayedEvents()) assert.ok(known.has(name), name);
 });
+
+test('result rows ride the snapshots of a finished run only, and the client parser keeps them', t => {
+  const { session } = arena(t);
+  const writer = new SnapshotWriter();
+  assert.equal('stats' in writer.frame(session, { tick: 1, time: 0 }), false, 'nothing while playing');
+  const ctx = session.context;
+  ctx.events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p2', weaponId: 'pistol', ammo: 1, reserve: 1, hit: null });
+  ctx.events.emit(EVENTS.PLAYER_REVIVED, { ownerId: 'p1', targetId: 'p2' });
+  for (const player of ctx.players) {
+    player.damageable.takeDamage(new DamageInfo({ amount: 999, sourceId: 'z', targetId: player.id }));
+  }
+  session.update(1 / 30);
+  assert.equal(session.state, 'game-over');
+  const message = writer.forViewer(writer.frame(session, { tick: 2, time: 0 }), 0);
+  assert.deepEqual(message.stats, [
+    { id: 'p1', kills: 0, revives: 1, downs: 1, weapon: null },
+    { id: 'p2', kills: 0, revives: 0, downs: 1, weapon: 'pistol' },
+  ]);
+  assert.deepEqual(parseServerMessage(JSON.stringify(message)).stats, message.stats);
+});

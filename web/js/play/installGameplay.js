@@ -178,7 +178,7 @@ export function createGameplayRun(app, {
   const recoil = new ViewKicks(RecoilKick.standard(ctx.events, player.id, { rng: ctx.rng }), new HitShake(ctx.events, player.id, { rng: ctx.rng }));
   // Right click on a weapon with a scope (the sniper) zooms the view in; the weapon in hand decides.
   const scope = new ScopeState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
-    canAct: () => app.game.canMove && player.damageable.alive && !player.downed });
+    canAct: () => app.game.canMove && player.damageable.alive && !player.downed && !player.pinned });
   const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil, scopeView);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
@@ -274,6 +274,11 @@ function installDebug(app, modes) {
     ready: () => app.gameplayReady,
     start: () => { app.game.start(); app.game.update(0); refresh(); },
     restart: () => { modes.current.restart(); refresh(); },
+    spawnEnemy: (type, x, z) => {
+      const enemy = app.game.spawnEnemy(type, { x, z });
+      refresh();
+      return enemy.id;
+    },
     spawnTeammate: () => {
       const ctx = app.game.context;
       const local = ctx.players[0];
@@ -332,8 +337,9 @@ function installDebug(app, modes) {
         objective: app.game.objective.status?.seconds ?? null,
         sceneChildren: app.scene.children.length,
         listeners: Array.from(ctx.events._listeners.values()).reduce((total, entries) => total + entries.size, 0),
-        enemies: ctx.enemies.map(enemy => ({ id: enemy.id, health: enemy.damageable.health,
-          x: enemy.position.x, z: enemy.position.z })) };
+        enemies: ctx.enemies.map(enemy => ({ id: enemy.id, type: enemy.type, health: enemy.damageable.health,
+          x: enemy.position.x, z: enemy.position.z, pose: enemy.pose || null })),
+        pinned: ctx.players[0].pinned };
     },
     aimAt: id => {
       const ctx = app.game.context;
