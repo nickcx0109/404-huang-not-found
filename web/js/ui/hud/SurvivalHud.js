@@ -23,6 +23,7 @@ import { LobbyScreen } from './LobbyScreen.js';
 import { GameOverScreen } from './GameOverScreen.js';
 import { VictoryScreen } from './VictoryScreen.js';
 import { GameClearScreen } from './GameClearScreen.js';
+import { ContinueGuard } from './ContinueGuard.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
@@ -61,10 +62,11 @@ export class SurvivalHud extends Hud {
 
   /**
    * The HUD with every finished widget.
-   * @param {{lobby?: LobbyScreen|null}} [options]  start screen to use instead of the plain one
+   * @param {{lobby?: LobbyScreen|null, leadsOn?: () => boolean}} [options]  lobby: start screen to use instead of
+   *   the plain one; leadsOn: whether a win here goes straight on to the next chapter (PlayerStatus.continues)
    */
-  static standard(root, events, playerId, { lobby = null, extra = [], i18n = I18n.default } = {}) {
-    return SurvivalHud.compose(new SurvivalHud(root, events, playerId, undefined, { i18n }), {
+  static standard(root, events, playerId, { lobby = null, extra = [], i18n = I18n.default, leadsOn = () => false } = {}) {
+    return SurvivalHud.compose(new SurvivalHud(root, events, playerId, new PlayerStatus({ leadsOn }), { i18n }), {
       lobby: lobby ?? new LobbyScreen(root.ownerDocument, { i18n }), extra,
     });
   }
@@ -99,7 +101,8 @@ export class SurvivalHud extends Hud {
       .add(lobby)
       .add(new GameOverScreen(doc, language))
       .add(new VictoryScreen(doc, language))
-      .add(new GameClearScreen(doc, language));
+      .add(new GameClearScreen(doc, language))
+      .add(new ContinueGuard(doc));
     for (const widget of extra) hud.add(widget);
     return hud;
   }
