@@ -618,11 +618,17 @@ stateDiagram-v2
 - **同一套規則。** `BotSquad`／`TeammateBrain`／`BotSeat` 照舊（`BotSquad` 搬到 `web/js/bots/`，`server/game/BotSquad.js` 留一行 re-export）；訊息經 `LocalSeatLink` 進 `RemoteController.accept`（速度、牆、腳下高度、體力）和 `ActionRegistry`（`FIRE_REQUESTED`、救人…）。這幾個類別搬到 `web/js/seat/`，server 和單機共用，`server/game/` 留 re-export；`web/js/` 不 import `server/`（`test/SeatModules.test.js` 鎖住）。AI 看的是現在的殭屍，所以開槍不倒回（`LocalSeatLink.PRESENT`）。
 - **時間。** `LocalMode.frame` 沒鎖滑鼠就 return，AI 跟著停。`LocalSquad.step(dt)` 固定 30 Hz、每幀最多 2 步（卡頓時多的丟掉）；squad 自己的時鐘只在跑的步裡前進，暫停的時間不會變成移動額度。
 - **`ctx.aim`。** 所有武器開火時讀共用的 `ctx.aim`。`squad.step` 在 `combat.update` **前面**，所以進入 `game.update` 時 `ctx.aim` 是真人的；AI 的槍在它自己的 `action` 裡同步打完。不要把順序換掉。
-- **畫面。** `LocalTeammateViews` 把 `LocalSquad.poses()`（上一步和這一步之間內插）交給線上用的 `RemotePlayerViews`；AI 照順序拿 B、C 兩位主角的外觀。AI 一律給 `alive: true`，倒地就躺下。HUD 隊友列、救人提示、結算每人一欄讀 `ctx.players`，沒有改。
+- **畫面。** `LocalTeammateViews` 把 `LocalSquad.poses()`（上一步和這一步之間內插）交給線上用的 `RemotePlayerViews`；沒選角色時 AI 照順序拿 B、C 兩位主角的外觀；選了角色（G73）就拿剩下的兩位。AI 一律給 `alive: true`，倒地就躺下。HUD 隊友列、救人提示、結算每人一欄讀 `ctx.players`，沒有改。
 - **換層。** `TeamTravel.canLeave(players)`：有人倒地（包括 AI）就不能走出口、清路障或搭電梯（電梯的出發被丟掉），`SessionRoomGame.changeLevel` 用同一條。從出口走進新的一層時，`LocalMode.start()` 讓 AI 站到真人的位置（`LocalSquad.arriveAt`）。清掉路障時有 AI 的話 `invalidatePaths()`。
 - **帶東西（G70b）。** 規則和線上一樣：換層時全隊都活著才能走，所以每個 AI 都帶（血量、每個欄位的武器和彈藥）；換章（贏了、`ChapterAdvance`）時站著的 AI 帶、倒地的 AI 重新開始（`TeamCarry.capture(players, { freshFallen })`，`SessionRoomGame.changeLevel` 也用它）。換頁前 `travelTo` 把 `LocalMode.teammateCarry()`（`LocalSquad.carry`）存進 `TeammateCarryStore`（sessionStorage，只給那一關、讀一次就清掉）；贏了一章時 `PartyCarryStore` 把真人和 AI 的一起存。新的一局 `createGameplayRun` 在放好座位後 `LocalSquad.applyCarry`。壞掉的資料、沒有 storage、AI 數量不一樣都只是「那些 AI 是新的」。真人什麼都沒帶（倒地）時 `ChapterAdvance` 不存，AI 也就不帶。`重新開始` 一律全新。
 - 除錯：`__gameDebug.setTeammates(n)`（只在主選單有效）、`__gameDebug.squad()`（`ids`、`stats`、`poses`；`stats.maxMs` 是單一步最慢的毫秒數）。
 - **測試**：`TeamCarry.test.js`、`TeammateCarryStore.test.js`（含 `PartyCarryStore`、`travelTo`、`ChapterAdvance`）、`LocalSquad.test.js`、`LocalSeatLink.test.js`、`TeamTravel.test.js`、`SeatPlayer.test.js`、`SoloSetup.test.js`、`SeatModules.test.js`。
+
+### G73 單機選角
+
+- **只是外觀。** 單人設定畫面多一排「你的角色」（三張縮小的 `HeroCard`，`SoloHeroPicker`），選的存在 `Settings.soloHero`（`'A'`／`'B'`／`'C'`，預設 `null` = 沒選）。角色不改開局武器、血量、速度，和線上一樣（`heroes.js` 的 weapon 只是介紹）。沒選的人和以前一個 bit 都不變：外觀照座位順序、HUD 沒有頭像、結算第一欄是「你」。選了就沒有路回「沒選」。
+- **誰拿誰。** `SoloHeroes.ai(chosen, index)`：AI 照 A→B→C 的順序拿真人沒選的兩位。`LocalSquad.setHero` 把 `hero` 寫在真人和每位 AI 的 `CombatPlayer` 上（和 `name` 一樣是給畫面讀的標籤，不影響規則；server 的玩家沒有這個欄位）；`PlayerStatus` 讀它（HUD 頭像、隊友列、結算「你 · B」）。
+- **畫面。** `RemotePlayerViews.setRoster` 不會重建已經建好的模型，所以 `LocalTeammateViews` 看到 `LocalSquad.heroVersion` 變了就把 views 丟掉重建。只有 lobby 換（設定畫面只在 lobby 看得到；`installGameplay` 的 `onChange('soloHero')` 也只在 lobby 動作）；HUD 頭像要等開打後第一幀才畫。
 
 ## 新增 HUD 元件
 

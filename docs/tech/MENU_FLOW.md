@@ -12,7 +12,7 @@ flowchart TD
   Profile -- 否 --> Menu
   Name --> Menu[主選單]
   Menu --> Solo[單人模式]
-  Solo --> SoloSetup[單人設定<br>AI 隊友 0～2]
+  Solo --> SoloSetup[單人設定<br>角色・AI 隊友 0～2]
   Menu --> Multi[多人模式]
   Menu --> Settings[設定<br>語言、滑鼠靈敏度、音量、畫質]
   Menu -. 隱藏：2 秒內按 5 次 C .-> Chapter[選章節<br>demo 用]
@@ -271,7 +271,7 @@ flowchart TD
 
 ## 單機 AI 隊友（G70）
 
-主選單「單人模式」先到 `SoloSetupScreen`：標題、一排「AI 隊友：不帶／1 位／2 位」（`TeammatePicker`）、「開始」、「返回」。「開始」就是原本的單人模式（`#startStory`、選章節或直接開始，看 `chapters` 選項）；Esc 回主選單。預設「不帶」，進畫面時焦點在「開始」，所以「單人模式」→ Enter → Enter 跟以前一樣兩下開打。← → 在三個數量之間走。
+主選單「單人模式」先到 `SoloSetupScreen`：標題、一排「你的角色」三張卡（`SoloHeroPicker`，G73）、一排「AI 隊友：不帶／1 位／2 位」（`TeammatePicker`）、「開始」、「返回」。「開始」就是原本的單人模式（`#startStory`、選章節或直接開始，看 `chapters` 選項）；Esc 回主選單。預設「不帶」，進畫面時焦點在「開始」，所以「單人模式」→ Enter → Enter 跟以前一樣兩下開打。← → 在焦點所在的那一排裡走（角色卡片、數量按鈕各一排），焦點在「開始」時 ← → 是選單的。
 
 - 數量存在 `Settings.aiTeammates`（0～2，預設 0），重新開始、換層、換章、重新整理都記得；只有 lobby 能改，開打之後改設定不生效。
 - 主選單連按 5 次 C 的選章節不經過設定畫面，用記住的數量。
@@ -282,3 +282,4 @@ flowchart TD
 |---|---|---|
 | `SoloSetupScreen` | `web/js/ui/hud/SoloSetupScreen.js` | 設定畫面；`onStart`／`onBack` 由 `MenuHud` 給 |
 | `TeammatePicker` | `web/js/ui/hud/menu/TeammatePicker.js` | 三顆數量按鈕，寫 `Settings.aiTeammates` |
+| `SoloHeroPicker` | `web/js/ui/hud/menu/SoloHeroPicker.js` | 三張角色卡（沿用線上的 `HeroCard`），寫 `Settings.soloHero`；只是外觀 |
