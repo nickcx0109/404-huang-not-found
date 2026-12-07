@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CastViews } from '../web/js/views/casts/CastViews.js';
-import { CAST_LIFT, CHARGE_WIDTH } from '../web/js/views/casts/castDrawers.js';
+import { CAST_LIFT, CHARGE_WIDTH, SUMMON_BEATS, SUMMON_GREEN } from '../web/js/views/casts/castDrawers.js';
 
 /** Just enough of three.js for the drawers: objects that move, turn, scale and hide, and things that dispose. */
 function fakeThree() {
@@ -91,6 +91,37 @@ test('a charge is a lane as wide as the boss from where it starts to where the d
   near(mark.position.z - Math.cos(yaw) * lane.scale.y, 0, 'end z');
   casts.update([boss({ kind: 'charge', x: 0, z: 0, progress: 0.5 })]);
   assert.equal(mark.visible, false, 'a charge with nowhere to go draws nothing');
+});
+
+test('a summon is a green glow round the boss that fills in and beats as the roar winds up', () => {
+  const THREE = fakeThree();
+  const scene = fakeScene();
+  const casts = CastViews.standard(scene, THREE);
+  const summon = progress => boss({ kind: 'summon', x: 1, z: -2, toX: 1, toZ: -2, radius: 9, progress }, { y: 4 });
+  casts.update([summon(0)]);
+  const mark = scene.children[0];
+  const [edge, ripple, fill] = mark.children;
+  assert.equal(mark.visible, true);
+  assert.deepEqual([mark.position.x, mark.position.z], [1, -2]);
+  near(mark.position.y, 4 + CAST_LIFT, 'on the floor the boss stands on');
+  assert.equal(edge.scale.x, 9, 'the edge is the radius');
+  near(edge.rotation.x, -Math.PI / 2, 'flat on the ground');
+  for (const part of [edge, ripple, fill]) {
+    assert.equal(part.material.color, SUMMON_GREEN, 'green, not the slam\'s red');
+    assert.equal(part.material.depthWrite, false);
+  }
+  const early = fill.material.opacity;
+  casts.update([summon(0.5 / SUMMON_BEATS)]);
+  near(ripple.scale.x, 9 * 0.5, 'half a beat in, the ripple is half way out');
+  const midBeat = edge.material.opacity;
+  casts.update([summon(1 / SUMMON_BEATS - 1e-6)]);
+  assert.ok(edge.material.opacity < midBeat, 'the edge fades through a beat');
+  casts.update([summon(1)]);
+  assert.ok(fill.material.opacity > early, 'fills in as the roar builds');
+  casts.update([boss({ kind: 'summon', progress: 0.5 })]);
+  assert.equal(mark.visible, false, 'no radius, nothing to draw');
+  casts.update([boss({ kind: 'slam', x: 0, z: 0, radius: 4, progress: 0.5 })]);
+  assert.deepEqual(scene.children.map(child => child.visible), [false, true], 'a slam after it is its own mark');
 });
 
 test('switching from a slam to a charge shows only the charge', () => {

@@ -12,6 +12,10 @@ export const CAST_LIFT = 0.04;
 /** A charge with no radius is drawn this wide (about the boss's shoulders). */
 export const CHARGE_WIDTH = 1.6;
 const WARNING = '#ff3b1f';
+/** A summon is not a blow to dodge but a horde on its way: sickly green, the colour of the boss's chips. */
+export const SUMMON_GREEN = '#8fe04a';
+/** How many times the summon ring beats while the roar winds up. */
+export const SUMMON_BEATS = 5;
 
 export const castProgress = cast => Math.min(1, Math.max(0, Number.isFinite(cast.progress) ? cast.progress : 0));
 
@@ -26,8 +30,8 @@ class CastDrawer {
     return geometry;
   }
 
-  material(opacity) {
-    return new this.THREE.MeshBasicMaterial({ color: WARNING, transparent: true, opacity, depthWrite: false,
+  material(opacity, color = WARNING) {
+    return new this.THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false,
       fog: false, toneMapped: false });
   }
 
@@ -74,6 +78,56 @@ export class SlamCastDrawer extends CastDrawer {
       },
       dispose() {
         edgeMaterial.dispose();
+        fillMaterial.dispose();
+      },
+    };
+  }
+}
+
+/**
+ * A summon: the boss roars and a horde climbs onto the roof. A sickly green glow on the ground round the boss
+ * that fills in as the roar winds up, an edge that beats, and a thin ring that keeps rippling outward from the
+ * boss to the edge: told apart from the slam's red ring at a glance, by colour and by moving.
+ */
+export class SummonCastDrawer extends CastDrawer {
+  constructor(THREE) {
+    super(THREE);
+    this.edge = this.shared(new THREE.RingGeometry(0.93, 1, 64));
+    this.ripple = this.shared(new THREE.RingGeometry(0.96, 1, 64));
+    this.disc = this.shared(new THREE.CircleGeometry(1, 64));
+  }
+
+  create() {
+    const edgeMaterial = this.material(0.4, SUMMON_GREEN);
+    const rippleMaterial = this.material(0.5, SUMMON_GREEN);
+    const fillMaterial = this.material(0.1, SUMMON_GREEN);
+    const object = new this.THREE.Group();
+    const edge = this.flat(this.edge, edgeMaterial);
+    const ripple = this.flat(this.ripple, rippleMaterial);
+    const fill = this.flat(this.disc, fillMaterial);
+    object.add(edge, ripple, fill);
+    object.visible = false;
+    return {
+      object,
+      draw(cast, record) {
+        const x = Number.isFinite(cast.x) ? cast.x : record.x;
+        const z = Number.isFinite(cast.z) ? cast.z : record.z;
+        if (!(cast.radius > 0) || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+        const progress = castProgress(cast);
+        const beat = progress * SUMMON_BEATS % 1;
+        object.position.set(x, (record.y ?? 0) + CAST_LIFT, z);
+        edge.scale.setScalar(cast.radius);
+        ripple.scale.setScalar(cast.radius * Math.max(0.05, beat));
+        fill.scale.setScalar(cast.radius);
+        // The edge beats (brightest at the start of each beat) and grows brighter overall as the roar builds.
+        edgeMaterial.opacity = 0.35 + 0.35 * progress + 0.25 * (1 - beat);
+        rippleMaterial.opacity = 0.6 * (1 - beat);
+        fillMaterial.opacity = 0.06 + 0.3 * progress;
+        return true;
+      },
+      dispose() {
+        edgeMaterial.dispose();
+        rippleMaterial.dispose();
         fillMaterial.dispose();
       },
     };

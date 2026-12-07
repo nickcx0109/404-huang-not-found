@@ -1,6 +1,6 @@
 import { EVENTS } from '../game/events.js';
 import { PLAYER_BODY } from '../player/PlayerBody.js';
-import { zombieAppearance, zombieScale, ZOMBIE_TIMING } from './zombieMotion.js';
+import { zombieAppearance, zombieFall, zombieScale, zombieTempo, ZOMBIE_TIMING } from './zombieMotion.js';
 import { HitReactions } from '../enemies/HitReaction.js';
 
 /** How fast a corpse's last shove is spent, per second (Stagger's settleRate, so the body moves the way it would have). */
@@ -99,7 +99,7 @@ export class EnemyViewSet {
     for (const [id, view] of this.views) {
       if (view.diedAt === undefined && seen.has(id)) continue;
       const deathAge = this.time - view.diedAt;
-      if (view.zombie && deathAge < ZOMBIE_TIMING.corpse) {
+      if (view.zombie && deathAge < ZOMBIE_TIMING.corpse * view.tempo) {
         this.slideCorpse(view, deathAge);
         view.zombie.update(dt, 0, this.time - view.attackAt, this.time - view.hitAt, deathAge, view.rocked ? view.react : null);
         continue;
@@ -109,11 +109,15 @@ export class EnemyViewSet {
     }
   }
 
-  /** The killing blow throws the body back along the way it faced away from the attacker. */
+  /**
+   * The killing blow throws the body back along the way it faced away from the attacker; a body that topples
+   * (a giant going over backwards past its feet) also travels back `topple` metres as it falls.
+   */
   slideCorpse(view, deathAge) {
-    if (!view.shove) return;
+    if (!view.shove && !view.topple) return;
     view.slideFrom ??= { x: view.mesh.position.x, z: view.mesh.position.z };
-    const travelled = view.shove * (1 - Math.exp(-SHOVE_RATE * Math.max(0, deathAge)));
+    const travelled = view.shove * (1 - Math.exp(-SHOVE_RATE * Math.max(0, deathAge)))
+      + view.topple * Math.sin(zombieFall(deathAge / view.tempo) * Math.PI / 2);
     // The zombie faces its attacker (yaw 0 is -Z), so its back is the way the blow went.
     const yaw = view.mesh.rotation.y;
     view.mesh.position.x = view.slideFrom.x + Math.sin(yaw) * travelled;
@@ -130,10 +134,13 @@ export class EnemyViewSet {
       console.warn('Could not build zombie model:', record.type, error);
     }
     const mesh = zombie?.mesh ?? this.createBox(this.style, record.type, { radius: this.size.radius * scale, height });
+    const look = zombieAppearance(record.type);
     const view = { mesh, zombie, scale, offset: zombie ? 0 : height / 2, attackAt: -Infinity, hitAt: -Infinity,
       holdUntil: -Infinity, fuseAt: null, rocked: false, shove: 0, slideFrom: null,
       react: { seconds: 0.3, lean: 0, head: 0 },
-      recoil: zombieAppearance(record.type)?.recoil ?? 1 };
+      recoil: look?.recoil ?? 1,
+      // A giant falls and lies there longer (zombieTempo), and may go over backwards past its feet.
+      tempo: zombieTempo(scale), topple: zombie ? (look?.topple ?? 0) * scale : 0 };
     mesh.position.set(record.x, (record.y ?? 0) + view.offset, record.z);
     mesh.visible = true;
     this.scene.add(mesh);

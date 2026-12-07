@@ -5,10 +5,11 @@ import { BossBrain } from './BossBrain.js';
 import { SlamMove } from './SlamMove.js';
 import { SwipeMove } from './SwipeMove.js';
 import { ChargeMove } from './ChargeMove.js';
+import { SummonMove } from './SummonMove.js';
 
 /**
- * The chapter 3 final boss (docs/story/final-boss.md): a giant mutated zombie with three moves (slam, swipe,
- * charge) and two phases. Registered as type 'boss'. Every number comes from BossRules.
+ * The chapter 3 final boss (docs/story/final-boss.md): a giant mutated zombie with four moves (summon, slam,
+ * swipe, charge) and two phases. Registered as type 'boss'. Every number comes from BossRules.
  *
  * Size: it walks and finds its way with the normal zombie column (`radius`, `height` from the shared
  * PathFinder, so routes still work), but its body is `scale` times bigger: `hitRadius`, `hitHeight`,
@@ -21,7 +22,8 @@ export class Boss extends Enemy {
   /** @param {object} [overrides]  changes to BOSS_RULES (tests); the factory passes none */
   constructor(dependencies, overrides = {}) {
     const rules = bossRules(overrides);
-    const moves = [new SlamMove(rules), new SwipeMove(rules), new ChargeMove(rules)];
+    // Priority order: the summon first (it waits out a long cooldown), then the close-up moves, then the charge.
+    const moves = [new SummonMove(rules), new SlamMove(rules), new SwipeMove(rules), new ChargeMove(rules)];
     super(dependencies, {
       health: bossHealth(1, rules), speed: rules.speed, attackDamage: rules.swipeDamage,
       pushScale: rules.pushScale, stunScale: rules.stunScale, brain: new BossBrain(moves),
@@ -68,9 +70,10 @@ export class Boss extends Enemy {
   }
 
   /**
-   * The warning of the move winding up, or null: `{ kind: 'slam'|'charge', x, z, toX, toZ, radius, progress }`.
+   * The warning of the move winding up, or null: `{ kind: 'slam'|'charge'|'summon', x, z, toX, toZ, radius, progress }`.
    * Slam: a ring of `radius` around (x, z), toX/toZ equal to x/z. Charge: a lane from (x, z), where the boss
-   * stands, to (toX, toZ), where it will stop; `radius` is half the lane's width. `progress` runs 0 to 1.
+   * stands, to (toX, toZ), where it will stop; `radius` is half the lane's width. Summon: the boss roaring, a ring
+   * of `radius` around it (toX/toZ equal to x/z); it hurts nobody. `progress` runs 0 to 1.
    * The same object is reused every frame; copy it to keep it.
    */
   get telegraph() {

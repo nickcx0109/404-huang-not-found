@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advanceZombiePhase, BOSS_SCALE, hitEnvelope, zombieAppearance, zombiePose, zombieScale, zombieStride,
-  ZOMBIE_TIMING } from '../web/js/play/zombieMotion.js';
+import { advanceZombiePhase, BOSS_SCALE, hitEnvelope, zombieAppearance, zombieFall, zombiePose, zombieScale,
+  zombieStride, zombieTempo, ZOMBIE_TIMING } from '../web/js/play/zombieMotion.js';
 import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
 
 test('the four registered zombies have distinct silhouettes and clothing', () => {
@@ -15,13 +15,13 @@ test('the four registered zombies have distinct silhouettes and clothing', () =>
   assert.equal(zombieAppearance('constructor'), undefined);
 });
 
-test('the boss is a 2.2 times giant, unmistakable beside the four zombies', () => {
+test('the boss is an 8 times giant (about 14 m), unmistakable beside the four zombies', () => {
   const boss = zombieAppearance('boss');
   assert.ok(boss && Object.isFrozen(boss));
-  assert.equal(BOSS_SCALE, 2.2);
+  assert.equal(BOSS_SCALE, 8);
   assert.equal(BOSS_SCALE, BOSS_RULES.scale, 'drawn at the size its hit volume has: one number in BossRules');
   assert.equal(boss.scale, BOSS_SCALE);
-  assert.equal(zombieScale('boss'), 2.2);
+  assert.equal(zombieScale('boss'), 8);
   const others = ['walker', 'runner', 'tank', 'exploder'].map(zombieAppearance);
   for (const look of others) {
     assert.equal(look.scale ?? 1, 1, 'a normal zombie is drawn at its normal size');
@@ -99,14 +99,36 @@ test('every zombie steps at a natural rate for its speed, so its feet do not sli
   assert.ok(rates.runner > rates.walker && rates.walker > rates.tank, 'the faster the zombie, the quicker its legs');
 });
 
+/** Metres a foot travels front to back in one half step at a walking swing of `gait` (legs 0.82 m, swing 0.58 rad). */
+const footSweep = gait => 2 * 0.82 * Math.sin(0.58 * gait);
+
 test('the boss takes slow, giant strides at its walking speed, and its feet do not slide', () => {
   const look = zombieAppearance('boss');
   assert.ok(look.stride <= 1, 'within what its own (scaled) feet can swing');
-  assert.equal(zombieStride(look), look.stride * 2.2, 'a body 2.2 times as big covers 2.2 times the ground');
-  // The boss walks at about 2.2 to 3.0 m/s (its rules live with the Boss entity).
-  for (const speed of [2.2, 2.6, 3.0]) {
+  assert.equal(zombieStride(look), look.stride * BOSS_SCALE, 'a body 8 times as big covers 8 times the ground');
+  // Its legs swing only as far as the body travels per half step, so the planted foot stays put.
+  const sweep = footSweep(look.swing);
+  assert.ok(Math.abs(sweep - look.stride) / look.stride < 0.1, `feet sweep ${sweep.toFixed(2)} m per ${look.stride} m`);
+  // A body N times as tall steps sqrt(N) times as slowly as a life-size one (a pendulum): a walker's 0.7 to 3.8
+  // steps a second become about 0.25 to 1.3 for the giant. It walks at about 2.2 to 3.0 m/s (BossRules).
+  const slow = Math.sqrt(BOSS_SCALE);
+  assert.equal(zombieTempo(BOSS_SCALE), slow, 'and falls that much more slowly too');
+  for (const speed of [BOSS_RULES.speed, 2.6, BOSS_RULES.phaseTwoSpeed]) {
     const rate = speed / (2 * zombieStride(look));
-    assert.ok(rate >= 0.7 && rate <= 3.8, `boss at ${speed} m/s steps ${rate.toFixed(2)} times a second`);
+    assert.ok(rate >= 0.7 / slow && rate <= 3.8 / slow, `boss at ${speed} m/s steps ${rate.toFixed(2)} times a second`);
     assert.ok(rate < 2.5 / (2 * zombieStride(zombieAppearance('tank'))), 'heavier steps than even a tank');
   }
+});
+
+test('a life-size zombie keeps its full swing and its tempo; the boss topples past its own feet', () => {
+  for (const type of ['walker', 'runner', 'tank', 'exploder', 'pouncer']) {
+    const look = zombieAppearance(type);
+    assert.equal(look.swing ?? 1, 1, type);
+    assert.equal(look.topple ?? 0, 0, type);
+    assert.equal(zombieTempo(look.scale), 1, type);
+  }
+  assert.ok(zombieAppearance('boss').topple > 0.86, 'its hips land further back than they stood high');
+  assert.equal(zombieFall(0), 0);
+  assert.equal(zombieFall(ZOMBIE_TIMING.fall / 2), 0.5);
+  assert.equal(zombieFall(ZOMBIE_TIMING.fall * 3), 1);
 });

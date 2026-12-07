@@ -1,6 +1,6 @@
 import { Brain } from '../Brain.js';
 import { STATUS } from '../behaviour/Nodes.js';
-import { BossMove, groundDistance, standing } from './BossMove.js';
+import { BossMove, clearLine, groundDistance, standing } from './BossMove.js';
 
 /**
  * The final boss's thinking. While a move is under way it only lets that move run (the boss does not walk;
@@ -45,7 +45,10 @@ export class BossBrain extends Brain {
       return STATUS.RUNNING;
     }
     // Like a zombie that stops once it can hit, it stops where its body meets the player's, never walking into them.
-    if (groundDistance(boss, target) > BossBrain.touching(boss, target)) boss.moveToward(target, dt, ctx);
+    // With a body this wide that can happen across a thin wall or railing: then it keeps finding its way round.
+    if (groundDistance(boss, target) > BossBrain.touching(boss, target) || !clearLine(boss, target, ctx)) {
+      boss.moveToward(target, dt, ctx);
+    }
     return STATUS.RUNNING;
   }
 
