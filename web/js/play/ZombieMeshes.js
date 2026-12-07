@@ -1,6 +1,7 @@
 import { buildHumanoidGeometry, createHumanoid, rigidSkinMaterial } from './HumanoidRig.js';
 import { zombieBody } from './bodies/zombieBodies.js';
-import { advanceZombiePhase, blendStance, zombieAppearance, zombiePose, zombieStance, zombieStride, ZOMBIE_TIMING } from './zombieMotion.js';
+import { advanceZombiePhase, blendStance, zombieAppearance, zombiePose, zombieStance, zombieStride, zombieTempo,
+  ZOMBIE_TIMING } from './zombieMotion.js';
 
 function addZombieParts(look, part) {
   // Long arms hang lower: each arm part keeps its place relative to the shoulder (1.38 m), stretched by `reach`.
@@ -29,12 +30,32 @@ function addZombieParts(look, part) {
   }
 }
 
+/** How far through the fog a zombie is drawn, as a share of its distance (a little closer than the walls). */
+const ZOMBIE_HAZE = 0.85;
+
+/** The three skins a body wears (as it is, just hit, fuse burning), seen through this much of the fog. */
+function zombieSkins(haze) {
+  // A body drawn through less fog than the rest (a giant looming out of it) can stand further away than the
+  // camera's far plane, which stops where the fog swallows the walls: hold it at the far plane instead.
+  const options = { fogDepthScale: haze, holdAtFar: haze < ZOMBIE_HAZE };
+  return {
+    normal: rigidSkinMaterial(options),
+    hit: rigidSkinMaterial({ emissive: 0xb64e40, emissiveIntensity: 0.3, ...options }),
+    fuse: rigidSkinMaterial({ emissive: 0xff240b, emissiveIntensity: 1, ...options }),
+  };
+}
+
 export class ZombieMeshes {
   constructor() {
     this.geometries = new Map();
-    this.material = rigidSkinMaterial({ fogDepthScale: 0.85 });
-    this.hitMaterial = rigidSkinMaterial({ emissive: 0xb64e40, emissiveIntensity: 0.3, fogDepthScale: 0.85 });
-    this.fuseMaterial = rigidSkinMaterial({ emissive: 0xff240b, emissiveIntensity: 1, fogDepthScale: 0.85 });
+    /** haze -> the skins of every type seen through that much fog (`look.haze`, ZOMBIE_HAZE by default) */
+    this.skins = new Map();
+  }
+
+  skinsFor(look) {
+    const haze = look.haze ?? ZOMBIE_HAZE;
+    if (!this.skins.has(haze)) this.skins.set(haze, zombieSkins(haze));
+    return this.skins.get(haze);
   }
 
   create(type, height) {
@@ -44,31 +65,35 @@ export class ZombieMeshes {
       const addParts = zombieBody(type) ?? addZombieParts;
       this.geometries.set(type, buildHumanoidGeometry(look.width, part => addParts(look, part)));
     }
-    const { mesh, bones } = createHumanoid(this.geometries.get(type), this.material, look.width);
+    const skins = this.skinsFor(look);
+    const { mesh, bones } = createHumanoid(this.geometries.get(type), skins.normal, look.width);
     const scale = height / 1.8;
     mesh.scale.set(scale, scale * look.stature, scale);
     mesh.name = 'enemy:' + type;
-    return new ZombieView(mesh, bones, look, this);
+    return new ZombieView(mesh, bones, look, skins);
   }
 
   dispose() {
     for (const geometry of this.geometries.values()) geometry.dispose();
     this.geometries.clear();
-    this.material.dispose();
-    this.hitMaterial.dispose();
-    this.fuseMaterial.dispose();
+    for (const skins of this.skins.values()) for (const material of Object.values(skins)) material.dispose();
+    this.skins.clear();
   }
 }
 
 class ZombieView {
-  constructor(mesh, bones, look, assets) {
+  constructor(mesh, bones, look, skins) {
     this.mesh = mesh;
     this.bones = bones;
     this.look = look;
-    this.assets = assets;
+    this.skins = skins;
     this.phase = 0;
     this.gait = 0;
     this.stride = zombieStride(look);
+    /** A giant falls more slowly (zombieTempo), and its limbs swing as far as its stride needs (look.swing). */
+    this.tempo = zombieTempo(look.scale);
+    this.swing = look.swing ?? 1;
+    this.armHang = look.armHang ?? 0;
     /** The stance (a Pouncer's crouch, leap, pin or recover) the body is easing into or out of, and how far. */
     this.stance = null;
     this.stanceWeight = 0;
@@ -84,7 +109,7 @@ class ZombieView {
     if (held) this.stance = held;
     this.stanceWeight += ((held ? 1 : 0) - this.stanceWeight) * Math.min(1, dt * 14);
     if (!held && this.stanceWeight < 0.01) this.stanceWeight = 0;
-    const walking = zombiePose(this.phase, this.gait, attackAge, deathAge, hitAge, hit);
+    const walking = zombiePose(this.phase, this.gait * this.swing, attackAge, deathAge / this.tempo, hitAge, hit);
     const stance = deathAge > 0 ? 0 : this.stanceWeight;
     const shown = blendStance(walking, this.stance, stance);
     const hips = this.bones.get('hips').bone;
@@ -97,8 +122,10 @@ class ZombieView {
     for (const limb of ['leftArm', 'rightArm', 'leftLeg', 'rightLeg']) {
       this.bones.get(limb).bone.rotation.x = shown[limb];
     }
-    if (fuseFlash) this.mesh.material = this.assets.fuseMaterial;
-    else this.mesh.material = hitAge < ZOMBIE_TIMING.hit ? this.assets.hitMaterial : this.assets.material;
+    this.bones.get('leftArm').bone.rotation.x -= this.armHang;
+    this.bones.get('rightArm').bone.rotation.x -= this.armHang;
+    if (fuseFlash) this.mesh.material = this.skins.fuse;
+    else this.mesh.material = hitAge < ZOMBIE_TIMING.hit ? this.skins.hit : this.skins.normal;
   }
 
   dispose() {

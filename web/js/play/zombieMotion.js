@@ -5,7 +5,13 @@ import { BOSS_RULES } from '../enemies/boss/BossRules.js';
  * under that or the feet slide); the step rate is speed / (2 * stride), kept near a walk or a run by ZombieMotion.test.
  * `scale` (default 1) is how many times a normal zombie's size the body is drawn; the stride is in the body's own
  * metres, so a body twice as big covers twice the ground per step. `reach` (default 1) lengthens the arms from the
- * shoulder.
+ * shoulder. `swing` (default 1) is how far the legs and arms swing while walking, as a share of a zombie's: a
+ * shorter stride needs a shorter swing, or the feet slide. `topple` (default 0, body metres) is how far behind
+ * where it stood a body comes to rest when it falls: it goes over backwards past its feet instead of folding up
+ * on the spot (scaled with the body like the stride). `armHang` (default 0, radians) swings the arms back from a
+ * zombie's reaching pose: a hunched giant's hang straight down to the ground beside it instead of reaching metres
+ * ahead (a swing of the claws still lifts them). `haze` (default 0.85, ZombieMeshes) is how much of its
+ * distance the fog counts: a 14 m giant looms out of the fog from across a roof a zombie would vanish into.
  */
 /** How many times a normal zombie's size the boss is drawn: the same number that sizes its hit volume. */
 export const BOSS_SCALE = BOSS_RULES.scale;
@@ -18,10 +24,11 @@ const appearances = new Map(Object.entries({
   // The Pouncer: starved and stooped, the longest arms of any zombie, drawn by its own body (bodies/pouncerBody.js).
   pouncer: { width: 0.78, stature: 1.03, hunch: 0.5, coat: 0x46575c, trousers: 0x2e3338, skin: 0xa5ad98, stride: 0.95,
     recoil: 1.1 },
-  // The final boss on the chapter 3 roof: a hunched giant with long arms, bruised purple rags, bile-green skin and
-  // the belly it swallowed Huang into.
-  boss: { width: 1.5, stature: 0.96, hunch: 0.38, coat: 0x4a2340, trousers: 0x261d2b, skin: 0x9fae6a, stride: 0.65,
-    recoil: 0.15, abdomen: 1.35, reach: 1.3, scale: BOSS_SCALE },
+  // The final boss on the chapter 3 roof (storyboard ch4/07): a hunched mountain of earth-brown rotting flesh, the
+  // pale swollen belly it swallowed Huang into, long arms ending in huge hands. Its legs swing short of a zombie's
+  // (`swing`) so its slow giant steps match its stride, and it topples back past its feet (`topple`) when it falls.
+  boss: { width: 1.6, stature: 0.95, hunch: 0.5, coat: 0x8a734c, trousers: 0x5e4a32, skin: 0x9a8560, stride: 0.55,
+    swing: 0.62, recoil: 0.15, abdomen: 1.35, reach: 1.3, topple: 1.15, armHang: 0.95, haze: 0.45, scale: BOSS_SCALE },
 }).map(([type, appearance]) => [type, Object.freeze(appearance)]));
 
 export const zombieAppearance = type => appearances.get(type);
@@ -31,6 +38,18 @@ export const zombieScale = type => appearances.get(type)?.scale ?? 1;
 
 /** Metres the body travels per half step in the world: the look's stride at the size it is drawn. */
 export const zombieStride = look => look.stride * (look.scale ?? 1);
+
+/**
+ * How many times as long a body of this size takes to fall and to lie there as a life-size zombie: a body N times
+ * as tall topples like a pendulum N times as long, sqrt(N) times as slowly (a 14 m giant does not drop in 0.4 s).
+ */
+export const zombieTempo = scale => Math.sqrt(scale > 0 ? scale : 1);
+
+/** How far over a body is `deathAge` seconds (at life-size tempo) after it died: 0 standing .. 1 flat. */
+export function zombieFall(deathAge) {
+  const fall = Math.min(Math.max(deathAge, 0) / ZOMBIE_TIMING.fall, 1);
+  return fall * fall * (3 - 2 * fall);
+}
 
 /**
  * How a body holds itself in a phase of a special attack (the `pose` a Pouncer's record carries): joint angles in
@@ -101,6 +120,7 @@ export function zombiePose(phase, gait, attackAge, deathAge, hitAge = Infinity, 
   const swing = Math.sin(phase) * gait * (1 - rock * 0.85);
   const strike = attackAge < ZOMBIE_TIMING.attack ? Math.sin(Math.PI * attackAge / ZOMBIE_TIMING.attack) : 0;
   const fall = Math.min(deathAge / ZOMBIE_TIMING.fall, 1);
+  const fallen = zombieFall(deathAge);
   return {
     // A hit throws the body back, flings the arms up and makes one foot catch the weight.
     leftLeg: swing * 0.58 * (1 - fall) + (hit ? rock * hit.lean * 0.7 : 0),
@@ -110,6 +130,6 @@ export function zombiePose(phase, gait, attackAge, deathAge, hitAge = Infinity, 
     lean: -strike * 0.21 + (hit ? rock * hit.lean : 0),
     head: hit ? rock * hit.head : 0,
     strike,
-    fall: fall * fall * (3 - 2 * fall) * Math.PI / 2,
+    fall: fallen * Math.PI / 2,
   };
 }

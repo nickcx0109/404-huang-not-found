@@ -15,7 +15,7 @@ export const BOSS_RULES = Object.freeze({
   /** In phase 2 every cooldown between moves is multiplied by this. */
   phaseTwoCooldownScale: 0.65,
   /** Size relative to a normal zombie: its hit volume and head height (the walking column stays normal). */
-  scale: 2.2,
+  scale: 8,
   /** How much of a hit's knockback / stop it takes (a tank takes 0.1 / 0.35). */
   pushScale: 0.05,
   stunScale: 0.15,
