@@ -48,7 +48,7 @@ test('ChapterAdvance goes on to the next chapter on victory, carrying what the p
   const broken = new ChapterAdvance({ ...parts, level: 'ch1', capture: () => { throw new TypeError('no health'); } });
   log.saved.length = 0;
   assert.equal(await broken.advance(), 'level', 'nothing to carry: the next chapter starts fresh');
-  assert.deepEqual(log.saved, []);
+  assert.deepEqual(log.saved, [['ch2', null]], 'the store still hears of it, for the teammates');
   broken.dispose();
   events.emit(EVENTS.VICTORY, {});
   await settle();
