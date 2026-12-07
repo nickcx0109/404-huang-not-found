@@ -34,6 +34,7 @@ import { StaminaCues } from '../player/StaminaCues.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { DownedCamera } from '../player/DownedCamera.js';
+import { DownedHolster } from '../views/weapons/DownedHolster.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { SnapshotStatus } from '../ui/hud/SnapshotStatus.js';
 import { StartCountdownWidget } from '../ui/hud/StartCountdownWidget.js';
@@ -197,7 +198,10 @@ export class OnlineMode extends GameMode {
     app.gameViews = [];
     this.staminaCues = new StaminaCues(player, events, id);
     // Down (or dead) as the server says, our own view lies on the floor looking up at the ceiling (G82).
-    this.downedCamera = new DownedCamera(player, () => { const me = this.view.local; return Boolean(me && (me.downed || !me.alive)); });
+    const downed = () => { const me = this.view.local; return Boolean(me && (me.downed || !me.alive)); };
+    this.downedCamera = new DownedCamera(player, downed);
+    // ... and the weapon in hand sinks out of view, coming back up after a revive (G89).
+    this.downedHolster = new DownedHolster(() => app.overlay, downed);
 
     // HUD.
     const status = new SnapshotStatus(player, {
@@ -348,6 +352,7 @@ export class OnlineMode extends GameMode {
     if (this.reconciler.placed && view.canMove) this._sendPose(false);
     this.combat.update(dt);
     this.downedCamera.update(dt);
+    this.downedHolster.update(dt);
     this.enemyViews.update(sample?.enemies, dt);
     this.playerViews.update(dt, sample?.players);
     this.crateViews.update(dt);
@@ -562,6 +567,7 @@ export class OnlineMode extends GameMode {
     this.orderKey.dispose();
     this.staminaCues.dispose();
     this.downedCamera.dispose();
+    this.downedHolster.dispose();
     this.forwarder.dispose();
     this.swingHits.dispose();
     const app = this.app;
