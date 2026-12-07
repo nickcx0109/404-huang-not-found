@@ -1,0 +1,216 @@
+import { BotSquad } from './BotSquad.js';
+import { LocalSeatLink } from './LocalSeatLink.js';
+import { RemoteController } from '../seat/RemoteController.js';
+import { seatPlayer } from '../game/createSession.js';
+
+const TAU = Math.PI * 2;
+
+/** One AI seat's last two accepted poses and the record handed to the views. */
+class SeatTrack {
+  constructor(id, controller) {
+    this.id = id;
+    this.controller = controller;
+    this.prev = { x: 0, y: 0, z: 0, yaw: 0 };
+    this.cur = { x: 0, y: 0, z: 0, yaw: 0 };
+    this.record = { id, x: 0, y: 0, z: 0, yaw: 0, downed: false, alive: true, weapon: '' };
+    this.reset();
+  }
+
+  reset() {
+    this._read(this.prev);
+    this._read(this.cur);
+  }
+
+  /** The latest accepted pose becomes the previous one. */
+  shift() {
+    Object.assign(this.prev, this.cur);
+  }
+
+  /** Reads the controller's accepted pose as the latest. */
+  capture() {
+    this._read(this.cur);
+  }
+
+  _read(into) {
+    const { x, y, z, yaw } = this.controller;
+    into.x = x; into.y = y; into.z = z; into.yaw = yaw;
+  }
+
+  /** The pose `alpha` of the way from the previous step to the latest, turning the short way round. */
+  blend(alpha, player) {
+    const { prev, cur, record } = this;
+    record.x = prev.x + (cur.x - prev.x) * alpha;
+    record.y = prev.y + (cur.y - prev.y) * alpha;
+    record.z = prev.z + (cur.z - prev.z) * alpha;
+    let turn = (cur.yaw - prev.yaw) % TAU;
+    if (turn > Math.PI) turn -= TAU;
+    else if (turn < -Math.PI) turn += TAU;
+    record.yaw = prev.yaw + turn * alpha;
+    record.downed = Boolean(player?.downed);
+    record.weapon = player?.weapons.current?.id ?? '';
+    return record;
+  }
+}
+
+/**
+ * The AI teammates of a single-player run (G70). In the lobby it seats 0..2 extra players (CombatPlayer with a
+ * RemoteController) in the page's GameSession and plays them with a BotSquad through a LocalSeatLink; while the
+ * game runs it steps the squad at a fixed 30 Hz (at most MAX_STEPS per frame) and keeps each seat's last two
+ * accepted poses so the teammate models can be drawn smoothly between steps. With 0 teammates it seats nobody,
+ * builds no BotSquad and step() returns at once.
+ */
+export class LocalSquad {
+  static MAX = 2;
+  static STEP = 1 / 30;
+  static MAX_STEPS = 2;
+
+  /**
+   * @param {object} parts
+   * @param {import('../game/GameSession.js').GameSession} parts.session  the run's session (state 'lobby' when seats change)
+   * @param {number} [parts.humanSpawn]  spawn index the person took; AIs take the others in order
+   * @param {object} [parts.botOptions]  BotSquad options (skill, randomFor, searchesPerStep, maxSightChecks, createBrain)
+   * @param {() => number} [parts.clock]  ms, only for stats (performance.now in the page)
+   */
+  constructor({ session, humanSpawn = 0, botOptions = {}, clock = () => 0 }) {
+    this.session = session;
+    this.humanSpawn = humanSpawn;
+    this.botOptions = botOptions;
+    this.clock = clock;
+    this.controllers = new Map();
+    this.link = new LocalSeatLink({ session, controllers: this.controllers, now: () => this._clockMs });
+    this.botSquad = null;
+    this.disposed = false;
+    this._tracks = [];
+    this._poses = [];
+    this._acc = 0;
+    this._clockMs = 0;
+    this._stats = { steps: 0, lastMs: 0, maxMs: 0 };
+  }
+
+  get size() {
+    return this._tracks.length;
+  }
+
+  get ids() {
+    return this._tracks.map(track => track.id);
+  }
+
+  nameOf(id) {
+    const index = this._tracks.findIndex(track => track.id === id);
+    return index < 0 ? null : `AI ${index + 1}`;
+  }
+
+  get stats() {
+    return { ...this._stats };
+  }
+
+  /** Seats or removes AI players to make `count`; only in the lobby. Returns whether it did. */
+  resize(count) {
+    if (this.disposed || this.session.disposed || this.session.state !== 'lobby') return false;
+    if (!Number.isInteger(count) || count < 0 || count > LocalSquad.MAX) return false;
+    const ctx = this.session.context;
+    while (this._tracks.length > count) {
+      const { id } = this._tracks.pop();
+      this.session.removePlayer(id);
+      this.controllers.delete(id);
+    }
+    while (this._tracks.length < count) {
+      const index = this._tracks.length;
+      const id = `p${index + 2}`;
+      const spawn = this._spawnFor(index);
+      const controller = new RemoteController(
+        { x: spawn.x, z: spawn.z, yaw: (spawn.yaw ?? 0) * Math.PI / 180 }, { now: this._clockMs },
+      );
+      seatPlayer(ctx, ctx.events, { id, name: `AI ${index + 1}`, controller });
+      controller.attach(this.session, id);
+      this.controllers.set(id, controller);
+      this._tracks.push(new SeatTrack(id, controller));
+    }
+    this.botSquad?.dispose();
+    this.botSquad = count > 0
+      ? new BotSquad({ session: this.session, controllers: this.controllers, botIds: this.ids, ...this.botOptions }).connect(this.link)
+      : null;
+    this._poses.length = 0;
+    this._acc = 0;
+    for (const track of this._tracks) track.reset();
+    return true;
+  }
+
+  _spawnFor(index) {
+    const spawns = this.session.context.level.spawns.players;
+    const others = spawns.filter((_, i) => i !== this.humanSpawn);
+    return others.length > 0 ? others[Math.min(index, others.length - 1)] : spawns[0];
+  }
+
+  /** Stands every AI at `pose` ({x, z, yaw}, the person arriving from an exit). */
+  arriveAt(pose) {
+    for (const track of this._tracks) {
+      const { controller } = track;
+      controller.x = pose.x;
+      controller.z = pose.z;
+      controller.yaw = pose.yaw ?? 0;
+      controller.resume(this._clockMs);
+      const player = this.session.playerById(track.id);
+      if (player) {
+        player.position.x = pose.x;
+        player.position.z = pose.z;
+      }
+      track.reset();
+    }
+  }
+
+  /** Advances the squad by `dt` seconds of page time in fixed steps. */
+  step(dt) {
+    if (!this.botSquad || this.disposed) return;
+    this._acc += dt;
+    let steps = Math.floor((this._acc + 1e-9) / LocalSquad.STEP);
+    if (steps > LocalSquad.MAX_STEPS) {
+      steps = LocalSquad.MAX_STEPS;
+      this._acc = 0;
+    } else {
+      this._acc = Math.max(0, this._acc - steps * LocalSquad.STEP);
+    }
+    for (let i = 0; i < steps; i++) {
+      for (const track of this._tracks) track.shift();
+      this._clockMs += LocalSquad.STEP * 1000;
+      const t0 = this.clock();
+      this.botSquad.update(LocalSquad.STEP);
+      const took = this.clock() - t0;
+      for (const track of this._tracks) track.capture();
+      this._stats.steps++;
+      this._stats.lastMs = took;
+      this._stats.maxMs = Math.max(this._stats.maxMs, took);
+    }
+  }
+
+  /** How far the page is from the last step to the next, 0..1. */
+  get alpha() {
+    return Math.min(1, this._acc / LocalSquad.STEP);
+  }
+
+  /** One record per AI { id, x, y, z, yaw, downed, alive, weapon }, between the last two steps; the same array every call. */
+  poses() {
+    const alpha = this.alpha;
+    this._poses.length = 0;
+    for (const track of this._tracks) {
+      this._poses.push(track.blend(alpha, this.session.playerById(track.id)));
+    }
+    return this._poses;
+  }
+
+  poseOf(id) {
+    const track = this._tracks.find(candidate => candidate.id === id);
+    return track ? track.blend(this.alpha, this.session.playerById(id)) : null;
+  }
+
+  /** A cleared barricade opens the way for the AI's path search too (only worth doing with AIs seated). */
+  invalidatePaths() {
+    if (this.size > 0) this.session.context.pathFinder?.invalidate?.();
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.botSquad?.dispose();
+    this.botSquad = null;
+  }
+}
