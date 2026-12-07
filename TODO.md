@@ -59,9 +59,6 @@
 ## 修 bug 與效能
 
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
-- [~] **B36 第一章全面抓 bug**（使用者 12/7 要求）：從頭到尾檢查 `ch1` 的玩法（`play=1`）找漏洞，找到就修、補測試；清單上已有的項目不碰。（進行中：@kyle614，分支 feat/bug-sweep）
-- [~] **B37 第二章全面抓 bug**（使用者 12/7 要求）：同 B36，範圍 `ch2`。（進行中：@kyle614，分支 feat/bug-sweep）
-- [~] **B38 第三章全面抓 bug**（使用者 12/7 要求）：同 B36，範圍 `ch3`、`ch3_2f`、`ch3_roof`；G96 的 BOSS 檔案有人在改，不碰。（進行中：@kyle614，分支 feat/bug-sweep）
 - [ ] **G88 `npm test` 在 Windows 有一項失敗**：「nothing under web/js imports server/」把路徑拼成 `C:\C:\Users\...`（用了 URL 的 pathname 當檔案路徑），在 Windows 上一定 ENOENT；改用 `fileURLToPath`。
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
@@ -288,3 +285,6 @@
 
 - [x] B27: Vendor Three.js 0.128.0 locally with examples/jsm and MIT license; verified by PR #122.
 - [x] B28: Start / at ch1 with play=1 while preserving invite query parameters; gate play shortcuts and limit KeyB to debug mode (PR #122).
+- B36 第一章抓 bug：被撲擊者壓住的人不能上吉普車、也不再顯示「按 E 上車」（`BoardObjective.isInside`）。直接合進 main
+- B37 第二章抓 bug：過關時本人倒地，還站著的 AI 隊友照樣帶裝備到下一章（`ChapterAdvance`、`PartyCarryStore`）；持續生成的殭屍不會出現在站在生成區的玩家 3 m 內（`StreamDirector.nearPlayer`，第三章一樓和二樓也受惠）。直接合進 main
+- B38 第三章抓 bug：線上從二樓帶桶子下樓送滿後，一樓貨梯的標籤和藍框會收掉（`FuelMirror.applySnapshot` 讀 server 的 `tally`）。直接合進 main
