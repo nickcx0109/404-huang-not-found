@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SessionRoomGame, STEP_SECONDS } from '../server/game/SessionRoomGame.js';
 import { BotSquad } from '../server/game/BotSquad.js';
 
+const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const STEP_MS = STEP_SECONDS * 1000;
 
 /** A room that records what it is sent; `players` flags the AI seat with `bot: true`. */
@@ -10,63 +12,88 @@ function fakeRoom() {
   return {
     level: 'ch2',
     players: [{ id: 'p1', name: 'Ann' }, { id: 'p2', name: 'AI 1', bot: true }],
-    sent: [], broadcast() {}, announce() {},
+    sent: [], events: [], broadcast(message) { this.events.push(message); }, announce() {},
     sendTo(id, message) { this.sent.push([id, message]); },
   };
 }
 
-/** A started two-seat game (ch2, no zombies for ten minutes) with a squad wired by hand. */
+/** A started two-seat game (ch2, no zombies for ten minutes): p1 a person, p2 an AI played by game.squad. */
 function startGame(t) {
   const clock = { ms: 1_000_000 };
-  const game = new SessionRoomGame({ now: () => clock.ms, sessionOptions: { rng: () => 0.5 }, startGraceSeconds: 600 });
+  const game = new SessionRoomGame({
+    now: () => clock.ms, loadLevel: () => ch2, sessionOptions: { rng: () => 0.5 }, startGraceSeconds: 600,
+    bots: { randomFor: () => () => 0.5 },
+  });
   t.after(() => game.end());
   const room = fakeRoom();
   game.start(room);
-  const squad = BotSquad.forRoom(room, game.session, game.controllers, { randomFor: () => () => 0.5 });
-  squad.connect({
-    input: (id, message) => game.input(room, id, message),
-    action: (id, message) => game.action(room, id, message),
-    now: () => clock.ms,
-  });
-  return { game, room, squad, clock };
+  const run = steps => {
+    for (let step = 0; step < steps; step++) {
+      clock.ms += STEP_MS;
+      game.tick(room, STEP_SECONDS);
+    }
+  };
+  return { game, room, clock, run };
 }
 
-test('BotSquad lists the AI seats of a room and drops one', t => {
-  const { squad } = startGame(t);
-  assert.deepEqual(squad.ids, ['p2']);
-  assert.equal(squad.has('p2'), true);
-  assert.equal(squad.has('p1'), false);
-  assert.deepEqual([...squad.brains.keys()], ['p2']);
-  squad.remove('p2');
-  assert.deepEqual(squad.ids, []);
+test('the game builds a squad for the AI seats of the room', t => {
+  const { game } = startGame(t);
+  assert.ok(game.squad instanceof BotSquad);
+  assert.deepEqual(game.squad.ids, ['p2']);
+  assert.equal(game.squad.has('p1'), false);
+  assert.deepEqual([...game.squad.brains.keys()], ['p2']);
 });
 
-test('BotSquad walks an AI seat to the person it follows through the normal input path', t => {
-  const { game, room, squad, clock } = startGame(t);
+test('an AI seat walks to the person it follows through the normal input path', t => {
+  const { game, run } = startGame(t);
   const person = game.controllers.get('p1');
   const bot = game.controllers.get('p2');
   // The person stands 12 m from the AI (the controller checks speed, so he is placed, not walked).
   person.x = bot.x;
   person.z = bot.z - 12;
   const ackBefore = bot.ack;
-  for (let step = 0; step < 150; step++) {
-    clock.ms += STEP_MS;
-    squad.update(STEP_SECONDS);
-    game.step(room, clock.ms);
-  }
+  run(150);
   const distance = Math.hypot(person.x - bot.x, person.z - bot.z);
   assert.ok(distance <= 6, `the AI came to ${distance.toFixed(1)} m`);
   assert.ok(bot.ack > ackBefore, 'its inputs went through the RemoteController');
 });
 
-test('BotSquad stops sending once its session is disposed or it is disposed', t => {
-  const { game, room, squad, clock } = startGame(t);
+test('no snapshot is built for an AI seat', t => {
+  const { room, run } = startGame(t);
+  run(60);
+  assert.ok(room.sent.length > 0);
+  assert.deepEqual([...new Set(room.sent.map(([id]) => id))], ['p1']);
+});
+
+test('changeLevel takes the squad along and never holds an AI seat back', t => {
+  const { game, room, run } = startGame(t);
+  run(5);
+  const first = game.squad;
+  assert.equal(game.changeLevel(room, { target: 'ch2', from: null }), true);
+  assert.notEqual(game.squad, first, 'a new squad for the new run');
+  assert.equal(game.squad.has('p2'), true);
+  assert.equal(game.reloading.has('p2'), false);
+  assert.equal(game.reloading.has('p1'), true, 'the person’s page still has to reload');
+  const person = game.controllers.get('p1');
   const bot = game.controllers.get('p2');
-  squad.dispose();
-  const ack = bot.ack;
-  clock.ms += STEP_MS;
-  squad.update(STEP_SECONDS);
-  assert.equal(bot.ack, ack);
-  assert.deepEqual(squad.ids, []);
-  assert.ok(room);
+  person.x = bot.x;
+  person.z = bot.z - 12;
+  const before = { x: bot.x, z: bot.z };
+  run(60);
+  assert.ok(Math.hypot(bot.x - before.x, bot.z - before.z) > 1, 'the AI moves on the new floor');
+});
+
+test('end drops the squad and a restart builds it again', t => {
+  const { game, room } = startGame(t);
+  game.end(room);
+  assert.equal(game.squad, null);
+  game.start(room);
+  assert.deepEqual(game.squad.ids, ['p2']);
+});
+
+test('a seat that leaves is dropped from the squad and the session', t => {
+  const { game, room } = startGame(t);
+  game.memberLeft(room, 'p2');
+  assert.equal(game.squad.has('p2'), false);
+  assert.equal(game.session.playerById('p2'), undefined);
 });
