@@ -144,6 +144,14 @@ export class Weapon {
   /** Called when the player puts this weapon away for another slot. Reloads carry on; timed uses override this. */
   holster(ctx) {}
 
+  /**
+   * True when this, in hand, keeps the hands busy (a fuel barrel): the holder does not switch to another slot
+   * until it leaves the hands.
+   */
+  get locksHands() {
+    return false;
+  }
+
   /** True while using this keeps the owner's feet still (a bandage being applied). They can still look around. */
   get holdsOwnerStill() {
     return false;

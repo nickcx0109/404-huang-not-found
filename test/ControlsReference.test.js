@@ -53,7 +53,7 @@ test('the squad keys T and V are bound by nothing else in the game (G81)', () =>
   for (const code of ['KeyT', 'KeyV']) {
     assert.equal(allowsGameplayKey(code, { play: true, debug: true, pointerLocked: true }), false, `${code} is not a page key`);
   }
-  assert.equal(LOADOUT_SLOTS.length, 7);
+  assert.equal(LOADOUT_SLOTS.length, 8);
   assert.equal(LOADOUT_SLOTS[4], 'throwable');
   assert.equal(allowsGameplayKey('KeyF', { play: true, debug: false, pointerLocked: true }), true);
 });

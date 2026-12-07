@@ -102,7 +102,7 @@ test('restart disposes active and pooled enemies, subscriptions, effects and res
   assert.equal(fresh.session.context.time, 0);
   assert.equal(fresh.player.damageable.health, 100);
   assert.deepEqual(fresh.player.weapons.weapons.map(weapon => weapon?.id ?? null),
-    [null, 'pistol', 'bat', null, null, null, null]);
+    [null, 'pistol', 'bat', null, null, null, null, null]);
   assert.equal(fresh.player.weapons.current.ammo, new StarterPistol().ammo);
   assert.equal(fresh.pickups.pickups[0].weapon.id, 'rifle');
   assert.notEqual(fresh.pickups.pickups[0].weapon, old.player.weapons.current);

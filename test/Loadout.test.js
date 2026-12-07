@@ -105,11 +105,11 @@ test('LoadoutHolder keeps one weapon per slot and swaps the primary', () => {
   const changes = [];
   events.on(EVENTS.WEAPON_CHANGED, detail => changes.push(detail.weaponId));
   const holder = new LoadoutHolder('p1', events);
-  assert.deepEqual(LOADOUT_SLOTS, ['primary', 'sidearm', 'melee', 'special', 'throwable', 'healing', 'booster']);
+  assert.deepEqual(LOADOUT_SLOTS, ['primary', 'sidearm', 'melee', 'special', 'throwable', 'healing', 'booster', 'carry']);
   const pistol = holder.add(new StarterPistol());
   const bat = holder.add(new Bat());
   assert.equal(holder.current, pistol, 'the first weapon added is in hand');
-  assert.deepEqual(holder.weapons, [null, pistol, bat, null, null, null, null]);
+  assert.deepEqual(holder.weapons, [null, pistol, bat, null, null, null, null, null]);
   assert.throws(() => holder.add(new StarterPistol()), /taken/);
   assert.throws(() => holder.add(pistol), /already/);
   assert.equal(holder.switchTo(0), false, 'the primary slot starts empty');
