@@ -60,6 +60,10 @@
   - 換章時播放：在 `web/js/level/chapters.js` 下一章的 `opening` 寫腳本名字，`ChapterAdvance` 過關後會用 `ChapterIntermission`（`playCutscene`）在同一頁播完再換章；從選單選章節則走 `cutscene.html`。不在換章時播的過場（Boss 登場、結局）要在觸發的地方呼叫 `playCutscene(名字)`。
   - 檢查：`npm test`；無頭瀏覽器播一次截 2–3 張圖；Esc 可以跳過。詳細見 `docs/tech/GAMEPLAY.md`「章節串接」。
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
+- [~] **C8a 第二章→第三章過場換成 AI 短片**（使用者 12/7 授權用本機 GPU 生成）：`chapter3.json` 的 8 鏡改成 `type: "video"`，每鏡用分鏡圖當第一格以 Wan 2.2 圖生影片（每鏡 6 個種子挑最好的），再 RelayVSR 放大兩倍、FILM 補到 32 fps，輸出 1280×720 H.264（每段約 2 MB）。字幕、秒數、結尾章名卡照舊，原本的 webp 留著當備用。（進行中：@nickcx0109，分支 feat/ch3-cutscene-video）
+- [ ] **C8b Boss 登場過場換成 AI 短片**：同 C8a，`boss.json` 10 鏡。
+- [ ] **C8c 第一章→第二章過場換成 AI 短片**：同 C8a，`chapter2.json` 8 鏡。
+- [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 - [ ] **O6 發表前更新 `README.md` commit 統計表與 `OOP_DESIGN.md` 數據**：目前 `README.md` 統計停在 11/24、`OOP_DESIGN.md` 停在 610 項測試（現為 1,067 項）。發表前同步更新。
