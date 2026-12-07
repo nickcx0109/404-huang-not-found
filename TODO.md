@@ -29,8 +29,8 @@
   - [~] **G91 第三章貨梯加藍色穿牆外框**：一樓還在收集燃料時，貨梯（`freight_elevator`）也要有和燃料桶一樣的穿牆外框（G86 的 `RimXrayOutlineShell`），顏色用藍色（`FOCUS_COLOR`）；燃料送滿就消失。單機和線上都要。（進行中：@Hsu，分支 feat/lift-outline）
   - [ ] **G92 燃料桶改成和武器一樣的手持物件，倒地就掉在地上**：現在背燃料桶是 `FuelField` 讓桶子跟著背的人走（`barrel.follow`、`CARRY_EFFECT` 變慢），背的人倒地時桶子還黏在身上。改成和武器一樣的類別（拿在手上、佔住手、有第一人稱模型），倒地時把桶子放在倒地的位置，其他人可以撿起來繼續送。單機和線上都要；起點 `web/js/game/fuel/FuelField.js`、`FuelRules.js`、`web/js/weapons/`、`LoadoutHolder`。
   - [ ] **G93 被救的人也要看到救援進度條**：現在只有救人的那位 HUD 有進度（`PlayerStatus` 用 `session.revives.progressFor(player)`），倒地的人自己看不到被救到哪裡；倒地的人也要顯示同一條進度和「（名字）正在救你」。單機（AI 救你）和線上都要；起點 `web/js/ui/hud/PlayerStatus.js`、`SnapshotStatus.js`、`web/js/pickups/ReviveInteraction.js`。
-  - [~] **G94 第三章二樓殭屍多一點**：`ch3_2f.json` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒（仍比第二章少）。（進行中：@Hsu，分支 feat/ch3-2f-tuning）
-  - [~] **G95 權限卡只留外框、拿掉往上打的光柱**：`ch3_2f.json` 的 `keycard_east_office` 拿掉 `beacon: true` 和放大 3 倍的 `scale`，只剩 G86 的外框。（進行中：@Hsu，分支 feat/ch3-2f-tuning）
+  - [ ] **G94 第三章二樓殭屍多一點**：`ch3_2f.json` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒（仍比第二章少）。
+  - [ ] **G95 權限卡只留外框、拿掉往上打的光柱**：`ch3_2f.json` 的 `keycard_east_office` 拿掉 `beacon: true` 和放大 3 倍的 `scale`，只剩 G86 的外框。
 
 
 ## 介面與流程
