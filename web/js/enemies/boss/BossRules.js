@@ -64,6 +64,7 @@ export const BOSS_RULES = Object.freeze({
   /**
    * Summon: it stops and roars for `summonWindup`, then small zombies come: `summonNearShare` of them on a ring
    * `summonRingMin`..`summonRingMax` metres around the player it chases, the rest at the level's zombie spawn areas.
+   * The share is 0 (G104): on the roof they all come up the stairs, none out of thin air next to a player.
    * Usable at any distance. Its warning is a ring of `summonRadius` around the boss.
    */
   summonWindup: 1.5,
@@ -77,7 +78,7 @@ export const BOSS_RULES = Object.freeze({
   summonCap: 24,
   /** Share of each summon that are runners; the rest are walkers. */
   summonRunnerShare: 0.3,
-  summonNearShare: 0.5,
+  summonNearShare: 0,
   summonRingMin: 5,
   summonRingMax: 8,
   summonRadius: 8,
