@@ -50,7 +50,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `bot-skill` | `skill`（`novice`、`normal`、`expert`） | 房主在 lobby 選 AI 隊友的身手（G80）；存在 `Room.botSkill`，所有人收到帶新 `botSkill` 的 `room`。別的值是 `bad-message`。錯誤：`no-room`、`not-host`、`started`（按了開始之後就定了，選角、遊戲中、`regroup` 都不能改） |
 | `ping` | `c`（client 時間 ms） | 對時用，server 回 `pong` |
 | `input` | `seq`, `x`, `z`, `y`, `yaw`, `pitch`, `sprint?`（有按住衝刺且體力允許；沒帶就當走路） | 每秒 30 次，自己算好的位置和視角 |
-| `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
+| `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）、`order`（沒有其他欄位，AI 隊友「跟著我／守在這裡」切換，見〈AI 隊友指令（G79）〉）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
 
 ### Server → Client
 
@@ -68,7 +68,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - 玩家的 `ammo`、`reserve`：`ammo` 是 `null` 表示這把武器沒有子彈（近戰、道具）；`ammo` 是數字而 `reserve` 是 `null` 表示備彈無限（開局手槍；JSON 沒有 Infinity）。`event` 裡武器事件的 `ammo`、`reserve` 也一樣。
 - 殭屍的 `type` 是註冊名稱（`walker`、`runner`、`tank`、`exploder`，第三章頂樓的 `boss`）；`state` 是 `chase`（有追的對象）、`idle`、`dead`（這一步剛死，下一步就不在快照裡）；`yaw` 是面向它追的玩家，沒有對象時維持上一次的方向。`fusing: true` 只在 Exploder 的引信燒著時才送（其他時候沒有這個欄位），每個瀏覽器據此讓它閃紅；`protocol.js` 只接受布林值。`pose`（字串）和 `lift`（公尺，數字）只有撲擊者（`pouncer`）不是在走路時才送：`pose` 是 `crouch`（蹲下預警）、`leap`（在空中）、`pin`（壓著玩家）、`recover`（撲空或被打下來後的硬直），`lift` 是離地高度，瀏覽器據此擺姿勢和抬高身體；判定一直在地面。
 - 殭屍的 `cast` 是 `{kind, x, z, radius, progress, toX?, toZ?}`：正在蓄力的攻擊警示（敵人的 `telegraph`，第三章 boss 的 `slam`／`charge`），座標和半徑取到小數點後 2 位，`progress` 0→1 取 3 位，`toX`／`toZ` 只有會移動的攻擊才有（一起出現）。只在蓄力時才有這個鍵，普通殭屍永遠沒有。`protocol.js` 檢查：有的話形狀要對，不然整張快照丟掉。
-- HUD 欄位（瀏覽器的 `SnapshotStatus` 讀，`protocol.js` 不檢查，舊 client 會忽略）：每個玩家多了 `maxHealth`、`magazine`（彈匣容量，沒有子彈的武器是 `null`）、`reloading`、`slots`（`[{id, count, charge}]`，空格 `id` 是 `null`，和單機 `PlayerStatus.slots` 同格式）、`slot`（手上那格的 index）、`healing`（身上有治療道具）、`offer`（腳下能撿的東西 `{name, nameKey, swap, full, verb, note}` 或 `null`；`nameKey` 是地上物品名稱的語系鍵，例如 `item.rifle`，彈藥箱、救人這類不是物品的提示是 `null`；`name` 照舊是英文顯示名，舊 client 直接顯示它，新 client 有 `nameKey` 而且查得到翻譯時改顯示翻譯）、`action`（正在治療／被治療／救人 `{text, fraction, key?, name?}` 或 `null`）、`carrying`（這個玩家為過關條件背著的東西的語系鍵，例如第三章背著燃料桶是 `carry.fuel`，沒有就 `null`，即 `PlayerStatus.carrying`）、`rooted`（server 不會移動這個玩家：倒地、死亡、被撲擊者壓住或正在包紮，即 `session.isRooted(id)`）、`pinned`（只在被壓住時多這個欄位，值是 `true`；`NetworkedSession.canAct` 因此為假，HUD 多一行「被撲倒了！隊友快救你」，client 不送開火等動作，server 也會擋）、`speed`（移動速度倍率，例如腎上腺素時是 1.3）；最上層多了 `goal`（開始畫面的目標文字）、`objective`（關卡倒數 `{label, seconds}`、破解進度 `{label, progress}`（0 到 1）或 `null`）、`line`（HUD 最上面的語系鍵，例如第一章的 `status.findCar`，沒有就 `null`，client 在戰鬥中顯示它，沒有就留白）、`breakSeconds`（波次間休息剩幾秒）。`action` 的 `key` 與 `name` 供瀏覽器依語系顯示，舊訊息或缺翻譯時使用 `text`。
+- HUD 欄位（瀏覽器的 `SnapshotStatus` 讀，`protocol.js` 不檢查，舊 client 會忽略）：每個玩家多了 `maxHealth`、`magazine`（彈匣容量，沒有子彈的武器是 `null`）、`reloading`、`slots`（`[{id, count, charge}]`，空格 `id` 是 `null`，和單機 `PlayerStatus.slots` 同格式）、`slot`（手上那格的 index）、`healing`（身上有治療道具）、`offer`（腳下能撿的東西 `{name, nameKey, swap, full, verb, note}` 或 `null`；`nameKey` 是地上物品名稱的語系鍵，例如 `item.rifle`，彈藥箱、救人這類不是物品的提示是 `null`；`name` 照舊是英文顯示名，舊 client 直接顯示它，新 client 有 `nameKey` 而且查得到翻譯時改顯示翻譯）、`action`（正在治療／被治療／救人 `{text, fraction, key?, name?}` 或 `null`）、`carrying`（這個玩家為過關條件背著的東西的語系鍵，例如第三章背著燃料桶是 `carry.fuel`，沒有就 `null`，即 `PlayerStatus.carrying`）、`rooted`（server 不會移動這個玩家：倒地、死亡、被撲擊者壓住或正在包紮，即 `session.isRooted(id)`）、`pinned`（只在被壓住時多這個欄位，值是 `true`；`NetworkedSession.canAct` 因此為假，HUD 多一行「被撲倒了！隊友快救你」，client 不送開火等動作，server 也會擋）、`speed`（移動速度倍率，例如腎上腺素時是 1.3）、`order`（只有 AI 座位、而且房間裡有人下過指令後才有：`hold` 或 `follow`，見〈AI 隊友指令（G79）〉）；最上層多了 `goal`（開始畫面的目標文字）、`objective`（關卡倒數 `{label, seconds}`、破解進度 `{label, progress}`（0 到 1）或 `null`）、`line`（HUD 最上面的語系鍵，例如第一章的 `status.findCar`，沒有就 `null`，client 在戰鬥中顯示它，沒有就留白）、`breakSeconds`（波次間休息剩幾秒）。`action` 的 `key` 與 `name` 供瀏覽器依語系顯示，舊訊息或缺翻譯時使用 `text`。
 - `pickups` 是 `[{id, item}]`：關卡上每個武器點和上面現在放的東西（`WeaponCatalog` 的 id），被拿走沒留東西時 `item` 是 `null`。
 - `crates` 是 `[{id, ready}]`：關卡上每個彈藥箱（`ammo` marker 的 id）現在能不能用（`ready: false` 是冷卻中）。為了省流量不是每張都送：第一張、有任何一個箱子變了、或距離上次送滿 20 張（約 1 秒，中途錯過的 client 也會跟上）才有這個欄位；沒有這個欄位表示「和上次一樣」，關卡沒有彈藥箱就永遠不送。
 - `tally` 是 `{label, count, target}` 或 `null`：過關條件要數的東西（第三章「燃料 3 / 10」），每張都送，HUD 的 `TallyWidget` 直接用。
@@ -109,6 +109,16 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **快照。** 安全期間每張快照多一個 `grace`（剩幾秒，整數 5…1），結束後就不送。`protocol.js` 不檢查，舊瀏覽器會忽略。
 - **瀏覽器。** `SnapshotStatus.graceSeconds` 讀它，`StartCountdownWidget`（`OnlineMode` 加進 HUD）在畫面上方顯示「殭屍出現倒數　5」，連「進入遊戲」的畫面上也看得到。
 - **沒擋的。** 關卡目標的計時照走（第二章 180 秒的破解，安全期算在裡面）；目標自己生的敵人（第三章頂樓 boss 的 `ownsSpawning`）不經過 director，不受影響，但它們要玩家走到定點才出現。不等「全員都點進去」：固定 5 秒，server 不知道誰鎖了滑鼠。
+
+## AI 隊友指令（G79）
+
+單機的「跟著我／守在這裡」（G74b，見 GAMEPLAY.md）搬到線上。組長決定：房間裡任何一個真人都可以下令，一次對全部 AI。
+
+- **訊息。** 按 **G**（同一個 `SquadOrderKey`，滑鼠鎖住、不是按住重複的那一下）發 `SQUAD_ORDER_REQUESTED`，`ActionForwarder` 送 `action {kind: "order", seq, at}`（沒有其他欄位）。和其他動作一樣，`NetworkedSession.canAct` 為假（倒地、死亡、被壓住、不在遊戲中）時不送。沒有 AI 的房間也照送，server 不理。
+- **server。** `OrderAction`（`web/js/seat/actions/`，在 `ActionRegistry.standard()` 裡）把座位交給 `seat.squadOrder.toggle(seat)`；單機的 AI 座位沒有 `squadOrder`，所以不理。`SessionRoomGame` 有一個 `RoomSquadOrder`（`server/game/RoomSquadOrder.js`），裡面是房間的 `SquadOrder`；`start()` 時用 `squadOrder.botOptions(...)` 把 `BotSquad.forRoom` 的 `createBrain` 包一層 `SquadOrder.equip`，所以每個 AI 大腦都聽同一個指令（和 `LocalSquad` 一樣）。`toggle` 在這些情況回 `null`、什麼都不做：房間沒有 AI、送的人是 AI 座位、遊戲不在 `playing`／`wave-break`、送的人死了／倒地／被壓住、距離上一次切換不到 `RoomSquadOrder.COOLDOWN_MS`（500 ms，整個房間共用：兩個人同時按、或亂送的 client，都不會一直來回切）。換頁中（`reloading`）的人送的本來就被 `SessionRoomGame.action` 擋掉。守點 = 那一刻每個 AI 的 `RemoteController` 位置，照大腦的 `slot` 排（`RoomSquadOrder.spots`）。
+- **瀏覽器怎麼知道。** 切換後每個 AI 的 player 物件多一個 `order` 標籤（和 `LocalSquad._tagOrders` 一樣），`SnapshotWriter.hud` 有這個標籤才在那個玩家的紀錄寫 `order`（`hold`／`follow`）。每張快照都帶，所以晚加入、斷線重連、換頁回來的人下一張快照就看到對的狀態。從來沒人下令的房間快照一個位元都沒變。`SnapshotStatus` 把它抄進 `mates[].order`（和單機 `PlayerStatus` 一樣），`OnlineMode` 加的 `SquadOrderWidget` 照單機的方式顯示「AI 隊友：守在這裡」／「AI 隊友：跟著我」。`protocol.js` 不檢查這個欄位，舊瀏覽器忽略它。
+- **換關、重來。** 和單機每一頁重新開始一樣，每次 `start()`（開局、全滅後重來）都是新的 `RoomSquadOrder`（跟隨）；`changeLevel` 接手新的一層的 `squadOrder`，所以換樓層、下一章都回到跟隨，新的 player 物件也沒有 `order` 標籤。
+- **模擬器。** `tools/sim` 的大腦現在也包了 `SquadOrder`，但沒有人送 `order`，指令一直是跟隨，結果不變（`--level ch2 --runs 3 --teammates 2 --seed 7` 改前改後除了 `wallMs` 一字不差）。
 
 ## 全滅後重來
 
@@ -153,7 +163,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
   - **腳的高度。** `FeetCheck` 用和瀏覽器 `Footing` 同樣的 `FOOTING` 數字：回報的 `y` 先夾在 0～（站著的面 + 0.85 m）、離箱頂不到 0.02 m 就貼上去；身體用這個高度做碰撞，所以太高的箱子照樣擋、`visible:false` 的邊界牆永遠擋；離地時必須跟著跳躍拋物線（起跳面 + 4.6t − 6.5t² + 0.3 m），停在半空會被壓回地面。站在箱子上是合法的，不會被拉回。起跳那一則扣體力。
   - 已知限制：落地一則再跳可以交替「貼地／半空」，最多比真的連跳多懸空一點；殭屍仍只在地面走（見 GAMEPLAY.md）。
 - `fire` 是扣一次扳機：server 發一次 `FIRE_REQUESTED`，武器自己的冷卻決定有沒有射出去。自動武器按住時，client 每次本地扳機會發射就送一則 `fire`（最多和 input 一樣每秒 30 次）。
-- 動作：`ActionRegistry` 依 `kind` 找處理類別。`fire`、`secondary` 先用這個玩家最後接受的姿勢填 `ctx.aim`；`fire` 在 `ShotRewind` 裡判定：殭屍暫時放到 `EnemyHistory` 在 `at − 100 ms` 的位置（最多倒回 250 ms，不會超過現在），判定完放回去。`pickup`、`secondary` 先把玩家位置同步成最後接受的座標。`revive` 呼叫 `session.revives.hold(id, holding)`。
+- 動作：`ActionRegistry` 依 `kind` 找處理類別。`fire`、`secondary` 先用這個玩家最後接受的姿勢填 `ctx.aim`；`fire` 在 `ShotRewind` 裡判定：殭屍暫時放到 `EnemyHistory` 在 `at − 100 ms` 的位置（最多倒回 250 ms，不會超過現在），判定完放回去。`pickup`、`secondary` 先把玩家位置同步成最後接受的座標。`revive` 呼叫 `session.revives.hold(id, holding)`。`order` 交給 `RoomSquadOrder`（見〈AI 隊友指令（G79）〉）。
 - 有人離開（或斷線保留的位置過期）：那個玩家從 `ctx.players` 拿掉並 dispose，放開救援，其他人繼續玩；最後一個人離開時 Session dispose。斷線還在保留期間的玩家留在 session 裡（見「斷線重連」）。
 - `input` 先經過 `InputThrottle`（見「input 頻率限制」），再交給 `RemoteController`。
 - **AI 隊友（G51）。** `SessionRoomGame` 開始時用 `BotSquad.forRoom` 替每個 `bot: true` 的座位建一個 `TeammateBrain`（`web/js/bots/`，和 G50 的模擬玩家同一套，見 SIM_PLAYTEST.md），身手用 `room.botSkill`（G80，`SessionRoomGame.botOptionsFor(room)` 蓋過 `bots.skill`；`changeLevel` 把 `botSkill` 一起交給新的一層，所以換樓層、下一章都不變；沒有 `botSkill` 的假房間，例如模擬器，照舊用 `bots.skill`）。每一步 `step()` 先跑 `squad.update`：大腦決定按什麼，`BotSeat` 送出和瀏覽器一樣的 `input`／`action`，進 `SessionRoomGame.input()`／`action()`，所以 `InputThrottle`、`RemoteController`（速度、牆、體力）、`ActionRegistry`、`ShotRewind` 照常檢查，沒有另一套規則。`sendSnapshots` 不替 AI 組快照。`changeLevel`（換樓層、下一章）把新的一層的 squad 帶過來並重新接到真的 room，而且 AI 不放進 `reloading`（沒有網頁要重新載入）。`memberLeft` 把 AI 從 squad 拿掉，`end` 清掉 squad。AI 和真人一樣算進人數：殭屍數量、Boss 血量都數 `ctx.players`；真人全倒、AI 還站著時遊戲繼續（沒有人有正的血量才 GameOver）。
