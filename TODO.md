@@ -26,6 +26,7 @@
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
   - [ ] **G89 倒地時收起第一人稱武器**：G82 倒地後鏡頭躺下朝上看，但手上的槍模型還照常畫在畫面右下，看起來像浮在空中；倒地時把武器放下或藏起來，救起後拿回來。
+  - [~] **G90 第二章殭屍生成速度十倍**：`web/levels/ch2.json` 的 `stream.spawnInterval` 從 1.4 秒改成 0.14 秒（同時存活上限 `maxAlive` 不變）。（進行中：@Hsu，分支 feat/ch2-spawn-rate）
 
 
 ## 介面與流程
