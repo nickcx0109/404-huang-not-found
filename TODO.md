@@ -46,6 +46,8 @@
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 **分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
+- [~] **S16 第一章逃走用的吉普車照分鏡重做**（使用者 12/7）：現在的 `escape_car` 是一台灰色轎車，分鏡 `docs/story/cutscenes/storyboard/ch2/01_c2_01.png`（和 `08`、`09`）是一台改裝過的裝甲越野車：方正的車身、車頂行李架和箱子、車窗和尾燈外面的鐵網、車尾掛備胎、前後防撞桿、大顆越野胎、髒污和血跡、紅色尾燈。重做 `art/blender/escape_car.py` → `web/assets/models/escape_car.glb`，第一章終點和第二章停在門口的那台都用它；碰撞箱、上車範圍、外框跟著新的大小調。（進行中：@kyle614，分支 feat/escape-jeep）
+- [~] **S17 第二章公司門口照分鏡重做**（使用者 12/7：現在像監獄，跟分鏡根本不一樣）：照 `docs/story/cutscenes/storyboard/ch2/08_c2_08.png` 改 `web/levels/ch2.json` 的擺設和需要的模型：畫了格線和中央圓圈的濕停車場、三組馬蹄形沙包陣地、停著的轎車／廂型車／貨車、帆布帳篷和成堆的箱子與油桶、亮著窗的辦公樓、鐵絲網圍籬、三個入口的紅色警示燈、紅白護欄和拒馬，大門兩側是崗亭；拿掉把場地圍成一圈的灰色高牆感。玩法（守門 180 秒、殭屍從三個入口來、路徑和掩體）不變。（進行中：@kyle614，分支 feat/ch2-lot）
 
 
 
