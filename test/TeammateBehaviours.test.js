@@ -7,6 +7,10 @@ import { AimMotor } from '../web/js/bots/AimMotor.js';
 import { FollowBehaviour } from '../web/js/bots/behaviours/FollowBehaviour.js';
 import { ReviveBehaviour } from '../web/js/bots/behaviours/ReviveBehaviour.js';
 import { RescuePinnedBehaviour } from '../web/js/bots/behaviours/RescuePinnedBehaviour.js';
+import { HoldPositionBehaviour } from '../web/js/bots/behaviours/HoldPositionBehaviour.js';
+import { LeashedReviveBehaviour } from '../web/js/bots/behaviours/LeashedReviveBehaviour.js';
+import { LeashedRescueBehaviour } from '../web/js/bots/behaviours/LeashedRescueBehaviour.js';
+import { SquadOrder } from '../web/js/bots/SquadOrder.js';
 import { LeashedLootBehaviour } from '../web/js/bots/behaviours/LeashedLootBehaviour.js';
 import { ObjectiveHandsReflex } from '../web/js/bots/ObjectiveHandsReflex.js';
 
@@ -305,7 +309,7 @@ test('ObjectiveHandsReflex clears E only when the objective would answer it', ()
 test('TeammateBrain lists its behaviours in priority order, without boarding', async () => {
   const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
   assert.deepEqual(TeammateBrain.teammateBehaviours().map(b => b.name),
-    ['rescue', 'revive', 'heal', 'engage', 'clear-line', 'investigate', 'loot', 'follow']);
+    ['rescue', 'revive', 'heal', 'engage', 'clear-line', 'investigate', 'hold', 'loot', 'follow']);
   const reflexes = TeammateBrain.teammateReflexes();
   assert.equal(reflexes.at(-1).constructor.name, 'ObjectiveHandsReflex', 'last, so nothing presses E after it');
 });
@@ -589,4 +593,106 @@ test('the solo simulated player never reads barrels and has no aim guard', async
   for (let i = 0; i < 45; i++) { view.time += 1 / 30; brain.update(1 / 30, view); }
   assert.equal(asked, 0);
   assert.equal(brain.command.fire, true, 'shoots straight through the barrel line like before');
+});
+
+// ---- hold here (G74b) ---------------------------------------------------------------------------
+
+function holding(brain, spots = [{ x: 0, z: 0, yaw: 1 }, { x: 5, z: 0, yaw: 2 }]) {
+  const order = new SquadOrder();
+  order.hold(spots);
+  brain.order = order;
+  return order;
+}
+
+test('HoldPositionBehaviour wants nothing without an order, and only while holding with a spot for its slot', () => {
+  const hold = new HoldPositionBehaviour();
+  const brain = fakeBrain();
+  assert.equal(hold.name, 'hold');
+  assert.equal(hold.wants(brain), false, 'a brain without an order (the server\'s)');
+  brain.order = new SquadOrder();
+  assert.equal(hold.wants(brain), false, 'following');
+  holding(brain);
+  assert.equal(hold.wants(brain), true);
+  brain.slot = 2;
+  assert.equal(hold.wants(brain), false, 'no spot for a third AI');
+});
+
+test('HoldPositionBehaviour stands on its spot looking the way it faced, the second AI the other way', () => {
+  const hold = new HoldPositionBehaviour();
+  const first = fakeBrain({ slot: 0 });
+  const order = holding(first);
+  first.goal = { destination: () => null };
+  hold.update(0.03, first);
+  assert.equal(first.command.moving, false);
+  assert.equal(first.stood, 1);
+  assert.equal(first.aim.wantYaw, order.spotFor(0).yaw);
+  const second = fakeBrain({ slot: 1 });
+  second.order = order;
+  second.goal = { destination: () => null };
+  hold.update(0.03, second);
+  assert.ok(Math.abs(second.aim.wantYaw - (order.spotFor(1).yaw + Math.PI)) < 1e-9);
+});
+
+test('HoldPositionBehaviour walks back to the spot when it was pushed off, sprinting only from afar', () => {
+  const hold = new HoldPositionBehaviour();
+  const brain = fakeBrain({ at: self(5, 0) });
+  const order = holding(brain);
+  brain.goal = { destination: () => order.spotFor(0) };
+  hold.update(0.03, brain);
+  assert.deepEqual(brain.walkedTo, { x: 0, z: 0, yaw: 1 });
+  assert.equal(brain.sprinted, false, '5 m is not far');
+  const far = fakeBrain({ at: self(20, 0) });
+  far.order = order;
+  far.goal = { destination: () => order.spotFor(0) };
+  hold.update(0.03, far);
+  assert.equal(far.sprinted, true);
+});
+
+test('LeashedReviveBehaviour is ReviveBehaviour without an order or while following', () => {
+  const plain = new ReviveBehaviour();
+  const leashed = new LeashedReviveBehaviour();
+  assert.equal(leashed.name, 'revive');
+  const brain = fakeBrain();
+  brain.team.observe([mate('p2', 0, -30, { standing: false, downed: true })], brain.self, 0);
+  assert.equal(leashed.target(brain).id, plain.target(brain).id);
+  brain.order = new SquadOrder();
+  assert.equal(leashed.target(brain).id, 'p2', 'following: any downed mate within the call radius');
+  assert.equal(leashed.wants(brain), plain.wants(brain));
+});
+
+test('LeashedReviveBehaviour holding: a downed mate outside the leash is left, one inside is reached', () => {
+  const leashed = new LeashedReviveBehaviour();
+  const brain = fakeBrain();
+  holding(brain);
+  brain.team.observe([mate('p2', 0, -25, { standing: false, downed: true })], brain.self, 0);
+  assert.equal(leashed.wants(brain), false, '25 m from the spot, past the 15 m leash');
+  brain.team.observe([mate('p2', 0, -25, { standing: false, downed: true }),
+    mate('p3', 0, -12, { standing: false, downed: true, human: false })], brain.self, 0.1);
+  assert.equal(leashed.target(brain).id, 'p3', 'the nearer one is inside the leash');
+  brain.team.observe([mate('p3', 0, -30, { standing: false, downed: true }),
+    mate('p2', 3, -10, { standing: false, downed: true })], brain.self, 0.2);
+  assert.equal(leashed.target(brain).id, 'p2', 'only mates inside the leash are candidates');
+  assert.equal(leashed.wants(brain), true);
+});
+
+test('LeashedReviveBehaviour holding: the nearest outside the leash does not hide a second inside it', () => {
+  const leashed = new LeashedReviveBehaviour();
+  const brain = fakeBrain({ at: self(0, -24) });
+  holding(brain);
+  // Standing 24 m out: p2 (22 m from the spot, nearer to the AI) is outside; p3 (10 m from the spot) is inside.
+  brain.team.observe([mate('p2', 0, -22.5, { standing: false, downed: true }),
+    mate('p3', 10, 0, { standing: false, downed: true })], brain.self, 0);
+  assert.equal(leashed.target(brain).id, 'p3');
+});
+
+test('LeashedRescueBehaviour holding: only a pinned mate within the leash', () => {
+  const rescue = new LeashedRescueBehaviour();
+  assert.equal(rescue.name, 'rescue');
+  const brain = fakeBrain();
+  brain.team.observe([mate('p2', 0, -9, { pinned: true, holderId: 'z' })], brain.self, 0);
+  assert.equal(rescue.wants(brain), true, 'no order: as before');
+  holding(brain);
+  assert.equal(rescue.wants(brain), true, 'inside the leash');
+  brain.team.observe([mate('p2', 0, -18, { pinned: true, holderId: 'z' })], brain.self, 0.1);
+  assert.equal(rescue.wants(brain), false, 'outside the leash');
 });

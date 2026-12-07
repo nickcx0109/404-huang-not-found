@@ -6,19 +6,21 @@ import { TeamAwareness } from './TeamAwareness.js';
 import { BlastSafety } from './BlastSafety.js';
 import { FollowGoal } from './FollowGoal.js';
 import { ObjectiveHandsReflex } from './ObjectiveHandsReflex.js';
-import { RescuePinnedBehaviour } from './behaviours/RescuePinnedBehaviour.js';
-import { ReviveBehaviour } from './behaviours/ReviveBehaviour.js';
+import { LeashedRescueBehaviour } from './behaviours/LeashedRescueBehaviour.js';
+import { LeashedReviveBehaviour } from './behaviours/LeashedReviveBehaviour.js';
 import { HealBehaviour } from './behaviours/HealBehaviour.js';
 import { EngageBehaviour } from './behaviours/EngageBehaviour.js';
 import { ClearLineBehaviour } from './behaviours/ClearLineBehaviour.js';
 import { InvestigateBehaviour } from './behaviours/InvestigateBehaviour.js';
+import { HoldPositionBehaviour } from './behaviours/HoldPositionBehaviour.js';
 import { LeashedLootBehaviour } from './behaviours/LeashedLootBehaviour.js';
 import { FollowBehaviour } from './behaviours/FollowBehaviour.js';
 
 /**
  * An AI teammate (G51): the same player brain with a different list of behaviours and reflexes, so nothing of
  * how it sees, aims or walks is written twice. Priority: rescue a pinned teammate, revive a downed one, heal,
- * fight, turn toward a noise, pick up what lies near the person it follows, follow that person. There is no
+ * fight, turn toward a noise, hold the spot it was told to hold (only with a SquadOrder, G74b: the single-player
+ * person's order; the server's brains have none), pick up what lies near the person it follows, follow that person. There is no
  * boarding behaviour, its goal is a FollowGoal that never finishes, and ObjectiveHandsReflex keeps E off the
  * level's own parts, so an AI helps but cannot finish the level for the people.
  *
@@ -48,8 +50,9 @@ export class TeammateBrain extends PlayerBrain {
   }
 
   static teammateBehaviours() {
-    return [new RescuePinnedBehaviour(), new ReviveBehaviour(), new HealBehaviour(), new EngageBehaviour(),
-      new ClearLineBehaviour(), new InvestigateBehaviour(), new LeashedLootBehaviour(), new FollowBehaviour()];
+    return [new LeashedRescueBehaviour(), new LeashedReviveBehaviour(), new HealBehaviour(), new EngageBehaviour(),
+      new ClearLineBehaviour(), new InvestigateBehaviour(), new HoldPositionBehaviour(), new LeashedLootBehaviour(),
+      new FollowBehaviour()];
   }
 
   static teammateReflexes() {
