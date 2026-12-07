@@ -12,6 +12,8 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   quality: 'auto',
   /** AI teammates in a single-player run, 0..2 (G70). */
   aiTeammates: 0,
+  /** The hero the person plays in single player ('A', 'B', 'C'), or null: not chosen (G73). */
+  soloHero: null,
 });
 
 const between = (min, max) => value => Number.isFinite(value) && value >= min && value <= max;
@@ -25,6 +27,7 @@ const validators = new Map([
   ['musicVolume', isVolume],
   ['quality', value => ['auto', 'high', 'low'].includes(value)],
   ['aiTeammates', value => Number.isInteger(value) && value >= 0 && value <= 2],
+  ['soloHero', value => value === null || ['A', 'B', 'C'].includes(value)],
 ]);
 
 /** Validated preferences with a Storage-compatible adapter and per-setting change events. */
