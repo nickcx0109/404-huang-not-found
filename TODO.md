@@ -27,7 +27,7 @@
 
 - [~] **G79 線上的 AI 隊友指令「跟著我／守在這裡」**：G74b 只做單機。線上要新的 client 訊息（`{ t: 'action', kind: 'order' }`，`server/protocol/ClientMessages.js`）、`ActionRegistry` 新 handler、`SessionRoomGame` 給 `BotSquad.forRoom` 一個 `SquadOrder` 並用 `SquadOrder.equip` 包 brain，還要決定誰可以下令（房主？任何真人？每位 AI 跟各自的領隊？）。起點：specs/G73-G74-G78.md §11、web/js/bots/SquadOrder.js、server/game/SessionRoomGame.js。（進行中：@kyle614，分支 feat/online-squad-orders）
 - [~] **G80 線上的「AI 身手」**：組隊畫面讓房主選 AI 技術等級（`novice`／`normal`／`expert`），目前線上固定 `normal`（單機是 G74 的 `Settings.aiSkill`）。起點：web/js/ui/hud/TeamRoomScreen.js、server/game/SessionRoomGame.js（`BotSquad.forRoom` 的 `skill`）。（進行中：@kyle614，分支 feat/online-ai-skill）
-- [ ] **G81 單機 AI 控制的小項目**（可以分開認領）：一位一位分開下令、「去那裡」「撿那個」這類指令；`ChapterTitleCard`（贏了一章直接進下一章的字卡）和 `LobbyScreen`（重新開始而這一關沒有章節時）也寫「帶 N 位 AI」；`BotSquad.add(id)`，讓遊戲中加 AI 時留下來的那位不用重新發現殭屍；被請走的 AI 把武器掉在地上；單人設定畫面「回到沒選角色」的按鈕；選角後要不要改開局武器（照故事 A 球棒、B 步槍、C 手槍，要先決定單機和線上是不是都要改）。起點：specs/G73-G74-G78.md §11。
+- [~] **G81 單機 AI 控制的小項目**（可以分開認領）：一位一位分開下令、「去那裡」「撿那個」這類指令；`ChapterTitleCard`（贏了一章直接進下一章的字卡）和 `LobbyScreen`（重新開始而這一關沒有章節時）也寫「帶 N 位 AI」；`BotSquad.add(id)`，讓遊戲中加 AI 時留下來的那位不用重新發現殭屍；被請走的 AI 把武器掉在地上；單人設定畫面「回到沒選角色」的按鈕；選角後要不要改開局武器（照故事 A 球棒、B 步槍、C 手槍，要先決定單機和線上是不是都要改）。起點：specs/G73-G74-G78.md §11。（進行中：@kyle614，分支 feat/solo-ai-extras）
 
 ## 介面與流程
 
