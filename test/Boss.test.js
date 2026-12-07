@@ -10,6 +10,7 @@ import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { EnemyFactory } from '../web/js/enemies/EnemyFactory.js';
 import { Enemy } from '../web/js/enemies/Enemy.js';
 import { Walker } from '../web/js/enemies/Walker.js';
+import { Runner } from '../web/js/enemies/Runner.js';
 import { Boss } from '../web/js/enemies/boss/Boss.js';
 import { BossBrain } from '../web/js/enemies/boss/BossBrain.js';
 import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
@@ -20,7 +21,7 @@ function fixture({ prepare = null } = {}) {
   const collision = new CollisionWorld();
   collision.bounds = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 };
   const ctx = new GameContext({ collision, pathFinder: new PathFinder(collision, { clearance: 0.002 }), events: new EventBus() });
-  const factory = new EnemyFactory(ctx, () => null, { prepare }).register('boss', Boss).register('walker', Walker);
+  const factory = new EnemyFactory(ctx, () => null, { prepare }).register('boss', Boss).register('walker', Walker).register('runner', Runner);
   const events = { damage: [], phases: [] };
   ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => events.damage.push(info));
   ctx.events.on(EVENTS.BOSS_PHASE_CHANGED, detail => events.phases.push({ ...detail }));
@@ -238,6 +239,35 @@ test('the boss has an entrance: for `entrance` seconds after it appears it neith
   assert.equal(events.damage.length, 0);
   step(boss, ctx, 0.2);
   assert.ok(boss.telegraph, 'a move starts right after the entrance');
+});
+
+test('soon after its entrance the boss roars and summons a horde, asked of whoever answers ENEMY_SPAWN_REQUESTED', () => {
+  const { ctx, factory } = fixture();
+  ctx.level = { spawns: { zombies: [{ x: -20, z: -20, r: 2 }, { x: 20, z: -20, r: 2 }] } };
+  ctx.events.on(EVENTS.ENEMY_SPAWN_REQUESTED, request => {
+    request.enemy = factory.create(request.type, request);
+    ctx.enemies.push(request.enemy);
+  });
+  // Almost rooted, so the player stays beyond charge range and only the summon can start.
+  const boss = new Boss({ events: ctx.events, pathFinder: ctx.pathFinder, view: null }, { speed: 0.01, phaseTwoSpeed: 0.02 });
+  boss.activate('enemy-boss', { x: 0, z: 0 }, ctx);
+  ctx.enemies.push(boss);
+  enter(boss, ctx);
+  addPlayer(ctx, 'p', 0, BOSS_RULES.chargeMaxRange + 3);
+  step(boss, ctx, BOSS_RULES.summonOpening - 0.2);
+  assert.equal(ctx.enemies.length, 1, 'nothing before the opening');
+  let roared = false;
+  for (let t = 0; t < 1.5 && !roared; t += DT) {
+    step(boss, ctx);
+    roared = boss.telegraph?.kind === 'summon';
+  }
+  assert.ok(roared, 'it roars');
+  assert.equal(boss.telegraph.radius, BOSS_RULES.summonRadius);
+  assert.deepEqual([boss.telegraph.toX, boss.telegraph.toZ], [boss.telegraph.x, boss.telegraph.z]);
+  step(boss, ctx, BOSS_RULES.summonWindup + 0.1);
+  const small = ctx.enemies.filter(enemy => enemy !== boss);
+  assert.equal(small.length, BOSS_RULES.summonCount);
+  assert.ok(small.some(enemy => enemy.type === 'runner') && small.some(enemy => enemy.type === 'walker'));
 });
 
 test('entrance 0 acts at once, as before', () => {

@@ -17,6 +17,9 @@ test('BOSS_RULES holds the decided numbers and cannot be changed', () => {
   assert.ok(BOSS_RULES.phaseTwoSpeed > BOSS_RULES.speed);
   assert.ok(BOSS_RULES.phaseTwoCooldownScale < 1);
   assert.deepEqual([BOSS_RULES.pushScale, BOSS_RULES.stunScale], [0, 0], 'no hit ever rocks it');
+  assert.equal(BOSS_RULES.summonCount, 10);
+  assert.equal(BOSS_RULES.phaseTwoSummonCount, 14);
+  assert.equal(BOSS_RULES.summonCap, 24);
 });
 
 test('the giant body still leaves every attack readable and dodgeable', () => {
@@ -33,6 +36,7 @@ test('the giant body still leaves every attack readable and dodgeable', () => {
   assert.ok(walk * BOSS_RULES.chargeWindup > body + player);
   assert.ok(BOSS_RULES.chargeMinRange > body + player + BOSS_RULES.swipeReach, 'no charge from swiping distance');
   assert.ok(BOSS_RULES.phaseTwoSpeed <= walk, 'never faster than a walking player');
+  assert.ok(BOSS_RULES.summonRadius > body, 'the summon ring shows outside the body');
 });
 
 test('bossHealth is 48000 for one player and 60% more for each extra player', () => {
@@ -57,6 +61,8 @@ test('bossRules rejects numbers that make no game', () => {
     { health: 0 }, { swipeDamage: -1 }, { entrance: -1 }, { entrance: NaN }, { slamRadius: NaN }, { chargeSpeed: 0 }, { speed: Infinity },
     { phaseTwoAt: 0 }, { phaseTwoAt: 1 }, { phaseTwoCooldownScale: 0 }, { phaseTwoCooldownScale: 1.2 },
     { scale: 0.5 }, { pushScale: 2 }, { stunScale: 1.5 }, { slamTrigger: 7.5 },
+    { summonCount: 2.5 }, { phaseTwoSummonCount: -1 }, { summonCap: 1.5 }, { summonWindup: 0 },
+    { summonRunnerShare: 1.2 }, { summonNearShare: 2 }, { summonRingMin: 9 },
     { chargeMinRange: 22 }, { slamWindup: 0 }, { chargeWindup: 0 }, { swipeDamage: '30' },
   ]) {
     assert.throws(() => bossRules(overrides), RangeError, JSON.stringify(overrides));

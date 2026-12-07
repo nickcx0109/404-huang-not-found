@@ -203,6 +203,23 @@ test('small zombies come only in phase 2, at the interval, never above the cap',
   assert.equal(session.wave, 0);
 });
 
+test('the phase 2 trickle shares its cap with every other small zombie on the field (the boss summons count)', t => {
+  const { session, objective, go, steps, hit, adds } =
+    run(roof({ addsPerWave: 3, addInterval: 2, maxAdds: 4 }), { sturdy: true });
+  t.after(() => session.dispose());
+  go('p1', PAD.x, PAD.z);
+  // Three zombies the boss brought in itself, through the same request its summon uses.
+  for (let i = 0; i < 3; i++) {
+    session.context.events.emit(EVENTS.ENEMY_SPAWN_REQUESTED, { type: 'runner', x: -15, z: 15 + i, enemy: null });
+  }
+  hit(objective.boss, 120);
+  session.update(STEP);
+  assert.equal(adds().length, 1, 'the trickle only tops the field up to maxAdds');
+  assert.equal(session.context.enemies.filter(enemy => enemy !== objective.boss && enemy.damageable.alive).length, 4);
+  steps(2.1);
+  assert.equal(adds().length, 1, 'a full field gets no more');
+});
+
 test('the boss dead wins the level once', t => {
   const { session, objective, victories, go, hit, steps } = run();
   t.after(() => session.dispose());

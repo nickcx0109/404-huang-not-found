@@ -59,7 +59,30 @@ export const BOSS_RULES = Object.freeze({
   chargeRecover: 0.8,
   chargeCooldown: 5.5,
 
+  /**
+   * Summon: it stops and roars for `summonWindup`, then small zombies come: `summonNearShare` of them on a ring
+   * `summonRingMin`..`summonRingMax` metres around the player it chases, the rest at the level's zombie spawn areas.
+   * Usable at any distance. Its warning is a ring of `summonRadius` around the boss.
+   */
+  summonWindup: 1.5,
+  summonRecover: 1,
+  summonCooldown: 20,
+  /** Seconds from the first time the boss could pick a move (the end of its entrance) to its first summon. */
+  summonOpening: 3,
+  summonCount: 10,
+  phaseTwoSummonCount: 14,
+  /** Other enemies alive at once on the field, never more (the boss's own and the phase 2 trickle together). */
+  summonCap: 24,
+  /** Share of each summon that are runners; the rest are walkers. */
+  summonRunnerShare: 0.3,
+  summonNearShare: 0.5,
+  summonRingMin: 5,
+  summonRingMax: 8,
+  summonRadius: 8,
 });
+
+/** Rules counted in whole zombies. */
+const WHOLE = ['summonCount', 'phaseTwoSummonCount', 'summonCap'];
 
 /** BOSS_RULES with the given overrides; throws on numbers that make no game. */
 export function bossRules(overrides = {}) {
@@ -79,6 +102,10 @@ export function bossRules(overrides = {}) {
   if (rules.pushScale > 1 || rules.stunScale > 1) throw new RangeError('Push and stun scales are shares (0..1)');
   if (rules.slamTrigger > rules.slamRadius) throw new RangeError('A slam must start with its target inside the radius');
   if (rules.chargeMinRange >= rules.chargeMaxRange) throw new RangeError('Charge range is empty');
+  for (const key of WHOLE) if (!Number.isInteger(rules[key])) throw new RangeError('Boss rule "' + key + '" counts whole zombies');
+  if (rules.summonWindup <= 0) throw new RangeError('A summon needs a wind-up players can see');
+  if (rules.summonRunnerShare > 1 || rules.summonNearShare > 1) throw new RangeError('Summon shares are shares (0..1)');
+  if (rules.summonRingMin > rules.summonRingMax) throw new RangeError('Summon ring is empty');
   return Object.freeze(rules);
 }
 

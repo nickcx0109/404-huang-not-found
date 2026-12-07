@@ -7,8 +7,9 @@ import { bossFightRules } from './BossFightRules.js';
  * Chapter 3, the roof (docs/story/final-boss.md): beat the final boss. It is not there at first;
  * the first time a standing player (alive, not downed) comes within reach of the trigger marker
  * (the rocket's launch pad; on the shipped roof a marker covering the whole pad) it climbs up at the spawn marker, sized for the number of players. From
- * then on the HUD shows its health (`gauge`). In its second phase small zombies come from the level's
- * zombie spawn areas now and then (BossAdds). The boss dead wins the level at once (bossDown; RescueObjective does more first).
+ * then on the HUD shows its health (`gauge`). The boss summons hordes itself (SummonMove); in its second
+ * phase small zombies also trickle in from the level's zombie spawn areas while the field is quiet (BossAdds;
+ * both count every enemy but the boss against their cap). Small zombies still alive when the boss dies stay. The boss dead wins the level at once (bossDown; RescueObjective does more first).
  *
  * The objective brings every enemy itself (`ownsSpawning`), so the roof has no ordinary waves.
  * Losing stays the session's job: everyone down is game over.
@@ -88,7 +89,7 @@ export class BossObjective extends Objective {
       this.bossDown(session);
       return;
     }
-    if (this.boss.phase === 2) this.adds.update(dt, session);
+    if (this.boss.phase === 2) this.adds.update(dt, session, this.boss);
   }
 
   /** True when a standing player (alive, not downed) is within reach of the trigger marker. */
