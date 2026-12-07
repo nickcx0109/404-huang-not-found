@@ -26,6 +26,7 @@
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
   - [~] **G102 BOSS 血量砍半**（進行中：@Hsu，分支 feat/boss-half-health）：`BossRules.health` 24000 → 12000（2 人 19200、3 人 26400），測試和 GAMEPLAY.md 的數字一起改。
+  - [~] **G103 狙擊槍打 BOSS 一發 3%**（進行中：@Hsu，分支 feat/boss-half-health）：`BossRules.lethalHitShare` 0.01 → 0.03，`test/SniperLethalShot.test.js` 和 GAMEPLAY.md 的 G97 段一起改。
 
 
 ## 介面與流程
