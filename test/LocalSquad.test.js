@@ -6,6 +6,9 @@ import { levelFileLoader } from '../server/game/SessionRoomGame.js';
 import { StartGrace } from '../server/game/StartGrace.js';
 import { EVENTS } from '../web/js/game/events.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { Rifle } from '../web/js/weapons/Rifle.js';
+import { createWeaponCatalog } from '../web/js/game/createSession.js';
+import { CarryOverState } from '../web/js/game/CarryOverState.js';
 
 const ch2 = levelFileLoader()('ch2');
 const spawns = ch2.spawns.players;
@@ -235,4 +238,57 @@ test('after dispose a step does nothing', t => {
   squad.step(0.05);
   assert.equal(squad.stats.steps, steps);
   assert.ok(steps > 0);
+});
+
+test('carry and applyCarry take an AI\'s health and guns to a new session (G70b)', t => {
+  const first = setup(t);
+  first.squad.resize(2);
+  const [ai1, ai2] = first.ctx.players.slice(1);
+  ai1.damageable.health = 35;
+  const rifle = new Rifle();
+  rifle.ammo = 7;
+  rifle.reserve = 20;
+  ai1.weapons.equip(rifle);
+  const states = first.squad.carry();
+  assert.equal(states.length, 2);
+  assert.ok(states.every(state => state instanceof CarryOverState));
+
+  const next = setup(t);
+  next.squad.resize(2);
+  const catalog = createWeaponCatalog();
+  next.squad.applyCarry(states, id => catalog.create(id));
+  const [bi1, bi2] = next.ctx.players.slice(1);
+  assert.deepEqual(CarryOverState.capture(bi1).toJSON(), CarryOverState.capture(ai1).toJSON());
+  assert.deepEqual(CarryOverState.capture(bi2).toJSON(), CarryOverState.capture(ai2).toJSON());
+  assert.equal(bi1.damageable.health, 35);
+  assert.equal(bi1.weapons.current.id, 'rifle');
+  assert.equal(bi1.weapons.current.ammo, 7);
+});
+
+test('the next chapter takes only the AI who stand; the fallen one is null', t => {
+  const { squad, ctx } = setup(t);
+  squad.resize(2);
+  ctx.players[1].damageable.takeDamage(new DamageInfo({ amount: 1000, sourceId: 'test', targetId: 'p2' }));
+  const states = squad.carry({ freshFallen: true });
+  assert.equal(states[0], null);
+  assert.ok(states[1] instanceof CarryOverState);
+});
+
+test('applyCarry copes with more or fewer states than seats, and with none', t => {
+  const { squad } = setup(t);
+  squad.resize(1);
+  const catalog = createWeaponCatalog();
+  const make = health => new CarryOverState({ health, slot: 0, slots: [] });
+  assert.doesNotThrow(() => squad.applyCarry([make(50), make(60), make(70)], id => catalog.create(id)));
+  assert.equal(squad.session.playerById('p2').damageable.health, 50);
+  assert.doesNotThrow(() => squad.applyCarry([], id => catalog.create(id)));
+  assert.doesNotThrow(() => squad.applyCarry(null, id => catalog.create(id)));
+  squad.resize(2);
+  assert.doesNotThrow(() => squad.applyCarry([make(50)], id => catalog.create(id)));
+  assert.equal(squad.session.playerById('p3').damageable.health, 100);
+});
+
+test('carry with no AI is an empty list', t => {
+  const { squad } = setup(t);
+  assert.deepEqual(squad.carry(), []);
 });

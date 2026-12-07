@@ -47,6 +47,7 @@ import { FirstPersonWeapon } from '../views/weapons/FirstPersonWeapon.js';
 import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
 import { installAudio } from '../audio/installAudio.js';
 import { LocalSquad } from '../bots/LocalSquad.js';
+import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
 import { LocalTeammateViews } from './LocalTeammateViews.js';
 
 /**
@@ -66,6 +67,8 @@ export async function installGameplay(app) {
   }
   // What the player brought from the previous level (installLevelFlow saved it); the first run only.
   let arrival = new CarryOverStore().take(app.level.name);
+  // What the AI teammates brought from the previous level (G70b), by seat; also the first run only.
+  let mateArrival = new TeammateCarryStore().take(app.level.name);
   // What the previous level's objective carried (the fuel run of chapter 3); also the first run only.
   let objectiveCarry = new ObjectiveCarryStore().take(app.level.name);
   // Single player chooses a chapter in the menu. Another chapter is another page, so the choice
@@ -96,8 +99,9 @@ export async function installGameplay(app) {
   // The floor the person walked in from (installLevelFlow puts them on that exit); the AI teammates join them there.
   const arrivedFrom = new URLSearchParams(window.location.search).get('from');
   const playAlone = () => modes.use(() => {
-    const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival, objectiveCarry, arrivedFrom);
+    const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival, objectiveCarry, arrivedFrom, mateArrival);
     arrival = null;
+    mateArrival = null;
     objectiveCarry = null;
     chosen = null;
     return mode;
@@ -155,10 +159,11 @@ function runStarts(app, host, chosen, carried) {
  *   continueScreen?: (doc: Document) => ContinueScreen, objectiveCarry?: object|null}} [options]
  *   lobbyScreen: start screen supplied by OnlineHost to wire the multiplayer entry; carryOver: what the player brought from the previous level, put on the new player, with
  *   `continueScreen` (「點一下繼續」, or the chapter's own start screen after 「下一章」) instead of the start screen;
- *   objectiveCarry: what the previous level's objective carried, handed to this level's objective
+ *   objectiveCarry: what the previous level's objective carried, handed to this level's objective;
+ *   teammateCarry: what the AI teammates carried (one CarryOverState or null per AI), put on the seated AIs
  */
 export function createGameplayRun(app, {
-  lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null,
+  lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null, teammateCarry = null,
 } = {}) {
   if (document.pointerLockElement) document.exitPointerLock();
   app.player._releaseKeys();
@@ -177,6 +182,10 @@ export function createGameplayRun(app, {
     clock: () => performance.now(),
   });
   squad.resize(app.settings?.get('aiTeammates') ?? 0);
+  if (teammateCarry) {
+    const weapons = createWeaponCatalog();
+    squad.applyCarry(teammateCarry, id => weapons.create(id));
+  }
   const unwatchSquad = app.settings?.onChange('aiTeammates', count => squad.resize(count)) ?? (() => {});
   app.squad = squad;
   if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);

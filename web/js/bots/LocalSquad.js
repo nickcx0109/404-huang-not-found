@@ -2,6 +2,7 @@ import { BotSquad } from './BotSquad.js';
 import { LocalSeatLink } from './LocalSeatLink.js';
 import { RemoteController } from '../seat/RemoteController.js';
 import { seatPlayer } from '../game/createSession.js';
+import { TeamCarry } from '../game/TeamCarry.js';
 
 const TAU = Math.PI * 2;
 
@@ -201,6 +202,25 @@ export class LocalSquad {
   poseOf(id) {
     const track = this._tracks.find(candidate => candidate.id === id);
     return track ? track.blend(this.alpha, this.session.playerById(id)) : null;
+  }
+
+  /**
+   * What each AI carries, in seat order (G70b): a CarryOverState, or null for one who may not come along
+   * (`freshFallen`: the next chapter takes those standing; the fallen start fresh).
+   * @returns {(CarryOverState|null)[]}
+   */
+  carry({ freshFallen = false } = {}) {
+    const players = this._tracks.map(track => this.session.playerById(track.id)).filter(Boolean);
+    const carried = TeamCarry.capture(players, { freshFallen });
+    return this._tracks.map(track => carried.get(track.id) ?? null);
+  }
+
+  /** Puts `states` (from carry(), through the page load) on the AIs in seat order; extra or missing ones are skipped. */
+  applyCarry(states, createWeapon) {
+    this._tracks.forEach((track, index) => {
+      const player = this.session.playerById(track.id);
+      if (player) states?.[index]?.applyTo(player, createWeapon);
+    });
   }
 
   /** A cleared barricade opens the way for the AI's path search too (only worth doing with AIs seated). */
