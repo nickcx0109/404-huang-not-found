@@ -195,6 +195,14 @@ export class NetClient {
     return this._send({ t: CLIENT_MESSAGES.REMOVE_BOT, id });
   }
 
+  /**
+   * The host chooses how well the AI teammates play ('novice', 'normal', 'expert'); the answer is a new `room` with
+   * that `botSkill`, or `error` `started` / `not-host` (G80).
+   */
+  setBotSkill(skill) {
+    return this._send({ t: CLIENT_MESSAGES.BOT_SKILL, skill });
+  }
+
   /** Asks for a hero while the team chooses; the answer is a new `room`, or `error` `hero-taken`. */
   pick(hero) {
     return this._send({ t: CLIENT_MESSAGES.PICK, hero });

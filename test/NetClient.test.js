@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NetClient, CONNECTION_STATES } from '../web/js/net/NetClient.js';
 import { ServerClock } from '../web/js/net/ServerClock.js';
+import { parseServerMessage } from '../web/js/net/protocol.js';
 import { FakeTime, socketFactory } from './helpers/netFakes.js';
 
 const URL = 'ws://localhost:8787';
@@ -544,4 +545,15 @@ test('NetClient sends the AI teammate messages and refuses them while closed', (
   const closed = setup();
   assert.equal(closed.client.addBot(), false);
   assert.equal(closed.client.removeBot('p2'), false);
+});
+
+test('NetClient sends bot-skill, and a room with or without botSkill parses (G80)', () => {
+  const { client, factory } = connected();
+  assert.equal(client.setBotSkill('expert'), true);
+  assert.deepEqual(factory.last.messages, [{ t: 'bot-skill', skill: 'expert' }]);
+  assert.equal(setup().client.setBotSkill('expert'), false);
+  const room = { t: 'room', code: 'AB2C', you: 'p1', players: [{ id: 'p1', name: 'Ann' }], level: 'ch2', state: 'lobby' };
+  assert.deepEqual(parseServerMessage(JSON.stringify({ ...room, botSkill: 'novice' })), { ...room, botSkill: 'novice' });
+  assert.deepEqual(parseServerMessage(JSON.stringify(room)), room, 'an older server says none');
+  assert.equal(parseServerMessage(JSON.stringify({ ...room, botSkill: 3 })), null);
 });
