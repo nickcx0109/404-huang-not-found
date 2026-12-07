@@ -38,6 +38,7 @@
     - [ ] **G96d 新招式：吐腐蝕液**：新的 `Move` 子類別（照 `SlamMove` 等的寫法註冊進 `BossBrain`），朝玩家吐一團腐蝕液，落地留下一灘會持續扣血的區域（可參考燃燒瓶的火焰區域），單機和線上都要畫出來。
     - [ ] **G96e 老黃爆出來後 BOSS 屍體留在地上**：打倒 BOSS、老黃從身體裡爆出來時，BOSS 的屍體不要消失，躺在地上留到關卡結束。
   - [ ] **G97 狙擊槍：BOSS 以外一槍斃命，打 BOSS 一發扣 8%**（使用者 12/7）：現在 `web/js/weapons/Sniper.js` 每發固定 150 傷害。改成打中 BOSS 以外的敵人（含坦克、撲擊者）一律直接打死；打中 BOSS 一發扣 BOSS 最大血量的 8%（照 G96b 加強後的血量算，單人 48000 就是 3840；多人時跟著最大血量變）。不要在 `Enemy` 或 `Sniper` 裡判斷種類：用新的傷害策略類別（例如由敵人自己決定怎麼承受「致命一擊」），單機和線上（server 也跑同一套 `GameSession`）都要一致，補測試。
+  - [ ] **G98 結算畫面統計整場遊戲**（使用者 12/7）：G84 之後只有最後一關（全破）和輸掉時會出現結算，但 G66 的 `MatchStats`／`PlayerStats`（`web/js/game/stats/`）每換一層、換一章就重新算，全破畫面只看得到頂樓那一段。改成從第一章開始一路累積到結束：擊殺、救起隊友、倒地、最常用武器和總擊殺都跨關帶過去（換層、換章時和 `CarryOverState` 一樣存起來，單機的 AI 隊友也要），全破或中途輸掉時顯示整場的數字。線上：server 換層換章時也要保留。起點 `web/js/game/stats/`、`web/js/ui/hud/GameClearScreen.js`、`ResultScreen.js`、`web/js/level/ChapterAdvance.js`、`web/js/level/travelTo.js`。
 
 
 ## 介面與流程
