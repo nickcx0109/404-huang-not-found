@@ -172,6 +172,8 @@ classDiagram
 | 多型 hook | `Weapon.secondary`、`holster`、`progress`、`depleted`、`canAbsorb`、`absorb`、`refuses` 預設什麼都不做，`CarriedItem`、`Bandage` 覆寫；`LoadoutHolder`、Session、HUD 只呼叫介面，不判斷種類 |
 | Strategy（server 遊戲） | `Room` 持有一個 `RoomGame`，預設什麼都不做（只當大廳）；`SessionRoomGame` 繼承它，在房間開始時用 `createSession()` 跑同一套 `GameSession` |
 | Command／Registry（連線動作） | `ActionRegistry` 依 `action.kind` 找 `ActionHandler` 子類（`FireAction`、`SwitchAction`、`ReviveAction`…），轉成 Session 原本的 `*_REQUESTED` 命令，沒有 switch |
+| Strategy／State（AI 的行為清單） | `TeammateBrain.teammateBehaviours()` 是依優先順序的 `BotBehaviour` 清單；`HoldPositionBehaviour`（G74b，名字 `hold`）只在腦有 `SquadOrder` 且守點時才想做，`LeashedReviveBehaviour`／`LeashedRescueBehaviour` 繼承原本的救人／救被撲倒、名字不變 |
+| Decorator（目標） | `OrderedGoal` 包住 `FollowGoal`：跟隨時就是它，守點時改成守住的點；`SquadOrder.equip` 在腦建好後才包，`TeammateBrain.create` 一行都沒改 |
 | Adapter（單機座位） | `LocalSeatLink` 把 `BotSeat` 的 `input`／`action` 訊息接到單機頁面自己的 `GameSession`（`RemoteController.accept`、`ActionRegistry`），`BotSquad` 不知道自己在 server 還是在瀏覽器（G70） |
 | Observer（事件轉送） | `EventRelay` 訂閱 Session 的 EventBus，依 `RelayedEvent` 清單把事件抄成純資料送給房間裡每個人 |
 | Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`、`StoryBeatSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
@@ -636,6 +638,8 @@ stateDiagram-v2
 - **開始畫面。** `ChapterStartScreen`／`ContinueScreen` 的 summary 後面接 `SquadLine.suffix(status)`：有 AI 時「　·　帶 N 位 AI 隊友」，0 位時是空字串（和以前一字不差）。`LobbyScreen`（線上也用）和 `ChapterTitleCard` 不改。
 - **遊戲中加減。** 暫停選單的「加入一位 AI 隊友」「請一位 AI 隊友離開」發 `SQUAD_JOIN_REQUESTED`／`SQUAD_LEAVE_REQUESTED`，`LocalMode` 擁有的 `SquadCommands` 照 `SquadChangeRule` 處理：只在 `playing`／`wave-break`、0～2 位、**沒有人倒地或被撲倒**時（所以不能靠「請走再叫新的」把倒地的 AI 治好），加上 `LocalMode` 自己的否決（換章過場、贏了正要離開）。成功就 `LocalSquad.join(near)`／`leave()`、把新的數量寫回 `Settings.aiTeammates`（下一層、重新開始、下次開遊戲照新的數量），並呼叫 `hud.updateGame(0, game)` 讀一次 HUD——單機暫停時 `LocalMode.frame` 不跑，不讀的話按鈕狀態會停在暫停前。新的 AI 滿血、手槍＋球棒，站在真人背後偏左／偏右／左／右 1.5 m 第一個走得通的地方（都不通就站在真人身上，開打後 `FollowGoal` 讓它走開）；請走的是最後一位，身上的東西跟著消失（和線上隊友離開一樣），結算沒有它的欄。兩種都經 `LocalSquad._rebuildSquad`，所以**留下來的那位 AI 會重新看一次世界**（一個反應時間），發生在暫停中。有人倒地時兩顆按鈕停用，下面一行說明（`LocalPauseMenu.noteFor`）。
 - **出口被倒地的 AI 擋住。** 單機有 AI 倒地時 `TeamTravel.canLeave` 為 false，出口和電梯都不動。`ReviveFirstPrompt`（`game/`）在「真人站在走得了的出口」或「剛被丟掉一次電梯出發（3 秒內）」，而且**唯一的原因是有 AI 倒地**（真人沒倒、手邊沒有可以救的人——那種情況有自己的「按住救人」提示）時，用 `PROMPT_CHANGED` 顯示「先救起倒地的隊友」。沒有 AI 時永遠不發事件。
+
+- **指令：跟著我／守在這裡（G74b）。** 單機按 **G**（`SquadOrderKey`，滑鼠鎖住時；`SQUAD_ORDER_REQUESTED`）讓全部 AI 在「跟著我」和「守在這裡」之間切換，`SquadCommands` 呼叫 `LocalSquad.toggleOrder()`（沒有 AI、不在 `playing`／`wave-break` 時什麼都不做）。守點 = 按下那一刻每位 AI 自己站的地方（`SquadOrder.hold(spots)`）。守點時：站著不動、一前一後看（slot 0 看原本的方向、slot 1 反方向）；殭屍進射程照樣打，交戰中「往目標前進」也只會往守點靠（`OrderedGoal`）；不撿東西；離守點 `SquadOrder.LEASH` = 15 m 內的隊友倒地或被撲倒才會過去救，救完走回來，繩外的（包括真人）不管，也不會自動改回跟隨；加減 AI、換層、換章、重新開始都回到跟隨。指令不經過訊息：它是真人對自己 AI 的設定（`LocalSquad.order`，每個大腦的 `order`），AI 照樣只用 `input`／`action`。server 的大腦沒有 `order`：`HoldPositionBehaviour.wants` 永遠 false、兩個 Leashed 子類別走 `super`，所以線上和 `tools/sim` 的結果不變（改前改後 `--level ch1 --runs 5` 的輸出一字不差）。HUD：`PlayerStatus` 隊友紀錄多 `order`，`SquadOrderWidget`（`SquadOrderLine` 決定字）在畫面中下寫「AI 隊友：守在這裡（G 改回跟著我）」，改回跟隨時「AI 隊友：跟著我」顯示 2 秒；設定的「操作」頁多一列 G；有 AI 時開始畫面的按鍵說明多「／G AI 跟著我／守在這裡」。
 
 ## 新增 HUD 元件
 

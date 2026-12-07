@@ -289,4 +289,4 @@ flowchart TD
 
 ## 單機暫停選單的 AI 隊友（G74）
 
-單人暫停選單（`LocalPauseMenu`）最上面兩顆：「加入一位 AI 隊友」「請一位 AI 隊友離開」，按了發 `SQUAD_JOIN_REQUESTED`／`SQUAD_LEAVE_REQUESTED`，由 `SquadCommands` 處理（見 GAMEPLAY.md〈G74〉）。兩顆一直都畫出來，0 位 AI 時「請走」是停用的、2 位時「加入」是停用的；只在遊戲進行中（`playing`／`wave-break`）可按；有人倒地或被撲倒時兩顆都停用，按鈕下面一行寫「有人倒地或被撲倒時，不能加入或請走 AI 隊友。」。按鈕狀態每次 HUD 讀狀態時更新（`PauseEntry.enabled(status)`），暫停時由 `SquadCommands` 在成功後讀一次。線上的暫停選單不變。
+單人暫停選單（`LocalPauseMenu`）最上面兩顆：「加入一位 AI 隊友」「請一位 AI 隊友離開」，按了發 `SQUAD_JOIN_REQUESTED`／`SQUAD_LEAVE_REQUESTED`，由 `SquadCommands` 處理（見 GAMEPLAY.md〈G74〉）。兩顆一直都畫出來，0 位 AI 時「請走」是停用的、2 位時「加入」是停用的；只在遊戲進行中（`playing`／`wave-break`）可按；有人倒地或被撲倒時兩顆都停用，按鈕下面一行寫「有人倒地或被撲倒時，不能加入或請走 AI 隊友。」。按鈕狀態每次 HUD 讀狀態時更新（`PauseEntry.enabled(status)`），暫停時由 `SquadCommands` 在成功後讀一次。線上的暫停選單不變。遊戲中按 G 切換 AI 的「跟著我／守在這裡」（G74b），不在選單裡，見 GAMEPLAY.md〈G74〉。
