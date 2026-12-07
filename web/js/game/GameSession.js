@@ -303,6 +303,21 @@ export class GameSession {
     return this.stats.rows(this.context.players.map(player => player.id));
   }
 
+  /** The team's kills over the whole run (G98): the earlier floors and chapters plus this level's. */
+  get runKills() {
+    return this.stats.earlierKills + this.kills;
+  }
+
+  /** The whole run's stats so far (a RunTally), handed to the next floor or chapter (G98). */
+  carryStats() {
+    return this.stats.carry(this.kills);
+  }
+
+  /** Goes on counting from the earlier floors and chapters of the run (a RunTally, or null for a new run). */
+  continueStats(tally) {
+    this.stats.seed(tally);
+  }
+
   finish() {
     this.context.events.emit(EVENTS.GAME_OVER, { wave: this.wave, kills: this.kills });
   }

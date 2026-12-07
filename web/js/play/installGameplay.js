@@ -51,6 +51,7 @@ import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
 import { installAudio } from '../audio/installAudio.js';
 import { LocalSquad } from '../bots/LocalSquad.js';
 import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
+import { RunStatsStore } from '../level/RunStatsStore.js';
 import { LocalTeammateViews } from './LocalTeammateViews.js';
 import { SquadOrderKey } from '../player/SquadOrderKey.js';
 
@@ -73,6 +74,8 @@ export async function installGameplay(app) {
   let arrival = new CarryOverStore().take(app.level.name);
   // What the AI teammates brought from the previous level (G70b), by seat; also the first run only.
   let mateArrival = new TeammateCarryStore().take(app.level.name);
+  // The run's stats from the floors and chapters before (G98); also the first run only.
+  let tallyArrival = new RunStatsStore().take(app.level.name);
   // What the previous level's objective carried (the fuel run of chapter 3); also the first run only.
   let objectiveCarry = new ObjectiveCarryStore().take(app.level.name);
   // Single player chooses a chapter in the menu. Another chapter is another page, so the choice
@@ -103,7 +106,9 @@ export async function installGameplay(app) {
   // The floor the person walked in from (installLevelFlow puts them on that exit); the AI teammates join them there.
   const arrivedFrom = new URLSearchParams(window.location.search).get('from');
   const playAlone = () => modes.use(() => {
-    const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival, objectiveCarry, arrivedFrom, mateArrival);
+    const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival, objectiveCarry, arrivedFrom, mateArrival,
+      tallyArrival);
+    tallyArrival = null;
     arrival = null;
     mateArrival = null;
     objectiveCarry = null;
@@ -168,7 +173,7 @@ function runStarts(app, host, chosen, carried) {
  *   leadsOn: whether winning goes straight on to the next chapter's cutscene, with no result screen (G84)
  */
 export function createGameplayRun(app, {
-  lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null, teammateCarry = null,
+  lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null, teammateCarry = null, runTally = null,
   leadsOn = () => false,
 } = {}) {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -202,6 +207,8 @@ export function createGameplayRun(app, {
   const orderKeys = SquadOrderKey.standard(window, app.player, ctx.events, player.id);
   app.squad = squad;
   if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);
+  // The result screens count the whole run (G98): go on from the floors and chapters before.
+  if (runTally) app.game.continueStats(runTally);
   if (carryOver) {
     const catalog = createWeaponCatalog();
     carryOver.applyTo(player, id => catalog.create(id));

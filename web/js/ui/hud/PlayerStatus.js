@@ -211,7 +211,8 @@ export class PlayerStatus {
     this.state = session.state;
     this.canRestart = Boolean(session.canRestart);
     this.wave = session.wave;
-    this.kills = session.kills ?? 0;
+    // The whole run's kills (G98): earlier floors and chapters included.
+    this.kills = session.runKills ?? session.kills ?? 0;
     this.enemies = context.enemies.length;
     this.breakSeconds = session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - context.time)) : 0;
     this.canMove = Boolean(session.canMove);

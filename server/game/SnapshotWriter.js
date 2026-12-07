@@ -45,7 +45,7 @@ export class SnapshotWriter {
     for (const id of this._yaw.keys()) if (!seen.has(id)) this._yaw.delete(id);
     const message = {
       t: 'snapshot', tick, time: Math.round(time), ack: -1,
-      state: session.state ?? 'lobby', wave: session.wave, kills: session.kills, players, enemies,
+      state: session.state ?? 'lobby', wave: session.wave, kills: session.runKills ?? session.kills, players, enemies,
       goal: session.objective?.goal ?? 'SURVIVE THE WAVES',
       objective: this.objective(session),
       line: session.objective?.statusLine ?? null,
