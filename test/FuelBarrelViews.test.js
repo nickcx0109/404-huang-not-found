@@ -48,7 +48,7 @@ test('a barrel on the ground is drawn by the prop that stands there', () => {
   assert.deepEqual([first.position.x, first.rotation.y, first.scale.x], [0, 0.5, 1], 'untouched');
 });
 
-test('my own barrel is not drawn; a teammate\'s rides on their back; a spent one is gone', () => {
+test('my own barrel is not drawn; a teammate\'s is held in front of them; a spent one is gone', () => {
   const { first, second, root } = scene();
   const field = FuelField.fromLevel(LEVEL);
   const views = new FuelBarrelViews(root, field, options);
@@ -57,7 +57,7 @@ test('my own barrel is not drawn; a teammate\'s rides on their back; a spent one
   views.update(0.016);
   assert.equal(first.visible, false);
   assert.equal(second.visible, true);
-  assert.ok(Math.abs(second.position.x - (-5 + 0.34)) < 1e-9 && Math.abs(second.position.z - 6) < 1e-9, 'behind a carrier who looks toward -X');
+  assert.ok(Math.abs(second.position.x - (-5 - 0.42)) < 1e-9 && Math.abs(second.position.z - 6) < 1e-9, 'in front of a carrier who looks toward -X');
   assert.ok(second.position.y > 0.3 && second.scale.x < 1);
   field.barrels[1].deliver();
   views.update(0.016);

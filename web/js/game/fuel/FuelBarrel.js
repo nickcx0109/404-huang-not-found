@@ -32,6 +32,11 @@ export class FuelBarrel extends Entity {
   get carried() { return this.state === BARREL_STATE.CARRIED; }
 
   /** Delivered or destroyed: out of the game for good. */
+  /** On the ground somewhere other than where the level put it (set down by a carrier who went down). */
+  get displaced() {
+    return this.onGround && (this.visiting || this.position.x !== this.home.x || this.position.z !== this.home.z);
+  }
+
   get spent() { return this.state === BARREL_STATE.DELIVERED || this.state === BARREL_STATE.DESTROYED; }
 
   /** Ground distance from the player's edge to the barrel. */
@@ -55,6 +60,18 @@ export class FuelBarrel extends Entity {
   follow(position) {
     this.position.x = position.x;
     this.position.z = position.z;
+  }
+
+  /**
+   * Its carrier went down: the barrel is set on the ground where they fell, and anyone can lift it from there.
+   * @returns {boolean} whether it was carried
+   */
+  setDown(position) {
+    if (!this.carried) return false;
+    this.state = BARREL_STATE.GROUND;
+    this.carrierId = null;
+    this.follow(position);
+    return true;
   }
 
   /** Back to where the level put it (its carrier left the game). */

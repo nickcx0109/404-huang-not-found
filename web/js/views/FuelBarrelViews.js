@@ -2,15 +2,16 @@
 export const FUEL_BARREL_PROP = 'fuel_barrel';
 /** A barrel prop belongs to the barrel standing within this many metres of it. */
 const MATCH_METRES = 0.3;
-/** On a back: how far behind the carrier's centre, how high its foot, and how much smaller. */
-const BACK_METRES = 0.34;
-const BACK_HEIGHT = 0.62;
-const BACK_SCALE = 0.72;
+/** In a teammate's hands: how far in front of the carrier's centre, how high its foot, and how much smaller. */
+const HELD_METRES = 0.42;
+const HELD_HEIGHT = 0.35;
+const HELD_SCALE = 0.72;
 
 /**
  * Shows what has become of each fuel barrel, using the barrels the level already draws (the
- * `fuel_barrel` props): on the ground it stands where the level put it; on a teammate's back it
- * rides behind them; on your own back, in the lift or blown up it is not drawn. A barrel carried in
+ * `fuel_barrel` props): on the ground it stands where it lies (where the level put it, or where its
+ * carrier went down); in a teammate's hands it is held in front of them; in your own hands (the
+ * first-person FuelCan view draws it), in the lift or blown up it is not drawn. A barrel carried in
  * from another floor borrows the look of one of this floor's barrels.
  *
  * `field` is anything with `barrels` shaped like FuelBarrel (a FuelField, or a FuelMirror online).
@@ -86,7 +87,7 @@ export class FuelBarrelViews {
   _stand(object, barrel) {
     const home = this._home.get(object);
     object.visible = true;
-    object.position.set(barrel.home.x, home?.y ?? 0, barrel.home.z);
+    object.position.set(barrel.position.x, home?.y ?? 0, barrel.position.z);
     object.rotation.y = home?.turn ?? 0;
     object.scale.setScalar(home?.scale ?? 1);
   }
@@ -98,11 +99,11 @@ export class FuelBarrelViews {
       return;
     }
     const yaw = carrier.yaw ?? 0;
-    // Yaw 0 looks toward -Z and positive turns left, so behind the carrier is (+sin, +cos).
+    // Yaw 0 looks toward -Z and positive turns left, so in front of the carrier is (-sin, -cos).
     object.visible = true;
-    object.position.set(carrier.x + Math.sin(yaw) * BACK_METRES, BACK_HEIGHT, carrier.z + Math.cos(yaw) * BACK_METRES);
+    object.position.set(carrier.x - Math.sin(yaw) * HELD_METRES, HELD_HEIGHT, carrier.z - Math.cos(yaw) * HELD_METRES);
     object.rotation.y = yaw;
-    object.scale.setScalar(BACK_SCALE);
+    object.scale.setScalar(HELD_SCALE);
   }
 
   /** Puts every barrel of the level back where and how it stood, and removes the borrowed ones. */

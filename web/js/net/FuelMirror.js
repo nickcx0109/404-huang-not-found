@@ -53,7 +53,8 @@ export class FuelMirror {
         this.barrels.push(barrel);
       }
       const carrierId = record.state === BARREL_STATE.CARRIED && typeof record.by === 'string' ? record.by : null;
-      if (barrel.state === record.state && barrel.carrierId === carrierId) continue;
+      const moved = this._place(barrel, record);
+      if (barrel.state === record.state && barrel.carrierId === carrierId && !moved) continue;
       barrel.state = record.state;
       barrel.carrierId = carrierId;
       changed.push(barrel.id);
@@ -65,5 +66,20 @@ export class FuelMirror {
       changed.push(barrel.id);
     }
     return changed;
+  }
+
+  /**
+   * Where a barrel on the ground lies: the record's `x`, `z` when its carrier set it down somewhere, else where the
+   * level put it. A carried barrel keeps its place (the views put it in its carrier's hands).
+   * @returns {boolean} whether it moved
+   */
+  _place(barrel, record) {
+    if (record.state !== BARREL_STATE.GROUND) return false;
+    const set = Number.isFinite(record.x) && Number.isFinite(record.z);
+    const x = set ? record.x : barrel.home.x;
+    const z = set ? record.z : barrel.home.z;
+    if (barrel.position.x === x && barrel.position.z === z) return false;
+    barrel.follow({ x, z });
+    return true;
   }
 }

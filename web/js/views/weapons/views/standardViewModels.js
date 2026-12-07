@@ -12,6 +12,7 @@ import { GrenadeView } from './GrenadeView.js';
 import { MolotovView } from './MolotovView.js';
 import { AdrenalineView } from './AdrenalineView.js';
 import { BandageView } from './BandageView.js';
+import { FuelCanView } from './FuelCanView.js';
 
 /**
  * The look of every weapon the game has. Model factories are passed in (`models`, weapon id ->
@@ -32,6 +33,7 @@ export const VIEWS = Object.freeze({
   molotov: MolotovView,
   bandage: BandageView,
   adrenaline: AdrenalineView,
+  fuel_barrel: FuelCanView,
 });
 
 /** @param {Object<string, function(object): object>} models  weapon id -> model factory */

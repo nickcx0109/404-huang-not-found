@@ -3,9 +3,10 @@ import { WeaponHolder } from './WeaponHolder.js';
 
 /**
  * Slot order is also the number key order: 1 primary gun, 2 pistol, 3 bat, 4 picked-up melee
- * (katana, chainsaw), 5 throwable, 6 healing item, 7 adrenaline.
+ * (katana, chainsaw), 5 throwable, 6 healing item, 7 adrenaline, 8 something held in both hands for an objective
+ * (the chapter 3 fuel barrel, see FuelCan).
  */
-export const LOADOUT_SLOTS = Object.freeze(['primary', 'sidearm', 'melee', 'special', 'throwable', 'healing', 'booster']);
+export const LOADOUT_SLOTS = Object.freeze(['primary', 'sidearm', 'melee', 'special', 'throwable', 'healing', 'booster', 'carry']);
 const KEPT = new Set(['sidearm', 'melee']);
 
 /**
@@ -66,7 +67,7 @@ export class LoadoutHolder extends WeaponHolder {
    */
   canEquip(weapon) {
     const index = LOADOUT_SLOTS.indexOf(weapon?.slot);
-    if (index < 0 || KEPT.has(weapon.slot) || this.weapons.includes(weapon)) return false;
+    if (index < 0 || KEPT.has(weapon.slot) || this.weapons.includes(weapon) || this.handsLocked) return false;
     return !this.weapons[index]?.refuses(weapon);
   }
 
@@ -104,8 +105,14 @@ export class LoadoutHolder extends WeaponHolder {
     return previous;
   }
 
+  /** Whether what is in hand keeps the hands busy (Weapon.locksHands): no other slot can be taken until it leaves. */
+  get handsLocked() {
+    return Boolean(this.current?.locksHands);
+  }
+
   switchTo(index) {
     if (!Number.isInteger(index) || !this.weapons[index]) return false;
+    if (index !== this.index && this.handsLocked) return false;
     return super.switchTo(index);
   }
 

@@ -251,15 +251,23 @@ export class SnapshotWriter {
 
   /**
    * What has become of each fuel barrel of an objective that has them: [{id, state, by}], `by` the
-   * carrier's id while it is on a back. Sent like the crates: on the first snapshot, when anything
+   * carrier's id while it is in their hands, and `x`, `z` while it lies on the ground somewhere other than where
+   * the level put it (its carrier went down there). Sent like the crates: on the first snapshot, when anything
    * changes, and every CRATE_REFRESH_FRAMES snapshots; undefined otherwise and without barrels.
    */
   fuel(session) {
     const barrels = session.objective?.field?.barrels;
     if (!Array.isArray(barrels) || barrels.length === 0) return undefined;
-    const list = barrels.map(barrel => (barrel.carrierId === null ? { id: barrel.id, state: barrel.state } :
-      { id: barrel.id, state: barrel.state, by: barrel.carrierId }));
-    const key = list.map(record => record.id + ':' + record.state + ':' + (record.by ?? '')).join('|');
+    const list = barrels.map(barrel => {
+      const record = { id: barrel.id, state: barrel.state };
+      if (barrel.carrierId !== null) record.by = barrel.carrierId;
+      if (barrel.displaced) {
+        record.x = coord(barrel.position.x);
+        record.z = coord(barrel.position.z);
+      }
+      return record;
+    });
+    const key = list.map(record => record.id + ':' + record.state + ':' + (record.by ?? '') + ':' + (record.x ?? '') + ':' + (record.z ?? '')).join('|');
     this._fuelFrames++;
     if (key === this._fuelKey && this._fuelFrames < CRATE_REFRESH_FRAMES) return undefined;
     this._fuelKey = key;
