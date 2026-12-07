@@ -59,6 +59,11 @@ export class Boss extends Enemy {
     return this.damageable.maxHealth;
   }
 
+  /** A lethal hit only takes `rules.lethalHitShare` of the maximum health (which grows with the team, see muster). */
+  lethalHitDamage() {
+    return this.damageable.maxHealth * this.rules.lethalHitShare;
+  }
+
   /** Multiplies every move's cooldown: shorter in phase 2. */
   get cooldownScale() {
     return this.phase === 2 ? this.rules.phaseTwoCooldownScale : 1;

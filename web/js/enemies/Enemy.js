@@ -44,6 +44,14 @@ export class Enemy extends Entity {
     return true;
   }
 
+  /**
+   * How much health one lethal hit (LethalShotDamage, the sniper) takes from this zombie: all it has left,
+   * so any ordinary zombie dies. A zombie too big to die from one bullet (Boss) overrides this.
+   */
+  lethalHitDamage() {
+    return this.damageable.health;
+  }
+
   activate(id, spawn, ctx) {
     this.id = id;
     this.position.x = spawn.x;

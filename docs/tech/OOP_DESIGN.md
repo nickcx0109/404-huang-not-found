@@ -156,7 +156,7 @@ classDiagram
 
 | Pattern | 程式位置 | 帶來的效果 |
 |---|---|---|
-| Strategy | [Weapon.js](../../web/js/weapons/Weapon.js) → `Weapon.fireMode`、[SpreadFire.js](../../web/js/weapons/SpreadFire.js) → `SpreadFire`、[Brain.js](../../web/js/enemies/Brain.js) → `Brain`、[GameMode.js](../../web/js/game/modes/GameMode.js) → `GameMode` | 分別抽換射擊演算法、敵人決策和頁面更新方式。 |
+| Strategy | [Weapon.js](../../web/js/weapons/Weapon.js) → `Weapon.fireMode`、[SpreadFire.js](../../web/js/weapons/SpreadFire.js) → `SpreadFire`、[Brain.js](../../web/js/enemies/Brain.js) → `Brain`、[GameMode.js](../../web/js/game/modes/GameMode.js) → `GameMode`、[ShotDamage.js](../../web/js/weapons/ShotDamage.js) → `FlatShotDamage`／`LethalShotDamage` | 分別抽換射擊演算法、敵人決策、頁面更新方式和子彈傷害規則（狙擊槍一槍斃命時由 `Enemy.lethalHitDamage()` 多型決定，`Boss` 覆寫成扣最大血量 1%）。 |
 | State | [StateMachine.js](../../web/js/core/StateMachine.js) → `StateMachine`、[GameSession.js](../../web/js/game/GameSession.js) → `GameSession`、[WeaponView.js](../../web/js/views/weapons/WeaponView.js) → `WeaponState` | 由目前 State 處理生命週期與更新。Session 切換 lobby、playing、waveBreak、gameOver、victory，武器 View 用同一個機制切換動畫狀態。 |
 | Observer | [EventBus.js](../../web/js/core/EventBus.js) → `EventBus`、[events.js](../../web/js/game/events.js) → `EVENTS` | 發送端透過事件廣播，HUD、音效等各自訂閱與取消訂閱。 |
 | Registry／Factory | [EnemyFactory.js](../../web/js/enemies/EnemyFactory.js) → `EnemyFactory`、[WeaponCatalog.js](../../web/js/pickups/WeaponCatalog.js) → `WeaponCatalog`、[ViewModelRegistry.js](../../web/js/views/weapons/views/ViewModelRegistry.js) → `ViewModelRegistry`、[PropFactory.js](../../web/js/PropFactory.js) → `PropFactory` | 註冊名稱對應的類別或建置函式，讓呼叫端依 id 取得敵人、武器、第一人稱外觀和場景道具。 |

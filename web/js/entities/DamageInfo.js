@@ -1,5 +1,5 @@
 export class DamageInfo {
-  constructor({ amount, sourceId = null, targetId, hitPart = 'body', kind = 'bullet', friendlyFire = false, weaponId = null }) {
+  constructor({ amount, sourceId = null, targetId, hitPart = 'body', kind = 'bullet', friendlyFire = false, weaponId = null, fixed = false }) {
     if (!Number.isFinite(amount) || amount < 0) throw new RangeError('Damage must be finite and nonnegative');
     if (targetId === undefined || targetId === null) throw new TypeError('Damage needs a targetId');
     this.amount = amount;
@@ -11,6 +11,8 @@ export class DamageInfo {
     this.weaponId = weaponId;
     /** True for area damage from a player (grenade, fire) that also hurts that player and teammates. */
     this.friendlyFire = Boolean(friendlyFire);
+    /** True when the amount is final: the session's damage rules (headshot) leave it as it is. */
+    this.fixed = Boolean(fixed);
     Object.freeze(this);
   }
 

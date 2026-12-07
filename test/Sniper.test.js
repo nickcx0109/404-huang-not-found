@@ -69,7 +69,7 @@ for (const [distance, expectedHits] of [[119, 1], [121, 0]]) {
   test(`Sniper hitscan at ${distance} m emits ${expectedHits} damage requests`, () => {
     const ctx = { ...context(), collision: new CollisionWorld(),
       aim: { origin: { x: 0, y: 1, z: 0 }, direction: { x: 0, y: 0, z: -1 } },
-      enemies: [{ id: 'target', position: { y: 0 }, headHeight: 1.3, damageable: { alive: true },
+      enemies: [{ id: 'target', position: { y: 0 }, headHeight: 1.3, damageable: { alive: true }, lethalHitDamage: () => 75,
         hitVolume: new Aabb(-0.3, 0, -distance - 0.5, 0.3, 1.8, -distance) }] };
     const hits = [];
     ctx.events.on(EVENTS.DAMAGE_REQUESTED, hit => hits.push(hit));
@@ -78,7 +78,8 @@ for (const [distance, expectedHits] of [[119, 1], [121, 0]]) {
     assert.equal(gun.fire(ctx), true);
     assert.equal(hits.length, expectedHits);
     if (expectedHits) {
-      assert.equal(hits[0].amount, 150);
+      assert.equal(hits[0].amount, 75);
+      assert.equal(hits[0].fixed, true);
       assert.equal(hits[0].sourceId, 'player');
       assert.equal(hits[0].hitPart, 'body');
     }
@@ -86,7 +87,7 @@ for (const [distance, expectedHits] of [[119, 1], [121, 0]]) {
 }
 
 test('Sniper shoots through zombies: two in a line both take damage from one round', () => {
-  const zombie = (id, z) => ({ id, position: { y: 0 }, headHeight: 1.3, damageable: { alive: true },
+  const zombie = (id, z) => ({ id, position: { y: 0 }, headHeight: 1.3, damageable: { alive: true }, lethalHitDamage: () => 1,
     hitVolume: new Aabb(-0.3, 0, z - 0.5, 0.3, 1.8, z) });
   const ctx = { ...context(), collision: new CollisionWorld(),
     aim: { origin: { x: 0, y: 1, z: 0 }, direction: { x: 0, y: 0, z: -1 } },

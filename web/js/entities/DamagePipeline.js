@@ -39,6 +39,6 @@ export class DamagePipeline {
   }
 
   apply(info) {
-    return this.first ? this.first.handle(info) : info;
+    return this.first && !info.fixed ? this.first.handle(info) : info;
   }
 }

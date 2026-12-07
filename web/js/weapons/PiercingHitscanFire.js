@@ -1,5 +1,5 @@
-import { DamageInfo } from '../entities/DamageInfo.js';
 import { EVENTS } from '../game/events.js';
+import { FlatShotDamage, ShotDamage } from './ShotDamage.js';
 
 /**
  * A hitscan shot that goes through zombies: every living zombie the ray touches before the first wall
@@ -10,12 +10,17 @@ import { EVENTS } from '../game/events.js';
  *
  * Returns what HitscanFire returns (the nearest hit, or null for a miss) with one more field: `hits`,
  * every hit in order of distance, each `{targetId, hitPart, distance}`.
+ *
+ * `damage` (a ShotDamage strategy) turns each hit into its DamageInfo: FlatShotDamage (the shot's own
+ * damage) by default, LethalShotDamage for the sniper.
  */
 export class PiercingHitscanFire {
-  /** @param {{maxTargets?: number}} [options] */
-  constructor({ maxTargets = 10 } = {}) {
+  /** @param {{maxTargets?: number, damage?: ShotDamage}} [options] */
+  constructor({ maxTargets = 10, damage = new FlatShotDamage() } = {}) {
     if (!Number.isInteger(maxTargets) || maxTargets <= 0) throw new TypeError('maxTargets must be a positive integer');
+    if (!(damage instanceof ShotDamage)) throw new TypeError('damage must be a ShotDamage');
     this.maxTargets = maxTargets;
+    this.damage = damage;
   }
 
   fire(shot, ctx, ownerId, weaponId = null) {
@@ -35,9 +40,7 @@ export class PiercingHitscanFire {
     const hits = [];
     for (const { enemy, distance } of struck) {
       const hitPart = origin.y + direction.y * distance >= enemy.position.y + enemy.headHeight ? 'head' : 'body';
-      ctx.events.emit(EVENTS.DAMAGE_REQUESTED, new DamageInfo({
-        amount: shot.damage, sourceId: ownerId, targetId: enemy.id, hitPart, weaponId,
-      }));
+      ctx.events.emit(EVENTS.DAMAGE_REQUESTED, this.damage.infoFor({ shot, enemy, ownerId, hitPart, weaponId }));
       hits.push({ targetId: enemy.id, hitPart, distance });
     }
     if (thing && thing.distance < reach && struck.length < this.maxTargets) {
