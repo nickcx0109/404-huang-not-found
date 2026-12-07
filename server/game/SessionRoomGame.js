@@ -1,6 +1,6 @@
 import { TeamTravel } from '../../web/js/game/TeamTravel.js';
+import { TeamCarry } from '../../web/js/game/TeamCarry.js';
 import { RoomLevelFlow } from './RoomLevelFlow.js';
-import { CarryOverState } from '../../web/js/game/CarryOverState.js';
 import { createWeaponCatalog } from '../../web/js/game/createSession.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -221,15 +221,13 @@ export class SessionRoomGame extends RoomGame {
    */
   changeLevel(room, { target, from }, { freshFallen = false } = {}) {
     const players = this.session.context.players;
-    const standing = player => player.damageable.alive && !player.downed;
     if (!freshFallen && !TeamTravel.canLeave(players)) return false;
     let next;
     // What the objective carries (the fuel run); a level whose objective has none passes on what it was handed.
     const objectiveCarry = this.session.objective?.carryState?.() ?? this.objectiveCarry;
     try {
       const level = this.loadLevel(target);
-      const carried = freshFallen ? players.filter(standing) : players;
-      const carry = new Map(carried.map(player => [player.id, CarryOverState.capture(player)]));
+      const carry = TeamCarry.capture(players, { freshFallen });
       next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions, progression: this.progression, startGraceSeconds: this.startGraceSeconds, bots: this.botOptions });
       next.cleared = this.cleared;
       next.start({ level: target, players: room.players, broadcast: () => {} });
