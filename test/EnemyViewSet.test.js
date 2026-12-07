@@ -2,10 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EnemyViewSet } from '../web/js/play/EnemyViewSet.js';
 import { localEnemyRecord } from '../web/js/play/localEnemyRecords.js';
-import { zombieAppearance } from '../web/js/play/zombieMotion.js';
-import { BOSS_RULES } from '../web/js/enemies/boss/BossRules.js';
-
-const GIANT = BOSS_RULES.scale;
+import { BOSS_SCALE, zombieAppearance, zombieTempo, ZOMBIE_TIMING } from '../web/js/play/zombieMotion.js';
 
 const SIZE = { radius: 0.35, height: 1.8 };
 function fakeMesh() {
@@ -42,7 +39,7 @@ const silence = fn => {
   try { fn(); } finally { console.warn = warn; }
 };
 
-test('a boss record is built BossRules.scale times as tall as a zombie; a walker at its normal height', () => {
+test('a boss record is built BOSS_SCALE times as tall as a zombie; a walker at its normal height', () => {
   const { set } = views();
   set.update([
     { id: 'b', type: 'boss', x: 1, z: 2, state: 'alive' },
@@ -50,18 +47,19 @@ test('a boss record is built BossRules.scale times as tall as a zombie; a walker
   ], 0.016);
   const [boss, walker] = set.assets.built;
   assert.equal(boss.type, 'boss');
-  assert.ok(Math.abs(boss.height - 1.8 * GIANT) < 1e-9, `boss height ${boss.height}`);
+  assert.ok(Math.abs(boss.height - 1.8 * BOSS_SCALE) < 1e-9, `boss height ${boss.height}`);
   assert.equal(walker.height, 1.8);
   assert.equal(set.views.get('b').recoil, zombieAppearance('boss').recoil);
 });
 
-test('without a model the stand-in box of a boss is BossRules.scale times as big and stands on the floor', () => {
+test('without a model the stand-in box of a boss is BOSS_SCALE times as big and stands on the floor', () => {
   silence(() => {
     const { set, boxes } = views({ assets: fakeAssets({ fail: true }) });
     set.update([{ id: 'b', type: 'boss', x: 0, y: 3, z: 0, state: 'alive' }, { id: 'w', type: 'walker', x: 0, z: 0, state: 'alive' }], 0.016);
-    assert.ok(Math.abs(boxes[0].size.radius - 0.35 * GIANT) < 1e-9 && Math.abs(boxes[0].size.height - 1.8 * GIANT) < 1e-9);
+    assert.ok(Math.abs(boxes[0].size.radius - 0.35 * BOSS_SCALE) < 1e-9
+      && Math.abs(boxes[0].size.height - 1.8 * BOSS_SCALE) < 1e-9);
     assert.deepEqual(boxes[1].size, SIZE);
-    assert.ok(Math.abs(set.views.get('b').mesh.position.y - (3 + 1.8 * GIANT / 2)) < 1e-9);
+    assert.ok(Math.abs(set.views.get('b').mesh.position.y - (3 + 1.8 * BOSS_SCALE / 2)) < 1e-9);
   });
 });
 
@@ -72,6 +70,27 @@ test('a giant striding more than two metres a frame still walks; a walker that f
   const [boss, walker] = set.assets.built;
   assert.equal(boss.zombie.updates.at(-1)[1], 3);
   assert.equal(walker.zombie.updates.at(-1)[1], 0);
+});
+
+test('a fallen giant lies there longer and comes to rest behind where it stood; a walker folds up on the spot', () => {
+  const { set } = views();
+  set.update([{ id: 'b', type: 'boss', x: 1, z: -1.5, yaw: 0, state: 'alive' },
+    { id: 'w', type: 'walker', x: 5, z: 0, yaw: 0, state: 'alive' }], 0.016);
+  set.update([{ id: 'b', type: 'boss', x: 1, z: -1.5, yaw: 0, state: 'dead' },
+    { id: 'w', type: 'walker', x: 5, z: 0, yaw: 0, state: 'dead' }], 0.016);
+  const boss = set.views.get('b');
+  const walker = set.views.get('w');
+  const step = 0.05;
+  // Past the giant's (slower) fall, and past the walker's whole corpse time.
+  for (let t = 0; t < ZOMBIE_TIMING.fall * zombieTempo(BOSS_SCALE) + step; t += step) set.update([], step);
+  assert.equal(set.views.has('w'), false, 'the walker is gone after its corpse time');
+  assert.ok(set.views.has('b'), 'the giant still lies there');
+  const topple = zombieAppearance('boss').topple * BOSS_SCALE;
+  assert.ok(Math.abs(boss.mesh.position.z - (-1.5 + topple)) < 1e-6, `rests ${boss.mesh.position.z} behind, yaw 0 faces -Z`);
+  assert.equal(boss.mesh.position.x, 1);
+  assert.equal(walker.mesh.position.z, 0, 'no shove, no slide');
+  for (let t = 0; t < ZOMBIE_TIMING.corpse * zombieTempo(BOSS_SCALE); t += step) set.update([], step);
+  assert.equal(set.views.has('b'), false, 'and is gone too in the end');
 });
 
 test('the records go to the attack warnings each frame, and the warnings are disposed with the views', () => {
