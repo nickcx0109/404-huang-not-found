@@ -30,7 +30,7 @@ export const SERVER_MESSAGES = Object.freeze({
 });
 
 /** `kind` values allowed in an `action` message. */
-export const ACTION_KINDS = Object.freeze(['fire', 'reload', 'secondary', 'switch', 'cycle', 'pickup', 'revive', 'interact', 'board']);
+export const ACTION_KINDS = Object.freeze(['fire', 'reload', 'secondary', 'switch', 'cycle', 'pickup', 'revive', 'interact', 'board', 'order']);
 
 /** Rounds a coordinate to 2 decimals. */
 export function roundCoord(value) {
@@ -64,7 +64,8 @@ const isRosterEntry = (p) => isString(p.id) && isString(p.name)
 
 /**
  * Snapshot player: `{ id, x, y, z, yaw, pitch, health, downed, alive, weapon, ammo, reserve }`; `pinned: true`
- * (not checked here) only while a zombie holds the player down.
+ * (not checked here) only while a zombie holds the player down; `order` (not checked here, G79) on an AI seat
+ * once anyone told the AI teammates to follow or hold ('follow' / 'hold').
  * `ammo` and `reserve` are null for weapons without rounds (see game/events.js).
  */
 const isSnapshotPlayer = (p) => isString(p.id) && allFinite(p, ['x', 'y', 'z', 'yaw', 'pitch', 'health'])
