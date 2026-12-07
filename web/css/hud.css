@@ -596,15 +596,19 @@
 .hud-tally.is-up .hud-tally__count { transform: scale(1.25); }
 .hud-tally.is-done .hud-tally__count { color: var(--amber); }
 
-/* ---- boss bar, top centre: a name over a long thin bar (BossBarWidget.js) ----
-   Alone it takes the top line and the status line moves under it. When a countdown or a tally
-   is up too, the bar sits where the status line was and the status line moves down once more. */
+/* ---- boss bar, top centre: a name over a long, thick bar (BossBarWidget.js) ----
+   Alone it takes the top line and the status line (and a carry line) moves under it. When a countdown
+   or a tally is up too, the bar sits where the status line was and the lines move down once more.
+   The block is 1.5em + name 1.15em + gap 0.35em + bar 1.1em, about 4.1em to the bar's foot (4.3em
+   at the height of a hit's jolt), so the line under it starts at 5.1em (9.9em when it sits at 6.3em). */
 
-.hud:has(> .hud-boss:not([hidden])) > .hud-status { top: 4.8em; }
+.hud:has(> .hud-boss:not([hidden])) > .hud-status { top: 5.1em; }
+.hud:has(> .hud-boss:not([hidden])) > .hud-carry { top: 6.6em; }
 .hud:has(> .hud-objective:not([hidden])) > .hud-boss,
 .hud:has(> .hud-tally:not([hidden])) > .hud-boss { top: 6.3em; }
 .hud:has(> .hud-boss:not([hidden])):has(> .hud-objective:not([hidden])) > .hud-status,
-.hud:has(> .hud-boss:not([hidden])):has(> .hud-tally:not([hidden])) > .hud-status { top: 9.6em; }
+.hud:has(> .hud-boss:not([hidden])):has(> .hud-tally:not([hidden])) > .hud-status { top: 9.9em; }
+.hud:has(> .hud-boss:not([hidden])):has(> .hud-tally:not([hidden])) > .hud-carry { top: 11.4em; }
 
 .hud-boss {
   top: 1.5em;
@@ -612,12 +616,11 @@
   right: 0;
   display: grid;
   justify-items: center;
+  gap: 0.35em;
   text-align: center;
   -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
   paint-order: stroke fill;
   text-shadow: var(--edge);
-}
-  gap: 0.35em;
 }
 .hud-boss[hidden] { display: none; }
 .hud-boss__name {
@@ -626,8 +629,8 @@
 }
 .hud-boss__track {
   position: relative;
-  width: min(26em, 70vw);
-  height: 0.55em;
+  width: min(34em, 80vw);
+  height: 1.1em;
   background: rgba(8, 6, 5, 0.55);
   border: 1px solid rgba(216, 210, 196, 0.25);
   filter: var(--mark-shadow);
@@ -642,9 +645,9 @@
   transform-origin: left center;
   transition: transform 0.25s ease-out;
 }
-/* A hit: the bar jolts a little taller for a moment. */
+/* A hit: the bar jolts a little taller for a moment (less than a thin bar would, it is thick already). */
 .hud-boss.is-hit .hud-boss__track {
-  transform: scaleY(1.6);
+  transform: scaleY(1.35);
   transition: none;
 }
 /* The second phase: the danger is now, so the bar and the name turn fresh red. */
