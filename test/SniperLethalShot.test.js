@@ -77,26 +77,26 @@ test('the round still pierces: a tank and a walker in a line both die, nearest f
 });
 
 for (const [players, aimY] of [[1, 1], [3, 1], [1, 13.5]]) {
-  test(`a sniper round takes exactly 1% of the boss's maximum health (${players} player(s), ${aimY > 10 ? 'head' : 'body'})`, () => {
+  test(`a sniper round takes exactly 3% of the boss's maximum health (${players} player(s), ${aimY > 10 ? 'head' : 'body'})`, () => {
     const { ctx, spawn, aim, requests } = fixture();
     const boss = spawn('boss', -40).muster(players);
     aim(aimY);
     const max = boss.damageable.maxHealth;
     fire(new Sniper(), ctx);
     assert.equal(requests[0].hitPart, aimY > 10 ? 'head' : 'body');
-    assert.equal(BOSS_RULES.lethalHitShare, 0.01);
-    assert.equal(max - boss.damageable.health, max * 0.01);
+    assert.equal(BOSS_RULES.lethalHitShare, 0.03);
+    assert.equal(max - boss.damageable.health, max * 0.03);
     assert.equal(boss.damageable.alive, true);
   });
 }
 
-test('a zombie in front of the boss dies and the boss behind it still loses 1%', () => {
+test('a zombie in front of the boss dies and the boss behind it still loses 3%', () => {
   const { ctx, spawn } = fixture();
   const boss = spawn('boss', -60);
   const walker = spawn('walker', -10);
   fire(new Sniper(), ctx);
   assert.equal(walker.damageable.alive, false);
-  assert.equal(boss.damageable.health, boss.damageable.maxHealth * 0.99);
+  assert.equal(boss.damageable.health, boss.damageable.maxHealth * 0.97);
 });
 
 test('other guns are unchanged: a rifle deals its flat damage, doubled on the head', () => {

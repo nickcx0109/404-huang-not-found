@@ -35,7 +35,7 @@ test('online roof: the boss bar, the boss record and its warnings reach every br
   go('p1', 2, -11.6);
   step(2);
   for (const id of ['p1', 'p2']) {
-    assert.deepEqual(last(id).gauge, { label: 'boss.name', value: 38400, max: 38400, phase: 1 }, 'two players: 38400');
+    assert.deepEqual(last(id).gauge, { label: 'boss.name', value: 19200, max: 19200, phase: 1 }, 'two players: 19200');
     assert.equal(bossRecord(id).type, 'boss');
   }
   assert.equal(last('p1').line, 'status.boss.fight');

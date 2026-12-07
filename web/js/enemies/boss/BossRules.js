@@ -4,8 +4,8 @@
  */
 export const BOSS_RULES = Object.freeze({
   /** Health with one player. */
-  health: 24000,
-  /** Extra health per extra player, as a share of `health` (0.6: two players 38400, three 52800). */
+  health: 12000,
+  /** Extra health per extra player, as a share of `health` (0.6: two players 19200, three 26400). */
   healthPerExtraPlayer: 0.6,
   /**
    * Walking speed in phase 1 and in phase 2 (m/s). A player walks 4.5 and sprints 7 (PlayerSpeed): phase 1 is
@@ -26,7 +26,7 @@ export const BOSS_RULES = Object.freeze({
   pushScale: 0,
   stunScale: 0,
   /** Share of its maximum health one lethal (sniper) hit takes away; other zombies just die (Enemy.lethalHitDamage). */
-  lethalHitShare: 0.01,
+  lethalHitShare: 0.03,
   /** Seconds after it appears (it has just climbed up onto the roof) before it walks or starts a move. */
   entrance: 2.5,
 

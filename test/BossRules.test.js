@@ -4,7 +4,7 @@ import { BOSS_RULES, bossRules, bossHealth } from '../web/js/enemies/boss/BossRu
 
 test('BOSS_RULES holds the decided numbers and cannot be changed', () => {
   assert.ok(Object.isFrozen(BOSS_RULES));
-  assert.equal(BOSS_RULES.health, 24000);
+  assert.equal(BOSS_RULES.health, 12000);
   assert.equal(BOSS_RULES.healthPerExtraPlayer, 0.6);
   assert.equal(BOSS_RULES.swipeDamage, 40);
   assert.equal(BOSS_RULES.slamDamage, 50);
@@ -39,10 +39,10 @@ test('the giant body still leaves every attack readable and dodgeable', () => {
   assert.ok(BOSS_RULES.summonRadius > body, 'the summon ring shows outside the body');
 });
 
-test('bossHealth is 24000 for one player and 60% more for each extra player', () => {
-  assert.equal(bossHealth(1), 24000);
-  assert.equal(bossHealth(2), 38400);
-  assert.equal(bossHealth(3), 52800);
+test('bossHealth is 12000 for one player and 60% more for each extra player', () => {
+  assert.equal(bossHealth(1), 12000);
+  assert.equal(bossHealth(2), 19200);
+  assert.equal(bossHealth(3), 26400);
   assert.equal(bossHealth(2, bossRules({ health: 1000, healthPerExtraPlayer: 0.5 })), 1500);
   for (const bad of [0, -1, 1.5, NaN, '2', undefined]) assert.throws(() => bossHealth(bad), RangeError);
 });
