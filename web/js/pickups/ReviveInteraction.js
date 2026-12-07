@@ -62,6 +62,23 @@ export class ReviveInteraction {
     return { text: 'REVIVING ' + name, name, fraction: Math.min(1, task.elapsed / this.seconds) };
   }
 
+  /**
+   * The rescue under way on this downed player, seen from the ground (G93): who is reviving them and how far,
+   * or null when nobody is. With several rescuers the one furthest along is shown.
+   */
+  revivedBy(player) {
+    if (!player) return null;
+    let best = null, rescuerId = null;
+    for (const [id, task] of this.tasks) {
+      if (task.target !== player || (best && best.elapsed >= task.elapsed)) continue;
+      best = task; rescuerId = id;
+    }
+    if (!best) return null;
+    const rescuer = this.players.find(mate => mate.id === rescuerId);
+    const name = rescuer?.name ?? rescuerId;
+    return { text: name + ' IS REVIVING YOU', name, fraction: Math.min(1, best.elapsed / this.seconds) };
+  }
+
   dispose() {
     this.held.clear();
     this.tasks.clear();
