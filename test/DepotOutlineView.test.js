@@ -56,6 +56,16 @@ test('it goes away once the depot has the level\'s required fuel, and follows th
   assert.equal(shell.visible, false);
 });
 
+test('online it goes away when the server counts the lift full, even with fewer delivered barrels on this floor\'s list', () => {
+  const f = fakes();
+  const mirror = new FuelMirror(f.level.markers.filter(m => m.type === 'fuel'));
+  const view = DepotOutlineView.create(f.scene, f.level, mirror, { props: f.props, makeOutline: f.makeOutline });
+  // fuel_15 came from upstairs and was loaded on an earlier visit: this floor's list no longer has it.
+  view.applySnapshot({ fuel: [{ id: 'fuel_01', state: 'delivered' }], tally: { label: 'tally.fuel', count: 2, target: 2 } });
+  view.update(0.016);
+  assert.equal(f.scene.added[0].visible, false);
+});
+
 test('single player reads the objective\'s own field', () => {
   const f = fakes();
   const field = { barrels: [], delivered: 0 };
