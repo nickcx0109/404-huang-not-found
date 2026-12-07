@@ -17,6 +17,7 @@ export class SoloSetupScreen extends MenuScreen {
   constructor(doc, { settings, onStart, onBack, i18n = I18n.default }) {
     super(doc, i18n.t('menu.solo'));
     this.i18n = i18n;
+    this.el.classList?.add('hud-solo-setup');
     this.heroes = new SoloHeroPicker(doc, settings, { i18n });
     this.el.appendChild(this.heroes.el);
     this.picker = new TeammatePicker(doc, settings, { i18n });

@@ -730,6 +730,14 @@
 .hud-heroes.is-compact .hud-hero__look { display: none; }
 .hud-heroes.is-compact .hud-hero__weapon { font-size: 0.8em; }
 .hud-heroes.is-compact .hud-hero__state { margin-top: 0.2em; }
+/* Solo setup: three rows that share one left edge — the row's name, then its choices, then a note under them. */
+.hud-solo-setup .hud-heroes.is-compact { margin: 1.2em 0 0; }
+.hud-solo-setup .hud-heroes.is-compact > .hud-heroes__wide { text-align: left; }
+.hud-solo-setup .hud-net-chapters { justify-content: flex-start; align-items: center; gap: 0.5em 0.6em; margin: 1.2em 0 0; }
+.hud-solo-setup .hud-net-chapters > .hud-net-field-label { flex: 0 0 5.5em; }
+.hud-solo-setup .hud-net-chapters > .hud-net-note { flex-basis: 100%; }
+.hud-solo-setup .hud-net-chapter { min-width: 4.2em; text-align: center; }
+.hud-solo-setup > .hud-screen-action, .hud-solo-setup > .hud-net-back-action { margin-top: 1.4em; }
 .hud-hero-screen .hud-net-status { margin-top: 1em; }
 .hud-hero-screen .hud-net-status:empty { display: none; }
 .hud-hero-screen .hud-screen-hint {
