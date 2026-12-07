@@ -84,7 +84,9 @@ export class Perception {
 
   /**
    * Every living zombie the viewer sees or hears, nearest first, as plain sightings
-   * { id, x, y, z, height, distance, seen, heard }. Two passes: the cheap tests (fog, view cone) pick the
+   * { id, type, x, y, z, height, distance, seen, heard, fusing, blastRadius } (type: the registered enemy type
+   * name, e.g. 'exploder'; fusing and blastRadius: a lit fuse is something the player can see and hear, and the
+   * blast radius is the enemy's own number, 0 for a zombie that does not blow up). Two passes: the cheap tests (fog, view cone) pick the
    * candidates, then only the nearest `maxSightChecks` of them get the wall check.
    */
   scanEnemies(viewer, enemies) {
@@ -128,8 +130,8 @@ export class Perception {
     if (!seen && !heard) return;
     const height = enemy.height ?? 1.8;
     sightings.push({
-      id: enemy.id, x: point.x, y: point.y ?? 0, z: point.z, height, headHeight: enemy.headHeight ?? height - 0.4,
-      distance, seen, heard,
+      id: enemy.id, type: enemy.type ?? null, x: point.x, y: point.y ?? 0, z: point.z, height, headHeight: enemy.headHeight ?? height - 0.4,
+      distance, seen, heard, fusing: Boolean(enemy.fusing), blastRadius: enemy.blastRadius ?? 0,
     });
   }
 

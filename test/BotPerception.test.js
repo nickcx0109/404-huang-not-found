@@ -68,3 +68,13 @@ test('Perception with maxSightChecks looks past walls for only the nearest zombi
   assert.deepEqual(open, plain);
   assert.equal(open.length, 5);
 });
+
+test('a sighting carries the enemy type, whether its fuse burns and the blast radius it reports', () => {
+  const eyes = new Perception(null, { fogDistance: 30 });
+  const bomb = { ...zombie('bomb', 0, -8), type: 'exploder', fusing: true, blastRadius: 3 };
+  const walker = { ...zombie('walker', 0, -12), type: 'walker' };
+  const [first, second] = eyes.scanEnemies(viewer, [walker, bomb]);
+  assert.deepEqual([first.id, first.type, first.fusing, first.blastRadius], ['bomb', 'exploder', true, 3]);
+  assert.deepEqual([second.id, second.type, second.fusing, second.blastRadius], ['walker', 'walker', false, 0]);
+  assert.equal(eyes.scanEnemies(viewer, [zombie('plain', 0, -8)])[0].type, null, 'a bare object has no type');
+});
