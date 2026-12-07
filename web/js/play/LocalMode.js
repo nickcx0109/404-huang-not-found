@@ -11,6 +11,7 @@ import { travelTo } from '../level/travelTo.js';
 import { PauseExits } from '../game/PauseExits.js';
 import { StoryCues } from '../game/story/StoryCues.js';
 import { TeamTravel } from '../game/TeamTravel.js';
+import { SquadCommands } from './SquadCommands.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
@@ -75,6 +76,11 @@ export class LocalMode extends GameMode {
     });
     // The pause menu's 「重新開始」／「回到主畫面」 leave a run that is still going; not while the next chapter's cutscene plays.
     this.pauseExits = new PauseExits(app.events, this.lifecycle, { allowed: () => !this.advance?.leaving && !this.story.holding });
+    // The pause menu's 「加入一位 AI 隊友」／「請一位 AI 隊友離開」 (G74): the same vetoes, and the HUD read once afterwards.
+    this.squadCommands = new SquadCommands(app.events, {
+      squad: () => this.squad, session: () => app.game, settings: app.settings, near: () => app.player,
+      allowed: () => !this.advance?.leaving && !this.story.holding, refresh: () => app.hud?.updateGame(0, app.game),
+    });
   }
 
   get session() {
@@ -165,6 +171,7 @@ export class LocalMode extends GameMode {
   dispose() {
     this.story.dispose();
     this.pauseExits.dispose();
+    this.squadCommands.dispose();
     this.advance?.dispose();
     this.lifecycle.dispose();
     this.app.game = null;
