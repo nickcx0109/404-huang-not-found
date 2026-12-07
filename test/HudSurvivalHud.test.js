@@ -209,7 +209,7 @@ test('StatusLine describes every game state in one line', () => {
 
 test('registered screens hide the pause prompt, preserve pointer-lock start and emit restart commands', () => {
   const { events, elements, session, hud } = setup();
-  const [lobby, gameOver, victory, gameClear] = hud.widgets.slice(-4);
+  const [lobby, gameOver, victory, gameClear] = hud.widgets.slice(-5, -1);
   let locks = 0;
   let starts = 0;
   let restarts = 0;

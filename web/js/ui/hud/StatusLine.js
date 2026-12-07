@@ -30,6 +30,7 @@ export class StatusLine extends HudWidget {
 
   /** The line for a status, as plain text. During play it is the level's goal line, or nothing: the zombie count is never shown. */
   static describe(status, i18n = I18n.default) {
+    if (status.continues) return ''; // the next chapter's cutscene is on its way: nothing to restart, no goal left
     if (status.canRestart) return i18n.t('status.restart');
     if (status.state === 'lobby') return i18n.t('status.lobby');
     if (status.state === 'wave-break') return i18n.t('status.waveBreak', { seconds: status.breakSeconds });
