@@ -61,6 +61,8 @@ export class PlayerController {
     this.sprinting = false;
     /** Share of the usual mouse turning: below 1 while the view is zoomed in (ScopeView). */
     this.lookScale = 1;
+    /** Something that changes the shown view after the usual one is set (DownedCamera); null shows it as is. */
+    this.viewPose = null;
     /** Called once each time the stamina runs dry (the gasp sound hangs on this). */
     this.onExhausted = null;
 
@@ -221,5 +223,6 @@ export class PlayerController {
   _syncCamera() {
     this.camera.position.set(this.x, this.options.eyeHeight + this.footing.y + this.footing.eyeLag, this.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
+    this.viewPose?.apply(this.camera, this);
   }
 }
