@@ -160,6 +160,26 @@ test('in phase 2 small zombies join, and the boss dead brings Huang out instead 
   assert.equal(objective.statusLine, 'status.rescue.escort');
 });
 
+test('every small zombie on the roof comes up the stairwell, none next to a player (G104)', t => {
+  const { level, session, steps, toPad, shoot, spawned } = run();
+  t.after(() => session.dispose());
+  const [stairs] = level.spawns.zombies;
+  assert.deepEqual(level.spawns.zombies.map(area => area.id), ['roof_stairs']);
+  const born = [];
+  session.context.events.on(EVENTS.ENEMY_SPAWNED, ({ enemy }) => {
+    if (enemy.type !== 'boss') born.push({ x: enemy.position.x, z: enemy.position.z });
+  });
+  toPad();
+  // Long enough for the opening summon, then phase 2 with its own summons and stream.
+  steps(6);
+  shoot(spawned[0], 6250);
+  steps(25);
+  assert.ok(born.length > 0, 'small zombies came');
+  for (const { x, z } of born) {
+    assert.ok(Math.hypot(x - stairs.x, z - stairs.z) <= stairs.r + 1e-9, `inside the stairwell: ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  }
+});
+
 test('arriving on the roof with the fuel run carried from below changes nothing in the boss fight', t => {
   const { session, spawned, toPad, objective } = run();
   t.after(() => session.dispose());
