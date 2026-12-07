@@ -18,8 +18,15 @@ const defaultLanguage = new I18n();
 export class PlayerStatus {
   /** Raw teammate names last formatted, by row (private, so status stays plain data). */
   #mateNames = [];
+  /** Whether winning this level goes straight on to another chapter (ChapterAdvance.leadsOn); injected, never by level name. */
+  #leadsOn;
 
-  constructor() {
+  /**
+   * @param {{leadsOn?: () => boolean}} [options]  leadsOn: true when a win here leads on to the next chapter
+   *   (single player with a next chapter); by default a win never does, so every victory shows its result
+   */
+  constructor({ leadsOn = () => false } = {}) {
+    this.#leadsOn = leadsOn;
     this.health = 0;
     this.maxHealth = 1;
     /** True while this player lies on the ground waiting for a teammate. */
@@ -81,6 +88,11 @@ export class PlayerStatus {
     this.access = null;
     /** True when winning this level finishes the whole story (Objective.finale): the victory is the game cleared. */
     this.finale = false;
+    /**
+     * True when this run is won and the win goes straight on to the next chapter's cutscene (G84): there is no
+     * result to show and nothing to restart, so the victory screen, the restart line and the start layer stay away.
+     */
+    this.continues = false;
     /** Language key of what this player carries for the objective (Objective.carriedBy), e.g. a fuel barrel, or null. */
     this.carrying = null;
     this.canMove = false;
@@ -211,6 +223,7 @@ export class PlayerStatus {
     this.gauge = session.objective?.gauge ?? null;
     this.access = session.objective?.accessStatus ?? null;
     this.finale = session.objective?.finale === true;
+    this.continues = session.state === 'victory' && this.#leadsOn() === true;
     this.carrying = player ? session.objective?.carriedBy?.(player.id) ?? null : null;
     this.x = player ? player.position.x : 0;
     this.z = player ? player.position.z : 0;

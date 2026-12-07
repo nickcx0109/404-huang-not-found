@@ -15,7 +15,7 @@ test('PlayerStatus copies plain numbers out of the session', () => {
     reloading: false, pickup: null, pickupKey: null, pickupSwap: false, pickupFull: false, pickupVerb: null, pickupNote: null,
     action: null, actionKey: null, actionName: null, actionProgress: 0, slots: [], selected: -1,
     state: 'wave-break', wave: 2, enemies: 2, breakSeconds: 4, canMove: true,
-    canRestart: false, kills: 17, goal: 'SURVIVE THE WAVES', objective: null, statusLine: null, target: null, tally: null, carrying: null, gauge: null, access: null, finale: false,
+    canRestart: false, kills: 17, goal: 'SURVIVE THE WAVES', objective: null, statusLine: null, target: null, tally: null, carrying: null, gauge: null, access: null, finale: false, continues: false,
     x: 3, z: -4, yaw: 0.5, threats: [{ id: 'z1', x: 1, z: 2 }, { id: 'z2', x: -5, z: 0 }], mates: [], pinnedMates: [], results: [] });
 
   player.weapons.current = null;
