@@ -12,6 +12,7 @@ import { PauseExits } from '../game/PauseExits.js';
 import { StoryCues } from '../game/story/StoryCues.js';
 import { TeamTravel } from '../game/TeamTravel.js';
 import { SquadCommands } from './SquadCommands.js';
+import { ReviveFirstPrompt } from '../game/ReviveFirstPrompt.js';
 
 /**
  * Single player: the GameSession runs in this page, exactly as before online play existed.
@@ -76,6 +77,7 @@ export class LocalMode extends GameMode {
     });
     // The pause menu's 「重新開始」／「回到主畫面」 leave a run that is still going; not while the next chapter's cutscene plays.
     this.pauseExits = new PauseExits(app.events, this.lifecycle, { allowed: () => !this.advance?.leaving && !this.story.holding });
+    this.reviveFirst = new ReviveFirstPrompt(app.events);
     // The pause menu's 「加入一位 AI 隊友」／「請一位 AI 隊友離開」 (G74): the same vetoes, and the HUD read once afterwards.
     this.squadCommands = new SquadCommands(app.events, {
       squad: () => this.squad, session: () => app.game, settings: app.settings, near: () => app.player,
@@ -140,7 +142,10 @@ export class LocalMode extends GameMode {
     app.combat.update(dt);
     app.game.update(dt);
     const departure = app.game.objective?.takeDeparture?.() ?? null;
-    if (departure && TeamTravel.canLeave(app.game.context.players)) this.travel(departure.target);
+    const canLeave = TeamTravel.canLeave(app.game.context.players);
+    if (departure && canLeave) this.travel(departure.target);
+    // An exit or a lift that does nothing only because an AI teammate is down says so (G74).
+    this.reviveFirst.update(dt, app.game, { waitingExit: app.flow?.flow.waitingExit() ?? false, refused: Boolean(departure) && !canLeave });
     app.hud.updateGame(dt, app.game);
     // Views that move every frame (thrown objects, fire, ammo boxes); set up by createGameplayRun.
     for (const view of app.gameViews ?? []) view.update(dt);
@@ -172,6 +177,7 @@ export class LocalMode extends GameMode {
     this.story.dispose();
     this.pauseExits.dispose();
     this.squadCommands.dispose();
+    this.reviveFirst.dispose();
     this.advance?.dispose();
     this.lifecycle.dispose();
     this.app.game = null;

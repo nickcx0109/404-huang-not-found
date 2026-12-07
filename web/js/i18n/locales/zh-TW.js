@@ -328,6 +328,7 @@ export const zhTW = Object.freeze({
   'prompt.swap': 'E　換成 {name}',
   'prompt.pickup': 'E　拾取 {name}',
   'prompt.clearWay': '按住 E 搬開障礙物',
+  'prompt.reviveFirst': '先救起倒地的隊友',
   'prompt.travel': '按 E 與隊友前往下一區',
   'prompt.board': '按 E 上車',
   'prompt.readyIn': '{seconds} 秒後可補充',
