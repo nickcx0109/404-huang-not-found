@@ -49,6 +49,7 @@ import { installAudio } from '../audio/installAudio.js';
 import { LocalSquad } from '../bots/LocalSquad.js';
 import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
 import { LocalTeammateViews } from './LocalTeammateViews.js';
+import { SquadOrderKey } from '../player/SquadOrderKey.js';
 
 /**
  * Turns gameplay on (`?play=1`). The page plays in one GameMode at a time (app.modes): LocalMode,
@@ -191,6 +192,8 @@ export function createGameplayRun(app, {
   const unwatchSkill = app.settings?.onChange('aiSkill', name => squad.setSkill(name)) ?? (() => {});
   // The hero chosen on the setup screen, which only shows in the lobby; later changes wait for the next run.
   const unwatchHero = app.settings?.onChange('soloHero', hero => { if (app.game?.state === 'lobby') squad.setHero(hero); }) ?? (() => {});
+  // G tells the AI teammates to hold here or follow again; with none it does nothing.
+  const orderKey = new SquadOrderKey(window, app.player, ctx.events, player.id);
   app.squad = squad;
   if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);
   if (carryOver) {
@@ -289,6 +292,7 @@ export function createGameplayRun(app, {
     unwatchSquad();
     unwatchHero();
     unwatchSkill();
+    orderKey.dispose();
     squad.dispose();
     app.squad = null;
     session.dispose();

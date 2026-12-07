@@ -3,9 +3,10 @@ import { SquadChangeRule } from '../bots/SquadChangeRule.js';
 
 /**
  * What the person asks of the single-player AI teammates while a run goes on (G74): one more, one fewer (the
- * pause menu). Each request is checked against SquadChangeRule and the owner's own veto; a change of numbers is
+ * pause menu) and, from G74b, follow me / hold here (the G key). Each request is checked against SquadChangeRule and the owner's own veto; a change of numbers is
  * also remembered in Settings.aiTeammates, so the next floor and a restart bring as many. Afterwards the HUD is
- * read once, because a paused LocalMode does not read it.
+ * read once, because a paused LocalMode does not read it. Telling them what to do is not a change of numbers: it
+ * is left to the squad itself (who is there to tell, whether the game runs).
  */
 export class SquadCommands {
   /**
@@ -24,6 +25,7 @@ export class SquadCommands {
     this._unsubscribe = [
       events.on(EVENTS.SQUAD_JOIN_REQUESTED, () => this._change(this._squad(), 'canJoin', mates => mates.join(near()))),
       events.on(EVENTS.SQUAD_LEAVE_REQUESTED, () => this._change(this._squad(), 'canLeave', mates => mates.leave())),
+      events.on(EVENTS.SQUAD_ORDER_REQUESTED, () => this._order()),
     ];
   }
 
@@ -34,6 +36,13 @@ export class SquadCommands {
     if (!act(squad)) return;
     this._settings?.set('aiTeammates', squad.size);
     this._refresh();
+  }
+
+  /** G: the running game's HUD reads the new order on its next frame, so there is nothing to refresh. */
+  _order() {
+    const squad = this._squad();
+    if (this.disposed || !squad || !this._allowed()) return;
+    squad.toggleOrder();
   }
 
   dispose() {

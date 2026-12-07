@@ -31,6 +31,8 @@ export const EVENTS = Object.freeze({
   SQUAD_JOIN_REQUESTED: 'game.squad-join-requested',
   /** The single-player pause menu's 「請一位 AI 隊友離開」 (G74). */
   SQUAD_LEAVE_REQUESTED: 'game.squad-leave-requested',
+  /** G in single player: { ownerId } asks the AI teammates to switch between following and holding here (G74b). */
+  SQUAD_ORDER_REQUESTED: 'game.squad-order-requested',
   FIRE_REQUESTED: 'player.fire-requested',
   RELOAD_REQUESTED: 'player.reload-requested',
   SWITCH_REQUESTED: 'player.switch-requested',

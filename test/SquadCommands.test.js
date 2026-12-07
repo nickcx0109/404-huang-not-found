@@ -27,6 +27,7 @@ function rig(t, { size = 1, state = 'playing', joinResult = true, leaveResult = 
     size,
     join(near) { calls.push(['join', near]); if (joinResult) this.size++; return joinResult; },
     leave() { calls.push(['leave']); if (leaveResult) this.size--; return leaveResult; },
+    toggleOrder() { calls.push(['order']); return 'hold'; },
   };
   const settings = new Settings();
   const refreshes = [];
@@ -100,4 +101,26 @@ test('with no squad a request does nothing, and after dispose events have no eff
   bus.emit(EVENTS.SQUAD_JOIN_REQUESTED);
   assert.deepEqual(calls, []);
   assert.doesNotThrow(() => second.dispose());
+});
+
+test('an order request toggles the squad\'s order once, with no refresh and no number written (G74b)', t => {
+  const { events, calls, settings, refreshes, options } = rig(t);
+  events.emit(EVENTS.SQUAD_ORDER_REQUESTED, { ownerId: 'me' });
+  assert.deepEqual(calls, [['order']]);
+  assert.deepEqual(refreshes, []);
+  assert.equal(settings.get('aiTeammates'), 0);
+  options.allowed = false;
+  events.emit(EVENTS.SQUAD_ORDER_REQUESTED, { ownerId: 'me' });
+  assert.equal(calls.length, 1, 'the owner\'s veto stops it');
+});
+
+test('an order request with no squad does nothing, and none after dispose', t => {
+  const bus = new EventBus();
+  const none = new SquadCommands(bus, { squad: () => null, session: () => null, near: () => ({}) });
+  assert.doesNotThrow(() => bus.emit(EVENTS.SQUAD_ORDER_REQUESTED));
+  none.dispose();
+  const { events, calls, commands } = rig(t);
+  commands.dispose();
+  events.emit(EVENTS.SQUAD_ORDER_REQUESTED);
+  assert.deepEqual(calls, []);
 });
