@@ -24,8 +24,9 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **G70 單機的 AI 隊友**：G51 只做了線上房間（一個人要先建立隊伍）。單機要能加 AI：LocalMode 多座位（CombatPlayer + 一般 controller）、用 RemotePlayerViews 的方式畫隊友、在瀏覽器跑 BotSquad 的 TeammateBrain、CarryOverState 帶多人。起點：docs/tech/GAMEPLAY.md〈G51 AI 隊友〉、web/js/play/installGameplay.js、server/game/BotSquad.js。（進行中：@kyle614，分支 feat/local-ai-teammate）
-- [~] **G71 AI 隊友不在隊友旁邊引爆**：AI 打死貼著真人的 Exploder（或打到燃料桶）會炸到隊友；瞄準前檢查目標種類和離隊友的距離（Perception 的 sighting 要多帶 type）。起點：web/js/bots/behaviours/EngageBehaviour.js、web/js/enemies/Exploder.js。（進行中：@kyle614，分支 feat/ai-blast-safety）
+- [ ] **G73 單機選角**：單機現在沒有選角，AI 照順序拿 B、C 的外觀，真人沒有 HUD 頭像（`PlayerStatus.hero` 單機是 null）。要讓真人自己選 A／B／C、AI 拿剩下的。起點：web/js/play/LocalTeammateViews.js、web/js/play/heroMotion.js 的 `assignHeroes`、web/js/ui/hud/PlayerStatus.js。
+- [ ] **G74 單機 AI 隊友的進階控制**：遊戲中加入／移除 AI、給 AI 下指令、選 AI 技術等級（現在固定 `normal`，只能在 lobby 改數量）；開始畫面（`ChapterStartScreen`／`ContinueScreen`）顯示「帶 N 位 AI」。起點：web/js/bots/LocalSquad.js、web/js/ui/hud/SoloSetupScreen.js、web/js/bots/SkillProfile.js。
+- [ ] **G78 `tools/perf/bench.mjs` 加 `--teammates`**：G70 的效能只用 `__gameDebug.squad().stats` 手動量；讓 bench 也能帶 AI 隊友，量 `BotSquad.update` 每步的時間。起點：tools/perf/bench.mjs、web/js/bots/LocalSquad.js。
 
 ## 介面與流程
 
@@ -45,6 +46,9 @@
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
+- [ ] **G75 單機清路障後殭屍尋路不更新**：單機清掉路障時 `installLevelFlow` 只藏模型，沒有 `pathFinder.invalidate()`（線上的 `RoomLevelFlow` 有）；G70 只在有 AI 時補（`LocalSquad.invalidatePaths`），沒有 AI 時殭屍可能還以為那裡過不去。先確認是不是真的會卡，再決定要不要改。起點：web/js/level/installLevelFlow.js、web/js/play/LocalMode.js 的 `_watchBarricades`、server/game/RoomLevelFlow.js。
+- [ ] **G76 檢查線上倒地隊友的顯示**：`RemotePlayerViews` 用 `record.alive !== false` 決定要不要畫，快照的 `alive` 是 `damageable.alive`（`SnapshotWriter`），倒地時就是 false，線上倒地的隊友可能是被藏起來、不是躺著。先在兩個瀏覽器確認，再決定怎麼改。單機的 G70 一律給 `alive: true`，沒有動線上。起點：web/js/play/RemotePlayerViews.js:58、server/game/SnapshotWriter.js:89。
+- [ ] **G77 單機 AI 隊友要在瀏覽器實測**：G70 的程式只有單元測試和 Node 模擬，沒有在真的瀏覽器玩過。照 G70 spec 的〈手動〉清單走一遍：AI 跟隨、開槍聲音從位置來、Esc 暫停 AI 停住、救人、AI 倒地時出口沒有 E、清路障、換層到達（ch3 上樓三個人疊在樓梯口會不會卡）、電梯在有 AI 倒地時 departure 被丟掉後畫面長怎樣、換層和換章的帶東西、效能（`__gameDebug.squad().stats` 的 `maxMs`，目標平均每幀多 < 1 ms、最慢一步 < 4 ms；超過就依序降 `maxSightChecks`、把 `LocalSquad.STEP` 改 1/20）。起點：web/js/bots/LocalSquad.js、web/js/play/LocalMode.js。
 
 ## 其他
 
@@ -63,6 +67,9 @@
 
 ## 已完成
 
+- G70 單機的 AI 隊友：「單人模式」先到設定畫面選 0～2 個 AI（`Settings.aiTeammates`，預設 0，AI 算進人數，重新開始、換層、換章、下次開遊戲都記得）；AI 是單機 session 裡真的座位（`LocalSquad`），瀏覽器跑同一套 `BotSquad`／`TeammateBrain`，訊息經 `LocalSeatLink` 進 `RemoteController` 和 `ActionRegistry`（搬到 `web/js/seat/`，server 留 re-export），畫法用 `RemotePlayerViews`；有人倒地不能走出口、清路障或搭電梯（`TeamTravel`，和線上同一條）；到新的一層 AI 站在你旁邊；換層和換章帶血量和武器（`TeamCarry`、`TeammateCarryStore`，換章時倒地的 AI 重新開始）。尚未在真的瀏覽器實測，見 G77。PR 待開
+- G72 AI 子彈不打到燃料桶：`ShotTargets.hazards()` 讓大腦讀得到會炸的桶（`BarrelHazard` 用遊戲真正的命中判定和 `blastRadius`），`BlastSafety` 在射線會先打中、爆炸碰得到隊友或自己的桶時不選那隻、扣扳機前再用現在的視角檢查，只剩那隻時 `ClearLineBehaviour` 橫向走開；`PlayerBrain` 不變；模擬器數 `fuelBlasts`／`aiFuelBlasts`。PR 待開
+- G71 AI 隊友不在隊友旁邊引爆：Exploder 沒點燃時被打死不會爆，所以只擋「已點燃、爆炸碰得到隊友或自己」的那一隻（`BlastSafety`、`PlayerBrain.targetFilter`，sighting 多帶 `type`／`fusing`／`blastRadius`），別的殭屍照打；G50 模擬玩家不變。PR 待開
 - G51 AI 隊友：組隊畫面房主可以「新增 AI 隊友」（最多補滿 3 人，真人加入會頂掉 AI）；AI 是房間裡真的座位，server 用 G50 的大腦（TeammateBrain、BotSquad）只送 input／action，跟著真人、打殭屍、救倒地和被撲倒的隊友，不完成關卡目標；tools/sim 加 --teammates。單機另見 G70（直接合進 main）
 - S3 第一章擺模型和打光：模型和三盞暖色燈之前已經擺好；這次補「霧的流動」（眼睛高度 14 片被風吹著走的霧團，一個 mesh）和「遠景剪影」（跟著鏡頭的圓環上畫對面山的稜線和比霧亮一點的天空），都在 `props/ch1/Weather.js`，強度在 `chapters/ch1.json` 的 `ch1FogBank`／`ch1Sky`。`art/style/refs/ch1/` 重拍 10 張，比較寫在 `STYLE_GUIDE.md`。只多 2 個 draw call、124 個三角面；每張 164～261 個 draw call、33～41 萬個三角面、動態燈 4 盞（直接合進 main）
 - S8 第三章擺模型和打光：一、二樓放了走廊口、辦公室門、牆面飾條、柱子護角和燒過的燃料桶（有自己的碰撞箱）；燈管可以指定一直亮（`ch3_ceiling_lamp_on`，樓梯口）或會閃（`ch3_ceiling_lamp_flicker`），亮著的燈管下面多一道很淡的光錐；機櫃改成相鄰兩排面對面、走道地上有綠光；頂樓籠子吃一點探照燈的光（探照燈打火箭是上一輪做的）。全部是畫的，動態燈沒有增加。`art/style/refs/ch3/` 重拍 20 張，比較寫在 `STYLE_GUIDE.md`。一樓最多 236 個 draw call／6.5 萬面，二樓 271／11 萬面（接近 300 的上限），頂樓 71／1.2 萬面（直接合進 main）

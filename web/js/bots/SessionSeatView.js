@@ -46,9 +46,15 @@ export class SessionSeatView {
     return Object.assign(this._self, {
       x: pose.x, y: pose.y ?? 0, z: pose.z, yaw: pose.yaw ?? 0, pitch: pose.pitch ?? 0,
       health: player?.damageable.health ?? 0, maxHealth: player?.damageable.maxHealth ?? 100,
+      radius: player?.body?.radius ?? 0,
       alive: Boolean(player?.damageable.alive), downed: Boolean(player?.downed),
       stamina: this.seat.stamina.ratio, canSprint: this.seat.stamina.canSprint,
     });
+  }
+
+  /** The things a bullet can set off (fuel barrels): see ShotTargets#hazards. Read only. */
+  hazards() {
+    return this.session.context.shotTargets?.hazards() ?? [];
   }
 
   /** Every item spot of the level: guns, melee, healing and throwables on the ground, and ammo boxes. */
@@ -82,6 +88,7 @@ export class SessionSeatView {
       record.id = mate.id;
       record.x = mate.position.x;
       record.z = mate.position.z;
+      record.radius = mate.body?.radius ?? 0;
       record.yaw = mate.controller?.yaw ?? 0;
       record.human = !this.isBot(mate.id);
       record.standing = alive && !downed;

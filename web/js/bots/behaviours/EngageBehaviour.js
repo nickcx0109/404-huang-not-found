@@ -31,7 +31,7 @@ export class EngageBehaviour extends BotBehaviour {
 
   /** The zombie to shoot at, or null. Subclasses pick a different one (RescuePinnedBehaviour). */
   chooseTarget(brain) {
-    return brain.awareness.target(brain.time, EngageBehaviour.range(brain));
+    return brain.awareness.target(brain.time, EngageBehaviour.range(brain), brain.targetFilter);
   }
 
   wants(brain) {
@@ -84,7 +84,7 @@ export class EngageBehaviour extends BotBehaviour {
     if (!weapon || !target.seen || target.distance > reach || !Loadout.usable(weapon)) return false;
     if (weapon.usesAmmo && (weapon.reloading || weapon.ammo === 0)) return false;
     // Settled on where the hand meant to aim (the aim error is already in that point).
-    return brain.aim.settled(brain.skill.aimTolerance);
+    return brain.aim.settled(brain.skill.aimTolerance) && (!brain.aimGuard || brain.aimGuard(target));
   }
 
   _move(brain, target, melee, reach) {

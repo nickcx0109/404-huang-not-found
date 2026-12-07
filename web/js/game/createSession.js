@@ -64,6 +64,28 @@ export function createWeaponCatalog() {
 }
 
 /**
+ * Seats one player in a context: a loadout holder, a CombatPlayer, and the starting pistol and bat. Used for the
+ * players a run starts with and, in the lobby, for the single-player AI teammates (G70).
+ * @param {GameContext} ctx
+ * @param {EventBus} events
+ * @param {{id: string, name?: string, controller: object}} seat
+ * @returns {CombatPlayer}
+ */
+export function seatPlayer(ctx, events, { id, name, controller }) {
+  if (typeof id !== 'string' || id === '') throw new Error('A player needs a non-empty string id');
+  if (id.startsWith(ENEMY_ID_PREFIX)) throw new Error(`Player id "${id}" is reserved for enemies`);
+  if (ctx.players.some(player => player.id === id)) throw new Error(`Player "${id}" is already seated`);
+  const weapons = new LoadoutHolder(id, events);
+  const player = new CombatPlayer(id, controller, events, weapons);
+  player.name = name;
+  // The pistol starts in hand and the bat stays in its own slot.
+  weapons.add(new StarterPistol());
+  weapons.add(new Bat());
+  ctx.players.push(player);
+  return player;
+}
+
+/**
  * Configures a single-player run using a controller positioned by its host.
  * @returns {GameSession}
  */
@@ -129,15 +151,7 @@ export function createSession(levelRaw, {
     .register('pouncer', Pouncer)
     .register('boss', Boss);
 
-  for (const { id, name, controller } of players) {
-    const weapons = new LoadoutHolder(id, events);
-    const player = new CombatPlayer(id, controller, events, weapons);
-    player.name = name;
-    // The pistol starts in hand and the bat stays in its own slot.
-    weapons.add(new StarterPistol());
-    weapons.add(new Bat());
-    ctx.players.push(player);
-  }
+  for (const seat of players) seatPlayer(ctx, events, seat);
 
   return new GameSession(ctx, {
     factory, director, separation: new CrowdSeparation(),

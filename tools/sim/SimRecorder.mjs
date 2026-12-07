@@ -47,6 +47,9 @@ export class SimRecorder {
     this.teammates = teammates;
     this.teammateBehaviourSeconds = {};
     this.teammateDeaths = 0;
+    /** Fuel barrels that blew up, and how many of those an AI teammate's bullet set off (G72). */
+    this.fuelBlasts = 0;
+    this.aiFuelBlasts = 0;
     this._distanceSum = 0;
     this._distanceSamples = 0;
     this._nextSampleAt = 0;
@@ -65,6 +68,11 @@ export class SimRecorder {
         if (!players.has(ownerId)) return;
         this.shotsFired++;
         if (ammo !== null && ammo !== undefined) this.roundsUsed++;
+      }),
+      events.on(EVENTS.EXPLODED, ({ kind, ownerId }) => {
+        if (kind !== 'fuel') return;
+        this.fuelBlasts++;
+        if (teammates.ids.includes(ownerId)) this.aiFuelBlasts++;
       }),
       events.on(EVENTS.WEAPON_RELOAD_STARTED, ({ ownerId }) => { if (players.has(ownerId)) this.reloads++; }),
       events.on(EVENTS.ENTITY_HEALED, ({ entity, amount }) => {

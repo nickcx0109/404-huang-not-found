@@ -47,9 +47,12 @@ export class Awareness {
     return list.sort((a, b) => a.distance - b.distance);
   }
 
-  /** The nearest noticed contact that is in view right now (the one that can be shot), or null. */
-  target(time, maxDistance = Infinity) {
-    return this.noticed(time).find(contact => contact.seen && contact.distance <= maxDistance) ?? null;
+  /**
+   * The nearest noticed contact that is in view right now (the one that can be shot), or null.
+   * `accept(contact)`, when given, skips the contacts it refuses, so the next nearest one is chosen.
+   */
+  target(time, maxDistance = Infinity, accept = null) {
+    return this.noticed(time).find(c => c.seen && c.distance <= maxDistance && (!accept || accept(c))) ?? null;
   }
 
   /** The nearest noticed contact the player only hears (somewhere behind), or null. */

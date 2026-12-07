@@ -1,0 +1,294 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSession } from '../web/js/game/createSession.js';
+import { LocalSquad } from '../web/js/bots/LocalSquad.js';
+import { levelFileLoader } from '../server/game/SessionRoomGame.js';
+import { StartGrace } from '../server/game/StartGrace.js';
+import { EVENTS } from '../web/js/game/events.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { Rifle } from '../web/js/weapons/Rifle.js';
+import { createWeaponCatalog } from '../web/js/game/createSession.js';
+import { CarryOverState } from '../web/js/game/CarryOverState.js';
+
+const ch2 = levelFileLoader()('ch2');
+const spawns = ch2.spawns.players;
+const plain = spawn => ({ x: spawn.x, y: 0, z: spawn.z, yaw: 0, pitch: 0, speedMultiplier: 1 });
+
+function setup(t, { humanSpawn = 0, ...options } = {}) {
+  const session = createSession(ch2, { players: [{ id: 'player-local', controller: plain(spawns[humanSpawn]) }], rng: () => 0.5 });
+  new StartGrace(600).install(session);
+  const squad = new LocalSquad({ session, humanSpawn, botOptions: { randomFor: () => () => 0.5 }, ...options });
+  t.after(() => { squad.dispose(); session.dispose(); });
+  return { session, squad, ctx: session.context, human: session.context.players[0] };
+}
+
+const listeners = events => JSON.stringify([...events._listeners].map(([name, entries]) => [name, entries.size]));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** Runs `seconds` of page time in `dt` frames: squad first, then the session, as LocalMode.frame does. */
+function run(squad, session, seconds, dt = 1 / 60, each = () => {}) {
+  for (let t = 0; t < seconds - 1e-9; t += dt) {
+    squad.step(dt);
+    session.update(dt);
+    each();
+  }
+}
+
+test('with no AI nothing is seated, built or listened to', t => {
+  const { squad, ctx, session } = setup(t);
+  const before = listeners(ctx.events);
+  assert.equal(squad.resize(0), true);
+  squad.step(0.05);
+  assert.equal(ctx.players.length, 1);
+  assert.equal(squad.size, 0);
+  assert.equal(squad.botSquad, null);
+  assert.deepEqual(squad.poses(), []);
+  assert.equal(squad.poseOf('p2'), null);
+  assert.equal(listeners(ctx.events), before);
+  assert.equal(session.state, 'lobby');
+});
+
+test('two AI take the other spawns, with a name, a pistol and a bat', t => {
+  const { squad, ctx } = setup(t);
+  assert.equal(squad.resize(2), true);
+  assert.deepEqual(ctx.players.map(p => p.id), ['player-local', 'p2', 'p3']);
+  assert.deepEqual(ctx.players.map(p => p.name), [undefined, 'AI 1', 'AI 2']);
+  assert.deepEqual(squad.ids, ['p2', 'p3']);
+  assert.equal(squad.nameOf('p3'), 'AI 2');
+  assert.equal(squad.nameOf('player-local'), null);
+  for (const player of ctx.players.slice(1)) {
+    assert.equal(player.weapons.inSlot('sidearm').id, 'pistol');
+    assert.equal(player.weapons.inSlot('melee').id, 'bat');
+  }
+  assert.deepEqual([squad.controllers.get('p2').x, squad.controllers.get('p2').z], [spawns[1].x, spawns[1].z]);
+  assert.deepEqual([squad.controllers.get('p3').x, squad.controllers.get('p3').z], [spawns[2].x, spawns[2].z]);
+});
+
+test('the AI avoid the spawn the person took', t => {
+  const { squad } = setup(t, { humanSpawn: 1 });
+  squad.resize(2);
+  assert.deepEqual([squad.controllers.get('p2').x, squad.controllers.get('p3').x], [spawns[0].x, spawns[2].x]);
+});
+
+test('shrinking drops the last AI and its revive hold', t => {
+  const { squad, ctx, session } = setup(t);
+  squad.resize(2);
+  session.revives.hold('p3', true);
+  assert.equal(squad.resize(1), true);
+  assert.deepEqual(ctx.players.map(p => p.id), ['player-local', 'p2']);
+  assert.deepEqual(squad.ids, ['p2']);
+  assert.equal(squad.controllers.has('p3'), false);
+  assert.equal(squad.resize(0), true);
+  assert.equal(squad.botSquad, null);
+  assert.equal(ctx.players.length, 1);
+});
+
+test('only 0..2 whole seats, and only in the lobby', t => {
+  const { squad, ctx, session } = setup(t);
+  for (const bad of [3, -1, 1.5, '1', NaN, undefined]) assert.equal(squad.resize(bad), false, String(bad));
+  assert.equal(ctx.players.length, 1);
+  squad.resize(1);
+  session.start();
+  session.update(0.01);
+  assert.equal(squad.resize(2), false);
+  assert.equal(squad.resize(0), false);
+  assert.equal(squad.size, 1);
+});
+
+test('the squad steps at 30 Hz, at most twice a frame', t => {
+  let thinks = 0;
+  const createBrain = () => ({ update: () => { thinks++; return fakeCommand(); } });
+  const { squad } = setup(t, { botOptions: { createBrain } });
+  squad.resize(1);
+  squad.step(0.02);
+  assert.equal(thinks, 0);
+  squad.step(0.02);
+  assert.equal(thinks, 1);
+  squad.step(0.05);
+  assert.equal(thinks, 2);
+  squad.step(0.05);
+  assert.equal(thinks, 4);
+  squad.step(0.5);
+  assert.equal(thinks, 6);
+  assert.equal(squad.alpha, 0);
+  assert.equal(squad.stats.steps, 6);
+});
+
+/** A BotCommand that stands still. */
+function fakeCommand() {
+  return {
+    yaw: 0, pitch: 0, forward: false, sprint: false, fire: false, reload: false, secondary: false, revive: false,
+    interact: false, switchTo: null, worldDirection: () => ({ x: 0, z: 0 }),
+  };
+}
+
+test('an AI follows the person, through RemoteController', t => {
+  const { squad, session, human } = setup(t);
+  squad.resize(1);
+  session.start();
+  human.controller.x += 12;
+  human.controller.z -= 8;
+  const p2 = squad.controllers.get('p2');
+  run(squad, session, 8);
+  assert.ok(p2.ack > 0, 'its input went through accept');
+  assert.ok(dist(p2, human.controller) <= 6, `AI is ${dist(p2, human.controller).toFixed(1)} m away`);
+});
+
+test('an AI never ends a step inside a wall', t => {
+  const { squad, session, ctx, human } = setup(t);
+  squad.resize(1);
+  session.start();
+  human.controller.x = -40;
+  human.controller.z = -30;
+  const p2 = squad.controllers.get('p2');
+  run(squad, session, 8, 1 / 60, () => {
+    assert.equal(ctx.collision.hit(p2.x, p2.z, p2.body.radius, p2.y, p2.y + p2.body.height), null);
+  });
+  assert.ok(p2.ack > 0);
+});
+
+test('a downed person is stood up by the AI while the game goes on', t => {
+  const { squad, session, human } = setup(t);
+  squad.resize(1);
+  session.start();
+  run(squad, session, 0.2);
+  human.damageable.takeDamage(new DamageInfo({ amount: 1000, sourceId: 'test', targetId: 'player-local' }));
+  assert.equal(human.downed, true);
+  run(squad, session, 12, 1 / 60, () => { if (human.downed) assert.equal(session.state, 'playing'); });
+  assert.equal(human.downed, false);
+  assert.equal(session.results.find(row => row.id === 'p2').revives, 1);
+});
+
+test('an AI shoots a zombie in front of it and writes the shared aim', t => {
+  const { squad, session, ctx } = setup(t);
+  squad.resize(1);
+  session.start();
+  const p2 = squad.controllers.get('p2');
+  session.spawnEnemy('walker', { x: p2.x, z: p2.z - 6 });
+  const shots = [];
+  ctx.events.on(EVENTS.WEAPON_FIRED, e => shots.push(e.ownerId));
+  run(squad, session, 3);
+  assert.ok(shots.includes('p2'));
+  assert.ok(Number.isFinite(ctx.aim.origin.x));
+});
+
+test('a paused page earns no walking: only the steps taken count', t => {
+  const { squad, session } = setup(t);
+  squad.resize(1);
+  session.start();
+  run(squad, session, 0.5);
+  const before = squad._clockMs;
+  // (the page was paused: step is not called for a long while)
+  squad.step(0.05);
+  assert.equal(squad.stats.steps - Math.round(before / (1000 / 30)), 1);
+  assert.ok(Math.abs(squad._clockMs - before - 1000 / 30) < 1e-6);
+});
+
+test('poses are blended between the last two steps, the short way round, in one reused array', t => {
+  const { squad } = setup(t);
+  squad.resize(1);
+  const track = squad._tracks[0];
+  track.prev.x = 0; track.cur.x = 4; track.prev.yaw = 3.1; track.cur.yaw = -3.1;
+  squad._acc = LocalSquad.STEP / 2;
+  const [pose] = squad.poses();
+  assert.ok(Math.abs(pose.x - 2) < 1e-9);
+  assert.ok(Math.abs(pose.yaw - 3.1) < 0.1, `yaw ${pose.yaw}`);
+  assert.equal(squad.poses(), squad.poses());
+  assert.equal(pose.alive, true);
+  assert.equal(pose.downed, false);
+  assert.equal(pose.weapon, 'pistol');
+  squad.session.playerById('p2').downed = true;
+  assert.equal(squad.poses()[0].downed, true);
+  assert.equal(squad.poseOf('p2'), squad.poses()[0]);
+});
+
+test('arriveAt puts every AI and its player on the spot and frees its next input', t => {
+  const { squad, session } = setup(t);
+  squad.resize(2);
+  session.start();
+  run(squad, session, 0.5);
+  squad.arriveAt({ x: 5, z: -7, yaw: 1 });
+  for (const id of squad.ids) {
+    const controller = squad.controllers.get(id);
+    assert.deepEqual([controller.x, controller.z, controller.yaw], [5, -7, 1]);
+    const { position } = session.playerById(id);
+    assert.deepEqual([position.x, position.z], [5, -7]);
+    assert.equal(controller.lastInputAt, squad._clockMs);
+    assert.equal(controller.ack, -1);
+  }
+});
+
+test('invalidatePaths asks the path finder only when an AI is seated', t => {
+  const { squad, ctx } = setup(t);
+  let calls = 0;
+  ctx.pathFinder.invalidate = () => { calls++; };
+  squad.invalidatePaths();
+  assert.equal(calls, 0);
+  squad.resize(1);
+  squad.invalidatePaths();
+  assert.equal(calls, 1);
+});
+
+test('after dispose a step does nothing', t => {
+  const { squad } = setup(t);
+  squad.resize(1);
+  squad.step(0.05);
+  const steps = squad.stats.steps;
+  squad.dispose();
+  squad.step(0.05);
+  assert.equal(squad.stats.steps, steps);
+  assert.ok(steps > 0);
+});
+
+test('carry and applyCarry take an AI\'s health and guns to a new session (G70b)', t => {
+  const first = setup(t);
+  first.squad.resize(2);
+  const [ai1, ai2] = first.ctx.players.slice(1);
+  ai1.damageable.health = 35;
+  const rifle = new Rifle();
+  rifle.ammo = 7;
+  rifle.reserve = 20;
+  ai1.weapons.equip(rifle);
+  const states = first.squad.carry();
+  assert.equal(states.length, 2);
+  assert.ok(states.every(state => state instanceof CarryOverState));
+
+  const next = setup(t);
+  next.squad.resize(2);
+  const catalog = createWeaponCatalog();
+  next.squad.applyCarry(states, id => catalog.create(id));
+  const [bi1, bi2] = next.ctx.players.slice(1);
+  assert.deepEqual(CarryOverState.capture(bi1).toJSON(), CarryOverState.capture(ai1).toJSON());
+  assert.deepEqual(CarryOverState.capture(bi2).toJSON(), CarryOverState.capture(ai2).toJSON());
+  assert.equal(bi1.damageable.health, 35);
+  assert.equal(bi1.weapons.current.id, 'rifle');
+  assert.equal(bi1.weapons.current.ammo, 7);
+});
+
+test('the next chapter takes only the AI who stand; the fallen one is null', t => {
+  const { squad, ctx } = setup(t);
+  squad.resize(2);
+  ctx.players[1].damageable.takeDamage(new DamageInfo({ amount: 1000, sourceId: 'test', targetId: 'p2' }));
+  const states = squad.carry({ freshFallen: true });
+  assert.equal(states[0], null);
+  assert.ok(states[1] instanceof CarryOverState);
+});
+
+test('applyCarry copes with more or fewer states than seats, and with none', t => {
+  const { squad } = setup(t);
+  squad.resize(1);
+  const catalog = createWeaponCatalog();
+  const make = health => new CarryOverState({ health, slot: 0, slots: [] });
+  assert.doesNotThrow(() => squad.applyCarry([make(50), make(60), make(70)], id => catalog.create(id)));
+  assert.equal(squad.session.playerById('p2').damageable.health, 50);
+  assert.doesNotThrow(() => squad.applyCarry([], id => catalog.create(id)));
+  assert.doesNotThrow(() => squad.applyCarry(null, id => catalog.create(id)));
+  squad.resize(2);
+  assert.doesNotThrow(() => squad.applyCarry([make(50)], id => catalog.create(id)));
+  assert.equal(squad.session.playerById('p3').damageable.health, 100);
+});
+
+test('carry with no AI is an empty list', t => {
+  const { squad } = setup(t);
+  assert.deepEqual(squad.carry(), []);
+});

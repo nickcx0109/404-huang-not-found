@@ -126,3 +126,14 @@ test('the AI teammate strings exist in both languages', async () => {
   assert.equal(zhTW['team.addBot'], '新增 AI 隊友');
   assert.equal(en['team.addBot'], 'Add AI Teammate');
 });
+
+test('the solo setup strings exist in both languages', async () => {
+  const [{ zhTW }, { en }] = await Promise.all([
+    import('../web/js/i18n/locales/zh-TW.js'), import('../web/js/i18n/locales/en.js'),
+  ]);
+  const keys = ['solo.teammates.label', 'solo.teammates.0', 'solo.teammates.1', 'solo.teammates.2', 'solo.teammates.note'];
+  for (const key of keys) {
+    assert.ok(typeof zhTW[key] === 'string' && zhTW[key] !== '', 'zh-TW ' + key);
+    assert.ok(typeof en[key] === 'string' && en[key] !== '', 'en ' + key);
+  }
+});

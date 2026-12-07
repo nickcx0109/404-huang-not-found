@@ -23,6 +23,19 @@ export class ShotTargets {
 
   get size() { return this._providers.length; }
 
+  /**
+   * The things that explode when shot, for a bot that must not set them off next to a teammate (G72): every
+   * provider with a `hazards()` adds its own. A hazard has `id`, `x`, `z`, `blastRadius` and
+   * `hit(origin, direction, range, shooterId)`, the distance at which a bullet hits it or Infinity.
+   * The list is reused from one call to the next.
+   */
+  hazards() {
+    const list = this._hazardList ?? (this._hazardList = []);
+    list.length = 0;
+    for (const provider of this._providers) if (provider.hazards) list.push(...provider.hazards());
+    return list;
+  }
+
   /** The nearest hit of all providers within range, or null. */
   nearest(origin, direction, range, shooterId = null) {
     let best = null;

@@ -172,6 +172,7 @@ classDiagram
 | 多型 hook | `Weapon.secondary`、`holster`、`progress`、`depleted`、`canAbsorb`、`absorb`、`refuses` 預設什麼都不做，`CarriedItem`、`Bandage` 覆寫；`LoadoutHolder`、Session、HUD 只呼叫介面，不判斷種類 |
 | Strategy（server 遊戲） | `Room` 持有一個 `RoomGame`，預設什麼都不做（只當大廳）；`SessionRoomGame` 繼承它，在房間開始時用 `createSession()` 跑同一套 `GameSession` |
 | Command／Registry（連線動作） | `ActionRegistry` 依 `action.kind` 找 `ActionHandler` 子類（`FireAction`、`SwitchAction`、`ReviveAction`…），轉成 Session 原本的 `*_REQUESTED` 命令，沒有 switch |
+| Adapter（單機座位） | `LocalSeatLink` 把 `BotSeat` 的 `input`／`action` 訊息接到單機頁面自己的 `GameSession`（`RemoteController.accept`、`ActionRegistry`），`BotSquad` 不知道自己在 server 還是在瀏覽器（G70） |
 | Observer（事件轉送） | `EventRelay` 訂閱 Session 的 EventBus，依 `RelayedEvent` 清單把事件抄成純資料送給房間裡每個人 |
 | Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`、`StoryBeatSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
 | State（撲擊者） | `Pouncer` 的攻擊是一台小狀態機，沿用 session 的同一個 `core/StateMachine` 和 `core/State`：`PouncerState` 子類 `StalkState`（保持距離）、`CrouchState`（蹲下預警）、`LeapState`（直線飛撲）、`PinState`（壓住並抓）、`RecoverState`（落地硬直）；`Pouncer.update` 只問目前的狀態，沒有 `switch`，要換階段就 `go('名稱')` |
@@ -585,7 +586,7 @@ stateDiagram-v2
 
 ## G51 AI 隊友
 
-線上房間的 AI 座位，由 server 跑 G50 的大腦。單機沒有（G70）。
+線上房間的 AI 座位，由 server 跑 G50 的大腦。單機見下一節（G70）。
 
 - **AI 是座位，不是特例。** 組隊畫面房主按「新增 AI 隊友」，`Room.addBot()` 放一個 `bot: true` 的成員（`BotMember`），佔一個 `p1..p3`。`SessionRoomGame` 開始時用 `BotSquad.forRoom` 替每個 AI 座位建一個 `TeammateBrain` 加一個 `BotSeat`，每一步 `squad.update()` 先送 `input`／`action` 進 `SessionRoomGame.input()`／`action()`，所以速度、牆、體力、開槍倒回時間都和真人同一套檢查。不替 AI 組快照。`changeLevel` 把 squad 帶到新的一層，AI 不放進 `reloading`。細節見 NETWORK.md 的「AI 隊友（G51）」。
 - **大腦**（`web/js/bots/`，不碰 DOM、不 import three.js，可以直接用在單機）：`TeammateBrain extends PlayerBrain`，換掉 behaviours 和 reflexes 的清單。`TeamAwareness` 是它對隊友的認知（`SessionSeatView.mates()`：誰在哪、誰倒地、誰被壓、跟誰；倒地隊友 40 m 內一律知道，相當於語音喊救命）。
@@ -605,7 +606,23 @@ stateDiagram-v2
 - **`FollowGoal` 取代關卡目標。** 距離最近的站著的真人 > 6 m 開始跟、< 3.5 m 停（遲滯），目標點在他背後 2.5 m、側邊 ±1.2 m（兩個 AI 一左一右），每 0.5 秒或他移動超過 2 m 才重算，在牆後就改成他本人的位置；> 10 m 而且體力允許才衝刺。因為每一關都是跟著真人走，ch2、ch3 不需要另外的 `LevelGoal`。擋在走路的真人前面（門口）就往旁邊讓。
 - **`ObjectiveHandsReflex`：AI 不完成關卡目標。** `PickupInteraction` 先問關卡目標的零件再問地上的槍，所以 AI 站在電梯旁邊按 E 撿槍會叫電梯。`SessionSeatView.objectiveOffered()` 用的是 server 上同一個 `offerFor`（和 HUD 的 E 提示同一個來源），為真時 reflex 把 `interact` 清掉。代價：放在電梯或燃料旁邊的槍 AI 拿不到。AI 也不破解、不背燃料、不拿卡、不搭電梯、不丟投擲物、不用腎上腺素。
 - **人數規則**：AI 算進人數。`StreamSettings.maxAliveFor`、`AmbientHordeDirector`、`BossObjective.muster` 都數 `ctx.players`，所以加了 AI 殭屍和 Boss 血量也會多（實測見 SIM_PLAYTEST.md）。誤傷沒有新規則：子彈打不到隊友，AI 打死貼在隊友旁邊的 Exploder 爆炸會傷到隊友（G71）。
+- **不在隊友旁邊引爆（G71，`BlastSafety`）。** 先看遊戲怎麼炸：`Exploder` 只有在引信點燃之後才會爆（貼身 `attack()` 點燃，0.7 秒後 `detonate`，爆炸傷害固定 40，半徑 `EXPLODER_SETTINGS.blastRadius` = 3，量到身體邊緣，`AreaDamage` 對站著和倒地的玩家都算，也傷到開槍的人）；**沒點燃就被打死不會爆**，點燃後被打死則當場引爆，位置和 0.7 秒後本來就會炸的地方一樣。所以規則是：沒點燃的永遠可以打（打死牠就是救人）；已點燃、而且爆炸會碰到任何隊友（真人或 AI、站著或倒地，死了不算）或自己的，就不開槍，因為子彈擋不住這次爆炸，只會拿掉隊友跑出去的那 0.7 秒。其他殭屍照打，`EngageBehaviour` 會挑下一隻最近的；只剩這一隻時 `engage` 不接手，往下走 `investigate`／`follow`。半徑讀敵人自己的 `blastRadius`（`Perception` 的 sighting 多帶 `type`、`fusing`、`blastRadius`；`SessionSeatView` 的隊友和自己多帶身體半徑），不複製數字。牆和高低差不算（保守，寧可不開槍）。掛法：`PlayerBrain.targetFilter`（預設 `null`，G50 的模擬玩家不變），`TeammateBrain` 設成 `BlastSafety`，`Awareness.target(time, range, accept)` 跳過被拒絕的。**燃料桶**：子彈打中真的會炸（`FuelBarrelTargets`／`FuelField.explode`，半徑 3、中心 40 邊緣 15，不分誰開的槍），但 `Perception` 只回報殭屍，AI 不會把桶當目標，第三章的目標也還是 `SurviveGoal`（AI 不扛桶）。
+- **不打到燃料桶（G72，同一個 `BlastSafety`）。** 遊戲裡只有 `fuel` 標記的桶會炸（`FuelField.explode`，半徑 `FUEL_RULES.blastRadius` = 3，量到身體邊緣，平面距離）；第三章場景裡的「燒過的桶」只是模型加碰撞箱，不是 `ShotTargets`，不會炸，已經炸掉或送進電梯的桶（`spent`）也不算。背在人背上的桶會跟著那個人，子彈一樣打得到（高 0.62～1.4 m），而子彈不會誤傷隊友，所以背桶的隊友就是個引爆點。資料流：`ShotTargets.hazards()`（有 `hazards()` 的提供者，目前只有 `FuelBarrelTargets`，傳回 `BarrelHazard`：位置、`blastRadius`、`hit(origin, direction, range)` 就是真正開槍用的 `shotDistance`，不複製命中盒）→ `SessionSeatView.hazards()` → `TeammateBrain.perceive` 每次看周圍呼叫 `BlastSafety.refresh`，只留下爆炸會碰到自己或任何隊友（真人或 AI、站著或倒地）的桶，通常是空的，所以平常不花成本。規則有三條：（1）選目標時，從眼睛打向殭屍胸口（身高 0.6）那條線若在到殭屍之前先打中危險的桶，這隻不選（`targetFilter`），改打下一隻；（2）扣扳機前再用「現在的視角」（含瞄準誤差）檢查一次（`aimGuard`，`EngageBehaviour._canShoot`），打得到桶就不開槍；（3）看得到、在射程內的殭屍都被桶擋住時，`ClearLineBehaviour`（優先順序在 `engage` 之後）面向殭屍橫向走（垂直於它的方向，左右看 slot），1.5 秒還被擋就換邊，線一通 `engage` 就接手。不問牆（寧可多擋）；子彈散布不算（散彈每顆各自算，沒模擬）。注意：站在平地、平射胸口的線通常從矮的地面桶上面飛過去（桶高 0.95 m、眼睛 1.7 m、胸口 1.08 m），所以實際會被擋的是背在人背上的桶、或殭屍在斜坡／樓梯下方的情形。`PlayerBrain.targetFilter`／`aimGuard` 預設是 `null`，G50 的模擬玩家不讀桶。模擬器會數 `fuelBlasts`、`aiFuelBlasts`（`--out` 的 JSON 裡）。
 - **測試**：`TeammateBehaviours.test.js`（純邏輯）、`BotSquad.test.js`、`TeammateRevive.test.js`（真的 `SessionRoomGame`）、`BotRoom.test.js`、`BotCommands.test.js`、`TeamRoomBots.test.js`。
+
+### G70 單機 AI 隊友
+
+單機（沒有 server）也能帶 0～2 個 AI 隊友，用 G51 同一個大腦、同一條訊息路徑。
+
+- **座位。** AI 是單機 session 裡真的玩家（`p2`／`p3`，名字 `AI 1`／`AI 2`，手槍＋球棒開局），由 `LocalSquad.resize(count)` 放進去，**只有 lobby 能改**（主選單、開始畫面）；`players[0]` 一直是真人。數量存在 `Settings.aiTeammates`（預設 0，重新開始、換層、換章、下次開遊戲都記得）。0 個 AI 時不放座位、不建 `BotSquad`、不建隊友模型，跟以前一樣。
+- **同一套規則。** `BotSquad`／`TeammateBrain`／`BotSeat` 照舊（`BotSquad` 搬到 `web/js/bots/`，`server/game/BotSquad.js` 留一行 re-export）；訊息經 `LocalSeatLink` 進 `RemoteController.accept`（速度、牆、腳下高度、體力）和 `ActionRegistry`（`FIRE_REQUESTED`、救人…）。這幾個類別搬到 `web/js/seat/`，server 和單機共用，`server/game/` 留 re-export；`web/js/` 不 import `server/`（`test/SeatModules.test.js` 鎖住）。AI 看的是現在的殭屍，所以開槍不倒回（`LocalSeatLink.PRESENT`）。
+- **時間。** `LocalMode.frame` 沒鎖滑鼠就 return，AI 跟著停。`LocalSquad.step(dt)` 固定 30 Hz、每幀最多 2 步（卡頓時多的丟掉）；squad 自己的時鐘只在跑的步裡前進，暫停的時間不會變成移動額度。
+- **`ctx.aim`。** 所有武器開火時讀共用的 `ctx.aim`。`squad.step` 在 `combat.update` **前面**，所以進入 `game.update` 時 `ctx.aim` 是真人的；AI 的槍在它自己的 `action` 裡同步打完。不要把順序換掉。
+- **畫面。** `LocalTeammateViews` 把 `LocalSquad.poses()`（上一步和這一步之間內插）交給線上用的 `RemotePlayerViews`；AI 照順序拿 B、C 兩位主角的外觀。AI 一律給 `alive: true`，倒地就躺下。HUD 隊友列、救人提示、結算每人一欄讀 `ctx.players`，沒有改。
+- **換層。** `TeamTravel.canLeave(players)`：有人倒地（包括 AI）就不能走出口、清路障或搭電梯（電梯的出發被丟掉），`SessionRoomGame.changeLevel` 用同一條。從出口走進新的一層時，`LocalMode.start()` 讓 AI 站到真人的位置（`LocalSquad.arriveAt`）。清掉路障時有 AI 的話 `invalidatePaths()`。
+- **帶東西（G70b）。** 規則和線上一樣：換層時全隊都活著才能走，所以每個 AI 都帶（血量、每個欄位的武器和彈藥）；換章（贏了、`ChapterAdvance`）時站著的 AI 帶、倒地的 AI 重新開始（`TeamCarry.capture(players, { freshFallen })`，`SessionRoomGame.changeLevel` 也用它）。換頁前 `travelTo` 把 `LocalMode.teammateCarry()`（`LocalSquad.carry`）存進 `TeammateCarryStore`（sessionStorage，只給那一關、讀一次就清掉）；贏了一章時 `PartyCarryStore` 把真人和 AI 的一起存。新的一局 `createGameplayRun` 在放好座位後 `LocalSquad.applyCarry`。壞掉的資料、沒有 storage、AI 數量不一樣都只是「那些 AI 是新的」。真人什麼都沒帶（倒地）時 `ChapterAdvance` 不存，AI 也就不帶。`重新開始` 一律全新。
+- 除錯：`__gameDebug.setTeammates(n)`（只在主選單有效）、`__gameDebug.squad()`（`ids`、`stats`、`poses`；`stats.maxMs` 是單一步最慢的毫秒數）。
+- **測試**：`TeamCarry.test.js`、`TeammateCarryStore.test.js`（含 `PartyCarryStore`、`travelTo`、`ChapterAdvance`）、`LocalSquad.test.js`、`LocalSeatLink.test.js`、`TeamTravel.test.js`、`SeatPlayer.test.js`、`SoloSetup.test.js`、`SeatModules.test.js`。
 
 ## 新增 HUD 元件
 

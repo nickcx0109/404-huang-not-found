@@ -35,7 +35,7 @@ node tools/sim/run.mjs --level ch1 --runs 10 --skill normal
 
 ## 模擬玩家的腦（類別）
 
-全部在 `web/js/bots/`，不碰 DOM、不 import three.js，G51 已經放到 server 上用（`BotSquad` 在 `server/game/`），單機的 AI 隊友（G70）也可以直接用。
+全部在 `web/js/bots/`，不碰 DOM、不 import three.js，G51 已經放到 server 上用，單機的 AI 隊友（G70）也用同一套。`BotSquad` 在 `web/js/bots/`（`server/game/BotSquad.js` 只是一行 re-export，因為瀏覽器拿不到 `server/`）。
 
 | 類別 | 做什麼 |
 |---|---|
@@ -51,11 +51,13 @@ node tools/sim/run.mjs --level ch1 --runs 10 --skill normal
 | `LevelGoals` | 目標種類 → 目標類別的註冊表：`board`／`reach` → `RouteGoal`（沿 `horde.route` 走到標記），`hold`／`hack` → `HoldGoal`（站到標記旁），其他 → `SurviveGoal`（原地活下去）。 |
 | `Navigator` | 直線走得到就直走，不然用 `PathFinder.findPathInto` 繞，取直線可達的最遠點；卡住會側移一下再重算。 |
 | `TeammateBrain`（G51） | 繼承 `PlayerBrain`，換掉 behaviours／reflexes 的清單：`rescue`、`revive`、`heal`、`engage`、`investigate`、`loot`（綁繩）、`follow`；沒有 `board`。 |
+| `BlastSafety`（G71、G72） | 已點燃的 `Exploder` 的爆炸碰得到隊友或自己就不朝牠開槍（沒點燃的照打）；射線會先打中、而且爆炸碰得到隊友或自己的燃料桶也不開槍。`TeammateBrain` 用 `targetFilter`／`aimGuard` 掛上，`PlayerBrain` 沒有。 |
+| `ClearLineBehaviour`（G72） | 唯一能打的殭屍被危險的桶擋住時，面向它橫向走，直到線通了。 |
 | `TeamAwareness`（G51） | AI 對隊友的認知：跟哪個真人（黏性 5 m）、誰倒地、誰被壓、他在不在走。 |
 | `FollowGoal`（G51） | 取代關卡目標：目標點在跟隨對象背後，`canFinish` 永遠是 false。 |
 | `FollowBehaviour`／`ReviveBehaviour`／`RescuePinnedBehaviour`／`LeashedLootBehaviour`（G51） | 跟隨（擋路會讓開、站著時一個顧前面一個顧後面）、救倒地的人（按住 `revive`）、打壓住隊友的撲擊者（繼承 `EngageBehaviour`）、只撿離跟隨對象 8 m 內的東西（繼承 `LootBehaviour`）。 |
 | `ObjectiveHandsReflex`（G51） | 關卡目標的零件會回應 E 的時候把 `interact` 清掉：AI 不能替人完成目標。 |
-| `BotSquad`（`server/game/`，G51） | 一個房間的 AI 座位：每個一個 `TeammateBrain` 加 `BotSeat`，共用一個尋路預算，`update(dt)` 在 `SessionRoomGame.step` 的第一行。 |
+| `BotSquad`（`web/js/bots/`，G51；單機 G70 也用） | 一個房間的 AI 座位：每個一個 `TeammateBrain` 加 `BotSeat`，共用一個尋路預算，`update(dt)` 在 `SessionRoomGame.step` 的第一行。 |
 | `BotSeat`／`SessionSeatView` | 送訊息的那一端／模擬玩家自己的「畫面」（自己的位置、血量、體力、武器，加上給 `Perception` 過濾的殭屍和物品）。 |
 
 `SessionSeatView` 為 AI 多了 `mates()`（其他座位的位置、視角、倒地、被壓）和 `objectiveOffered()`（關卡目標會不會回應 E）。
@@ -174,7 +176,7 @@ ch1 · normal · 1 player(s) · 10 runs
 
 - **效能預算（每一步、每個房間，最多 2 個 AI）。** 尋路：整隊共用一個 `PathBudget(1)`，`Navigator` 被拒絕就沿用舊路線，`FollowGoal` 的目標點每 0.5 秒或對象移動 2 m 才換；視線 raycast：每個 AI 每 0.1 秒看一次、兩個 AI 錯開一步、`Perception` 每次最多對最近的 12 隻打 raycast（`maxSightChecks`）；不替 AI 組快照。
 - **量到的數字**（開發機，ch1，`--max-seconds 60`，`wallMs / (秒 × 30)`）：`--teammates 0` 每步 0.060 ms，`--teammates 2` 每步 0.115 ms（兩次重複 0.114／0.116），多約 0.055 ms，遠低於 1 ms 的目標（這個差包含 AI 讓場上殭屍變多的成本）。
-- **`--out` 多的欄位**：`teammates`（AI 數）、`teammateBehaviourSeconds`（AI 各行為的秒數加總）、`teammateRevives`（AI 救起人的次數）、`teammateDistance`（每秒取樣 AI 離最近的模擬玩家的距離，平均）、`teammateDeaths`、`teammateStuck`。隊伍數字（`deaths`、`damageTaken`、`progress`…）只算模擬玩家，不含 AI。
+- **`--out` 多的欄位**：`teammates`（AI 數）、`teammateBehaviourSeconds`（AI 各行為的秒數加總）、`teammateRevives`（AI 救起人的次數）、`teammateDistance`（每秒取樣 AI 離最近的模擬玩家的距離，平均）、`teammateDeaths`、`teammateStuck`。另外每一局都有 `fuelBlasts`（炸掉的燃料桶數，第三章）和 `aiFuelBlasts`（其中是 AI 的子彈打炸的；G72 實測：`--level ch3 --runs 5 --teammates 2` 每局炸 2～4 個、AI 打炸 0～4 個，守規則前後數字完全一樣，因為炸的時候旁邊沒有人）。隊伍數字（`deaths`、`damageTaken`、`progress`…）只算模擬玩家，不含 AI。
 - **結果**（2026-12-07，normal，1 個模擬玩家 + 2 個 AI，同一批 seed）：
 
 | 關 | AI | 局數 | 過關率 | 模擬玩家平均死亡 | 備註 |

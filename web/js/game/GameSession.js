@@ -298,6 +298,16 @@ export class GameSession {
     this.context.events.emit(EVENTS.VICTORY, { wave: this.wave, kills: this.kills });
   }
 
+  /** Takes a player out of the run (they left, or an AI seat was removed); false when nobody has that id. */
+  removePlayer(id) {
+    this.revives.hold(id, false);
+    const player = this.playerById(id);
+    if (!player) return false;
+    this.context.players.splice(this.context.players.indexOf(player), 1);
+    player.dispose();
+    return true;
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;

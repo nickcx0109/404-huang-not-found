@@ -305,7 +305,7 @@ test('ObjectiveHandsReflex clears E only when the objective would answer it', ()
 test('TeammateBrain lists its behaviours in priority order, without boarding', async () => {
   const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
   assert.deepEqual(TeammateBrain.teammateBehaviours().map(b => b.name),
-    ['rescue', 'revive', 'heal', 'engage', 'investigate', 'loot', 'follow']);
+    ['rescue', 'revive', 'heal', 'engage', 'clear-line', 'investigate', 'loot', 'follow']);
   const reflexes = TeammateBrain.teammateReflexes();
   assert.equal(reflexes.at(-1).constructor.name, 'ObjectiveHandsReflex', 'last, so nothing presses E after it');
 });
@@ -341,4 +341,252 @@ test('TeammateBrain follows a person and revives a downed one through the view',
   for (let i = 0; i < 12; i++) { view.time += 1 / 30; command = brain.update(1 / 30, view); }
   assert.equal(brain.behaviour.name, 'revive');
   assert.equal(command.revive, true);
+});
+
+// ---- G71: no blast next to a teammate -----------------------------------------------------------
+
+test('BlastSafety: an unlit zombie is always fine to shoot, a lit one only when its blast reaches nobody', async () => {
+  const { BlastSafety } = await import('../web/js/bots/BlastSafety.js');
+  const team = new TeamAwareness();
+  team.observe([mate('p1', 0, -10)], self(), 0);
+  const safety = new BlastSafety();
+  const bomb = (x, z, extra = {}) => ({ x, z, fusing: true, blastRadius: 3, ...extra });
+  assert.equal(safety.allows(bomb(0, -9, { fusing: false }), self(), team), true, 'unlit: dies without a blast');
+  assert.equal(safety.allows(bomb(0, -9), self(), team), false, 'lit, 1 m from the teammate');
+  assert.equal(safety.allows(bomb(0, -6.9), self(0, 8), team), true, 'lit, 3.1 m from him (radius 0): just out');
+  assert.equal(safety.allows(bomb(0, -5), self(0, 8), team), true, 'lit, 5 m from him and 13 m from the shooter');
+  assert.equal(safety.allows(bomb(0, -3, { blastRadius: 0 }), self(), team), true, 'a zombie that has no blast');
+  assert.equal(safety.allows(bomb(0, -2), self(), team), false, 'lit, 2 m from the shooter itself');
+});
+
+test('BlastSafety counts the body radius, downed teammates and AIs, and not the dead', async () => {
+  const { BlastSafety } = await import('../web/js/bots/BlastSafety.js');
+  const safety = new BlastSafety();
+  const lit = { x: 0, z: -20, fusing: true, blastRadius: 3 };
+  const check = extra => {
+    const team = new TeamAwareness();
+    team.observe([mate('p2', 3.3, -20, extra)], self(), 0);
+    return safety.allows(lit, self(), team);
+  };
+  assert.equal(check({}), true, 'centre 3.3 m away, no body radius');
+  assert.equal(check({ radius: 0.4 }), false, 'its body reaches into the blast (AreaDamage measures to the edge)');
+  assert.equal(check({ radius: 0.4, standing: false, downed: true }), false, 'a downed teammate is hurt too');
+  assert.equal(check({ radius: 0.4, human: false }), false, 'so is an AI');
+  assert.equal(check({ radius: 0.4, standing: false, downed: false }), true, 'a dead one is not');
+});
+
+async function engagedBrain(enemies, mates, selfPose = { x: 0, z: 0 }) {
+  const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
+  const { Loadout } = await import('../web/js/bots/Loadout.js');
+  const pathFinder = { lineFree: () => true, createRoute: () => ({ points: [], length: 0 }) };
+  const brain = TeammateBrain.create({ level: {}, collision: null, pathFinder, random: () => 0.5 });
+  const pistol = { createShot: () => ({ range: 40 }), usesAmmo: true, ammo: 10, magazine: 10, reserve: 40,
+    maxReserve: 100, automatic: true, reloading: false };
+  const view = {
+    time: 0,
+    self: () => ({ x: selfPose.x, y: 0, z: selfPose.z, yaw: 0, pitch: 0, health: 100, maxHealth: 100, alive: true,
+      downed: false, stamina: 1, canSprint: true, radius: 0.4 }),
+    loadout: new Loadout({ weapons: [null, pistol, null, null, null, null, null], index: 1 }),
+    enemies, items: () => [], mates: () => mates, objectiveOffered: () => false,
+  };
+  const run = seconds => {
+    for (let i = 0; i < seconds * 30; i++) {
+      view.time += 1 / 30;
+      brain.update(1 / 30, view);
+    }
+  };
+  return { brain, view, run };
+}
+
+const enemy = (id, type, x, z, extra = {}) => ({
+  id, type, active: true, height: 1.8, headHeight: 1.4, position: { x, y: 0, z }, damageable: { alive: true },
+  radius: 0.4, ...extra,
+});
+
+test('a teammate AI will not shoot a lit Exploder within the blast radius of a person', async () => {
+  const person = mate('p1', 0, -14, { radius: 0.4 });
+  const lit = enemy('bomb', 'exploder', 0, -12, { fusing: true, blastRadius: 3 });
+  const { brain, run } = await engagedBrain([lit], [person]);
+  run(1.5);
+  assert.equal(brain.command.fire, false, 'never pulls the trigger');
+  assert.notEqual(brain.behaviour?.name, 'engage');
+  // The person steps out of the blast: now it shoots.
+  person.z = -20;
+  run(1);
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.command.fire, true);
+});
+
+test('a teammate AI shoots an unlit Exploder even when it stands next to a person', async () => {
+  const person = mate('p1', 0, -14, { radius: 0.4 });
+  const unlit = enemy('bomb', 'exploder', 0, -12, { fusing: false, blastRadius: 3 });
+  const { brain, run } = await engagedBrain([unlit], [person]);
+  run(1.5);
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.command.fire, true, 'killing it before the fuse is lit is the way to save the person');
+});
+
+test('a teammate AI picks another zombie when the nearest one is a lit Exploder next to a person', async () => {
+  const person = mate('p1', 0, -9, { radius: 0.4 });
+  const lit = enemy('bomb', 'exploder', 0, -8, { fusing: true, blastRadius: 3 });
+  const walker = enemy('walker', 'walker', 0, -20);
+  const { brain, run } = await engagedBrain([lit, walker], [person]);
+  run(1.5);
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.behaviour.targetId, 'walker');
+  assert.equal(brain.command.fire, true);
+});
+
+test('the solo simulated player has no target filter and still shoots a lit Exploder', async () => {
+  const { PlayerBrain } = await import('../web/js/bots/PlayerBrain.js');
+  const { Perception } = await import('../web/js/bots/Perception.js');
+  const { SkillProfile } = await import('../web/js/bots/SkillProfile.js');
+  const { Navigator } = await import('../web/js/bots/Navigator.js');
+  const { Loadout } = await import('../web/js/bots/Loadout.js');
+  const pathFinder = { lineFree: () => true, createRoute: () => ({ points: [], length: 0 }) };
+  const brain = new PlayerBrain({
+    skill: SkillProfile.get('normal'), perception: new Perception(null), navigator: new Navigator(pathFinder),
+    goal: { destination: () => null, progress: () => 0, canFinish: () => false }, random: () => 0.5,
+  });
+  assert.equal(brain.targetFilter, null);
+  const pistol = { createShot: () => ({ range: 40 }), usesAmmo: true, ammo: 10, magazine: 10, reserve: 40,
+    maxReserve: 100, automatic: true, reloading: false };
+  const view = {
+    time: 0,
+    self: () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, health: 100, maxHealth: 100, alive: true, downed: false,
+      stamina: 1, canSprint: true }),
+    loadout: new Loadout({ weapons: [null, pistol, null, null, null, null, null], index: 1 }),
+    enemies: [enemy('bomb', 'exploder', 0, -12, { fusing: true, blastRadius: 3 })], items: () => [],
+  };
+  for (let i = 0; i < 45; i++) { view.time += 1 / 30; brain.update(1 / 30, view); }
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.command.fire, true);
+});
+
+// ---- G72: no shot into a fuel barrel next to a teammate -----------------------------------------
+
+async function barrelWorld(barrels) {
+  const { FuelField } = await import('../web/js/game/fuel/FuelField.js');
+  const { FuelBarrelTargets } = await import('../web/js/game/fuel/FuelBarrelTargets.js');
+  const field = FuelField.fromLevel({ markers: barrels.map(([x, z], i) => ({ id: 'fuel_0' + i, type: 'fuel', x, z, r: 1 })) },
+    { required: 1, total: barrels.length });
+  return { field, targets: new FuelBarrelTargets(field) };
+}
+
+/** A barrel on a person's back at (x, z): a bullet at the person's back height hits it (carried hit box 0.62-1.4 m). */
+async function carriedBarrel(person) {
+  const { field, targets } = await barrelWorld([[person.x, person.z]]);
+  const barrel = field.barrels[0];
+  barrel.liftBy(person.id);
+  const sync = () => barrel.follow(person);
+  sync();
+  return { field, targets, barrel, sync };
+}
+
+test('BlastSafety keeps only barrels whose blast reaches a teammate or the shooter, and asks the game hit test', async () => {
+  const { BlastSafety } = await import('../web/js/bots/BlastSafety.js');
+  const { field, targets } = await barrelWorld([[0, -10], [20, -10]]);
+  const team = new TeamAwareness();
+  team.observe([mate('p1', 1, -8, { radius: 0.4 })], self(), 0);
+  const safety = new BlastSafety();
+  const origin = { x: 0, y: 0, z: 0 };
+  safety.refresh(targets.hazards(), origin, team);
+  assert.deepEqual(safety.dangerous.map(h => h.id), ['fuel_00'], 'the far barrel reaches nobody');
+  const walker = { x: 0, y: -2, z: -20, height: 1.8, distance: 20 }; // down a slope: the line dips to the barrel
+  assert.equal(safety.targetLineBlocked(origin, walker), true, 'barrel on the line, nearer than the zombie');
+  assert.equal(safety.targetLineBlocked(origin, { ...walker, y: 0 }), false, 'on level ground the line runs over a standing barrel');
+  assert.equal(safety.targetLineBlocked(origin, { ...walker, x: 4, distance: 20.4 }), false, 'line passes 2 m beside it');
+  assert.equal(safety.targetLineBlocked(origin, { ...walker, z: -6, distance: 6 }), false, 'the zombie is nearer than the barrel');
+  assert.equal(safety.aimBlocked(origin, 0, -0.08, 20), true, 'aiming low at the barrel');
+  assert.equal(safety.aimBlocked(origin, 0.5, -0.08, 20), false, 'aiming well to one side');
+  assert.equal(safety.aimBlocked(origin, 0, 0, 20), false, 'aiming level, over it');
+  field.barrels[0].destroy();
+  safety.refresh(targets.hazards(), origin, team);
+  assert.equal(safety.dangerous.length, 0, 'a barrel that already blew up is no hazard');
+  safety.refresh([], origin, team);
+  assert.equal(safety.targetLineBlocked(origin, walker), false);
+});
+
+test('a teammate AI does not shoot through the barrel on a person back, and shoots once it is off the line', async () => {
+  const person = mate('p1', 0, -10, { radius: 0.4 });
+  const { targets, sync } = await carriedBarrel(person);
+  const walker = enemy('walker', 'walker', 0, -12);
+  const { brain, view, run } = await engagedBrain([walker], [person]);
+  view.hazards = () => targets.hazards();
+  run(1.5);
+  assert.equal(brain.command.fire, false);
+  assert.equal(brain.behaviour.name, 'clear-line', 'it side-steps instead of freezing');
+  person.x = 12;
+  person.z = -30;
+  sync();
+  run(1);
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.command.fire, true, 'the barrel is off the line');
+});
+
+test('a teammate AI shoots when the barrel is off its line of fire, and protects itself too', async () => {
+  {
+    const person = mate('p1', 5, -9, { radius: 0.4 });
+    const { targets } = await carriedBarrel(person);
+    const { brain, view, run } = await engagedBrain([enemy('walker', 'walker', 0, -20)], [person]);
+    view.hazards = () => targets.hazards();
+    run(1.5);
+    assert.equal(brain.behaviour.name, 'engage');
+    assert.equal(brain.command.fire, true, 'a barrel 5 m aside is not on the line');
+  }
+  {
+    // A zombie 3 m below, a barrel 2.5 m in front: the shot dips onto it and the blast would reach the shooter.
+    const { targets } = await barrelWorld([[0, -2.5]]);
+    const low = enemy('low', 'walker', 0, -8);
+    low.position.y = -3;
+    const { brain, view, run } = await engagedBrain([low], []);
+    view.hazards = () => targets.hazards();
+    run(1.5);
+    assert.equal(brain.command.fire, false, 'its own blast');
+    assert.equal(brain.behaviour.name, 'clear-line');
+  }
+});
+
+test('a teammate AI picks a zombie whose line is clear when another one stands behind a dangerous barrel', async () => {
+  const person = mate('p1', 0, -10, { radius: 0.4 });
+  const { targets } = await carriedBarrel(person);
+  const behind = enemy('behind', 'walker', 0, -12);
+  const aside = enemy('aside', 'walker', 6, -20);
+  const { brain, view, run } = await engagedBrain([behind, aside], [person]);
+  view.hazards = () => targets.hazards();
+  run(2);
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.equal(brain.behaviour.targetId, 'aside');
+  assert.equal(brain.command.fire, true);
+});
+
+test('the solo simulated player never reads barrels and has no aim guard', async () => {
+  const { PlayerBrain } = await import('../web/js/bots/PlayerBrain.js');
+  const { TeammateBrain } = await import('../web/js/bots/TeammateBrain.js');
+  assert.equal(PlayerBrain.standardBehaviours().some(b => b.name === 'clear-line'), false);
+  assert.equal(TeammateBrain.teammateBehaviours().map(b => b.name).includes('clear-line'), true);
+  const { targets } = await barrelWorld([[0, -10]]);
+  const { Perception } = await import('../web/js/bots/Perception.js');
+  const { SkillProfile } = await import('../web/js/bots/SkillProfile.js');
+  const { Navigator } = await import('../web/js/bots/Navigator.js');
+  const { Loadout } = await import('../web/js/bots/Loadout.js');
+  const pathFinder = { lineFree: () => true, createRoute: () => ({ points: [], length: 0 }) };
+  const brain = new PlayerBrain({
+    skill: SkillProfile.get('normal'), perception: new Perception(null), navigator: new Navigator(pathFinder),
+    goal: { destination: () => null, progress: () => 0, canFinish: () => false }, random: () => 0.5,
+  });
+  assert.equal(brain.aimGuard, null);
+  let asked = 0;
+  const pistol = { createShot: () => ({ range: 40 }), usesAmmo: true, ammo: 10, magazine: 10, reserve: 40,
+    maxReserve: 100, automatic: true, reloading: false };
+  const view = {
+    time: 0,
+    self: () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, health: 100, maxHealth: 100, alive: true, downed: false,
+      stamina: 1, canSprint: true }),
+    loadout: new Loadout({ weapons: [null, pistol, null, null, null, null, null], index: 1 }),
+    enemies: [enemy('walker', 'walker', 0, -20)], items: () => [], hazards: () => { asked++; return targets.hazards(); },
+  };
+  for (let i = 0; i < 45; i++) { view.time += 1 / 30; brain.update(1 / 30, view); }
+  assert.equal(asked, 0);
+  assert.equal(brain.command.fire, true, 'shoots straight through the barrel line like before');
 });
