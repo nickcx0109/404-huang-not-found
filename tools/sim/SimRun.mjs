@@ -130,6 +130,8 @@ export function runOnce({
       teammateRevives: recorder.teammateRevives(),
       teammateDistance: recorder.teammateDistance(),
       teammateDeaths: recorder.teammateDeaths,
+      fuelBlasts: recorder.fuelBlasts,
+      aiFuelBlasts: recorder.aiFuelBlasts,
       teammateStuck: [...(game.squad?.brains.values() ?? [])].reduce((sum, brain) => sum + brain.navigator.stuckCount, 0),
       wallMs: Math.round(performance.now() - started),
     };

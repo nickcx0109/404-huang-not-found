@@ -46,6 +46,8 @@ export function summarize(runs) {
     meanHealsUsed: round(mean(runs.map(run => run.healsUsed)) ?? 0),
     meanAmmoRefills: round(mean(runs.map(run => run.ammoRefills)) ?? 0),
     meanPickups: round(mean(runs.map(run => run.pickups.length)) ?? 0),
+    meanFuelBlasts: round(mean(runs.map(run => run.fuelBlasts ?? 0)) ?? 0),
+    meanAiFuelBlasts: round(mean(runs.map(run => run.aiFuelBlasts ?? 0)) ?? 0),
   };
 }
 

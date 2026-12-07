@@ -69,6 +69,7 @@ test('a headless run with AI teammates records how they followed and what they d
   assert.ok(Number.isFinite(run.teammateDistance), `distance ${run.teammateDistance}`);
   assert.equal(run.teammateRevives, 0);
   assert.equal(run.players, 1, 'the team numbers are about the simulated players');
+  assert.deepEqual([run.fuelBlasts, run.aiFuelBlasts], [0, 0], 'no fuel barrels in chapter 1');
 });
 
 test('the same seed with teammates replays the same run', () => {
