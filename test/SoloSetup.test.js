@@ -213,3 +213,37 @@ test('SettingChoicePicker is a row of buttons for one setting, with a note that 
   picker.dispose();
   assert.equal(picker.buttons.get(1).onclick, null);
 });
+
+import { SkillPicker } from '../web/js/ui/hud/menu/SkillPicker.js';
+
+test('SkillPicker starts on normal, saves a choice and says what each level means (G74)', () => {
+  const settings = settingsStore();
+  const i18n = new I18n();
+  const picker = new SkillPicker(fakeDoc(), settings, { i18n });
+  const pressed = () => [...picker.buttons.values()].map(button => button.attributes['aria-pressed']);
+  assert.deepEqual([...picker.buttons.keys()], SkillPicker.LEVELS);
+  assert.deepEqual(pressed(), ['false', 'true', 'false']);
+  assert.equal(picker.note.textContent, '跟一般玩家差不多。');
+  picker.buttons.get('expert').onclick();
+  assert.equal(settings.get('aiSkill'), 'expert');
+  assert.equal(picker.note.textContent, i18n.t('solo.skill.note.expert'));
+  assert.deepEqual(pressed(), ['false', 'false', 'true']);
+  i18n.setLocale('en');
+  picker.retranslate();
+  assert.deepEqual([...picker.buttons.values()].map(button => button.textContent), ['Novice', 'Normal', 'Expert']);
+  assert.equal(picker.label.textContent, 'AI skill');
+});
+
+test('SoloSetupScreen has a third row for the skill that the arrows walk on its own (G74)', () => {
+  const doc = fakeDoc();
+  const screen = new SoloSetupScreen(doc, { settings: settingsStore(), onStart() {}, onBack() {}, i18n: new I18n() });
+  screen.enter();
+  const levels = [...screen.skill.buttons.values()];
+  levels[0].focus();
+  screen.onKey({ key: 'ArrowRight' });
+  assert.equal(doc.activeElement, levels[1]);
+  screen.onKey({ key: 'ArrowLeft' });
+  screen.onKey({ key: 'ArrowLeft' });
+  assert.equal(doc.activeElement, levels[2], 'the skill row wraps by itself');
+  assert.equal(screen.el.children.indexOf(screen.skill.el) > screen.el.children.indexOf(screen.picker.el), true, 'it is under the AI count');
+});
