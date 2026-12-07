@@ -32,7 +32,7 @@ export class PlayerStatus {
     this.stamina = 1;
     this.staminaLocked = false;
     this.sprinting = false;
-    /** The hero this player picked online ('A', 'B', 'C'), or null (single player, or no hero select). */
+    /** The hero this player plays ('A', 'B', 'C'): picked online, or chosen on the single-player setup screen (G73); null otherwise. */
     this.hero = null;
     this.armed = false;
     this.ammo = 0;
@@ -167,6 +167,7 @@ export class PlayerStatus {
     this.down = player ? TeamPresentation.down(player) : false;
     this.pinned = Boolean(player?.pinned);
     this.readStamina(player?.controller);
+    this.hero = player?.hero ?? null;
     // Melee weapons have no rounds to show, so the ammo display treats them as unarmed.
     this.armed = weapon !== null && weapon.usesAmmo !== false;
     this.ammo = weapon ? weapon.ammo : 0;
@@ -221,7 +222,7 @@ export class PlayerStatus {
     let count = 0;
     for (const other of context.players) {
       if (other === player) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null, order: null });
       const rawName = other.name ?? other.id;
       // Names are formatted only when the player or the raw name changes, not every frame.
       if (mate.id !== other.id || this.#mateNames[count] !== rawName) {
@@ -233,6 +234,8 @@ export class PlayerStatus {
       mate.maxHealth = other.damageable.maxHealth;
       mate.down = TeamPresentation.down(other);
       mate.pinned = Boolean(other.pinned);
+      mate.hero = other.hero ?? null;
+      mate.order = other.order ?? null;
       mate.healing = TeamPresentation.carriesHealing(other.weapons?.weapons);
       count++;
     }
@@ -249,7 +252,7 @@ export class PlayerStatus {
     this.results.length = 0;
     for (const row of rows) {
       const owner = context.players.find(candidate => candidate.id === row.id);
-      this.results.push({ ...row, name: owner?.name ? PlayerStatus.nameOf(owner) : '', hero: null, you: owner === player });
+      this.results.push({ ...row, name: owner?.name ? PlayerStatus.nameOf(owner) : '', hero: owner?.hero ?? null, you: owner === player });
     }
   }
 }

@@ -172,6 +172,8 @@ classDiagram
 | 多型 hook | `Weapon.secondary`、`holster`、`progress`、`depleted`、`canAbsorb`、`absorb`、`refuses` 預設什麼都不做，`CarriedItem`、`Bandage` 覆寫；`LoadoutHolder`、Session、HUD 只呼叫介面，不判斷種類 |
 | Strategy（server 遊戲） | `Room` 持有一個 `RoomGame`，預設什麼都不做（只當大廳）；`SessionRoomGame` 繼承它，在房間開始時用 `createSession()` 跑同一套 `GameSession` |
 | Command／Registry（連線動作） | `ActionRegistry` 依 `action.kind` 找 `ActionHandler` 子類（`FireAction`、`SwitchAction`、`ReviveAction`…），轉成 Session 原本的 `*_REQUESTED` 命令，沒有 switch |
+| Strategy／State（AI 的行為清單） | `TeammateBrain.teammateBehaviours()` 是依優先順序的 `BotBehaviour` 清單；`HoldPositionBehaviour`（G74b，名字 `hold`）只在腦有 `SquadOrder` 且守點時才想做，`LeashedReviveBehaviour`／`LeashedRescueBehaviour` 繼承原本的救人／救被撲倒、名字不變 |
+| Decorator（目標） | `OrderedGoal` 包住 `FollowGoal`：跟隨時就是它，守點時改成守住的點；`SquadOrder.equip` 在腦建好後才包，`TeammateBrain.create` 一行都沒改 |
 | Adapter（單機座位） | `LocalSeatLink` 把 `BotSeat` 的 `input`／`action` 訊息接到單機頁面自己的 `GameSession`（`RemoteController.accept`、`ActionRegistry`），`BotSquad` 不知道自己在 server 還是在瀏覽器（G70） |
 | Observer（事件轉送） | `EventRelay` 訂閱 Session 的 EventBus，依 `RelayedEvent` 清單把事件抄成純資料送給房間裡每個人 |
 | Observer＋Strategy（音效） | `SoundRule` 子類（`WeaponSounds`、`HitSounds`、`PlayerSounds`、`PickupSounds`、`ZombieSounds`、`WorldSounds`、`StoryBeatSounds`）訂閱事件、叫 `SoundBoard.play`；聲音本身是 `Sound` 子類（`SampleSound` 音檔、`SynthSound` 程式合成），武器和殭屍完全不知道有音效 |
@@ -335,7 +337,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
   - 休眠和醒來也問視線（`createRestSight()`：有 `sight` 給 `CameraSight`，沒有給 `BlindSight`＝沒人在看，和原本一樣）：有人看得到的殭屍不休眠；會被看到的休眠紀錄不醒，而且只漂到 `wakeDistance` 內 1 m 就停下來等，等所有人都轉開才醒。原本醒來沒有任何視線檢查，`wakeDistance` 24 m 又比霧近，玩家回頭就會看到殭屍憑空冒出來，這是這次修的主要原因之一。
   - 限制：第一章路寬加隱形牆只有 17.5 m，玩家看著前方時，旁邊 18 m 以上又不在視野裡的點幾乎不存在，所以近距離的生怪只會在玩家轉頭看別處時發生；平常殭屍是從前方霧裡的路邊走出來。樹林本身（隱形牆外）沒有碰撞也不能走，殭屍不會從林子深處穿出來，而是從樹前的灌木叢走出來。
   - 驗收：`test/Ch1Emerge.test.js` 用獨立寫的鏡頭模型（21:9、遠裁切面 37 m、看得到的箱子和樹幹會擋；Tank 大小的整個身體，左右每 5 cm、上下 5 個高度。第一章的視線不算遮擋，所以這個模型實際檢查的是視錐和霧，比視線寬鬆的遮擋部分不算數；遮擋要看實機逐幀比對）跑兩分鐘的第一章：「來回走」（單人兩個種子、三人一個種子，路線 60～250 m 來回，會左右看、回頭、低頭）和「衝刺不開槍再折返」（單人、三人各一個種子），玩家會射殺 9 m 內看得到的殭屍，所以出怪量和實際遊玩相近（每場新生 63～75 隻）。每一隻出現的殭屍都沒被任何人看到，也沒有一隻生在所有玩家的後方（三人時偶爾會在其中一人的後方，但在別人前方）。醒來在正常遊玩裡很少發生（來回走 0～1 次）。單人「衝刺再折返」每次都會醒（另外掃過的 20 個種子醒 1～4 次），測試要求這一場至少醒一次，並檢查醒來時沒被看到；三人分散時有沒有殭屍休眠看種子（20 個種子裡 3 個沒醒），所以三人那場只要求生成。休眠和醒來的視線規則另外由 `test/HordeRestSight.test.js` 直接檢查（看著就不醒、轉身才醒、沒有 `sight` 區塊照舊）。同一個測試換回舊設定會失敗（看得到、從後方生）。
-- 量測：`node tools/perf/horde.mjs --zombies 40 --players 3`（server 一步的耗時，不開瀏覽器）、`node tools/perf/bench.mjs --level ch1 --zombies 60`（畫面）。
+- 量測：`node tools/perf/horde.mjs --zombies 40 --players 3`（server 一步的耗時，不開瀏覽器）、`node tools/perf/bench.mjs --level ch1 --zombies 60`（畫面）、`node tools/perf/bench.mjs --level ch1 --teammates 2`（單機 AI 隊友；`teammates.*Ms` 是 `BotSquad.update` 一步）。
 - 新增另一種生怪方式：繼承 `WaveDirector`，在 `createSession()` 之外的地方註冊或換上去，不要在 `GameSession` 加判斷。
 
 ## G54 第一章固定生怪（約 80% 固定、約 20% 隨機）
@@ -618,11 +620,26 @@ stateDiagram-v2
 - **同一套規則。** `BotSquad`／`TeammateBrain`／`BotSeat` 照舊（`BotSquad` 搬到 `web/js/bots/`，`server/game/BotSquad.js` 留一行 re-export）；訊息經 `LocalSeatLink` 進 `RemoteController.accept`（速度、牆、腳下高度、體力）和 `ActionRegistry`（`FIRE_REQUESTED`、救人…）。這幾個類別搬到 `web/js/seat/`，server 和單機共用，`server/game/` 留 re-export；`web/js/` 不 import `server/`（`test/SeatModules.test.js` 鎖住）。AI 看的是現在的殭屍，所以開槍不倒回（`LocalSeatLink.PRESENT`）。
 - **時間。** `LocalMode.frame` 沒鎖滑鼠就 return，AI 跟著停。`LocalSquad.step(dt)` 固定 30 Hz、每幀最多 2 步（卡頓時多的丟掉）；squad 自己的時鐘只在跑的步裡前進，暫停的時間不會變成移動額度。
 - **`ctx.aim`。** 所有武器開火時讀共用的 `ctx.aim`。`squad.step` 在 `combat.update` **前面**，所以進入 `game.update` 時 `ctx.aim` 是真人的；AI 的槍在它自己的 `action` 裡同步打完。不要把順序換掉。
-- **畫面。** `LocalTeammateViews` 把 `LocalSquad.poses()`（上一步和這一步之間內插）交給線上用的 `RemotePlayerViews`；AI 照順序拿 B、C 兩位主角的外觀。AI 一律給 `alive: true`，倒地就躺下。HUD 隊友列、救人提示、結算每人一欄讀 `ctx.players`，沒有改。
+- **畫面。** `LocalTeammateViews` 把 `LocalSquad.poses()`（上一步和這一步之間內插）交給線上用的 `RemotePlayerViews`；沒選角色時 AI 照順序拿 B、C 兩位主角的外觀；選了角色（G73）就拿剩下的兩位。AI 一律給 `alive: true`，倒地就躺下。HUD 隊友列、救人提示、結算每人一欄讀 `ctx.players`，沒有改。
 - **換層。** `TeamTravel.canLeave(players)`：有人倒地（包括 AI）就不能走出口、清路障或搭電梯（電梯的出發被丟掉），`SessionRoomGame.changeLevel` 用同一條。從出口走進新的一層時，`LocalMode.start()` 讓 AI 站到真人的位置（`LocalSquad.arriveAt`）。清掉路障時有 AI 的話 `invalidatePaths()`。
 - **帶東西（G70b）。** 規則和線上一樣：換層時全隊都活著才能走，所以每個 AI 都帶（血量、每個欄位的武器和彈藥）；換章（贏了、`ChapterAdvance`）時站著的 AI 帶、倒地的 AI 重新開始（`TeamCarry.capture(players, { freshFallen })`，`SessionRoomGame.changeLevel` 也用它）。換頁前 `travelTo` 把 `LocalMode.teammateCarry()`（`LocalSquad.carry`）存進 `TeammateCarryStore`（sessionStorage，只給那一關、讀一次就清掉）；贏了一章時 `PartyCarryStore` 把真人和 AI 的一起存。新的一局 `createGameplayRun` 在放好座位後 `LocalSquad.applyCarry`。壞掉的資料、沒有 storage、AI 數量不一樣都只是「那些 AI 是新的」。真人什麼都沒帶（倒地）時 `ChapterAdvance` 不存，AI 也就不帶。`重新開始` 一律全新。
 - 除錯：`__gameDebug.setTeammates(n)`（只在主選單有效）、`__gameDebug.squad()`（`ids`、`stats`、`poses`；`stats.maxMs` 是單一步最慢的毫秒數）。
 - **測試**：`TeamCarry.test.js`、`TeammateCarryStore.test.js`（含 `PartyCarryStore`、`travelTo`、`ChapterAdvance`）、`LocalSquad.test.js`、`LocalSeatLink.test.js`、`TeamTravel.test.js`、`SeatPlayer.test.js`、`SoloSetup.test.js`、`SeatModules.test.js`。
+
+### G73 單機選角
+
+- **只是外觀。** 單人設定畫面多一排「你的角色」（三張縮小的 `HeroCard`，`SoloHeroPicker`），選的存在 `Settings.soloHero`（`'A'`／`'B'`／`'C'`，預設 `null` = 沒選）。角色不改開局武器、血量、速度，和線上一樣（`heroes.js` 的 weapon 只是介紹）。沒選的人和以前一個 bit 都不變：外觀照座位順序、HUD 沒有頭像、結算第一欄是「你」。選了就沒有路回「沒選」。
+- **誰拿誰。** `SoloHeroes.ai(chosen, index)`：AI 照 A→B→C 的順序拿真人沒選的兩位。`LocalSquad.setHero` 把 `hero` 寫在真人和每位 AI 的 `CombatPlayer` 上（和 `name` 一樣是給畫面讀的標籤，不影響規則；server 的玩家沒有這個欄位）；`PlayerStatus` 讀它（HUD 頭像、隊友列、結算「你 · B」）。
+- **畫面。** `RemotePlayerViews.setRoster` 不會重建已經建好的模型，所以 `LocalTeammateViews` 看到 `LocalSquad.heroVersion` 變了就把 views 丟掉重建。只有 lobby 換（設定畫面只在 lobby 看得到；`installGameplay` 的 `onChange('soloHero')` 也只在 lobby 動作）；HUD 頭像要等開打後第一幀才畫。
+
+### G74 單機 AI 隊友的控制
+
+- **技術等級。** 單人設定畫面一排「AI 身手：新手／一般／高手」（`SkillPicker`，和「AI 隊友」那排共用 `SettingChoicePicker`），存在 `Settings.aiSkill`（預設 `normal`），`installGameplay` 當 `BotSquad` 的 `skill`；`LocalSquad.setSkill` 只在 lobby 重建大腦。改的是 `SkillProfile` 的全部數字，不改殭屍、不改 AI 的血量。
+- **開始畫面。** `ChapterStartScreen`／`ContinueScreen` 的 summary 後面接 `SquadLine.suffix(status)`：有 AI 時「　·　帶 N 位 AI 隊友」，0 位時是空字串（和以前一字不差）。`LobbyScreen`（線上也用）和 `ChapterTitleCard` 不改。
+- **遊戲中加減。** 暫停選單的「加入一位 AI 隊友」「請一位 AI 隊友離開」發 `SQUAD_JOIN_REQUESTED`／`SQUAD_LEAVE_REQUESTED`，`LocalMode` 擁有的 `SquadCommands` 照 `SquadChangeRule` 處理：只在 `playing`／`wave-break`、0～2 位、**沒有人倒地或被撲倒**時（所以不能靠「請走再叫新的」把倒地的 AI 治好），加上 `LocalMode` 自己的否決（換章過場、贏了正要離開）。成功就 `LocalSquad.join(near)`／`leave()`、把新的數量寫回 `Settings.aiTeammates`（下一層、重新開始、下次開遊戲照新的數量），並呼叫 `hud.updateGame(0, game)` 讀一次 HUD——單機暫停時 `LocalMode.frame` 不跑，不讀的話按鈕狀態會停在暫停前。新的 AI 滿血、手槍＋球棒，站在真人背後偏左／偏右／左／右 1.5 m 第一個走得通的地方（都不通就站在真人身上，開打後 `FollowGoal` 讓它走開）；請走的是最後一位，身上的東西跟著消失（和線上隊友離開一樣），結算沒有它的欄。兩種都經 `LocalSquad._rebuildSquad`，所以**留下來的那位 AI 會重新看一次世界**（一個反應時間），發生在暫停中。有人倒地時兩顆按鈕停用，下面一行說明（`LocalPauseMenu.noteFor`）。
+- **出口被倒地的 AI 擋住。** 單機有 AI 倒地時 `TeamTravel.canLeave` 為 false，出口和電梯都不動。`ReviveFirstPrompt`（`game/`）在「真人站在走得了的出口」或「剛被丟掉一次電梯出發（3 秒內）」，而且**唯一的原因是有 AI 倒地**（真人沒倒、手邊沒有可以救的人——那種情況有自己的「按住救人」提示）時，用 `PROMPT_CHANGED` 顯示「先救起倒地的隊友」。沒有 AI 時永遠不發事件。
+
+- **指令：跟著我／守在這裡（G74b）。** 單機按 **G**（`SquadOrderKey`，滑鼠鎖住時；`SQUAD_ORDER_REQUESTED`）讓全部 AI 在「跟著我」和「守在這裡」之間切換，`SquadCommands` 呼叫 `LocalSquad.toggleOrder()`（沒有 AI、不在 `playing`／`wave-break` 時什麼都不做）。守點 = 按下那一刻每位 AI 自己站的地方（`SquadOrder.hold(spots)`）。守點時：站著不動、一前一後看（slot 0 看原本的方向、slot 1 反方向）；殭屍進射程照樣打，交戰中「往目標前進」也只會往守點靠（`OrderedGoal`）；不撿東西；離守點 `SquadOrder.LEASH` = 15 m 內的隊友倒地或被撲倒才會過去救，救完走回來，繩外的（包括真人）不管，也不會自動改回跟隨；加減 AI、換層、換章、重新開始都回到跟隨。指令不經過訊息：它是真人對自己 AI 的設定（`LocalSquad.order`，每個大腦的 `order`），AI 照樣只用 `input`／`action`。server 的大腦沒有 `order`：`HoldPositionBehaviour.wants` 永遠 false、兩個 Leashed 子類別走 `super`，所以線上和 `tools/sim` 的結果不變（改前改後 `--level ch1 --runs 5` 的輸出一字不差）。HUD：`PlayerStatus` 隊友紀錄多 `order`，`SquadOrderWidget`（`SquadOrderLine` 決定字）在畫面中下寫「AI 隊友：守在這裡（G 改回跟著我）」，改回跟隨時「AI 隊友：跟著我」顯示 2 秒；設定的「操作」頁多一列 G；有 AI 時開始畫面的按鍵說明多「／G AI 跟著我／守在這裡」。
 
 ## 新增 HUD 元件
 
@@ -635,7 +652,7 @@ stateDiagram-v2
 
 G5 的 `LobbyScreen`、`GameOverScreen`、`VictoryScreen`（和 G38 的 `GameClearScreen`）都在 `SurvivalHud.standard()` 註冊。共用 `ScreenWidget` 處理節點／顯示和清理、`ResultScreen` 共用結果格式；各自的 `describe(status)` 與 `format(status)` 可在 Node 不建立 DOM 就測試。數字只經 `PlayerStatus`（含 kills／canRestart）傳入。全畫面遮罩仍使用同一組四種色彩、不畫結算面板；Lobby 的 onStartClick 注入鎖滑鼠 callback，結算按鈕只送重開命令，不讀寫 Session。
 
-暫停畫面的額外按鈕與文字由注入 `PauseHud` 的 `PauseMenu` 決定：預設 `PauseMenu` 沒有額外按鈕，`LocalPauseMenu`（單人）有「重新開始」「回到主畫面」，`OnlinePauseMenu`（線上）有「離開隊伍」，並把標題改成「選單（線上進行中）」、加一行「不會暫停」的說明。每個按鈕是一個 `PauseEntry` 子類（`ui/hud/pause/`），只發事件：單人的兩顆發 `PAUSE_RESTART_REQUESTED`／`PAUSE_MENU_REQUESTED`，由 `LocalMode` 擁有的 `PauseExits`（`game/`，不依賴 DOM，沒有 `canRestart` 檢查）交給 `GameplayLifecycle.restart()`；線上的「離開隊伍」沿用 `MENU_REQUESTED`，由 `OnlineMode.leave()` 處理。設定的「操作」頁底下有 `ControlsSheet`（資料在 `ui/hud/logic/ControlsReference.js`）列出遊戲按鍵；`test/ControlsReference.test.js` 會讀 `PlayerController`／`PlayerCombat` 原始碼檢查列表有沒有跟著改。
+暫停畫面的額外按鈕與文字由注入 `PauseHud` 的 `PauseMenu` 決定：預設 `PauseMenu` 沒有額外按鈕，`LocalPauseMenu`（單人）有「加入一位 AI 隊友」「請一位 AI 隊友離開」（G74）「重新開始」「回到主畫面」，`OnlinePauseMenu`（線上）有「離開隊伍」，並把標題改成「選單（線上進行中）」、加一行「不會暫停」的說明。`PauseEntry.enabled(status)` 讓按鈕依 HUD 狀態停用（預設永遠可以按）、`PauseMenu.noteFor(status)` 讓說明那行跟著狀態變（預設就是固定的 `noteKey`），`PauseHud.sync` 每次都套用。每個按鈕是一個 `PauseEntry` 子類（`ui/hud/pause/`），只發事件：單人的兩顆發 `PAUSE_RESTART_REQUESTED`／`PAUSE_MENU_REQUESTED`，由 `LocalMode` 擁有的 `PauseExits`（`game/`，不依賴 DOM，沒有 `canRestart` 檢查）交給 `GameplayLifecycle.restart()`；線上的「離開隊伍」沿用 `MENU_REQUESTED`，由 `OnlineMode.leave()` 處理。設定的「操作」頁底下有 `ControlsSheet`（資料在 `ui/hud/logic/ControlsReference.js`）列出遊戲按鍵；`test/ControlsReference.test.js` 會讀 `PlayerController`／`PlayerCombat` 原始碼檢查列表有沒有跟著改。
 
 ## 效能與生命週期
 

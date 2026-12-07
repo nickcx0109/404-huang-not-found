@@ -14,9 +14,15 @@ export class RescuePinnedBehaviour extends EngageBehaviour {
     this.radius = radius;
   }
 
+  /** Whether this pinned teammate is one to help; a subclass can narrow it (LeashedRescueBehaviour). */
+  allows(mate, brain) {
+    return true;
+  }
+
   chooseTarget(brain) {
     const range = EngageBehaviour.range(brain);
     for (const mate of brain.team.pinned()) {
+      if (!this.allows(mate, brain)) continue;
       const contact = brain.awareness.contacts.get(mate.holderId);
       if (contact && brain.time + 1e-9 >= contact.noticeAt && contact.seen && contact.distance <= range) return contact;
     }
@@ -28,6 +34,7 @@ export class RescuePinnedBehaviour extends EngageBehaviour {
     let best = null;
     let bestDistance = this.radius;
     for (const mate of brain.team.pinned()) {
+      if (!this.allows(mate, brain)) continue;
       const distance = Math.hypot(mate.x - self.x, mate.z - self.z);
       if (distance <= bestDistance) {
         best = mate;

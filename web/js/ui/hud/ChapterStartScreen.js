@@ -1,4 +1,5 @@
 import { ContinueScreen } from './ContinueScreen.js';
+import { SquadLine } from './logic/SquadLine.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
@@ -19,8 +20,8 @@ export class ChapterStartScreen extends ContinueScreen {
     if (status.state !== 'lobby') return null;
     return {
       title: i18n.t('chapter.number', { n: chapter.number }) + '　' + i18n.t('chapter.' + chapter.id + '.title'),
-      summary: i18n.t('chapter.' + chapter.id + '.goal'),
-      hint: i18n.t('lobby.hint'),
+      summary: i18n.t('chapter.' + chapter.id + '.goal') + SquadLine.suffix(status, i18n),
+      hint: i18n.t('lobby.hint') + SquadLine.keyHint(status, i18n),
       action: i18n.t('chapters.begin'),
     };
   }

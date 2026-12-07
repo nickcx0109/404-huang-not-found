@@ -70,12 +70,12 @@
 ## 4. 量測：先量再優化
 
 1. **效能面板**：網址加 `?perf=1` 時顯示 FPS、每幀毫秒數、draw call、三角面、燈數、殭屍數（Three.js 的 `renderer.info` 就有這些數字）。
-2. **固定測試場景（B11a 已完成）**：`node tools/perf/bench.mjs --level ch2` 使用預設畫質，加 `--quality low` 可測低畫質，改成 `--level ch1` 可測第一章。初次執行前安裝專案依賴和 Playwright Chromium（`npm install`、`npx playwright install chromium`）。每次改美術或殭屍都跑一次，數字寫進 PR 說明。
+2. **固定測試場景（B11a 已完成）**：`node tools/perf/bench.mjs --level ch2` 使用預設畫質，加 `--quality low` 可測低畫質，改成 `--level ch1` 可測第一章。初次執行前安裝專案依賴和 Playwright Chromium（`npm install`、`npx playwright install chromium`）。每次改美術或殭屍都跑一次，數字寫進 PR 說明。加 `--teammates N`（0～2）會多跑一個看不見的單機 session 和 N 位 AI 隊友（G78），輸出多一個 `teammates` 物件：`meanMs`／`p50Ms`／`p95Ms`／`maxMs` 是單一次 `BotSquad.update(1/30)` 的毫秒數，`steps` 是量到幾步。有這個旗標時畫格數字含隱形 session 的模擬，不能和沒有旗標的數字直接比。
 3. **用卡過的那台筆電測**：上一版在哪台筆電卡，就用那台當基準機。先用 `?perf=1` 量一次上一版，確認上面第 2 節的推估哪幾項是真的。
 
 ### B11a 渲染基準
 
-腳本以 `bench=1` 啟動關卡，在第一個玩家出生點架設固定相機，前方擺 40 隻使用遊戲灰盒模型的靜止殭屍。場景及後製照常更新。暖機 3 秒後，收集約 20 秒的完整瀏覽器畫格間隔，保留長幀，輸出每幀平均與最差時間、p95（nearest-rank）及平均 draw calls。取樣在第一個滿 20 秒的畫格邊界結束。此場景的量測範圍為渲染，殭屍 AI、連線和玩家輸入未啟動。
+腳本以 `bench=1` 啟動關卡，在第一個玩家出生點架設固定相機，前方擺 40 隻使用遊戲灰盒模型的靜止殭屍。場景及後製照常更新。暖機 3 秒後，收集約 20 秒的完整瀏覽器畫格間隔，保留長幀，輸出每幀平均與最差時間、p95（nearest-rank）及平均 draw calls。取樣在第一個滿 20 秒的畫格邊界結束。此場景的量測範圍為渲染，殭屍 AI、連線和玩家輸入未啟動（`--teammates` 時多一個不畫的單機 session，畫面成本不變）。
 
 Windows 11、Core i5-14400F、Playwright Chromium headless、SwiftShader 軟體繪圖，視窗 1280 × 720、DPR 1（低畫質渲染比例 0.75）。Windows 可加 `--gpu` 以 D3D11 量測硬體環境。
 

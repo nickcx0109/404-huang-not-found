@@ -169,3 +169,50 @@ test('the exit buttons live inside the screen the focus ring walks, and dispose 
   for (const button of buttons) assert.equal(button.onclick, null);
   assert.deepEqual(seen, []);
 });
+
+import { PauseMenu } from '../web/js/ui/hud/pause/PauseMenu.js';
+import { PauseEntry, EventPauseEntry } from '../web/js/ui/hud/pause/PauseEntry.js';
+
+test('a pause entry can be disabled by the status, and a menu\'s note can follow it (G74)', () => {
+  class Picky extends EventPauseEntry {
+    enabled(status) { return !status.down; }
+  }
+  class PickyMenu extends PauseMenu {
+    entries() { return [new Picky('picky', 'pause.restart', 'e'), new EventPauseEntry('plain', 'pause.mainMenu', 'f')]; }
+    noteFor(status) { return status.down ? 'pause.onlineNote' : null; }
+  }
+  const store = new Map();
+  const settings = new Settings({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
+  const pause = new PauseHud(fakeDoc(), settings, null, { i18n: new I18n(), menu: new PickyMenu() });
+  const picky = () => pause.exits.button('picky');
+  assert.equal(pause.note.hidden, true);
+  pause.sync({ state: 'playing', connection: 'open', down: true });
+  assert.equal(picky().disabled, true);
+  assert.equal(pause.exits.button('plain').disabled, false, 'an entry that says nothing stays enabled');
+  assert.equal(pause.note.hidden, false);
+  assert.equal(pause.note.textContent, new I18n().t('pause.onlineNote'));
+  pause.sync({ state: 'playing', connection: 'open', down: false });
+  assert.equal(picky().disabled, false);
+  assert.equal(pause.note.hidden, true);
+  pause.dispose();
+});
+
+test('the online pause keeps its fixed note and every entry enabled whatever the status says', () => {
+  const store = new Map();
+  const settings = new Settings({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
+  const pause = new PauseHud(fakeDoc(), settings, null, { i18n: new I18n(), menu: new OnlinePauseMenu() });
+  const words = pause.note.textContent;
+  assert.notEqual(words, '');
+  pause.sync({ state: 'playing', connection: 'open', down: true, mates: [{ down: true }] });
+  assert.equal(pause.note.textContent, words);
+  assert.equal(pause.note.hidden, false);
+  assert.equal(pause.exits.button('leave-team').disabled, false);
+  pause.dispose();
+});
+
+test('PauseEntry.enabled is true by default', () => {
+  class Bare extends PauseEntry {}
+  assert.equal(new Bare('x', 'k').enabled({ state: 'anything' }), true);
+  assert.equal(new PauseMenu().noteFor({}), null);
+  assert.equal(new OnlinePauseMenu().noteFor({}), 'pause.onlineNote');
+});

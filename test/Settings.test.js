@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Settings, SETTINGS_KEY, SETTINGS_DEFAULTS } from '../web/js/core/Settings.js';
+import { HERO_IDS } from '../web/js/game/heroes/heroes.js';
+import { SkillProfile } from '../web/js/bots/SkillProfile.js';
 import { RenderQuality } from '../web/js/RenderQuality.js';
 
 class MemoryStore {
@@ -89,4 +91,37 @@ test('aiTeammates defaults to 0, accepts 0..2 and ignores anything else', () => 
   for (const value of [3, -1, 1.5, '1', null, NaN]) assert.equal(settings.set('aiTeammates', value), false);
   assert.equal(settings.get('aiTeammates'), 2);
   assert.equal(new Settings(new MemoryStore(JSON.stringify({ aiTeammates: 9 }))).get('aiTeammates'), 0);
+});
+
+test('soloHero is not chosen at first, takes A, B or C, and can go back to not chosen', () => {
+  const store = new MemoryStore();
+  const settings = new Settings(store);
+  assert.equal(settings.get('soloHero'), null);
+  assert.equal(settings.set('soloHero', 'B'), true);
+  assert.equal(new Settings(store).get('soloHero'), 'B');
+  for (const value of ['D', '', 0, undefined, 'b']) assert.equal(settings.set('soloHero', value), false);
+  assert.equal(settings.get('soloHero'), 'B');
+  assert.equal(settings.set('soloHero', null), true);
+  assert.equal(settings.get('soloHero'), null);
+  assert.equal(new Settings(new MemoryStore(JSON.stringify({ soloHero: 'Z' }))).get('soloHero'), null);
+  assert.equal(new Settings(new MemoryStore(JSON.stringify({ aiTeammates: 1 }))).get('soloHero'), null, 'an old save has no hero');
+});
+
+test('the settings accept exactly the heroes the game has', () => {
+  const settings = new Settings();
+  for (const id of HERO_IDS) assert.equal(settings.set('soloHero', id), true, id);
+  assert.deepEqual(HERO_IDS, ['A', 'B', 'C']);
+});
+
+test('aiSkill is normal at first, takes the three SkillProfile names and nothing else', () => {
+  const store = new MemoryStore();
+  const settings = new Settings(store);
+  assert.equal(settings.get('aiSkill'), 'normal');
+  assert.equal(settings.set('aiSkill', 'expert'), true);
+  assert.equal(new Settings(store).get('aiSkill'), 'expert');
+  for (const value of ['hard', 1, null, '', undefined]) assert.equal(settings.set('aiSkill', value), false);
+  assert.equal(settings.get('aiSkill'), 'expert');
+  assert.equal(new Settings(new MemoryStore(JSON.stringify({ aiSkill: 'god' }))).get('aiSkill'), 'normal');
+  for (const name of SkillProfile.names()) assert.equal(new Settings().set('aiSkill', name) || name === 'normal', true, name);
+  assert.deepEqual([...SkillProfile.names()].sort(), ['expert', 'normal', 'novice']);
 });

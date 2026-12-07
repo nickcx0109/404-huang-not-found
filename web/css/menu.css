@@ -721,6 +721,15 @@
 .hud-hero.is-taken .hud-hero__look,
 .hud-hero.is-taken .hud-hero__weapon { opacity: 0.55; }
 .hud-hero:disabled { color: var(--bone); }
+/* The solo setup screen's 「你的角色」 row (G73): the same cards, smaller, with a label above and a note below. */
+.hud-heroes.is-compact { gap: 0.5em; margin: 0.4em 0 0.8em; }
+.hud-heroes.is-compact > .hud-heroes__wide { grid-column: 1 / -1; margin: 0; text-align: center; }
+.hud-heroes.is-compact .hud-hero__portrait { height: 5.5em; padding-top: 0.3em; }
+.hud-heroes.is-compact .hud-hero__words { gap: 0.1em; padding: 0.4em 0.6em 0.6em; }
+.hud-heroes.is-compact .hud-hero__name { font-size: 1.5em; }
+.hud-heroes.is-compact .hud-hero__look { display: none; }
+.hud-heroes.is-compact .hud-hero__weapon { font-size: 0.8em; }
+.hud-heroes.is-compact .hud-hero__state { margin-top: 0.2em; }
 .hud-hero-screen .hud-net-status { margin-top: 1em; }
 .hud-hero-screen .hud-net-status:empty { display: none; }
 .hud-hero-screen .hud-screen-hint {

@@ -18,9 +18,14 @@ export class ReviveBehaviour extends BotBehaviour {
     this.holdingId = null;
   }
 
+  /** The downed teammate to go to, or null. A subclass can narrow which teammates count (LeashedReviveBehaviour). */
+  target(brain) {
+    return brain.team.nearestDowned(brain.self);
+  }
+
   wants(brain) {
     if (HealBehaviour.applying(brain)) return false;
-    const target = brain.team.nearestDowned(brain.self);
+    const target = this.target(brain);
     if (!target) return false;
     if (this.holdingId === target.id) return true;
     return brain.awareness.nearestDistance(brain.time) > this.threatDistance;
@@ -31,7 +36,7 @@ export class ReviveBehaviour extends BotBehaviour {
   }
 
   update(dt, brain) {
-    const target = brain.team.nearestDowned(brain.self);
+    const target = this.target(brain);
     if (!target) {
       this.holdingId = null;
       return;

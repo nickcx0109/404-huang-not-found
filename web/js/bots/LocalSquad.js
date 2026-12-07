@@ -3,6 +3,10 @@ import { LocalSeatLink } from './LocalSeatLink.js';
 import { RemoteController } from '../seat/RemoteController.js';
 import { seatPlayer } from '../game/createSession.js';
 import { TeamCarry } from '../game/TeamCarry.js';
+import { SquadOrder } from './SquadOrder.js';
+import { TeammateBrain } from './TeammateBrain.js';
+import { SquadChangeRule } from './SquadChangeRule.js';
+import { SoloHeroes } from '../game/heroes/SoloHeroes.js';
 
 const TAU = Math.PI * 2;
 
@@ -71,12 +75,20 @@ export class LocalSquad {
    * @param {number} [parts.humanSpawn]  spawn index the person took; AIs take the others in order
    * @param {object} [parts.botOptions]  BotSquad options (skill, randomFor, searchesPerStep, maxSightChecks, createBrain)
    * @param {() => number} [parts.clock]  ms, only for stats (performance.now in the page)
+   * @param {string|null} [parts.hero]  the hero the person chose ('A', 'B', 'C'), or null: not chosen (G73)
+   * @param {(ms: number) => void} [parts.onStep]  told how long each BotSquad.update took (the browser bench, G78)
    */
-  constructor({ session, humanSpawn = 0, botOptions = {}, clock = () => 0 }) {
+  constructor({ session, humanSpawn = 0, botOptions = {}, clock = () => 0, onStep = null, hero = null }) {
     this.session = session;
     this.humanSpawn = humanSpawn;
     this.botOptions = botOptions;
     this.clock = clock;
+    this.onStep = onStep;
+    this._hero = hero;
+    /** What the person told the AIs to do (G74b); every brain this squad builds obeys it. */
+    this.order = new SquadOrder();
+    /** Counts changes of hero, so the drawn models know to be made again (RemotePlayerViews keeps the look it was built with). */
+    this.heroVersion = 0;
     this.controllers = new Map();
     this.link = new LocalSeatLink({ session, controllers: this.controllers, now: () => this._clockMs });
     this.botSquad = null;
@@ -94,6 +106,42 @@ export class LocalSquad {
 
   get ids() {
     return this._tracks.map(track => track.id);
+  }
+
+  /** The hero the person chose, or null. */
+  get hero() {
+    return this._hero;
+  }
+
+  /** The person's hero changed (the solo setup screen, in the lobby): the AIs take the others. */
+  setHero(chosen) {
+    this._hero = chosen ?? null;
+    this._tagHeroes();
+    this.heroVersion++;
+  }
+
+  /**
+   * Writes the heroes on the players, as a label for the views like `name` (it changes no rule). Until the person
+   * has chosen nobody carries one, which is how single player always looked.
+   */
+  _tagHeroes() {
+    const { players } = this.session.context;
+    const tagged = SoloHeroes.tags(this._hero);
+    if (players[0]) players[0].hero = tagged ? this._hero : null;
+    this._tracks.forEach((track, index) => {
+      const player = this.session.playerById(track.id);
+      if (player) player.hero = tagged ? SoloHeroes.ai(this._hero, index) : null;
+    });
+  }
+
+  heroOf(id) {
+    return this.session.playerById(id)?.hero ?? null;
+  }
+
+  /** The seats in drawing order for RemotePlayerViews: the person first, then each AI, with the hero each wears. */
+  roster(localId) {
+    return [{ id: localId, hero: this.session.context.players[0]?.hero ?? null },
+      ...this.ids.map(id => ({ id, hero: this.heroOf(id) }))];
   }
 
   nameOf(id) {
@@ -127,14 +175,110 @@ export class LocalSquad {
       this.controllers.set(id, controller);
       this._tracks.push(new SeatTrack(id, controller));
     }
+    this._tagHeroes();
+    this._rebuildSquad();
+    return true;
+  }
+
+  /**
+   * Plays how well the AIs play from now on (G74): a SkillProfile name. Only the lobby builds the brains anew; at any
+   * other time the choice waits for the next build.
+   */
+  setSkill(name) {
+    this.botOptions = { ...this.botOptions, skill: name };
+    if (this.botSquad && !this.disposed && !this.session.disposed && this.session.state === 'lobby') this._rebuildSquad();
+  }
+
+  /**
+   * Brains for the AIs seated now, from the current botOptions. The old squad goes first; the page clock (`_clockMs`)
+   * is kept, because RemoteController.accept earns its movement allowance from it.
+   */
+  _rebuildSquad() {
+    // The seats changed, so a held spot means nothing any more: the squad follows again.
+    this.order.follow();
+    this._tagOrders();
     this.botSquad?.dispose();
-    this.botSquad = count > 0
-      ? new BotSquad({ session: this.session, controllers: this.controllers, botIds: this.ids, ...this.botOptions }).connect(this.link)
+    this.botSquad = this._tracks.length > 0
+      ? new BotSquad({
+        session: this.session, controllers: this.controllers, botIds: this.ids,
+        createBrain: options => SquadOrder.equip(TeammateBrain.create(options), this.order), ...this.botOptions,
+      }).connect(this.link)
       : null;
     this._poses.length = 0;
     this._acc = 0;
     for (const track of this._tracks) track.reset();
+  }
+
+  /** Writes the order's name on each AI player, for the HUD to read (a label like `hero`; it changes no rule). */
+  _tagOrders() {
+    for (const track of this._tracks) {
+      const player = this.session.playerById(track.id);
+      if (player) player.order = this.order.kind;
+    }
+  }
+
+  /**
+   * Follow me <-> hold here for all AIs (G74b). Holding keeps each AI where it stands now. Returns the new order's
+   * name, or null when there is nobody to tell or the game is not running.
+   */
+  toggleOrder() {
+    if (this.disposed || this._tracks.length === 0 || !SquadChangeRule.ACTIVE.includes(this.session.state)) return null;
+    if (this.order.holding) this.order.follow();
+    else this.order.hold(this._tracks.map(({ controller }) => ({ x: controller.x, z: controller.z, yaw: controller.yaw })));
+    this._tagOrders();
+    return this.order.kind;
+  }
+
+  /**
+   * Seats one more AI while the game runs (G74), beside `near` ({x, z, yaw, y?}: the person). Only whether a seat can
+   * be made is checked here; whether anyone is down is the caller's rule (SquadChangeRule).
+   */
+  join(near) {
+    if (this.disposed || this.session.disposed || !SquadChangeRule.ACTIVE.includes(this.session.state)) return false;
+    if (this._tracks.length >= LocalSquad.MAX) return false;
+    const index = this._tracks.length;
+    const id = `p${index + 2}`;
+    const spot = this._besideSpot(near);
+    const controller = new RemoteController({ x: spot.x, y: near.y ?? 0, z: spot.z, yaw: near.yaw ?? 0 }, { now: this._clockMs });
+    const ctx = this.session.context;
+    seatPlayer(ctx, ctx.events, { id, name: `AI ${index + 1}`, controller });
+    controller.attach(this.session, id);
+    this.controllers.set(id, controller);
+    this._tracks.push(new SeatTrack(id, controller));
+    this._tagHeroes();
+    this._rebuildSquad();
     return true;
+  }
+
+  /**
+   * Sends the last AI away while the game runs (G74); what it carried goes with it, as when an online teammate
+   * leaves. Whether anyone is down is the caller's rule (SquadChangeRule).
+   */
+  leave() {
+    if (this.disposed || this.session.disposed || !SquadChangeRule.ACTIVE.includes(this.session.state)) return false;
+    if (this._tracks.length === 0) return false;
+    const { id } = this._tracks.pop();
+    this.session.removePlayer(id);
+    this.controllers.delete(id);
+    this._rebuildSquad();
+    return true;
+  }
+
+  /** The first free place behind the person on the left, behind on the right, left, right (1.5 m); the person's own place if none. */
+  _besideSpot(near) {
+    const yaw = near.yaw ?? 0;
+    const backX = Math.sin(yaw);
+    const backZ = Math.cos(yaw);
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const offsets = [[1.5, -1], [1.5, 1], [0, -1.5], [0, 1.5]];
+    const pathFinder = this.session.context.pathFinder;
+    for (const [back, right] of offsets) {
+      const x = near.x + backX * back + rightX * right;
+      const z = near.z + backZ * back + rightZ * right;
+      if (!pathFinder || pathFinder.lineFree(near.x, near.z, x, z)) return { x, z };
+    }
+    return { x: near.x, z: near.z };
   }
 
   _spawnFor(index) {
@@ -181,6 +325,7 @@ export class LocalSquad {
       this._stats.steps++;
       this._stats.lastMs = took;
       this._stats.maxMs = Math.max(this._stats.maxMs, took);
+      this.onStep?.(took);
     }
   }
 

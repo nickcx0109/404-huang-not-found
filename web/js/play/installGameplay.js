@@ -6,6 +6,7 @@ import { HuangFigure } from './HuangFigure.js';
 import { ObjectiveMarkers } from './ObjectiveMarkers.js';
 import { standardObjectiveOutlines } from '../views/outline/standardOutlines.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
+import { SquadOrderWidget } from '../ui/hud/SquadOrderWidget.js';
 import { LocalPauseMenu } from '../ui/hud/pause/LocalPauseMenu.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
@@ -49,6 +50,7 @@ import { installAudio } from '../audio/installAudio.js';
 import { LocalSquad } from '../bots/LocalSquad.js';
 import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
 import { LocalTeammateViews } from './LocalTeammateViews.js';
+import { SquadOrderKey } from '../player/SquadOrderKey.js';
 
 /**
  * Turns gameplay on (`?play=1`). The page plays in one GameMode at a time (app.modes): LocalMode,
@@ -179,7 +181,8 @@ export function createGameplayRun(app, {
   // The AI teammates (G70): seated now, while the session is still in the lobby; none when the setting is 0.
   const squad = new LocalSquad({
     session: app.game, humanSpawn: Math.min(app.options.spawn, app.level.spawns.players.length - 1),
-    clock: () => performance.now(),
+    clock: () => performance.now(), hero: app.settings?.get('soloHero') ?? null,
+    botOptions: { skill: app.settings?.get('aiSkill') ?? 'normal' },
   });
   squad.resize(app.settings?.get('aiTeammates') ?? 0);
   if (teammateCarry) {
@@ -187,6 +190,11 @@ export function createGameplayRun(app, {
     squad.applyCarry(teammateCarry, id => weapons.create(id));
   }
   const unwatchSquad = app.settings?.onChange('aiTeammates', count => squad.resize(count)) ?? (() => {});
+  const unwatchSkill = app.settings?.onChange('aiSkill', name => squad.setSkill(name)) ?? (() => {});
+  // The hero chosen on the setup screen, which only shows in the lobby; later changes wait for the next run.
+  const unwatchHero = app.settings?.onChange('soloHero', hero => { if (app.game?.state === 'lobby') squad.setHero(hero); }) ?? (() => {});
+  // G tells the AI teammates to hold here or follow again; with none it does nothing.
+  const orderKey = new SquadOrderKey(window, app.player, ctx.events, player.id);
   app.squad = squad;
   if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);
   if (carryOver) {
@@ -244,7 +252,8 @@ export function createGameplayRun(app, {
   app.hud = SurvivalHud.standard(document.body, ctx.events, player.id, {
     i18n: app.i18n,
     lobby: lobbyScreen?.(document) ?? new MenuHud(document, null, menuOptions()),
-    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n, menu: new LocalPauseMenu() })],
+    extra: [new PauseHud(document, app.settings, app.options.quality, { i18n: app.i18n, menu: new LocalPauseMenu() }),
+      new SquadOrderWidget(document, { i18n: app.i18n })],
   });
   app.hud.onStartClick(() => app.player.requestLock());
   app.hud.updateGame(0, app.game, true);
@@ -283,6 +292,9 @@ export function createGameplayRun(app, {
     app.gameViews = [];
     app.combat.dispose();
     unwatchSquad();
+    unwatchHero();
+    unwatchSkill();
+    orderKey.dispose();
     squad.dispose();
     app.squad = null;
     session.dispose();

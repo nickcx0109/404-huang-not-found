@@ -137,3 +137,27 @@ test('the solo setup strings exist in both languages', async () => {
     assert.ok(typeof en[key] === 'string' && en[key] !== '', 'en ' + key);
   }
 });
+
+test('the single-player hero, AI skill, squad line and pause-squad strings exist in both languages (G73, G74)', async () => {
+  const [{ zhTW }, { en }] = await Promise.all([
+    import('../web/js/i18n/locales/zh-TW.js'), import('../web/js/i18n/locales/en.js'),
+  ]);
+  const keys = ['solo.hero.label', 'solo.hero.note', 'solo.skill.label', 'solo.skill.novice', 'solo.skill.normal',
+    'solo.skill.expert', 'solo.skill.note.novice', 'solo.skill.note.normal', 'solo.skill.note.expert', 'solo.squad.one',
+    'solo.squad.many', 'pause.squad.join', 'pause.squad.leave', 'pause.squad.blocked'];
+  for (const key of keys) {
+    assert.ok(typeof zhTW[key] === 'string' && zhTW[key] !== '', 'zh-TW ' + key);
+    assert.ok(typeof en[key] === 'string' && en[key] !== '', 'en ' + key);
+  }
+  assert.ok(zhTW['solo.squad.many'].includes('{n}') && en['solo.squad.many'].includes('{n}'));
+});
+
+test('the follow / hold strings exist in both languages (G74b)', async () => {
+  const [{ zhTW }, { en }] = await Promise.all([
+    import('../web/js/i18n/locales/zh-TW.js'), import('../web/js/i18n/locales/en.js'),
+  ]);
+  for (const key of ['controls.key.g', 'controls.squadOrder', 'squad.order.hold', 'squad.order.follow', 'solo.squad.key', 'prompt.reviveFirst']) {
+    assert.ok(typeof zhTW[key] === 'string' && zhTW[key] !== '', 'zh-TW ' + key);
+    assert.ok(typeof en[key] === 'string' && en[key] !== '', 'en ' + key);
+  }
+});

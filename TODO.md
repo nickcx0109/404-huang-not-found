@@ -24,9 +24,10 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **G73 單機選角**：單機現在沒有選角，AI 照順序拿 B、C 的外觀，真人沒有 HUD 頭像（`PlayerStatus.hero` 單機是 null）。要讓真人自己選 A／B／C、AI 拿剩下的。起點：web/js/play/LocalTeammateViews.js、web/js/play/heroMotion.js 的 `assignHeroes`、web/js/ui/hud/PlayerStatus.js。（進行中：@kyle614，分支 feat/solo-ai-controls）
-- [~] **G74 單機 AI 隊友的進階控制**：遊戲中加入／移除 AI、給 AI 下指令、選 AI 技術等級（現在固定 `normal`，只能在 lobby 改數量）；開始畫面（`ChapterStartScreen`／`ContinueScreen`）顯示「帶 N 位 AI」。起點：web/js/bots/LocalSquad.js、web/js/ui/hud/SoloSetupScreen.js、web/js/bots/SkillProfile.js。（進行中：@kyle614，分支 feat/solo-ai-controls）
-- [~] **G78 `tools/perf/bench.mjs` 加 `--teammates`**：G70 的效能只用 `__gameDebug.squad().stats` 手動量；讓 bench 也能帶 AI 隊友，量 `BotSquad.update` 每步的時間。起點：tools/perf/bench.mjs、web/js/bots/LocalSquad.js。（進行中：@kyle614，分支 feat/solo-ai-controls）
+
+- [ ] **G79 線上的 AI 隊友指令「跟著我／守在這裡」**：G74b 只做單機。線上要新的 client 訊息（`{ t: 'action', kind: 'order' }`，`server/protocol/ClientMessages.js`）、`ActionRegistry` 新 handler、`SessionRoomGame` 給 `BotSquad.forRoom` 一個 `SquadOrder` 並用 `SquadOrder.equip` 包 brain，還要決定誰可以下令（房主？任何真人？每位 AI 跟各自的領隊？）。起點：specs/G73-G74-G78.md §11、web/js/bots/SquadOrder.js、server/game/SessionRoomGame.js。
+- [ ] **G80 線上的「AI 身手」**：組隊畫面讓房主選 AI 技術等級（`novice`／`normal`／`expert`），目前線上固定 `normal`（單機是 G74 的 `Settings.aiSkill`）。起點：web/js/ui/hud/TeamRoomScreen.js、server/game/SessionRoomGame.js（`BotSquad.forRoom` 的 `skill`）。
+- [ ] **G81 單機 AI 控制的小項目**（可以分開認領）：一位一位分開下令、「去那裡」「撿那個」這類指令；`ChapterTitleCard`（贏了一章直接進下一章的字卡）和 `LobbyScreen`（重新開始而這一關沒有章節時）也寫「帶 N 位 AI」；`BotSquad.add(id)`，讓遊戲中加 AI 時留下來的那位不用重新發現殭屍；被請走的 AI 把武器掉在地上；單人設定畫面「回到沒選角色」的按鈕；選角後要不要改開局武器（照故事 A 球棒、B 步槍、C 手槍，要先決定單機和線上是不是都要改）。起點：specs/G73-G74-G78.md §11。
 
 ## 介面與流程
 
@@ -49,6 +50,7 @@
 - [ ] **G75 單機清路障後殭屍尋路不更新**：單機清掉路障時 `installLevelFlow` 只藏模型，沒有 `pathFinder.invalidate()`（線上的 `RoomLevelFlow` 有）；G70 只在有 AI 時補（`LocalSquad.invalidatePaths`），沒有 AI 時殭屍可能還以為那裡過不去。先確認是不是真的會卡，再決定要不要改。起點：web/js/level/installLevelFlow.js、web/js/play/LocalMode.js 的 `_watchBarricades`、server/game/RoomLevelFlow.js。
 - [ ] **G76 檢查線上倒地隊友的顯示**：`RemotePlayerViews` 用 `record.alive !== false` 決定要不要畫，快照的 `alive` 是 `damageable.alive`（`SnapshotWriter`），倒地時就是 false，線上倒地的隊友可能是被藏起來、不是躺著。先在兩個瀏覽器確認，再決定怎麼改。單機的 G70 一律給 `alive: true`，沒有動線上。起點：web/js/play/RemotePlayerViews.js:58、server/game/SnapshotWriter.js:89。
 - [~] **G77 單機 AI 隊友要在瀏覽器實測**：G70 的程式只有單元測試和 Node 模擬，沒有在真的瀏覽器玩過。照 G70 spec 的〈手動〉清單走一遍：AI 跟隨、開槍聲音從位置來、Esc 暫停 AI 停住、救人、AI 倒地時出口沒有 E、清路障、換層到達（ch3 上樓三個人疊在樓梯口會不會卡）、電梯在有 AI 倒地時 departure 被丟掉後畫面長怎樣、換層和換章的帶東西、效能（`__gameDebug.squad().stats` 的 `maxMs`，目標平均每幀多 < 1 ms、最慢一步 < 4 ms；超過就依序降 `maxSightChecks`、把 `LocalSquad.STEP` 改 1/20）。起點：web/js/bots/LocalSquad.js、web/js/play/LocalMode.js。（進行中：@kyle614，分支 feat/solo-ai-controls）
+  - 12/7 在 main 上手動實測了一部分（2 位 AI、ch3）：有 AI 倒地時出口走不了；AI 把另一位 AI 救起來，並自己尋路約 40 m 走到真人旁；走樓梯到 ch3_2f，兩位 AI 都站在真人旁，AI 的血量（63）和繃帶有帶過去；`BotSquad` 一步最慢 4.7 ms（目標 4），平常 0.1～0.4 ms。**還沒驗證**：電梯在有 AI 倒地時的畫面、ch1→ch2 換章帶 AI、真正 60 fps 的手感、Esc 暫停。
 
 ## 其他
 
@@ -67,6 +69,9 @@
 
 ## 已完成
 
+- G74 單機 AI 隊友的進階控制（G74a、G74b）：設定畫面可以選 AI 身手（新手／一般／高手，`Settings.aiSkill`）；開始畫面寫「帶 N 位 AI 隊友」；暫停選單可以在遊戲中加入／請走 AI（沒人倒地時，數量寫回設定）；按 G 讓 AI「跟著我」或「守在這裡」（15 m 內的隊友倒地會去救）；有 AI 倒地擋住出口或電梯時，單機顯示「先救起倒地的隊友」。線上沒有指令（見下面的後續項目）。PR 待開
+- G73 單機選角：單人設定畫面多一排「你的角色」（A／B／C），AI 拿剩下的兩位，HUD 頭像和結算「你 · B」跟著出現；只是外觀，不改武器；沒選時和以前完全一樣（`Settings.soloHero`、`SoloHeroes`、`LocalSquad.setHero`）。PR 待開
+- G78 `tools/perf/bench.mjs --teammates N`：多跑一個看不見的單機 session 和 N 位 AI，輸出多 `teammates`（`BotSquad.update` 一步的 mean／p50／p95／max）（`TeammateBenchLoad`）。PR 待開
 - G70 單機的 AI 隊友：「單人模式」先到設定畫面選 0～2 個 AI（`Settings.aiTeammates`，預設 0，AI 算進人數，重新開始、換層、換章、下次開遊戲都記得）；AI 是單機 session 裡真的座位（`LocalSquad`），瀏覽器跑同一套 `BotSquad`／`TeammateBrain`，訊息經 `LocalSeatLink` 進 `RemoteController` 和 `ActionRegistry`（搬到 `web/js/seat/`，server 留 re-export），畫法用 `RemotePlayerViews`；有人倒地不能走出口、清路障或搭電梯（`TeamTravel`，和線上同一條）；到新的一層 AI 站在你旁邊；換層和換章帶血量和武器（`TeamCarry`、`TeammateCarryStore`，換章時倒地的 AI 重新開始）。尚未在真的瀏覽器實測，見 G77。直接合進 main
 - G72 AI 子彈不打到燃料桶：`ShotTargets.hazards()` 讓大腦讀得到會炸的桶（`BarrelHazard` 用遊戲真正的命中判定和 `blastRadius`），`BlastSafety` 在射線會先打中、爆炸碰得到隊友或自己的桶時不選那隻、扣扳機前再用現在的視角檢查，只剩那隻時 `ClearLineBehaviour` 橫向走開；`PlayerBrain` 不變；模擬器數 `fuelBlasts`／`aiFuelBlasts`。直接合進 main
 - G71 AI 隊友不在隊友旁邊引爆：Exploder 沒點燃時被打死不會爆，所以只擋「已點燃、爆炸碰得到隊友或自己」的那一隻（`BlastSafety`、`PlayerBrain.targetFilter`，sighting 多帶 `type`／`fusing`／`blastRadius`），別的殭屍照打；G50 模擬玩家不變。直接合進 main

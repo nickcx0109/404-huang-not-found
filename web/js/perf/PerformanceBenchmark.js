@@ -1,6 +1,7 @@
 import { FrameTimeStats } from '../core/FrameTimeStats.js';
 import { clampFrameTime } from '../core/frameTime.js';
 import { RemoteEnemyViews } from '../play/RemoteEnemyViews.js';
+import { TeammateBenchLoad } from './TeammateBenchLoad.js';
 
 const ZOMBIES = 40;
 const MAX_ZOMBIES = 80;
@@ -17,6 +18,10 @@ export class PerformanceBenchmark {
     // ?zombies=60 measures a bigger crowd; the default stays the same so old numbers still compare.
     const asked = Number(new URLSearchParams(globalThis.location?.search ?? '').get('zombies'));
     this.zombies = Number.isInteger(asked) && asked >= 1 && asked <= MAX_ZOMBIES ? asked : ZOMBIES;
+    // ?teammates=2 adds a hidden single-player session with AI teammates and times their BotSquad steps (G78).
+    const mates = Number(new URLSearchParams(globalThis.location?.search ?? '').get('teammates'));
+    const teammates = Number.isInteger(mates) && mates >= 1 && mates <= TeammateBenchLoad.MAX ? mates : 0;
+    this.load = teammates > 0 ? new TeammateBenchLoad({ level: app.level, collision: app.built.collision, count: teammates }) : null;
   }
 
   start() {
@@ -40,22 +45,30 @@ export class PerformanceBenchmark {
 
     let firstFrame;
     let previousFrame;
+    let sampling = false;
     const frame = (now) => {
       try {
         firstFrame ??= now;
         const time = (now - firstFrame) / 1000;
         if (previousFrame !== undefined && previousFrame - firstFrame >= WARMUP_MS) {
+          if (!sampling) {
+            sampling = true;
+            this.load?.startSampling();
+          }
           this.stats.record(now - previousFrame, app.stats.calls);
           if (this.stats.elapsedMs >= SAMPLE_MS) {
             window.__benchmark = {
               zombies: this.views.views.size,
               pixelRatio: app.stats.pixelRatio,
               ...this.stats.summary(),
+              ...(this.load ? { teammates: this.load.summary() } : {}),
             };
             return;
           }
         }
-        app.atmosphere.update(clampFrameTime((now - (previousFrame ?? now)) / 1000, 0.05), time);
+        const dt = clampFrameTime((now - (previousFrame ?? now)) / 1000, 0.05);
+        this.load?.update(dt);
+        app.atmosphere.update(dt, time);
         app.built.update(time);
         app._render(time);
         previousFrame = now;

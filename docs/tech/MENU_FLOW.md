@@ -12,7 +12,7 @@ flowchart TD
   Profile -- 否 --> Menu
   Name --> Menu[主選單]
   Menu --> Solo[單人模式]
-  Solo --> SoloSetup[單人設定<br>AI 隊友 0～2]
+  Solo --> SoloSetup[單人設定<br>角色・AI 隊友 0～2・AI 身手]
   Menu --> Multi[多人模式]
   Menu --> Settings[設定<br>語言、滑鼠靈敏度、音量、畫質]
   Menu -. 隱藏：2 秒內按 5 次 C .-> Chapter[選章節<br>demo 用]
@@ -271,7 +271,7 @@ flowchart TD
 
 ## 單機 AI 隊友（G70）
 
-主選單「單人模式」先到 `SoloSetupScreen`：標題、一排「AI 隊友：不帶／1 位／2 位」（`TeammatePicker`）、「開始」、「返回」。「開始」就是原本的單人模式（`#startStory`、選章節或直接開始，看 `chapters` 選項）；Esc 回主選單。預設「不帶」，進畫面時焦點在「開始」，所以「單人模式」→ Enter → Enter 跟以前一樣兩下開打。← → 在三個數量之間走。
+主選單「單人模式」先到 `SoloSetupScreen`：標題、一排「你的角色」三張卡（`SoloHeroPicker`，G73）、一排「AI 隊友：不帶／1 位／2 位」（`TeammatePicker`）、一排「AI 身手：新手／一般／高手」（`SkillPicker`，G74）、「開始」、「返回」。「開始」就是原本的單人模式（`#startStory`、選章節或直接開始，看 `chapters` 選項）；Esc 回主選單。預設「不帶」，進畫面時焦點在「開始」，所以「單人模式」→ Enter → Enter 跟以前一樣兩下開打。← → 在焦點所在的那一排裡走（角色卡片、數量按鈕、身手按鈕各一排），焦點在「開始」時 ← → 是選單的。
 
 - 數量存在 `Settings.aiTeammates`（0～2，預設 0），重新開始、換層、換章、重新整理都記得；只有 lobby 能改，開打之後改設定不生效。
 - 主選單連按 5 次 C 的選章節不經過設定畫面，用記住的數量。
@@ -282,3 +282,11 @@ flowchart TD
 |---|---|---|
 | `SoloSetupScreen` | `web/js/ui/hud/SoloSetupScreen.js` | 設定畫面；`onStart`／`onBack` 由 `MenuHud` 給 |
 | `TeammatePicker` | `web/js/ui/hud/menu/TeammatePicker.js` | 三顆數量按鈕，寫 `Settings.aiTeammates` |
+| `SettingChoicePicker` | `web/js/ui/hud/menu/SettingChoicePicker.js` | 一排互斥按鈕寫一個設定，說明可以跟著選到的值變；`TeammatePicker`、`SkillPicker` 繼承它 |
+| `SkillPicker` | `web/js/ui/hud/menu/SkillPicker.js` | 三顆身手按鈕，寫 `Settings.aiSkill` |
+| `SquadLine` | `web/js/ui/hud/logic/SquadLine.js` | 開始畫面 summary 後面的「帶 N 位 AI 隊友」 |
+| `SoloHeroPicker` | `web/js/ui/hud/menu/SoloHeroPicker.js` | 三張角色卡（沿用線上的 `HeroCard`），寫 `Settings.soloHero`；只是外觀 |
+
+## 單機暫停選單的 AI 隊友（G74）
+
+單人暫停選單（`LocalPauseMenu`）最上面兩顆：「加入一位 AI 隊友」「請一位 AI 隊友離開」，按了發 `SQUAD_JOIN_REQUESTED`／`SQUAD_LEAVE_REQUESTED`，由 `SquadCommands` 處理（見 GAMEPLAY.md〈G74〉）。兩顆一直都畫出來，0 位 AI 時「請走」是停用的、2 位時「加入」是停用的；只在遊戲進行中（`playing`／`wave-break`）可按；有人倒地或被撲倒時兩顆都停用，按鈕下面一行寫「有人倒地或被撲倒時，不能加入或請走 AI 隊友。」。按鈕狀態每次 HUD 讀狀態時更新（`PauseEntry.enabled(status)`），暫停時由 `SquadCommands` 在成功後讀一次。線上的暫停選單不變。遊戲中按 G 切換 AI 的「跟著我／守在這裡」（G74b），不在選單裡，見 GAMEPLAY.md〈G74〉。

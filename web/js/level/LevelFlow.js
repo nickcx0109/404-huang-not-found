@@ -127,6 +127,11 @@ export class LevelFlow {
     return true;
   }
 
+  /** True while the player stands in an exit that would take them now (not blocked, not one they just arrived in). */
+  waitingExit() {
+    return this.exits.some((exit) => exit.armed && !this.blocks.has(exit.marker.id) && this._distanceTo(exit.marker) <= exit.marker.r);
+  }
+
   /** A refused room transition may be retried after stepping out and back in. */
   cancelDeparture() {
     this._leaving = false;

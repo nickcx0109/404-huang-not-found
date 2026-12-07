@@ -116,3 +116,16 @@ test('clearing a block hides only the props bound to it, not neighbours inside i
   hideVisuals(root, new Aabb(-2, 0, -2, 2, 2, 2, 'block_to_floor2'));
   assert.deepEqual(root.children.map((o) => o.visible), [false, false, true, true, true]);
 });
+
+test('LevelFlow.waitingExit is true only in an exit that would take the player now', () => {
+  const { flow, body } = setup({ markers: [exit('to_floor2', 5, 0)] });
+  assert.equal(flow.waitingExit(), false, 'away from it');
+  body.x = 4.6;
+  assert.equal(flow.waitingExit(), true);
+  const arrived = setup({ markers: [exit('to_floor2', 0, 0)] });
+  assert.equal(arrived.flow.waitingExit(), false, 'an exit the player started in does not take them yet');
+  arrived.body.x = 3;
+  arrived.flow.update(0.1, false);
+  arrived.body.x = 0.2;
+  assert.equal(arrived.flow.waitingExit(), true, 'it does after they stepped out and back');
+});

@@ -18,6 +18,7 @@ export const CONTROL_ROWS = Object.freeze([
   { id: 'cycle', capKeys: ['controls.key.wheel'], labelKey: 'controls.cycle' },
   { id: 'throw', capKeys: ['controls.key.throwCombo'], labelKey: 'controls.throw' },
   { id: 'flashlight', capKeys: ['controls.key.f'], labelKey: 'controls.flashlight' },
+  { id: 'squadOrder', capKeys: ['controls.key.g'], labelKey: 'controls.squadOrder' },
   { id: 'menu', capKeys: ['controls.key.esc'], labelKey: 'controls.menu' },
 ].map(row => Object.freeze({ ...row, capKeys: Object.freeze(row.capKeys) })));
 
