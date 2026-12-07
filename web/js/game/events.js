@@ -33,6 +33,10 @@ export const EVENTS = Object.freeze({
   SQUAD_LEAVE_REQUESTED: 'game.squad-leave-requested',
   /** G in single player: { ownerId } asks the AI teammates to switch between following and holding here (G74b). */
   SQUAD_ORDER_REQUESTED: 'game.squad-order-requested',
+  /** T in single player: { ownerId } asks for the next order to go to the next AI teammate (all → AI 1 → AI 2 → all) (G81). */
+  SQUAD_ADDRESSEE_REQUESTED: 'game.squad-addressee-requested',
+  /** V in single player: { ownerId } asks the AI teammates to go where the crosshair points, or pick up the weapon it is on (G81). */
+  SQUAD_POINT_REQUESTED: 'game.squad-point-requested',
   FIRE_REQUESTED: 'player.fire-requested',
   RELOAD_REQUESTED: 'player.reload-requested',
   SWITCH_REQUESTED: 'player.switch-requested',

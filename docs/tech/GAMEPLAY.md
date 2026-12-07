@@ -172,7 +172,8 @@ classDiagram
 | 多型 hook | `Weapon.secondary`、`holster`、`progress`、`depleted`、`canAbsorb`、`absorb`、`refuses` 預設什麼都不做，`CarriedItem`、`Bandage` 覆寫；`LoadoutHolder`、Session、HUD 只呼叫介面，不判斷種類 |
 | Strategy（server 遊戲） | `Room` 持有一個 `RoomGame`，預設什麼都不做（只當大廳）；`SessionRoomGame` 繼承它，在房間開始時用 `createSession()` 跑同一套 `GameSession` |
 | Command／Registry（連線動作） | `ActionRegistry` 依 `action.kind` 找 `ActionHandler` 子類（`FireAction`、`SwitchAction`、`ReviveAction`…），轉成 Session 原本的 `*_REQUESTED` 命令，沒有 switch |
-| Strategy／State（AI 的行為清單） | `TeammateBrain.teammateBehaviours()` 是依優先順序的 `BotBehaviour` 清單；`HoldPositionBehaviour`（G74b，名字 `hold`）只在腦有 `SquadOrder` 且守點時才想做，`LeashedReviveBehaviour`／`LeashedRescueBehaviour` 繼承原本的救人／救被撲倒、名字不變 |
+| Strategy／State（AI 的行為清單） | `TeammateBrain.teammateBehaviours()` 是依優先順序的 `BotBehaviour` 清單；`HoldPositionBehaviour`（G74b，名字 `hold`）只在腦有 `SquadOrder` 且這位有要守的點時才想做，`FetchBehaviour`（G81，`fetch`）只在這位被叫去撿東西時想做，`LeashedReviveBehaviour`／`LeashedRescueBehaviour` 繼承原本的救人／救被撲倒、名字不變 |
+| Strategy（每位 AI 的指令，G81） | `SquadOrder` 每個 slot 一個 `MateOrder`：`FollowOrder`／`HoldOrder`／`GoToOrder`／`FetchOrder` 各自回答 `spot`／`anchor`／`item`；大腦和行為不判斷種類，新指令就是新子類 |
 | Decorator（目標） | `OrderedGoal` 包住 `FollowGoal`：跟隨時就是它，守點時改成守住的點；`SquadOrder.equip` 在腦建好後才包，`TeammateBrain.create` 一行都沒改 |
 | Adapter（單機座位） | `LocalSeatLink` 把 `BotSeat` 的 `input`／`action` 訊息接到單機頁面自己的 `GameSession`（`RemoteController.accept`、`ActionRegistry`），`BotSquad` 不知道自己在 server 還是在瀏覽器（G70） |
 | Observer（事件轉送） | `EventRelay` 訂閱 Session 的 EventBus，依 `RelayedEvent` 清單把事件抄成純資料送給房間裡每個人 |
@@ -640,6 +641,17 @@ stateDiagram-v2
 - **出口被倒地的 AI 擋住。** 單機有 AI 倒地時 `TeamTravel.canLeave` 為 false，出口和電梯都不動。`ReviveFirstPrompt`（`game/`）在「真人站在走得了的出口」或「剛被丟掉一次電梯出發（3 秒內）」，而且**唯一的原因是有 AI 倒地**（真人沒倒、手邊沒有可以救的人——那種情況有自己的「按住救人」提示）時，用 `PROMPT_CHANGED` 顯示「先救起倒地的隊友」。沒有 AI 時永遠不發事件。
 
 - **指令：跟著我／守在這裡（G74b）。** 單機按 **G**（`SquadOrderKey`，滑鼠鎖住時；`SQUAD_ORDER_REQUESTED`）讓全部 AI 在「跟著我」和「守在這裡」之間切換，`SquadCommands` 呼叫 `LocalSquad.toggleOrder()`（沒有 AI、不在 `playing`／`wave-break` 時什麼都不做）。守點 = 按下那一刻每位 AI 自己站的地方（`SquadOrder.hold(spots)`）。守點時：站著不動、一前一後看（slot 0 看原本的方向、slot 1 反方向）；殭屍進射程照樣打，交戰中「往目標前進」也只會往守點靠（`OrderedGoal`）；不撿東西；離守點 `SquadOrder.LEASH` = 15 m 內的隊友倒地或被撲倒才會過去救，救完走回來，繩外的（包括真人）不管，也不會自動改回跟隨；加減 AI、換層、換章、重新開始都回到跟隨。指令不經過訊息：它是真人對自己 AI 的設定（`LocalSquad.order`，每個大腦的 `order`），AI 照樣只用 `input`／`action`。server 的大腦沒有 `order`：`HoldPositionBehaviour.wants` 永遠 false、兩個 Leashed 子類別走 `super`，所以線上和 `tools/sim` 的結果不變（改前改後 `--level ch1 --runs 5` 的輸出一字不差）。HUD：`PlayerStatus` 隊友紀錄多 `order`，`SquadOrderWidget`（`SquadOrderLine` 決定字）在畫面中下寫「AI 隊友：守在這裡（G 改回跟著我）」，改回跟隨時「AI 隊友：跟著我」顯示 2 秒；設定的「操作」頁多一列 G；有 AI 時開始畫面的按鍵說明多「／G AI 跟著我／守在這裡」。
+
+### G81 單機 AI 指令：一位一位、去那裡、撿那個
+
+- **按鍵（滑鼠鎖住時，只有單機）。** `SquadOrderKey.standard()` 建三個 `SquadOrderKey`，每個一個鍵、一個事件：**G** `SQUAD_ORDER_REQUESTED`（照舊）、**T** `SQUAD_ADDRESSEE_REQUESTED`（下一個指令給誰：全部 → AI 1 → AI 2 → 全部）、**V** `SQUAD_POINT_REQUESTED`（去準星指的地方／撿準星指的武器）。T、V 沒有別的地方用（`test/ControlsReference.test.js` 檢查），設定的「操作」頁多兩列。`SquadCommands` 收到後呼叫 `LocalSquad.cycleAddressee()`／`toggleOrder()`／`pointAt(aim)`；V 的 `aim` 由 `LocalMode` 給：先 `combat.updateAim()`（和開槍一樣從相機寫 `ctx.aim`）再讀 `ctx.aim`。
+- **給誰（`LocalSquad.addressee`）。** `null` = 全部（每一局開始、加減 AI 後都回到全部），否則是一位 AI 的 slot。**選「全部」時 G 和以前一模一樣**：有任何 AI 在指令下就全部跟著我，否則每位守在自己站的地方；選了一位時 G 只切換那一位（跟著我 ↔ 守在它現在的位置）。
+- **V。** `PointedTarget.find(aim, { collision, pickups, floorY })`（純邏輯）：視線在牆前經過地上武器 0.9 m 內 → 撿那個（最近的一把）；否則視線碰到地板的點（地板高度 = 真人腳下）→ 去那裡；看牆或平視就取牆前 0.6 m 的地面；看天空或超過 40 m 什麼都不做。撿：給選中的那位，選「全部」時給離武器最近、站著的 AI（`FetchOrder`）。去那裡：選中的那位站在那一點；選「全部」時兩位一左一右各 0.8 m（穿牆就站在那一點），面向真人看的方向（`GoToOrder`）。
+- **指令物件（Strategy）。** `SquadOrder` 改成每個 slot 一個 `MateOrder`（`bots/orders/MateOrder.js`）：`FollowOrder`、`HoldOrder(spot)`、`GoToOrder(spot)`（繼承 `HoldOrder`，只是名字不同）、`FetchOrder(item)`。每個只回答三件事：`spot`（要守的點）、`anchor`（救人的 15 m 繩子量哪裡）、`item`（要撿的東西）。大腦只問 `SquadOrder.spotFor(slot)`／`itemFor(slot)`／`reaches(slot, point)`，不問種類。`hold(spots)`／`follow()` 照舊是全隊；`give(slot, order)`／`follow(slot)` 只對一位。`holding` = 有任何 AI 不是跟隨（給 G 用）。
+- **大腦怎麼做。** 行為清單多一個 `FetchBehaviour`（名字 `fetch`），放在 `investigate` 和 `hold` 之間：只有被叫去撿東西的那位想做；走過去（8 m 外會衝刺），到了伸手範圍按一次 E（和 `LootBehaviour` 同一套，`ObjectiveHandsReflex` 照樣不讓它碰任務物件），然後自己把指令改回跟隨；20 秒還沒到就放棄、改回跟隨。去那裡 = 守那個點：`OrderedGoal` 走過去、`HoldPositionBehaviour`（現在只看「這位有沒有要守的點」）站著看，打殭屍、救 15 m 內的人照舊（`LeashedReviveBehaviour`／`LeashedRescueBehaviour` 也是看這一位有沒有點，所以另一位跟著我的 AI 不受繩子限制）。撿東西時不綁繩子。server 的大腦沒有 `order`，`FetchBehaviour` 永遠不想做；`tools/sim/run.mjs --level ch1 --runs 5`（也加 `--teammates 2`、ch3）改前改後輸出一字不差。
+- **HUD。** `LocalSquad._tagOrders` 把每位 AI 的 `order`（`follow`／`hold`／`goto`／`fetch`）和 `addressed` 寫在 player 上（每一步都寫，因為撿完是大腦自己改的），`PlayerStatus` 隊友紀錄多 `addressed`。`SquadOrderLine`：全部守點 →「AI 隊友：守在這裡（G 改回跟著我）」、從有指令回到全部跟隨 →「AI 隊友：跟著我」2 秒（都和以前一樣）；指令不一樣、有人去某處或去撿、或 T 選了一位時，改成一位一位寫：「AI 隊友　AI 1：守在指定地點　▶AI 2：跟著我（T 換下令對象）」（▶ 是下一個指令的對象）。`SquadOrderWidget` 比整行字（`signature`）有沒有變才改 DOM。
+- **做不到的。** 「撿那個」只認地上的武器／道具（`PickupField`）：彈藥箱（`AmmoCrateField`）和任務物件（油桶、鑰匙卡）不算，前者 AI 自己會在彈藥少時去拿，後者 G51 就規定 AI 不碰。按 E 是遊戲本來的 E：撿的是伸手範圍內**最近**的那一把，兩把疊在一起時不一定是指的那把。
+- **測試**：`MateOrders.test.js`（指令、`PointedTarget`、`FetchBehaviour`）、`LocalSquad.test.js`（T、一位的 G、V 去那裡真的走到並守住、V 撿真的撿起來）、`SquadCommands.test.js`、`SquadOrderKey.test.js`、`SquadOrderLine.test.js`、`ControlsReference.test.js`。
 
 ## 新增 HUD 元件
 

@@ -96,7 +96,11 @@ export class PlayerStatus {
      * 「你」), weapon is the id of the weapon fired or swung most, or null.
      */
     this.results = [];
-    /** The other players as plain records { id, name, health, maxHealth, down, healing, hero }; hero is the one they picked online, else null. */
+    /**
+     * The other players as plain records { id, name, health, maxHealth, down, pinned, healing, hero, order, addressed };
+     * hero is the one they picked online, else null; order (the kind, G74b/G81) and addressed (the next order is for
+     * this AI, G81) are single player's AI labels, null / false for anyone else.
+     */
     this.mates = [];
   }
 
@@ -222,7 +226,7 @@ export class PlayerStatus {
     let count = 0;
     for (const other of context.players) {
       if (other === player) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null, order: null });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null, order: null, addressed: false });
       const rawName = other.name ?? other.id;
       // Names are formatted only when the player or the raw name changes, not every frame.
       if (mate.id !== other.id || this.#mateNames[count] !== rawName) {
@@ -236,6 +240,7 @@ export class PlayerStatus {
       mate.pinned = Boolean(other.pinned);
       mate.hero = other.hero ?? null;
       mate.order = other.order ?? null;
+      mate.addressed = Boolean(other.addressed);
       mate.healing = TeamPresentation.carriesHealing(other.weapons?.weapons);
       count++;
     }

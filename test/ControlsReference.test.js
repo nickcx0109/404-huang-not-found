@@ -12,7 +12,7 @@ const source = path => readFileSync(new URL(`../web/js/${path}`, import.meta.url
 
 test('the sheet lists these rows, in this order', () => {
   assert.deepEqual(ControlsReference.standard().rows().map(row => row.id),
-    ['move', 'look', 'sprint', 'jump', 'fire', 'secondary', 'reload', 'interact', 'holdInteract', 'slots', 'cycle', 'throw', 'flashlight', 'squadOrder', 'menu']);
+    ['move', 'look', 'sprint', 'jump', 'fire', 'secondary', 'reload', 'interact', 'holdInteract', 'slots', 'cycle', 'throw', 'flashlight', 'squadOrder', 'squadAddressee', 'squadPoint', 'menu']);
   assert.ok(Object.isFrozen(CONTROL_ROWS));
 });
 
@@ -26,7 +26,7 @@ test('every row key exists in both locales', () => {
 
 test('describe gives translated words with no key left over', () => {
   const rows = ControlsReference.standard().describe(new I18n());
-  assert.equal(rows.length, 15);
+  assert.equal(rows.length, 17);
   assert.deepEqual(rows[0], { id: 'move', caps: ['W A S D', '↑ ↓ ← →'], label: '移動' });
   for (const row of rows) {
     for (const text of [row.label, ...row.caps]) assert.ok(!text.startsWith('controls.'), text);
@@ -39,6 +39,20 @@ test('the rows still match the input code', () => {
   const combat = source('player/PlayerCombat.js');
   for (const text of ["'KeyR'", "'KeyE'", 'Digit[1-9]', 'event.button === 2', "'wheel'"]) assert.ok(combat.includes(text), text);
   assert.ok(source('player/SquadOrderKey.js').includes("'KeyG'"), 'G is the squad order key');
+  assert.ok(source('player/SquadOrderKey.js').includes("'KeyT'"), 'T chooses who the next order is for (G81)');
+  assert.ok(source('player/SquadOrderKey.js').includes("'KeyV'"), 'V is go there / pick that up (G81)');
+});
+
+test('the squad keys T and V are bound by nothing else in the game (G81)', () => {
+  const others = ['PlayerController.js', 'player/PlayerCombat.js', 'App.js', 'gameplayKeyPolicy.js', 'level/installLevelFlow.js',
+    'play/installGameplay.js'];
+  for (const file of others) {
+    const text = source(file);
+    for (const code of ["'KeyT'", "'KeyV'", 'KeyT:', 'KeyV:']) assert.ok(!text.includes(code), `${file} uses ${code}`);
+  }
+  for (const code of ['KeyT', 'KeyV']) {
+    assert.equal(allowsGameplayKey(code, { play: true, debug: true, pointerLocked: true }), false, `${code} is not a page key`);
+  }
   assert.equal(LOADOUT_SLOTS.length, 7);
   assert.equal(LOADOUT_SLOTS[4], 'throwable');
   assert.equal(allowsGameplayKey('KeyF', { play: true, debug: false, pointerLocked: true }), true);

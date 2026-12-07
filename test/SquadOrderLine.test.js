@@ -19,7 +19,8 @@ test('holding keeps its line up; going back to following shows its line for two 
   const line = new SquadOrderLine();
   assert.deepEqual({ ...line.update(hold, 0) }, { key: 'squad.order.hold', visible: true });
   assert.deepEqual({ ...line.update(hold, 100) }, { key: 'squad.order.hold', visible: true }, 'for as long as they hold');
-  assert.deepEqual({ ...line.update([{ order: 'hold' }, { order: 'follow' }], 1) }, { key: 'squad.order.hold', visible: true }, 'one holding is enough');
+  // G81: one holding and one following is no longer "they hold"; the line names each (see the per-AI tests below).
+  assert.deepEqual({ ...line.update([{ order: 'hold' }, { order: 'follow' }], 1) }, { key: 'squad.order.each', visible: true }, 'one holding still shows a line');
   assert.deepEqual({ ...line.update(follow, 0) }, { key: 'squad.order.follow', visible: true });
   assert.equal(line.update(follow, 1.9).visible, true);
   assert.equal(line.update(follow, 0.2).visible, false, 'two seconds later it is gone');
@@ -32,6 +33,46 @@ test('holding again during the follow line replaces it', () => {
   line.update(follow, 0);
   assert.equal(line.update(hold, 0.5).key, 'squad.order.hold');
   assert.equal(line.update(hold, 10).key, 'squad.order.hold');
+});
+
+const ai = (name, order, addressed = false) => ({ name, order, addressed });
+
+test('different orders, going somewhere, fetching or a chosen AI name each AI (G81)', () => {
+  const zh = new I18n();
+  const en = new I18n({ locale: 'en' });
+  const line = new SquadOrderLine();
+  assert.deepEqual({ ...line.update([ai('AI 1', 'goto'), ai('AI 2', 'follow')], 0) }, { key: 'squad.order.each', visible: true });
+  assert.equal(line.text(zh), 'AI 隊友　AI 1：守在指定地點　AI 2：跟著我');
+  assert.equal(line.text(en), 'AI teammates — AI 1: holding there · AI 2: following');
+  line.update([ai('AI 1', 'fetch'), ai('AI 2', 'hold')], 0);
+  assert.equal(line.text(zh), 'AI 隊友　AI 1：去撿東西　AI 2：守在這裡');
+  assert.equal(line.update([ai('AI 1', 'goto'), ai('AI 2', 'goto')], 0).key, 'squad.order.each', 'all sent somewhere is still each');
+  line.update([ai('AI 1', 'follow'), ai('AI 2', 'follow', true)], 0);
+  assert.equal(line.text(zh), 'AI 隊友　AI 1：跟著我　▶AI 2：跟著我（T 換下令對象）', 'T chose AI 2');
+  assert.equal(line.text(en), 'AI teammates — AI 1: following · ▶ AI 2: following (T: next)');
+});
+
+test('everyone holding is still the old one-line hold, and all following after any order shows the follow line', () => {
+  const line = new SquadOrderLine();
+  line.update([ai('AI 1', 'goto'), ai('AI 2', 'follow')], 0);
+  assert.equal(line.update([ai('AI 1', 'follow'), ai('AI 2', 'follow')], 0).key, 'squad.order.follow');
+  assert.equal(line.text(new I18n()), 'AI 隊友：跟著我');
+  line.update([ai('AI 1', 'hold'), ai('AI 2', 'hold')], 3);
+  assert.equal(line.text(new I18n()), 'AI 隊友：守在這裡（G 改回跟著我）');
+  const fresh = new SquadOrderLine();
+  fresh.update([ai('AI 1', 'follow', true)], 0);
+  assert.equal(fresh.update([ai('AI 1', 'follow')], 0).key, null, 'only choosing someone and back gives no follow line');
+});
+
+test('the signature changes whenever the words would', () => {
+  const line = new SquadOrderLine();
+  line.update([ai('AI 1', 'goto'), ai('AI 2', 'follow')], 0);
+  const first = line.signature;
+  line.update([ai('AI 1', 'goto'), ai('AI 2', 'fetch')], 0);
+  assert.notEqual(line.signature, first);
+  const second = line.signature;
+  line.update([ai('AI 1', 'goto'), ai('AI 2', 'fetch')], 0);
+  assert.equal(line.signature, second);
 });
 
 function fakeNode(tag) {
