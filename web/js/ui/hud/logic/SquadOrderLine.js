@@ -5,9 +5,9 @@ const SQUAD_KIND_KEY = Object.freeze({
 });
 
 /**
- * Which line the single-player HUD shows about the AI teammates' orders (G74b), and for how long. While every AI
+ * Which line the HUD shows about the AI teammates' orders (G74b; online from G79), and for how long. While every AI
  * told anything is told to hold, 「守在這裡」 stays up; when they are all told to follow again, 「跟著我」 shows for a
- * moment and goes; before the person ever gave an order, and online (the records have no `order`), nothing shows.
+ * moment and goes; before anyone ever gave an order (the records have no `order`), nothing shows.
  * From G81, when the AIs do different things, one of them goes somewhere or fetches something, or T chose one AI for
  * the next order, the line names each AI and what it does instead (`squad.order.each`, the words from `text`). No DOM.
  */

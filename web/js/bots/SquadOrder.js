@@ -4,10 +4,11 @@ import { FollowOrder, HoldOrder } from './orders/MateOrder.js';
 const FOLLOWING = new FollowOrder();
 
 /**
- * What a single-player person told the AI teammates (G74b, per AI from G81). Each AI, by its `slot`, has one
- * MateOrder: follow me (the default, G51's FollowGoal), hold here, go there, pick that up. Holding and going there
- * keep the AI to a spot: it still fights, and walks off the spot only to revive or shoot free a teammate within
- * `leash` metres of it. Shared by the squad's brains; a brain without one (the server's) behaves exactly as before.
+ * What the people told the AI teammates (G74b, per AI from G81). Each AI, by its `slot`, has one MateOrder: follow
+ * me (the default, G51's FollowGoal), hold here, go there, pick that up. Holding and going there keep the AI to a
+ * spot: it still fights, and walks off the spot only to revive or shoot free a teammate within `leash` metres of it.
+ * Shared by the squad's brains: single player's LocalSquad owns one, and an online room's RoomSquadOrder owns one
+ * (G79, the squad-wide follow / hold only). A brain without one (the simulator's) behaves exactly as before.
  *
  * The squad-wide G key keeps its two states: `hold(spots)` gives every AI a hold, `follow()` takes every order back.
  * `give(slot, order)` / `follow(slot)` tell one AI only.

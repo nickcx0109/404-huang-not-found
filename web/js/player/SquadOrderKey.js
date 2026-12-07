@@ -1,10 +1,11 @@
 import { EVENTS } from '../game/events.js';
 
 /**
- * One single-player key for the AI teammates' orders, while the mouse is locked: by default G, follow me / hold here
- * (G74b). `standard()` makes the three keys of G81: G, T (who the next order is for) and V (go there / pick that up);
- * each instance owns one key and one event. It only announces the request; SquadCommands decides. Not part of
- * PlayerCombat because that class is shared with online play, where these keys do nothing.
+ * One key for the AI teammates' orders, while the mouse is locked: by default G, follow me / hold here (G74b).
+ * `standard()` makes single player's three keys of G81: G, T (who the next order is for) and V (go there / pick that
+ * up); each instance owns one key and one event. It only announces the request: in single player SquadCommands
+ * decides; online (G79) OnlineMode makes the G key alone and ActionForwarder sends the request to the server as an
+ * `order` action. Not part of PlayerCombat because T and V exist in single player only.
  */
 export class SquadOrderKey {
   static CODE = 'KeyG';
