@@ -109,7 +109,7 @@
 - G64 第一章清空一區後先安靜 18 秒再開始一批一批來，每批數量和同時上限照人數算：`EncounterZones` 用模擬時間記每區清空的時間，期間 `trickle` 是 `QuietTrickle`（`ZoneRamp` 回 0 隻）；`ZoneSettings` 讀 `ZoneTrickle`（`quietSeconds`、`perExtraPlayer`，沒寫就是 0）；單人每批 4 隻、最多 8 隻，每多一人 +3／+6（3 人 10／20），數值在 `ch1.json` 的 `horde.zones.trickle`，第二、三章不變（PR #153）
 - G63 第一章清空一區後改成每 6 秒一批 10 隻、場上最多 20 隻，拿掉「這一區安全了」HUD 提示：`HordeRamp.batch()`（基底 1）、`ZoneRamp` 清空區直接用 `trickle` 的 `maxAlive`／`interval`／`batch`（`ch1.json` 的 `horde.zones.trickle`，`ZoneSettings` 驗 `batch`），`AmbientHordeDirector` 間隔到時一次生到 `ramp.batch()` 隻、滿了或沒點就提早收；`EVENTS.ZONE_CLEARED` 與線上轉發保留（PR #152）
 - G47 第一章改成「一區一區清」：`horde.zones` 把路切成五區，`EncounterZones` 看最前面玩家走到哪一區、這區的固定群放完且活著的剩 2 隻以下就算清空（發 `ZONE_CLEARED`，HUD 提示「這一區安全了，往前走」），`ZoneRamp`（`HordeRamp` 的 Decorator）把清空區的隨機細流壓成最多 2 隻、每 6 秒一隻，`AmbientHordeDirector` 沒加判斷；`ZoneSettings`；單機和線上同一套，`EventRelay` 轉給線上玩家；每區群的大小和強度沿用 G54 的 `ambush` 與 `HordeRamp`（PR #151）
-- C8a 第二章→第三章過場換成 AI 短片：c3_01–c3_04、c3_06、c3_08 用分鏡圖當第一格以 Wan 2.2 生成（每鏡 6 個種子挑一個），RelayVSR 放大、FILM 補到 32 fps，剪成鏡頭秒數的 1280×720 H.264（共約 9.4 MB）；c3_05、c3_07 每個種子都多出劇本沒有的人，先留原本的靜態圖（PR #<n>）
+- C8a 第二章→第三章過場換成 AI 短片：c3_01–c3_04、c3_06、c3_08 用分鏡圖當第一格以 Wan 2.2 生成（每鏡 6 個種子挑一個），RelayVSR 放大、FILM 補到 32 fps，剪成鏡頭秒數的 1280×720 H.264（共約 9.4 MB）；c3_05、c3_07 每個種子都多出劇本沒有的人，先留原本的靜態圖（PR #169）
 - C7e 過場 4 補兩張分鏡：c4_02 火箭全景（5 秒，由左往右搖）、c4_08 老黃被抓（3 秒），`storyboard/ch4` 的舊檔照畫面內容改名成 01–10 對上劇本鏡號；`boss.json` 十鏡齊全，約 32 秒（PR #147）
 - C7d 接上 Boss 登場和結局過場的觸發點：Boss 出現時（新事件 `BOSS_APPEARED`）播 `boss.json`、全破前播 `ending.json`；單機才播，線上不播，每段每次進頁面只播一次，播的時候遊戲停住（PR #146）
 - G58 頂樓只留 Boss：拿掉 ch3_roof.json 的 stream 區塊（原本被 BossObjective.ownsSpawning 擋住、從沒跑過），測試改成頂樓不湧怪
