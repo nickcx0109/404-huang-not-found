@@ -20,7 +20,7 @@ class SeatTrack {
     this.controller = controller;
     this.prev = { x: 0, y: 0, z: 0, yaw: 0 };
     this.cur = { x: 0, y: 0, z: 0, yaw: 0 };
-    this.record = { id, x: 0, y: 0, z: 0, yaw: 0, downed: false, alive: true, weapon: '' };
+    this.record = { id, x: 0, y: 0, z: 0, yaw: 0, downed: false, pinned: false, alive: true, weapon: '' };
     this.reset();
   }
 
@@ -55,6 +55,7 @@ class SeatTrack {
     else if (turn < -Math.PI) turn += TAU;
     record.yaw = prev.yaw + turn * alpha;
     record.downed = Boolean(player?.downed);
+    record.pinned = Boolean(player?.pinned);
     record.weapon = player?.weapons.current?.id ?? '';
     return record;
   }
@@ -450,7 +451,7 @@ export class LocalSquad {
     return Math.min(1, this._acc / LocalSquad.STEP);
   }
 
-  /** One record per AI { id, x, y, z, yaw, downed, alive, weapon }, between the last two steps; the same array every call. */
+  /** One record per AI { id, x, y, z, yaw, downed, pinned, alive, weapon }, between the last two steps; the same array every call. */
   poses() {
     const alpha = this.alpha;
     this._poses.length = 0;
