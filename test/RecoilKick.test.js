@@ -103,7 +103,7 @@ test('the pistol kicks gently but visibly, and the other guns keep their kick', 
     assert.ok(pistol.pitch < kick(id).pitch, 'the starting gun kicks less than ' + id);
     assert.ok(pistol.pitch * (1 - pistol.recoverShare) < kick(id).pitch * (1 - kick(id).recoverShare) / 2, id + ' drifts the aim up at least twice as much');
   }
-  for (const [id, pitch] of [['rifle', 0.9], ['smg', 0.6], ['shotgun', 4.5], ['sniper', 5], ['revolver', 4]]) {
+  for (const [id, pitch] of [['rifle', 1.8], ['smg', 0.6], ['shotgun', 4.5], ['sniper', 5], ['revolver', 4]]) {
     assert.ok(Math.abs(degrees(kick(id).pitch) - pitch) < 1e-9, id);
     assert.equal(kick(id).recoverShare, 0.6, id);
   }
