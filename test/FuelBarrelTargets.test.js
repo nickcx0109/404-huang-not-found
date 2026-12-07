@@ -90,3 +90,41 @@ test('shotgun pellets set each barrel off once', () => {
   assert.deepEqual(explosions, ['fuel_01', 'fuel_02'], 'eight pellets down the same line: one blast for each of the two barrels');
   assert.equal(field.usable, 0);
 });
+
+test('hazards lists the barrels that can still go off, with the game own hit test and blast radius', () => {
+  const { field, targets } = setup();
+  const [first, second] = targets.hazards();
+  assert.deepEqual([first.id, first.x, first.z, first.blastRadius], ['fuel_01', 0, 0, field.rules.blastRadius]);
+  assert.equal(second.id, 'fuel_02');
+  const origin = { x: 0, y: 0.5, z: -5 };
+  const along = { x: 0, y: 0, z: 1 };
+  assert.equal(first.hit(origin, along, 20), first.targets.shotDistance(field.barrels[0], origin, along, 20));
+  assert.equal(first.hit(origin, along, 20), 5 - field.rules.shotRadius, 'enters the box at its near face');
+  assert.equal(first.hit(origin, { x: 0.3, y: 0, z: 1 }, 20), Infinity, 'a bullet 1.5 m wide of it misses');
+  assert.equal(first.hit(origin, along, 3), Infinity, 'out of range');
+  field.barrels[0].destroy();
+  assert.deepEqual(targets.hazards().map(hazard => hazard.id), ['fuel_02'], 'a destroyed barrel is gone');
+});
+
+test('hazards follow a barrel on a back, and shotDistance skips the carrier own barrel', () => {
+  const { field, targets } = setup();
+  const barrel = field.barrels[0];
+  barrel.liftBy('p1');
+  barrel.follow({ x: 4, z: 2 });
+  const hazard = targets.hazards().find(h => h.id === 'fuel_01');
+  assert.deepEqual([hazard.x, hazard.z], [4, 2]);
+  const origin = { x: 4, y: 1, z: -5 };
+  const along = { x: 0, y: 0, z: 1 };
+  assert.ok(Number.isFinite(hazard.hit(origin, along, 20, 'p2')), 'someone else hits it at back height');
+  assert.equal(hazard.hit(origin, along, 20, 'p1'), Infinity, 'not its carrier');
+  assert.equal(hazard.hit({ ...origin, y: 0.3 }, along, 20, 'p2'), Infinity, 'below the back box');
+});
+
+test('ShotTargets.hazards gathers from the providers that have them and shotDistance keeps nearestShot the same', () => {
+  const { targets } = setup();
+  targets.add({ nearestShot: () => null });
+  assert.equal(targets.hazards().length, 2);
+  const shot = targets.nearest({ x: 0, y: 0.5, z: -5 }, { x: 0, y: 0, z: 1 }, 20);
+  assert.equal(shot.targetId, 'fuel_01');
+  assert.equal(shot.distance, 5 - 0.35);
+});

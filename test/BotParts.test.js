@@ -197,3 +197,12 @@ test('SessionSeatView.mates lists the other seats and objectiveOffered asks the 
   session.objective = null;
   assert.equal(view.objectiveOffered(), false);
 });
+
+test('SessionSeatView.hazards reads what the session shot targets say can go off', async () => {
+  const { SessionSeatView } = await import('../web/js/bots/SessionSeatView.js');
+  const hazards = [{ id: 'fuel_01', x: 1, z: 2, blastRadius: 3 }];
+  const session = { context: { shotTargets: { hazards: () => hazards } } };
+  const view = new SessionSeatView(session, 'p1', { x: 0, z: 0 }, { stamina: {} });
+  assert.equal(view.hazards(), hazards);
+  assert.deepEqual(new SessionSeatView({ context: {} }, 'p1', { x: 0, z: 0 }, { stamina: {} }).hazards(), []);
+});

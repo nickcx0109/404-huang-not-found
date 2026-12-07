@@ -52,6 +52,11 @@ export class SessionSeatView {
     });
   }
 
+  /** The things a bullet can set off (fuel barrels): see ShotTargets#hazards. Read only. */
+  hazards() {
+    return this.session.context.shotTargets?.hazards() ?? [];
+  }
+
   /** Every item spot of the level: guns, melee, healing and throwables on the ground, and ammo boxes. */
   items() {
     const pickups = this.session.pickups;
