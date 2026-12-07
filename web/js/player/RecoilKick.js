@@ -31,7 +31,8 @@ export class RecoilKick {
     return new RecoilKick(events, ownerId, options)
       // The pistol jumps visibly but comes back almost whole before the next shot (0.4 s): 3.8 degrees up (the view peaks near 2.3 while it is already coming back), 80% returns.
       .register('pistol', { pitch: 3.8, yaw: 0.8, recoverShare: 0.8 })
-      .register('rifle', { pitch: 0.9, yaw: 0.35 })
+      // The rifle fires about ten rounds a second: 1.8 degrees a shot walks the aim up about 7 degrees a second of full auto.
+      .register('rifle', { pitch: 1.8, yaw: 0.6 })
       .register('smg', { pitch: 0.6, yaw: 0.45 })
       .register('shotgun', { pitch: 4.5, yaw: 0.8 })
       .register('sniper', { pitch: 5, yaw: 0.6 })
