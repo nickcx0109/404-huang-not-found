@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { createSession } from '../../web/js/game/createSession.js';
 import { WaveDirector } from '../../web/js/game/WaveDirector.js';
+import { seededRandom } from '../../web/js/core/seededRandom.js';
 
 const { values } = parseArgs({
   options: {
@@ -33,23 +34,12 @@ class IdleDirector extends WaveDirector {
   nextSpawn() { return false; }
 }
 
-function seeded(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6D2B79F5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const level = JSON.parse(readFileSync(new URL(`../../web/levels/${values.level}.json`, import.meta.url), 'utf8'));
 const spawn = level.spawns.players[0];
 const players = Array.from({ length: playerCount }, (_, index) => ({
   id: 'p' + (index + 1), controller: { x: spawn.x + index * 1.2, y: 0, z: spawn.z, yaw: 0 },
 }));
-const rng = seeded(11);
+const rng = seededRandom(11);
 const session = createSession(level, { players, rng });
 session.director = new IdleDirector();
 const ctx = session.context;
