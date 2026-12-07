@@ -24,7 +24,7 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **G70 單機的 AI 隊友**：G51 只做了線上房間（一個人要先建立隊伍）。單機要能加 AI：LocalMode 多座位（CombatPlayer + 一般 controller）、用 RemotePlayerViews 的方式畫隊友、在瀏覽器跑 BotSquad 的 TeammateBrain、CarryOverState 帶多人。起點：docs/tech/GAMEPLAY.md〈G51 AI 隊友〉、web/js/play/installGameplay.js、server/game/BotSquad.js。（進行中：@kyle614，分支 feat/local-ai-teammate）
+- [~] **G70b 單機 AI 隊友帶東西換層、換章**：G70a 之後 AI 每到新的一層／新的一章都是全新的（滿血、手槍＋球棒）。要讓 AI 的血量和武器跟著走：`TeamCarry`、`TeammateCarryStore`、`PartyCarryStore`、`travelTo`、`ChapterAdvance`，規則和線上一樣（換層全隊都活著才能走所以都帶；換章站著的帶、倒地的重新開始）。起點：web/js/bots/LocalSquad.js、web/js/level/CarryOverStore.js、server/game/SessionRoomGame.js 的 changeLevel。（進行中：@kyle614，分支 feat/local-ai-teammate）
 
 ## 介面與流程
 
@@ -62,6 +62,7 @@
 
 ## 已完成
 
+- G70a 單機的 AI 隊友：「單人模式」先到設定畫面選 0～2 個 AI（`Settings.aiTeammates`，預設 0，重新開始、換層、換章、下次開遊戲都記得）；AI 是單機 session 裡真的座位（`LocalSquad`），瀏覽器跑同一套 `BotSquad`／`TeammateBrain`，訊息經 `LocalSeatLink` 進 `RemoteController` 和 `ActionRegistry`（搬到 `web/js/seat/`，server 留 re-export），畫法用 `RemotePlayerViews`；有人倒地不能走出口、清路障或搭電梯（`TeamTravel`，和線上同一條）；到新的一層 AI 站在你旁邊。PR 待開
 - G72 AI 子彈不打到燃料桶：`ShotTargets.hazards()` 讓大腦讀得到會炸的桶（`BarrelHazard` 用遊戲真正的命中判定和 `blastRadius`），`BlastSafety` 在射線會先打中、爆炸碰得到隊友或自己的桶時不選那隻、扣扳機前再用現在的視角檢查，只剩那隻時 `ClearLineBehaviour` 橫向走開；`PlayerBrain` 不變；模擬器數 `fuelBlasts`／`aiFuelBlasts`。PR 待開
 - G71 AI 隊友不在隊友旁邊引爆：Exploder 沒點燃時被打死不會爆，所以只擋「已點燃、爆炸碰得到隊友或自己」的那一隻（`BlastSafety`、`PlayerBrain.targetFilter`，sighting 多帶 `type`／`fusing`／`blastRadius`），別的殭屍照打；G50 模擬玩家不變。PR 待開
 - G51 AI 隊友：組隊畫面房主可以「新增 AI 隊友」（最多補滿 3 人，真人加入會頂掉 AI）；AI 是房間裡真的座位，server 用 G50 的大腦（TeammateBrain、BotSquad）只送 input／action，跟著真人、打殭屍、救倒地和被撲倒的隊友，不完成關卡目標；tools/sim 加 --teammates。單機另見 G70（直接合進 main）
