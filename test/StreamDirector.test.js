@@ -208,7 +208,7 @@ test('chapter 2 streams zombies at a lower density than chapter 1; chapter 3 is 
   const settings = new StreamSettings(ch2.stream);
   // Compared with chapter 1's ambient horde before G54: chapter 1 now keeps a thin trickle and fixed groups instead.
   assert.ok(settings.maxAlive < LEGACY_CH1_HORDE.maxAlive);
-  assert.ok(settings.spawnInterval > LEGACY_CH1_HORDE.spawnInterval);
+  // G90: chapter 2 spawns ten times faster than it used to (0.14 s), but the cap on how many are alive still keeps it thinner.
   assert.ok(ch2.stream.perExtraPlayer < LEGACY_CH1_HORDE.perExtraPlayer);
   const players = [{ id: 'p1', controller: { x: 0, z: 8 } }];
   const session = createSession(ch2, { players, rng: seeded(5) });
