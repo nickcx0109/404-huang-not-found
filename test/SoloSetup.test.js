@@ -128,3 +128,64 @@ test('MenuHud without soloSquad has no setup screen', () => {
   assert.equal(menu.el.children.find(node => node.attributes.role === 'dialog' && !node.hidden), main);
   menu.dispose();
 });
+
+import { SoloHeroPicker } from '../web/js/ui/hud/menu/SoloHeroPicker.js';
+
+test('SoloHeroPicker shows three cards, none chosen at first, and saves the pressed one (G73)', () => {
+  const settings = settingsStore();
+  const i18n = new I18n();
+  const picker = new SoloHeroPicker(fakeDoc(), settings, { i18n });
+  assert.equal(picker.buttons.length, 3);
+  assert.deepEqual(picker.buttons.map(card => card.attributes['aria-pressed']), ['false', 'false', 'false']);
+  picker.buttons[1].onclick();
+  assert.equal(settings.get('soloHero'), 'B');
+  assert.deepEqual(picker.buttons.map(card => card.attributes['aria-pressed']), ['false', 'true', 'false']);
+  assert.equal(picker.buttons[1].classList.contains('is-mine'), true);
+  picker.buttons[1].onclick();
+  assert.equal(settings.get('soloHero'), 'B', 'pressing the chosen card again keeps it');
+  assert.equal(picker.label.textContent, '你的角色');
+  i18n.setLocale?.('en');
+  picker.retranslate();
+  assert.equal(picker.label.textContent, 'Your hero');
+  picker.dispose();
+  assert.equal(picker.buttons[0].onclick, null);
+});
+
+test('SoloSetupScreen walks the hero cards and the counts as separate rows (G73)', () => {
+  const doc = fakeDoc();
+  const screen = new SoloSetupScreen(doc, { settings: settingsStore(), onStart() {}, onBack() {}, i18n: new I18n() });
+  screen.enter();
+  assert.equal(doc.activeElement, screen.startButton, 'the focus is still on 「開始」');
+  const cards = screen.heroes.buttons;
+  cards[0].focus();
+  assert.equal(screen.onKey({ key: 'ArrowRight' }), true);
+  assert.equal(doc.activeElement, cards[1]);
+  cards[0].focus();
+  screen.onKey({ key: 'ArrowLeft' });
+  assert.equal(doc.activeElement, cards[2], 'the row wraps round');
+  const counts = [...screen.picker.buttons.values()];
+  counts[0].focus();
+  screen.onKey({ key: 'ArrowRight' });
+  assert.equal(doc.activeElement, counts[1], 'a count button stays in its own row');
+  screen.startButton.focus();
+  assert.equal(screen.onKey({ key: 'ArrowLeft' }), false);
+});
+
+test('the solo dialog MenuHud builds holds the hero row, the count row and the buttons (G73)', () => {
+  const settings = settingsStore();
+  const menu = new MenuHud(fakeDoc(), null, { settings, i18n: new I18n(), chapters: null, soloSquad: { settings } });
+  menu.sync({ state: 'lobby' });
+  const classes = [];
+  const walk = node => { classes.push(node.className); node.children?.forEach(walk); };
+  walk(menu.el);
+  assert.ok(classes.some(name => name.includes('hud-heroes')), 'a hero row is in the menu');
+  menu.dispose();
+});
+
+test('both places that build the menu hand the settings to the solo setup screen: installGameplay and OnlineHost (G70 lesson)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const file of ['../web/js/play/installGameplay.js', '../web/js/play/OnlineHost.js']) {
+    const source = await readFile(new URL(file, import.meta.url), 'utf8');
+    assert.match(source, /soloSquad:\s*[^,\n]*settings/, `${file} hands the settings to the solo setup screen`);
+  }
+});

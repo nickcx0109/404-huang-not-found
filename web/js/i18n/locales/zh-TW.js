@@ -17,6 +17,8 @@ export const zhTW = Object.freeze({
   'solo.teammates.1': '1 位',
   'solo.teammates.2': '2 位',
   'solo.teammates.note': 'AI 隊友會跟著你、幫忙打殭屍、救倒地的人，但不會替你完成任務。人越多，殭屍越多。',
+  'solo.hero.label': '你的角色',
+  'solo.hero.note': '只是外觀，不影響武器。AI 隊友會拿剩下的角色；沒選的話照舊。',
   'menu.multiplayer.note': '最多 3 人，開隊或輸入編號加入',
   'menu.settings.note': '語言、滑鼠、音量、畫質',
   'menu.hint.move': '選擇',

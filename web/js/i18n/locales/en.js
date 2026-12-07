@@ -17,6 +17,8 @@ export const en = Object.freeze({
   'solo.teammates.1': 'One',
   'solo.teammates.2': 'Two',
   'solo.teammates.note': 'AI teammates follow you, fight zombies and revive the fallen, but never finish objectives for you. More players bring more zombies.',
+  'solo.hero.label': 'Your hero',
+  'solo.hero.note': 'Looks only; your weapons stay the same. The AI teammates take the other heroes; until you choose, nothing changes.',
   'menu.multiplayer.note': 'Up to 3 players. Start a team or join with a code',
   'menu.settings.note': 'Language, mouse, volume, graphics',
   'menu.hint.move': 'Select',
