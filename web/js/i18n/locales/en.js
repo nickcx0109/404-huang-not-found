@@ -115,7 +115,7 @@ export const en = Object.freeze({
   'controls.cycle': 'Previous / next weapon',
   'controls.throw': 'Throw a grenade or Molotov',
   'controls.flashlight': 'Flashlight on / off',
-  'controls.squadOrder': 'AI teammates: follow me / hold here (single player)',
+  'controls.squadOrder': 'AI teammates: follow me / hold here',
   'controls.menu': 'Free the mouse and open the menu; in menus: go back',
 
   // Pause

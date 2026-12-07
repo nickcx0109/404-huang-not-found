@@ -115,7 +115,7 @@ export const zhTW = Object.freeze({
   'controls.cycle': '換到上一個／下一個武器',
   'controls.throw': '丟手榴彈或燃燒瓶',
   'controls.flashlight': '手電筒開關',
-  'controls.squadOrder': 'AI 隊友：跟著我／守在這裡（單人模式）',
+  'controls.squadOrder': 'AI 隊友：跟著我／守在這裡',
   'controls.menu': '放開滑鼠、打開選單；在選單裡返回',
 
   // Pause

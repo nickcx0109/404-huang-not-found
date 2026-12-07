@@ -42,6 +42,8 @@ export class ActionForwarder {
       events.on(EVENTS.SECONDARY_REQUESTED, simple('secondary')),
       events.on(EVENTS.PICKUP_REQUESTED, simple('pickup')),
       events.on(EVENTS.OBJECTIVE_REQUESTED, simple('board')),
+      // G (SquadOrderKey): follow me / hold here for the room's AI teammates (G79); the server decides.
+      events.on(EVENTS.SQUAD_ORDER_REQUESTED, simple('order')),
       events.on(EVENTS.SWITCH_REQUESTED, mine(({ index }) => this._send('switch', { index }))),
       events.on(EVENTS.CYCLE_REQUESTED, mine(({ step }) => this._send('cycle', { step }))),
     ];

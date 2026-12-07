@@ -178,7 +178,7 @@ export class SnapshotStatus extends PlayerStatus {
     let count = 0;
     for (const other of players) {
       if (other.id === playerId) continue;
-      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null });
+      const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null, order: null });
       const name = PlayerStatus.nameOf({ name: view.nameOf(other.id), id: other.id });
       if (mate.id !== other.id || mate.name !== name) {
         mate.id = other.id;
@@ -190,6 +190,8 @@ export class SnapshotStatus extends PlayerStatus {
       mate.pinned = Boolean(other.pinned);
       mate.healing = Boolean(other.healing);
       mate.hero = view.heroOf?.(other.id) ?? null;
+      // What the AI seats were told (G79), as single player's PlayerStatus copies it: SquadOrderWidget reads it.
+      mate.order = typeof other.order === 'string' ? other.order : null;
       count++;
     }
     this.mates.length = count;
