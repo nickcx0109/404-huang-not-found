@@ -24,7 +24,7 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [ ] **G51 AI 隊友（玩家可以新增 NPC 隊友）**（P2，等 G50）：把 G50 的玩家大腦接到真的隊伍座位上，單人或人數不足時可以在組隊畫面按「新增 AI 隊友」，它跟著玩家走、幫忙打殭屍、會救倒地的隊友。由 server（或單機的 Session）跑大腦，不另外寫一套規則。起點：G50 的大腦、`server/game/SessionRoomGame.js`、`web/js/ui/hud/TeamRoomScreen.js`。
+- [~] **G51 AI 隊友（玩家可以新增 NPC 隊友）**（P2，等 G50）：把 G50 的玩家大腦接到真的隊伍座位上，單人或人數不足時可以在組隊畫面按「新增 AI 隊友」，它跟著玩家走、幫忙打殭屍、會救倒地的隊友。由 server（或單機的 Session）跑大腦，不另外寫一套規則。起點：G50 的大腦、`server/game/SessionRoomGame.js`、`web/js/ui/hud/TeamRoomScreen.js`。（進行中：@kyle614，分支 feat/ai-teammate）
 
 ## 介面與流程
 
