@@ -197,6 +197,7 @@ export const en = Object.freeze({
   'team.seat.bot': 'AI',
   'team.botSuffix': ' (AI teammate)',
   'team.botNote': 'AI teammates follow you, fight zombies and revive the fallen, but never finish objectives for you.',
+  'team.skillHostOnly': 'The host chooses.',
 
   // Hero select (online, after the host pressed start)
   'heroes.title': 'CHOOSE YOUR HERO',

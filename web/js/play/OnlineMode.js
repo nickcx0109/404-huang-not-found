@@ -216,6 +216,7 @@ export class OnlineMode extends GameMode {
     this.teamScreen.onLeave(() => this.leave());
     this.teamScreen.onAddBot(() => this.addBot());
     this.teamScreen.onRemoveBot(id => this.removeBot(id));
+    this.teamScreen.onSkill(skill => this.setBotSkill(skill));
     this.heroScreen.onPick(hero => this.pickHero(hero));
     this.heroScreen.onForce(() => this.startGame());
     this.heroScreen.onLeave(() => this.leave());
@@ -283,6 +284,13 @@ export class OnlineMode extends GameMode {
     if (!this.view.isHost) return;
     this.view.notice = null;
     this.client.removeBot(id);
+  }
+
+  /** The team room's AI skill buttons, the host's only (G80): the server answers everyone with the new `room.botSkill`. */
+  setBotSkill(skill) {
+    if (!this.view.isHost) return;
+    this.view.notice = null;
+    this.client.setBotSkill(skill);
   }
 
   /** A hero card was pressed: ask the server, which answers everyone with the new roster. */
@@ -507,6 +515,7 @@ export class OnlineMode extends GameMode {
       start: () => this.startGame(),
       addBot: () => this.addBot(),
       removeBot: id => this.removeBot(id),
+      botSkill: skill => this.setBotSkill(skill),
       aimAt: (x, z, y = 1.2) => {
         const player = this.app.player;
         const dx = x - player.x;
