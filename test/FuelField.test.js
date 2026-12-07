@@ -77,7 +77,8 @@ test('the chapter 3 floors, loaded as the game loads them, use the reach from Fu
     const raw = JSON.parse(await readFile(new URL('../web/levels/' + name + '.json', import.meta.url), 'utf8'));
     const level = new LevelData(raw, name);
     const field = FuelField.fromLevel(level, { depot: raw.objective.depot ?? null });
-    assert.ok(field.barrels.length > 0, name + ' has barrels');
+    // G101: every barrel is on the ground floor; the second floor only holds the key card and the elevator.
+    assert.equal(field.barrels.length, name === 'ch3' ? raw.objective.total : 0, name + ' barrels');
     for (const barrel of field.barrels) assert.equal(barrel.radius, FUEL_RULES.barrelReach, name + ' ' + barrel.id);
     if (field.depot) assert.equal(field.depot.radius, 1.6, name + ' lift reach is unchanged');
   }
