@@ -354,7 +354,7 @@
     ]
   },
 
-  "stream": { "maxAlive": 8, "perExtraPlayer": 2, "spawnInterval": 2.2, "types": { "walker": 72, "runner": 18, "tank": 4, "exploder": 6 } },
+  "stream": { "maxAlive": 12, "perExtraPlayer": 2, "spawnInterval": 1.4, "types": { "walker": 72, "runner": 18, "tank": 4, "exploder": 6 } },
   "objective": { "type": "fuel_keycard", "required": 10, "total": 20, "to": "ch3_roof",
     "focusProps": { "keycard_east_office": { "prop": "ch3_keycard" }, "elevator_core": { "prop": "ch3_elevator_door" } } },
   "markers": [
