@@ -87,6 +87,8 @@ export class OnlineHost {
           // Coming back from a team with something to say is not the moment for the title sequence.
           intro: intro && !notice,
           chapters: this.app.chapters ?? null,
+          // 「單人模式」 asks how many AI teammates come along here too (G70): this menu is the one a served page shows.
+          soloSquad: this.app.settings ? { settings: this.app.settings } : null,
         });
       },
     };
