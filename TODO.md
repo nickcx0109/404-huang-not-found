@@ -24,7 +24,7 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **G74 單機 AI 隊友的進階控制**：遊戲中加入／移除 AI、給 AI 下指令、選 AI 技術等級（現在固定 `normal`，只能在 lobby 改數量）；開始畫面（`ChapterStartScreen`／`ContinueScreen`）顯示「帶 N 位 AI」。起點：web/js/bots/LocalSquad.js、web/js/ui/hud/SoloSetupScreen.js、web/js/bots/SkillProfile.js。（進行中：@kyle614，分支 feat/solo-ai-controls）
+- [~] **G74b AI 隊友指令「跟著我／守在這裡」**：按 G 切換全部 AI「跟著我」↔「守在這裡」（守點時站著不動、照樣打、15 m 繩內才去救人）。起點：specs/G73-G74-G78.md §3.6、web/js/bots/TeammateBrain.js、web/js/bots/LocalSquad.js。（進行中：@kyle614，分支 feat/solo-ai-controls）
 
 ## 介面與流程
 
@@ -65,6 +65,7 @@
 
 ## 已完成
 
+- G74a 單機 AI 隊友的控制（第一部分）：設定畫面可以選 AI 身手（新手／一般／高手，`Settings.aiSkill`）；開始畫面寫「帶 N 位 AI 隊友」；暫停選單可以在遊戲中加入／請走 AI（沒人倒地時，數量寫回設定）；有 AI 倒地擋住出口或電梯時，單機顯示「先救起倒地的隊友」。PR 待開
 - G73 單機選角：單人設定畫面多一排「你的角色」（A／B／C），AI 拿剩下的兩位，HUD 頭像和結算「你 · B」跟著出現；只是外觀，不改武器；沒選時和以前完全一樣（`Settings.soloHero`、`SoloHeroes`、`LocalSquad.setHero`）。PR 待開
 - G78 `tools/perf/bench.mjs --teammates N`：多跑一個看不見的單機 session 和 N 位 AI，輸出多 `teammates`（`BotSquad.update` 一步的 mean／p50／p95／max）（`TeammateBenchLoad`）。PR 待開
 - G70 單機的 AI 隊友：「單人模式」先到設定畫面選 0～2 個 AI（`Settings.aiTeammates`，預設 0，AI 算進人數，重新開始、換層、換章、下次開遊戲都記得）；AI 是單機 session 裡真的座位（`LocalSquad`），瀏覽器跑同一套 `BotSquad`／`TeammateBrain`，訊息經 `LocalSeatLink` 進 `RemoteController` 和 `ActionRegistry`（搬到 `web/js/seat/`，server 留 re-export），畫法用 `RemotePlayerViews`；有人倒地不能走出口、清路障或搭電梯（`TeamTravel`，和線上同一條）；到新的一層 AI 站在你旁邊；換層和換章帶血量和武器（`TeamCarry`、`TeammateCarryStore`，換章時倒地的 AI 重新開始）。尚未在真的瀏覽器實測，見 G77。直接合進 main
