@@ -1,37 +1,33 @@
 {
   "name": "chapter3",
-  "note": "Cutscene 3, chapter 2 to chapter 3: storyboard frames (docs/story/cutscenes/storyboard/ch3, resized to 1600x900 webp) with slow push-ins and typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 3), ending on the chapter title card. Shot c3_07b has no frame yet and is left out; durations follow the script.",
+  "note": "Cutscene 3, chapter 2 to chapter 3: shots c3_01-c3_04, c3_06 and c3_08 are Wan 2.2 image-to-video clips made from the storyboard frames (docs/story/cutscenes/storyboard/ch3), upscaled to 1280x720 at 32 fps and cut to the shot length; c3_05 and c3_07 stay storyboard stills (resized to 1600x900 webp) with slow push-ins because every generated take added people who are not in the script. Typewriter captions only restate the shot headings of docs/story/cutscenes/script.md (過場 3), ending on the chapter title card. Shot c3_07b has no frame yet and is left out; durations follow the script.",
   "next": "index.html?level=ch3&play=1",
   "shots": [
     {
       "id": "c3_01",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c3_01.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
+      "video": "c3_01.mp4",
       "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["HACK COMPLETE"] }
     },
     {
       "id": "c3_02",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c3_02.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } }
+      "video": "c3_02.mp4"
     },
     {
       "id": "c3_03",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c3_03.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
+      "video": "c3_03.mp4",
       "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["LAO HUANG IS CALLING AGAIN"] }
     },
     {
       "id": "c3_04",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c3_04.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.08 } },
+      "video": "c3_04.mp4",
       "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["THE ROCKET HAS NO FUEL"] }
     },
     {
@@ -44,10 +40,9 @@
     },
     {
       "id": "c3_06",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c3_06.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
+      "video": "c3_06.mp4",
       "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 1, "lines": ["THE LIFT ONLY FITS CARGO"] }
     },
     {
@@ -60,10 +55,9 @@
     },
     {
       "id": "c3_08",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c3_08.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.08 } },
+      "video": "c3_08.mp4",
       "captions": { "delaySeconds": 0.3, "charSeconds": 0.05, "holdSeconds": 0.8, "lines": ["FIND THE KEY CARD"] }
     },
     {
