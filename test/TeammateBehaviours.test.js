@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TeamAwareness } from '../web/js/bots/TeamAwareness.js';
 import { FollowGoal } from '../web/js/bots/FollowGoal.js';
+import { BotCommand } from '../web/js/bots/BotCommand.js';
+import { AimMotor } from '../web/js/bots/AimMotor.js';
+import { FollowBehaviour } from '../web/js/bots/behaviours/FollowBehaviour.js';
+import { ReviveBehaviour } from '../web/js/bots/behaviours/ReviveBehaviour.js';
+import { RescuePinnedBehaviour } from '../web/js/bots/behaviours/RescuePinnedBehaviour.js';
+import { LeashedLootBehaviour } from '../web/js/bots/behaviours/LeashedLootBehaviour.js';
+import { ObjectiveHandsReflex } from '../web/js/bots/ObjectiveHandsReflex.js';
 
 const mate = (id, x, z, extra = {}) => ({
   id, x, z, yaw: 0, human: true, standing: true, downed: false, pinned: false, holderId: null, ...extra,
@@ -127,4 +134,168 @@ test('FollowGoal never finishes an objective and reports the level goal’s prog
   assert.equal(goal.canFinish(), false);
   assert.equal(goal.progress(2, 3), 5);
   assert.equal(goal.destination(self()), null, 'nobody to follow');
+});
+
+// ---- Behaviours, on a stand-in brain ------------------------------------------------------------
+
+function fakeBrain({ at = self(), slot = 0, leaderGoal = null } = {}) {
+  const team = new TeamAwareness();
+  const brain = {
+    self: { ...at, yaw: 0 }, time: 5, slot, team,
+    command: new BotCommand(), aim: new AimMotor(10),
+    navigator: { pause() {} },
+    contacts: new Map(),
+    walkedTo: null, sprinted: false, stood: 0,
+    goal: leaderGoal ?? { destination: () => null },
+    loadout: {
+      index: 0, current: null, bestCombatSlot: () => 0, at: () => ({ createShot: () => ({ range: 60 }) }),
+    },
+    skill: { engageRange: 30 },
+    awareness: {
+      contacts: new Map(),
+      nearestDistance: () => brain.nearest ?? Infinity,
+      target: () => null,
+    },
+    nearest: Infinity,
+    walkTo(point, { sprint = false } = {}) {
+      this.walkedTo = point;
+      this.sprinted = sprint;
+      this.command.moveWorld(point.x - this.self.x, point.z - this.self.z, this.aim.yaw);
+    },
+    standStill() {
+      this.stood++;
+      this.command.moveWorld(0, 0, this.aim.yaw);
+    },
+    holdAndScan() {
+      this.scanned = true;
+      this.standStill();
+    },
+    wantsSprint: () => true,
+  };
+  return brain;
+}
+
+test('FollowBehaviour walks to the follow spot, sprinting only when far behind', () => {
+  const brain = fakeBrain();
+  brain.team.observe([mate('p2', 0, -30)], brain.self, 5);
+  brain.goal = { destination: () => ({ x: 0, z: -27 }) };
+  new FollowBehaviour().update(0.03, brain);
+  assert.equal(brain.command.moving, true);
+  assert.equal(brain.sprinted, true, '30 m behind');
+  brain.team.observe([mate('p2', 0, -8)], brain.self, 5.1);
+  new FollowBehaviour().update(0.03, brain);
+  assert.equal(brain.sprinted, false, '8 m behind');
+});
+
+test('FollowBehaviour steps out of the way of a walking leader', () => {
+  const brain = fakeBrain({ at: self(0.3, -2) });
+  brain.team.observe([mate('p2', 0, 0)], brain.self, 0);
+  brain.team.observe([mate('p2', 0, -0.3)], brain.self, 0.1);
+  assert.equal(brain.team.inLeaderPath(brain.self), true);
+  new FollowBehaviour().update(0.03, brain);
+  assert.equal(brain.command.right, true, 'to the side it already stands on');
+  assert.equal(brain.command.forward, false);
+});
+
+test('FollowBehaviour otherwise keeps watch: slot 1 looks behind the leader', () => {
+  const front = fakeBrain({ slot: 0 });
+  const back = fakeBrain({ slot: 1 });
+  for (const brain of [front, back]) {
+    brain.team.observe([mate('p2', 0, -2, { yaw: 0.4 })], brain.self, 0);
+    new FollowBehaviour().update(0.03, brain);
+    assert.equal(brain.command.moving, false);
+  }
+  assert.ok(Math.abs(front.aim.wantYaw - 0.9) < 1e-9);
+  assert.ok(Math.abs(back.aim.wantYaw - (0.4 + Math.PI)) < 1e-9);
+});
+
+test('FollowBehaviour holds and scans with nobody to follow', () => {
+  const brain = fakeBrain();
+  new FollowBehaviour().update(0.03, brain);
+  assert.equal(brain.scanned, true);
+});
+
+test('ReviveBehaviour wants a downed mate, but waits for a bandage and for close zombies', () => {
+  const revive = new ReviveBehaviour();
+  const brain = fakeBrain();
+  assert.equal(revive.wants(brain), false, 'nobody is down');
+  brain.team.observe([mate('p2', 0, -5, { standing: false, downed: true })], brain.self, 0);
+  assert.equal(revive.wants(brain), true);
+  brain.nearest = 2;
+  assert.equal(revive.wants(brain), false, 'a zombie 2 m away goes first');
+  brain.loadout = { ...brain.loadout, index: 5, current: { progress: () => true } };
+  brain.nearest = Infinity;
+  assert.equal(revive.wants(brain), false, 'bandage in progress');
+});
+
+test('ReviveBehaviour holds the key once started, even with a zombie close', () => {
+  const revive = new ReviveBehaviour();
+  const brain = fakeBrain();
+  brain.team.observe([mate('p2', 0, -1, { standing: false, downed: true })], brain.self, 0);
+  revive.update(0.03, brain);
+  assert.equal(brain.command.revive, true);
+  assert.equal(brain.command.moving, false);
+  brain.nearest = 1;
+  assert.equal(revive.wants(brain), true, 'already holding the same teammate');
+  revive.exit();
+  assert.equal(revive.wants(brain), false, 'after letting go a close zombie comes first again');
+});
+
+test('ReviveBehaviour walks up to a mate out of reach', () => {
+  const revive = new ReviveBehaviour();
+  const brain = fakeBrain();
+  brain.team.observe([mate('p2', 0, -6, { standing: false, downed: true })], brain.self, 0);
+  revive.update(0.03, brain);
+  assert.equal(brain.command.revive, false);
+  assert.equal(brain.walkedTo.id, 'p2');
+});
+
+function contact(id, distance, extra = {}) {
+  return { id, x: 0, z: -distance, y: 0, height: 1.8, headHeight: 1.4, distance, seen: true, noticeAt: 0, ...extra };
+}
+
+test('RescuePinnedBehaviour shoots the zombie holding a teammate, not the nearer one', () => {
+  const rescue = new RescuePinnedBehaviour();
+  const brain = fakeBrain();
+  brain.awareness.contacts.set('plain', contact('plain', 3));
+  brain.awareness.contacts.set('holder', contact('holder', 8));
+  brain.team.observe([mate('p2', 0, -9, { pinned: true, holderId: 'holder' })], brain.self, 0);
+  assert.equal(rescue.wants(brain), true);
+  assert.equal(rescue.chooseTarget(brain).id, 'holder');
+  assert.equal(rescue.name, 'rescue');
+});
+
+test('RescuePinnedBehaviour walks to the pinned teammate while the holder is out of sight', () => {
+  const rescue = new RescuePinnedBehaviour();
+  const brain = fakeBrain();
+  brain.team.observe([mate('p2', 0, -9, { pinned: true, holderId: 'holder' })], brain.self, 0);
+  brain.awareness.contacts.set('holder', contact('holder', 9, { seen: false }));
+  assert.equal(rescue.chooseTarget(brain), null);
+  rescue.update(0.03, brain);
+  assert.equal(brain.walkedTo.id, 'p2');
+  const far = fakeBrain({ at: self(0, 40) });
+  far.team.observe([mate('p2', 0, -9, { pinned: true, holderId: 'holder' })], far.self, 0);
+  assert.equal(rescue.wants(far), false, 'more than 20 m away');
+});
+
+test('LeashedLootBehaviour only goes for items near the person it follows', () => {
+  const loot = new LeashedLootBehaviour({ leash: 8 });
+  const brain = fakeBrain();
+  const item = distance => ({ id: 'i', x: 0, z: -distance });
+  assert.equal(loot.allows(item(5), brain), false, 'no leader');
+  brain.team.observe([mate('p2', 0, 0)], brain.self, 0);
+  assert.equal(loot.allows(item(12), brain), false);
+  assert.equal(loot.allows(item(5), brain), true);
+});
+
+test('ObjectiveHandsReflex clears E only when the objective would answer it', () => {
+  const reflex = new ObjectiveHandsReflex();
+  const brain = fakeBrain();
+  brain.command.interact = true;
+  brain.objectiveInReach = false;
+  reflex.apply(brain);
+  assert.equal(brain.command.interact, true);
+  brain.objectiveInReach = true;
+  reflex.apply(brain);
+  assert.equal(brain.command.interact, false);
 });
