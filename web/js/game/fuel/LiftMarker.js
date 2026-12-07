@@ -5,8 +5,8 @@ import { BARREL_STATE } from './FuelBarrel.js';
  * DOM and no Three.js, so a view only has to draw `visible`, `text` and `emphasis`.
  *
  * It shows while the lift still needs fuel, tells the distance from the local player in whole
- * metres, and is `emphasis` 1 while that player has a barrel on their back (the view draws it
- * brighter, bigger and pulsing) and 0 otherwise.
+ * metres, and is `emphasis` 1 while that player has a barrel on their back (the view only turns its
+ * words gold: the tag stays one size) and 0 otherwise. Carrying does not change the words.
  */
 export class LiftMarker {
   /**

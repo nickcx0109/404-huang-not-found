@@ -48,6 +48,14 @@ test('the text is the translated sign followed by the distance', () => {
   assert.equal(marker.text(lookup(en)), 'Freight lift: bring fuel barrels here  8 m');
 });
 
+test('carrying a barrel changes only the emphasis, never the words', () => {
+  const t = (key, params = {}) => key + (params.metres ?? '');
+  const marker = new LiftMarker({ spot });
+  const empty = marker.update({ x: 0, z: 0 }, NOT_CARRYING).text(t);
+  const carrying = marker.update({ x: 0, z: 0 }, { carrying: true, delivered: 0 }).text(t);
+  assert.equal(carrying, empty);
+});
+
 test('readField follows a single-player field: carrying and the whole chapter\'s deliveries', () => {
   const field = FuelField.fromLevel(LEVEL, { depot: 'lift' });
   assert.deepEqual(LiftMarker.readField(field, 'p1'), { carrying: false, delivered: 0 });
