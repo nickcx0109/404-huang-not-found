@@ -135,3 +135,17 @@ test('Loadout reads the slots: best weapon to fight with, magazine share, bandag
   assert.equal(loadout.reserveShare, 20 / 80);
   assert.equal(loadout.bandages, 2);
 });
+
+test('BotSeat sends revive only when the key changes', () => {
+  const sent = [];
+  const seat = new BotSeat({ x: 0, z: 0 }, { input: () => {}, action: m => sent.push(m), now: () => 0 });
+  const command = new BotCommand();
+  for (const held of [false, true, true, false]) {
+    command.revive = held;
+    seat.send(command, 0.1);
+  }
+  assert.deepEqual(sent, [
+    { t: 'action', kind: 'revive', holding: true },
+    { t: 'action', kind: 'revive', holding: false },
+  ]);
+});
