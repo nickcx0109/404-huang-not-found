@@ -25,6 +25,8 @@ export const BOSS_RULES = Object.freeze({
   /** How much of a hit's knockback / stop it takes: none, it never reels. */
   pushScale: 0,
   stunScale: 0,
+  /** Share of its maximum health one lethal (sniper) hit takes away; other zombies just die (Enemy.lethalHitDamage). */
+  lethalHitShare: 0.01,
   /** Seconds after it appears (it has just climbed up onto the roof) before it walks or starts a move. */
   entrance: 2.5,
 
