@@ -84,6 +84,8 @@ export class PromptWidget extends HudWidget {
       if (id !== this._id) return;
       this._id = null;
       this._localizedPrompt = null;
+      // A prompt that stood over the pickup line is gone: the next sync puts that line back, though its words did not change.
+      if (id !== PICKUP_PROMPT) this._pickupText = null;
       this.el.classList.remove('is-on');
       return;
     }

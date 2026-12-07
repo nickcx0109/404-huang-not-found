@@ -73,6 +73,19 @@ test('An ammo box or a downed teammate does not keep the name of the gun offered
   prompt.dispose();
 });
 
+test('The pickup line comes back when a prompt shown over it is taken down', () => {
+  const { prompt, show } = setup();
+  assert.equal(show(), 'E  拾取 步槍');
+  // Another part of the game shows its own line (for example 「先救起倒地的隊友」) and takes it down again.
+  prompt.show({ id: 'revive-first', text: 'REVIVE FIRST' });
+  assert.equal(show(), 'REVIVE FIRST', 'the pickup words did not change, so the other line stays');
+  prompt.show({ id: 'revive-first', text: null });
+  assert.equal(prompt.el.classList.contains('is-on'), false);
+  assert.equal(show(), 'E  拾取 步槍');
+  assert.equal(prompt.el.classList.contains('is-on'), true, 'the player still stands at the gun');
+  prompt.dispose();
+});
+
 test('A language key without a translation falls back to the name that came with it', () => {
   const prompt = new PromptWidget({ createElement: fakeNode }, { i18n: new I18n() });
   prompt.sync({ action: null, pickup: 'RAILGUN', pickupKey: 'item.railgun', pickupVerb: 'PICK UP', pickupSwap: false, pickupNote: null });

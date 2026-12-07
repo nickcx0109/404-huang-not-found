@@ -50,8 +50,9 @@ const withWeaponCues = rule => {
  *
  * `pausePolicy` replaces the default PausePolicy (online passes NeverPausePolicy: Esc does not stop the game).
  *
- * Online, `teammatePosition(ownerId)` (where a teammate stands, or null) adds TeammateWeaponSounds so
- * teammates' shots are heard from where they are; single player leaves it out.
+ * `teammatePosition(ownerId)` (where a teammate stands, or null) adds TeammateWeaponSounds so teammates'
+ * shots are heard from where they are: online, and in single player for the AI teammates (G70). Without it
+ * (no teammates at all) nothing is added.
  */
 export function installAudio({ events, player, enemies, playerId, teammatePosition = null, teammates = () => [], settings = null, music = null, pausePolicy = null }) {
   const output = new WebAudioOutput({ manifestUrl: MANIFEST_URL, settings });
