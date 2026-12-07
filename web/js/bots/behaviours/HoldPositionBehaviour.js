@@ -12,8 +12,9 @@ export class HoldPositionBehaviour extends BotBehaviour {
     this.sprintFrom = sprintFrom;
   }
 
+  /** Whenever this AI has a spot to keep: held there (G74b) or sent there (G81, GoToOrder). */
   wants(brain) {
-    return Boolean(brain.order?.holding) && brain.order.spotFor(brain.slot) !== null;
+    return Boolean(brain.order?.spotFor(brain.slot));
   }
 
   update(dt, brain) {
