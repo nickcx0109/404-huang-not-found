@@ -3,6 +3,8 @@ import { LocalSeatLink } from './LocalSeatLink.js';
 import { RemoteController } from '../seat/RemoteController.js';
 import { seatPlayer } from '../game/createSession.js';
 import { TeamCarry } from '../game/TeamCarry.js';
+import { SquadOrder } from './SquadOrder.js';
+import { TeammateBrain } from './TeammateBrain.js';
 import { SquadChangeRule } from './SquadChangeRule.js';
 import { SoloHeroes } from '../game/heroes/SoloHeroes.js';
 
@@ -83,6 +85,8 @@ export class LocalSquad {
     this.clock = clock;
     this.onStep = onStep;
     this._hero = hero;
+    /** What the person told the AIs to do (G74b); every brain this squad builds obeys it. */
+    this.order = new SquadOrder();
     /** Counts changes of hero, so the drawn models know to be made again (RemotePlayerViews keeps the look it was built with). */
     this.heroVersion = 0;
     this.controllers = new Map();
@@ -190,13 +194,39 @@ export class LocalSquad {
    * is kept, because RemoteController.accept earns its movement allowance from it.
    */
   _rebuildSquad() {
+    // The seats changed, so a held spot means nothing any more: the squad follows again.
+    this.order.follow();
+    this._tagOrders();
     this.botSquad?.dispose();
     this.botSquad = this._tracks.length > 0
-      ? new BotSquad({ session: this.session, controllers: this.controllers, botIds: this.ids, ...this.botOptions }).connect(this.link)
+      ? new BotSquad({
+        session: this.session, controllers: this.controllers, botIds: this.ids,
+        createBrain: options => SquadOrder.equip(TeammateBrain.create(options), this.order), ...this.botOptions,
+      }).connect(this.link)
       : null;
     this._poses.length = 0;
     this._acc = 0;
     for (const track of this._tracks) track.reset();
+  }
+
+  /** Writes the order's name on each AI player, for the HUD to read (a label like `hero`; it changes no rule). */
+  _tagOrders() {
+    for (const track of this._tracks) {
+      const player = this.session.playerById(track.id);
+      if (player) player.order = this.order.kind;
+    }
+  }
+
+  /**
+   * Follow me <-> hold here for all AIs (G74b). Holding keeps each AI where it stands now. Returns the new order's
+   * name, or null when there is nobody to tell or the game is not running.
+   */
+  toggleOrder() {
+    if (this.disposed || this._tracks.length === 0 || !SquadChangeRule.ACTIVE.includes(this.session.state)) return null;
+    if (this.order.holding) this.order.follow();
+    else this.order.hold(this._tracks.map(({ controller }) => ({ x: controller.x, z: controller.z, yaw: controller.yaw })));
+    this._tagOrders();
+    return this.order.kind;
   }
 
   /**

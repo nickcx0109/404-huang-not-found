@@ -502,3 +502,114 @@ test('after leave the AI that stays still plays (G74)', t => {
   assert.ok(p2.ack > before);
   assert.ok(dist(p2, human.controller) <= 6);
 });
+
+// ---- the order (G74b) ----------------------------------------------------------------------------
+
+test('toggleOrder tells every AI to hold, then to follow; nobody to tell, or no game, gives null', t => {
+  const { squad, ctx, session } = setup(t);
+  assert.equal(squad.toggleOrder(), null, 'nobody seated');
+  squad.resize(2);
+  assert.equal(squad.toggleOrder(), null, 'not while in the lobby');
+  session.start();
+  session.update(0.01);
+  assert.deepEqual(ctx.players.map(p => p.order), [undefined, 'follow', 'follow']);
+  assert.equal(squad.toggleOrder(), 'hold');
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['hold', 'hold']);
+  assert.equal(squad.order.holding, true);
+  assert.equal(squad.toggleOrder(), 'follow');
+  assert.deepEqual(ctx.players.slice(1).map(p => p.order), ['follow', 'follow']);
+});
+
+test('each AI holds the place it stood when told', t => {
+  const { squad, session } = setup(t);
+  squad.resize(2);
+  session.start();
+  session.update(0.01);
+  const p2 = squad.controllers.get('p2');
+  const p3 = squad.controllers.get('p3');
+  const at2 = { x: p2.x, z: p2.z };
+  const at3 = { x: p3.x, z: p3.z };
+  squad.toggleOrder();
+  assert.equal(squad.order.spotFor(0).x, at2.x);
+  assert.equal(squad.order.spotFor(1).z, at3.z);
+});
+
+test('a holding AI stays at its spot while the person walks away, and follows again when told (G74b)', t => {
+  const { squad, session, human } = setup(t);
+  squad.resize(1);
+  session.start();
+  session.update(0.01);
+  const p2 = squad.controllers.get('p2');
+  const spot = { x: p2.x, z: p2.z };
+  squad.toggleOrder();
+  human.controller.x += 12;
+  human.controller.z -= 16;
+  run(squad, session, 5);
+  assert.ok(dist(p2, spot) <= 2, `held AI is ${dist(p2, spot).toFixed(1)} m from its spot`);
+  assert.equal(squad.toggleOrder(), 'follow');
+  run(squad, session, 8);
+  assert.ok(dist(p2, human.controller) <= 6, `followed AI is ${dist(p2, human.controller).toFixed(1)} m from the person`);
+});
+
+test('a holding AI goes to revive a person inside the leash, then walks back to its spot', t => {
+  const { squad, session, human } = setup(t);
+  squad.resize(1);
+  session.start();
+  session.update(0.01);
+  const p2 = squad.controllers.get('p2');
+  const spot = { x: p2.x, z: p2.z };
+  squad.toggleOrder();
+  human.controller.x = spot.x + 5;
+  human.controller.z = spot.z;
+  run(squad, session, 0.3);
+  human.damageable.takeDamage(new DamageInfo({ amount: 1000, sourceId: 'test', targetId: 'player-local' }));
+  assert.equal(human.downed, true);
+  run(squad, session, 10);
+  assert.equal(human.downed, false, 'the held AI came and revived within the leash');
+  run(squad, session, 6);
+  assert.ok(dist(p2, spot) <= 2, `back at its spot (${dist(p2, spot).toFixed(1)} m off)`);
+});
+
+test('a holding AI leaves a person who falls outside the leash', t => {
+  const { squad, session, human } = setup(t);
+  squad.resize(1);
+  session.start();
+  session.update(0.01);
+  const p2 = squad.controllers.get('p2');
+  const spot = { x: p2.x, z: p2.z };
+  squad.toggleOrder();
+  human.controller.x = spot.x + 25;
+  human.controller.z = spot.z;
+  run(squad, session, 0.3);
+  human.damageable.takeDamage(new DamageInfo({ amount: 1000, sourceId: 'test', targetId: 'player-local' }));
+  run(squad, session, 5);
+  assert.equal(human.downed, true);
+  assert.ok(dist(p2, spot) <= 2, 'it kept its spot');
+});
+
+test('resize, join and leave put the order back to follow (G74b)', t => {
+  const { squad, session, human } = setup(t);
+  squad.resize(2);
+  session.start();
+  session.update(0.01);
+  squad.toggleOrder();
+  squad.leave();
+  assert.equal(squad.order.kind, 'follow');
+  assert.deepEqual(squad.ids.map(id => session.playerById(id).order), ['follow']);
+  squad.toggleOrder();
+  squad.join(near(human));
+  assert.equal(squad.order.kind, 'follow');
+  assert.deepEqual(squad.ids.map(id => session.playerById(id).order), ['follow', 'follow']);
+});
+
+test('the brains the squad builds obey its order, and a test brain still wins over that', t => {
+  const { squad } = setup(t);
+  squad.resize(1);
+  const brain = squad.botSquad.brains.get('p2');
+  assert.equal(brain.order, squad.order);
+  assert.equal(brain.goal.constructor.name, 'OrderedGoal');
+  const seen = [];
+  const other = setup(t, { botOptions: { randomFor: () => () => 0.5, createBrain: options => { seen.push(options.slot); return { update: () => ({}), goal: null }; } } });
+  other.squad.resize(1);
+  assert.deepEqual(seen, [0]);
+});
