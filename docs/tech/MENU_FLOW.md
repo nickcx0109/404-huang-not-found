@@ -250,3 +250,20 @@ flowchart TD
 | `CreateIntent` | `web/js/net/CreateIntent.js` | 這個分頁「載好那一關就建房」的記號（sessionStorage，讀一次就清掉） |
 | `ClipboardWriter` | `web/js/ui/hud/logic/ClipboardWriter.js` | 寫剪貼簿：先用 Clipboard API，再用 `execCommand('copy')`，都不行回報失敗 |
 | `InviteButton` | `web/js/ui/hud/menu/InviteButton.js` | 「複製邀請連結」按鈕；複製失敗時顯示可選取的連結欄位 |
+
+## AI 隊友（G51）
+
+組隊畫面（`TeamRoomScreen`，只有房主、只有 lobby）可以把空位換成 AI 隊友。一個人玩的流程：建立隊伍 → 按「新增 AI 隊友」一到兩次 → 開始。單機（不開 server）沒有這個按鈕，單機的 AI 是 G70。
+
+- 按鈕區：「開始」、「新增 AI 隊友」、「離開」。名單還有空位才出現；`starting` 時停用；不是房主、不是 lobby（選角、重來的準備畫面）都看不到。名單下面有一行說明（`team.botNote`：AI 會跟著你、打殭屍、救人，不會替你完成任務），也只有房主在 lobby 看得到。
+- 名單上的 AI 座位：名字 `AI 1`／`AI 2`（server 給的，不分語言）、一個 `AI` 小標，房主看得到「移除」。螢幕閱讀器念「AI 1（AI 隊友）」。
+- 邀請的人用連結加入一個有 AI 的滿房時，會頂掉最晚加入的 AI，不需要房主先移除。
+- 選角時 AI 不選：選角畫面不會寫「等 AI 選角」，真人都選好就開始，AI 拿剩下的角色。全滅重來時準備畫面把 AI 算成準備好（`1/2`），只等真人。
+- 瀏覽器只送 `add-bot`／`remove-bot`（`OnlineMode.addBot`／`removeBot`，只有房主才送），名單來自 `room.players[].bot`；`?play=1&debug=1` 時 `__netDebug.addBot()`、`removeBot(id)` 可以用。
+
+| 類別 | 檔案 | 改了什麼 |
+|---|---|---|
+| `TeamSeats` | `web/js/ui/hud/logic/TeamSeats.js` | 座位記錄多 `id`、`bot`；新的 `canAddBot(roster, size)` |
+| `SeatCard` | `web/js/ui/hud/menu/SeatCard.js` | `AI` 小標、「移除」按鈕（`show(..., { removable })`、`onRemove(handler)`） |
+| `TeamRoomScreen` | `web/js/ui/hud/TeamRoomScreen.js` | 「新增 AI 隊友」按鈕（`onAddBot`）、`onRemoveBot`、說明一行、`label` 加 `（AI 隊友）`；名單快取多看房主和狀態 |
+| `HeroLineup` | `web/js/ui/hud/logic/HeroLineup.js` | `waitingFor`、`complete` 不算 AI |

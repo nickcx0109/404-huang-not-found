@@ -11,13 +11,17 @@ export class SessionSeatView {
    * @param {string} playerId
    * @param {{x: number, y?: number, z: number, yaw?: number, pitch?: number}} pose  the seat's accepted position
    * @param {{stamina: {ratio: number, canSprint: boolean}}} seat  the BotSeat (its own stamina bar)
+   * @param {{isBot?: (id: string) => boolean}} [options]  which seats are AI teammates (G51), for `mates()`
    */
-  constructor(session, playerId, pose, seat) {
+  constructor(session, playerId, pose, seat, { isBot = () => false } = {}) {
     this.session = session;
     this.playerId = playerId;
     this.pose = pose;
     this.seat = seat;
+    this.isBot = isBot;
     this._self = {};
+    this._mates = [];
+    this._offer = {};
   }
 
   get player() {
@@ -60,5 +64,44 @@ export class SessionSeatView {
       list.push({ id: crate.id, kind: 'ammo', position: crate.position, radius: crate.radius, crate, empty: false });
     }
     return list;
+  }
+
+  /**
+   * The other seats, as the team list and the teammate models show them: where they are, which way they look,
+   * whether they are a person, standing, downed or pinned (and by which zombie). The array and its records are
+   * reused from one call to the next.
+   */
+  mates() {
+    const list = this._mates;
+    let count = 0;
+    for (const mate of this.session.context.players) {
+      if (mate.id === this.playerId) continue;
+      const alive = Boolean(mate.damageable?.alive);
+      const downed = Boolean(mate.downed);
+      const record = list[count] ?? (list[count] = {});
+      record.id = mate.id;
+      record.x = mate.position.x;
+      record.z = mate.position.z;
+      record.yaw = mate.controller?.yaw ?? 0;
+      record.human = !this.isBot(mate.id);
+      record.standing = alive && !downed;
+      record.downed = downed;
+      record.pinned = Boolean(mate.pinned);
+      record.holderId = mate.pin?.holder?.id ?? null;
+      count++;
+    }
+    list.length = count;
+    return list;
+  }
+
+  /** Whether E would do something for a part of the level objective right now (the car, a keycard, the lift). */
+  objectiveOffered() {
+    const player = this.player;
+    if (!player) return false;
+    const time = this.session.context.time;
+    for (const part of this.session.objective?.interactions ?? []) {
+      if (part.offerFor(player, this._offer, time)) return true;
+    }
+    return false;
   }
 }

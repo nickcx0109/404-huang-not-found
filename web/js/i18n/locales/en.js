@@ -167,6 +167,12 @@ export const en = Object.freeze({
   'team.inviteCopied': 'Invite Link Copied',
   'team.inviteFailed': 'Press {keys} to copy the link',
   'team.inviteNote': 'Teammates who open this link join this team directly.',
+  'team.addBot': 'Add AI Teammate',
+  'team.removeBot': 'Remove',
+  'team.removeBotLabel': 'Remove {name}',
+  'team.seat.bot': 'AI',
+  'team.botSuffix': ' (AI teammate)',
+  'team.botNote': 'AI teammates follow you, fight zombies and revive the fallen, but never finish objectives for you.',
 
   // Hero select (online, after the host pressed start)
   'heroes.title': 'CHOOSE YOUR HERO',
@@ -219,6 +225,7 @@ export const en = Object.freeze({
   'error.not-regrouping': 'The team is not getting ready to play again.',
   'error.regrouping': 'The team is getting ready again. Everyone presses Ready.',
   'error.server-error': 'A server error occurred. Please try again.',
+  'error.not-bot': 'That seat is not an AI teammate.',
   'error.bad-code': 'Team code must be 4 characters.',
   'error.timeout': 'Server timed out. Please try again later.',
   'error.connection-failed': 'Failed to connect to server.',

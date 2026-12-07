@@ -15,6 +15,7 @@ import { EventRelay } from './EventRelay.js';
 import { ActionRegistry } from './actions/ActionRegistry.js';
 import { ChapterProgression } from '../../web/js/level/ChapterProgression.js';
 import { StartGrace } from './StartGrace.js';
+import { BotSquad } from './BotSquad.js';
 
 /** Simulation step and snapshot period (docs/tech/NETWORK.md, 手感 5). */
 export const STEP_SECONDS = 1 / 30;
@@ -40,11 +41,13 @@ export class SessionRoomGame extends RoomGame {
    * @param {() => number} [options.now]  server clock in ms, the same one `pong` reports
    * @param {object} [options.sessionOptions]  passed to createSession (difficulty, rng, ...)
    * @param {number} [options.startGraceSeconds]  seconds without zombies after each start or level change; 0 (tests) means none
+   * @param {object} [options.bots]  how the room's AI seats play (BotSquad options: skill, randomFor, pathFinder,
+   *   searchesPerStep, maxSightChecks, createBrain)
    */
   constructor({
     loadLevel = levelFileLoader(), now = () => Date.now(), sessionOptions = {},
     actions = ActionRegistry.standard(), writer = new SnapshotWriter(), relay = new EventRelay(),
-    history = new EnemyHistory(), progression = new ChapterProgression(), startGraceSeconds = 0,
+    history = new EnemyHistory(), progression = new ChapterProgression(), startGraceSeconds = 0, bots = {},
   } = {}) {
     super();
     this.loadLevel = loadLevel;
@@ -55,6 +58,9 @@ export class SessionRoomGame extends RoomGame {
     this.relay = relay;
     this.history = history;
     this.startGraceSeconds = startGraceSeconds;
+    this.botOptions = bots;
+    /** The AI seats' BotSquad (G51), or null while the room has none running. */
+    this.squad = null;
     /** The running level's start grace (StartGrace), or null. */
     this.grace = null;
     /** Which chapter follows the one being played (「下一章」). */
@@ -109,8 +115,20 @@ export class SessionRoomGame extends RoomGame {
     this.levelFlow = new RoomLevelFlow(session, controllers, this.cleared,
       (target, from) => { this.pendingLevel ??= { target, from }; }, this.now);
     this.levelFlow.notify = message => room.broadcast(message);
+    this.squad?.dispose();
+    this.squad = BotSquad.forRoom(room, session, controllers, this.botOptions);
+    this.squad.connect(this._botLink(room));
     session.start();
     return true;
+  }
+
+  /** Where the AI seats send their `input` / `action`: the same entry points a browser's messages come in by. */
+  _botLink(room) {
+    return {
+      input: (id, message) => this.input(room, id, message),
+      action: (id, message) => this.action(room, id, message),
+      now: () => this.now(),
+    };
   }
 
   /** Spawn index for a player id: p1 → 0, p2 → 1, ...; join order for any other id. */
@@ -139,6 +157,8 @@ export class SessionRoomGame extends RoomGame {
 
   /** One fixed simulation step, recorded for shot rewind; sends snapshots when one is due. */
   step(room, time) {
+    // The AI seats send their input first, then the world moves, as a browser's input arrives before a step.
+    this.squad?.update(STEP_SECONDS);
     this.session.update(STEP_SECONDS);
     // A won chapter leads on at once; on the last one (or if the next fails to load) the result screen stays.
     if (this.session.state === 'victory' && !this.advanceTried) {
@@ -175,7 +195,10 @@ export class SessionRoomGame extends RoomGame {
     if (grace > 0) frame.grace = grace;
     frame.cleared = [...this.cleared].filter(key => key.startsWith(this.session.context.level.name + ':'));
 
-    for (const [id, controller] of this.controllers) room.sendTo(id, { ...this.writer.forViewer(frame, controller.ack), flow: this.levelFlow.status.get(id) ?? null });
+    for (const [id, controller] of this.controllers) {
+      if (this.squad?.has(id)) continue; // an AI seat has no screen
+      room.sendTo(id, { ...this.writer.forViewer(frame, controller.ack), flow: this.levelFlow.status.get(id) ?? null });
+    }
   }
 
   /**
@@ -206,7 +229,7 @@ export class SessionRoomGame extends RoomGame {
       const level = this.loadLevel(target);
       const carried = freshFallen ? players.filter(standing) : players;
       const carry = new Map(carried.map(player => [player.id, CarryOverState.capture(player)]));
-      next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions, progression: this.progression, startGraceSeconds: this.startGraceSeconds });
+      next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions, progression: this.progression, startGraceSeconds: this.startGraceSeconds, bots: this.botOptions });
       next.cleared = this.cleared;
       next.start({ level: target, players: room.players, broadcast: () => {} });
       next.levelFlow.arriveFrom(from);
@@ -226,6 +249,10 @@ export class SessionRoomGame extends RoomGame {
     this.inputs = next.inputs;
     this.levelFlow = next.levelFlow;
     this.grace = next.grace;
+    this.squad?.dispose();
+    this.squad = next.squad;
+    next.squad = null;
+    this.squad?.connect(this._botLink(room));
     this.objectiveCarry = objectiveCarry;
     for (const flow of this.levelFlow.flows.values()) flow.navigate = (target, from) => { this.pendingLevel ??= { target, from }; };
     next.relay.detach();
@@ -233,7 +260,8 @@ export class SessionRoomGame extends RoomGame {
     this.writer = new SnapshotWriter();
     this.levelFlow.notify = message => room.broadcast(message);
     // The old pages keep sending poses for the previous floor until they reload.
-    this.reloading = new Set(this.controllers.keys());
+    // An AI seat has no page that could still show the old floor, so it is never held back.
+    this.reloading = new Set([...this.controllers.keys()].filter(id => !this.squad?.has(id)));
     room.level = target;
     this.advanceTried = false;
     room.broadcast({ t: 'event', name: 'level.changed', detail: { level: target, from } });
@@ -276,6 +304,7 @@ export class SessionRoomGame extends RoomGame {
   memberLeft(room, playerId) {
     this.reloading.delete(playerId);
     this.inputs.delete(playerId);
+    this.squad?.remove(playerId);
     if (!this.controllers.delete(playerId) || !this.session) return;
     const ctx = this.session.context;
     const player = this.session.playerById(playerId);
@@ -286,6 +315,8 @@ export class SessionRoomGame extends RoomGame {
   }
 
   end(room) {
+    this.squad?.dispose();
+    this.squad = null;
     this.relay.detach();
     this.session?.dispose();
     this.session = null;

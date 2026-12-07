@@ -25,6 +25,8 @@ export class BotSeat {
     this.viewDelayMs = viewDelayMs;
     this.stamina = new Stamina(STAMINA);
     this.seq = 0;
+    /** Whether the last `revive` action said the key is held (sent only when it changes, like the browser). */
+    this.reviving = false;
   }
 
   /** Sends one step of `command`, `dt` seconds long. */
@@ -44,6 +46,10 @@ export class BotSeat {
     if (command.reload) this.link.action({ t: 'action', kind: 'reload' });
     if (command.fire) this.link.action({ t: 'action', kind: 'fire', at: this.link.now() + this.viewDelayMs });
     if (command.secondary) this.link.action({ t: 'action', kind: 'secondary' });
+    if (command.revive !== this.reviving) {
+      this.reviving = command.revive;
+      this.link.action({ t: 'action', kind: 'revive', holding: this.reviving });
+    }
     // E asks for both, like the browser's PlayerCombat: whatever is there (a gun, the car) answers.
     if (command.interact) {
       this.link.action({ t: 'action', kind: 'pickup' });

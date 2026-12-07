@@ -1,0 +1,51 @@
+import { BotBehaviour } from './BotBehaviour.js';
+import { HealBehaviour } from './HealBehaviour.js';
+import { yawToward } from '../AimMotor.js';
+
+/**
+ * A teammate (person or AI) is down: walk up and hold the revive key, standing still, until the server's
+ * ReviveInteraction stands them up three seconds later. Waits for a bandage in progress (switching weapons
+ * would cancel it) and for zombies within `threatDistance` to be cleared by EngageBehaviour first; once the
+ * key is down it is never let go for a zombie. `reach` is a little inside the server's 2 m so a step of
+ * drift does not reset the progress.
+ */
+export class ReviveBehaviour extends BotBehaviour {
+  constructor({ threatDistance = 3, reach = 1.4 } = {}) {
+    super('revive');
+    this.threatDistance = threatDistance;
+    this.reach = reach;
+    /** Id of the teammate whose revive key this bot is holding, or null. */
+    this.holdingId = null;
+  }
+
+  wants(brain) {
+    if (HealBehaviour.applying(brain)) return false;
+    const target = brain.team.nearestDowned(brain.self);
+    if (!target) return false;
+    if (this.holdingId === target.id) return true;
+    return brain.awareness.nearestDistance(brain.time) > this.threatDistance;
+  }
+
+  exit() {
+    this.holdingId = null;
+  }
+
+  update(dt, brain) {
+    const target = brain.team.nearestDowned(brain.self);
+    if (!target) {
+      this.holdingId = null;
+      return;
+    }
+    const self = brain.self;
+    const distance = Math.hypot(target.x - self.x, target.z - self.z);
+    if (distance > this.reach) {
+      this.holdingId = null;
+      brain.walkTo(target, { sprint: distance > 8 && brain.wantsSprint() });
+      return;
+    }
+    brain.standStill();
+    brain.aim.lookAt(yawToward(self, target), -0.5);
+    brain.command.revive = true;
+    this.holdingId = target.id;
+  }
+}

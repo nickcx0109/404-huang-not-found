@@ -185,6 +185,16 @@ export class NetClient {
     return this._send({ t: CLIENT_MESSAGES.START });
   }
 
+  /** The host asks for an AI teammate in the lobby; the answer is a new `room`, or `error` `full` / `started` / `not-host`. */
+  addBot() {
+    return this._send({ t: CLIENT_MESSAGES.ADD_BOT });
+  }
+
+  /** The host sends the AI teammate in seat `id` away; the answer is a new `room`, or `error` `not-bot` / `started` / `not-host`. */
+  removeBot(id) {
+    return this._send({ t: CLIENT_MESSAGES.REMOVE_BOT, id });
+  }
+
   /** Asks for a hero while the team chooses; the answer is a new `room`, or `error` `hero-taken`. */
   pick(hero) {
     return this._send({ t: CLIENT_MESSAGES.PICK, hero });

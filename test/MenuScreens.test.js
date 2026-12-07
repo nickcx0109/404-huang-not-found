@@ -50,9 +50,9 @@ test('TeamSeats gives every place of the room a seat: you, a teammate, or empty'
     { id: 'p2', name: 'Bo', host: false, you: true },
   ]);
   assert.deepEqual(seats, [
-    { slot: 1, state: 'mate', name: 'Ann', host: true, ready: false },
-    { slot: 2, state: 'you', name: 'Bo', host: false, ready: false },
-    { slot: 3, state: 'empty', name: '', host: false, ready: false },
+    { slot: 1, state: 'mate', name: 'Ann', host: true, ready: false, id: 'p1', bot: false },
+    { slot: 2, state: 'you', name: 'Bo', host: false, ready: false, id: 'p2', bot: false },
+    { slot: 3, state: 'empty', name: '', host: false, ready: false, id: null, bot: false },
   ]);
   assert.equal(TeamSeats.free(seats), 1);
   assert.equal(TeamSeats.free(TeamSeats.arrange(null)), 3, 'no roster yet: every seat is free');
@@ -64,13 +64,13 @@ test('TeamSeats gives every place of the room a seat: you, a teammate, or empty'
 test('SeatCard prints the name and the host and you tags, or that the seat waits for someone', () => {
   const i18n = new I18n();
   const [host, you, empty] = TeamSeats.arrange([{ name: 'Ann', host: true }, { name: 'Bo', you: true }]);
-  assert.deepEqual(SeatCard.describe(host, i18n), { name: 'Ann', host: '房主', you: '', ready: '' });
-  assert.deepEqual(SeatCard.describe(you, i18n), { name: 'Bo', host: '', you: '你', ready: '' });
-  assert.deepEqual(SeatCard.describe(empty, i18n), { name: '等待加入…', host: '', you: '', ready: '' });
+  assert.deepEqual(SeatCard.describe(host, i18n), { name: 'Ann', host: '房主', you: '', ready: '', bot: '' });
+  assert.deepEqual(SeatCard.describe(you, i18n), { name: 'Bo', host: '', you: '你', ready: '', bot: '' });
+  assert.deepEqual(SeatCard.describe(empty, i18n), { name: '等待加入…', host: '', you: '', ready: '', bot: '' });
   i18n.setLocale('en');
-  assert.deepEqual(SeatCard.describe({ slot: 1, state: 'you', name: 'Bo', host: true }, i18n), { name: 'Bo', host: 'HOST', you: 'YOU', ready: '' });
+  assert.deepEqual(SeatCard.describe({ slot: 1, state: 'you', name: 'Bo', host: true }, i18n), { name: 'Bo', host: 'HOST', you: 'YOU', ready: '', bot: '' });
   assert.deepEqual(SeatCard.describe({ slot: 2, state: 'mate', name: 'Ann', host: false, ready: true }, i18n),
-    { name: 'Ann', host: '', you: '', ready: 'READY' }, 'a teammate who is ready to play again says so');
+    { name: 'Ann', host: '', you: '', ready: 'READY', bot: '' }, 'a teammate who is ready to play again says so');
 
   const card = new SeatCard(fakeDoc(), 2);
   assert.equal(card.number.textContent, '2');

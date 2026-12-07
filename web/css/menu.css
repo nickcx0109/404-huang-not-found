@@ -347,6 +347,7 @@
 /* ---- shared parts: quiet buttons, text fields, status line -------------- */
 .hud-net-copy,
 .hud-net-leave,
+.hud-net-addbot,
 .hud-net-back-action {
   cursor: pointer;
   color: var(--bone);
@@ -358,6 +359,7 @@
 }
 .hud-net-copy:hover, .hud-net-copy:focus-visible,
 .hud-net-leave:hover, .hud-net-leave:focus-visible,
+.hud-net-addbot:hover, .hud-net-addbot:focus-visible,
 .hud-net-back-action:hover, .hud-net-back-action:focus-visible {
   color: var(--amber);
   border-color: var(--amber);
@@ -568,6 +570,25 @@
 .hud-seat__tag[hidden] { display: none; }
 .hud-seat__tag.is-you { color: rgb(var(--ink)); background: var(--bone); border-color: var(--bone); }
 .hud-seat__tag.is-ready { color: #9fdc8c; border-color: rgba(159, 220, 140, 0.8); }
+/* An AI teammate (G51): a cool grey tag, like the ready tag in shape. */
+.hud-seat__tag.is-bot { color: #aab4be; border-color: rgba(170, 180, 190, 0.75); }
+.hud-seat { position: relative; }
+.hud-seat__remove {
+  position: absolute;
+  top: 0.5em;
+  right: 0.6em;
+  cursor: pointer;
+  color: rgba(216, 210, 196, 0.8);
+  background: transparent;
+  border: 1px solid rgba(216, 210, 196, 0.35);
+  padding: 0.1em 0.6em;
+  font: 0.82em/1.4 var(--type);
+  letter-spacing: 0.06em;
+}
+.hud-seat__remove[hidden] { display: none; }
+.hud-seat__remove:hover, .hud-seat__remove:focus-visible { color: var(--amber); border-color: var(--amber); }
+.hud-room-botnote { margin: 0.6em 0 0; font: 0.9em var(--type); letter-spacing: 0.04em; color: rgba(216, 210, 196, 0.75); }
+.hud-room-botnote[hidden], .hud-net-addbot[hidden] { display: none; }
 .hud-seat.is-you { border-color: var(--bone); }
 .hud-seat.is-empty { border-style: dashed; background: rgba(var(--ink), 0.4); }
 .hud-seat.is-empty .hud-seat__no { color: rgba(216, 210, 196, 0.6); background: none; outline: 1px dashed rgba(216, 210, 196, 0.45); }
@@ -793,6 +814,7 @@
   .hud-seat { min-height: 0; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; }
   .hud-seat__no { grid-row: 1; align-self: center; }
   .hud-seat__tags { grid-column: 3; min-height: 0; }
+  .hud-seat__remove { position: static; grid-column: 4; grid-row: 1; }
 }
 @media (max-height: 520px) {
   .hud-title-code { font-size: 5.4em; }

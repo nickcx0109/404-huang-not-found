@@ -114,3 +114,15 @@ test('both string tables have the same keys, the boss fight and game-clear lines
   assert.equal(i18n.t('result.gameClearStory'), '老黃得救了，四人搭上火箭前往火星。');
   assert.equal(i18n.t('result.killSummary', { kills: 7 }), '擊殺 7');
 });
+
+test('the AI teammate strings exist in both languages', async () => {
+  const { en } = await import('../web/js/i18n/locales/en.js');
+  const { zhTW } = await import('../web/js/i18n/locales/zh-TW.js');
+  const keys = ['team.addBot', 'team.removeBot', 'team.removeBotLabel', 'team.seat.bot', 'team.botSuffix', 'team.botNote',
+    'error.not-bot'];
+  for (const table of [en, zhTW]) {
+    for (const key of keys) assert.ok(typeof table[key] === 'string' && table[key].length > 0, key);
+  }
+  assert.equal(zhTW['team.addBot'], '新增 AI 隊友');
+  assert.equal(en['team.addBot'], 'Add AI Teammate');
+});

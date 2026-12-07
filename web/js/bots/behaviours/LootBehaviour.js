@@ -36,12 +36,18 @@ export class LootBehaviour extends BotBehaviour {
     return SLOT_WANTS[weapon.slot]?.(loadout) ?? false;
   }
 
+  /** Whether this bot may go for `item` at all (a subclass can keep it on a leash). */
+  allows(item, brain) {
+    return true;
+  }
+
   choose(brain) {
     const self = brain.self;
     let best = null;
     let bestDistance = brain.skill.lootRadius;
     for (const item of brain.knownItems.values()) {
       if ((this.tried.get(item.id) ?? -Infinity) > brain.time) continue;
+      if (!this.allows(item, brain)) continue;
       const distance = Math.hypot(item.x - self.x, item.z - self.z);
       if (distance > bestDistance || !LootBehaviour.worth(item, brain.loadout, brain.time)) continue;
       best = item;

@@ -171,3 +171,11 @@ test('parseServerMessage takes snapshot result rows and drops a snapshot with a 
     assert.equal(parseServerMessage(JSON.stringify({ ...COMPLETE.snapshot, stats })), null, JSON.stringify(stats));
   }
 });
+
+test('a roster entry may say bot: true, and only a boolean', () => {
+  const room = { t: 'room', code: 'AB2C', you: 'p1', players: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'AI 1', bot: true }],
+    level: 'ch2', state: 'lobby' };
+  assert.deepEqual(parseServerMessage(JSON.stringify(room)), room);
+  const bad = { ...room, players: [{ id: 'p2', name: 'AI 1', bot: 'yes' }] };
+  assert.equal(parseServerMessage(JSON.stringify(bad)), null);
+});

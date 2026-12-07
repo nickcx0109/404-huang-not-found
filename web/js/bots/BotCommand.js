@@ -26,6 +26,8 @@ export class BotCommand {
     this.reload = false;
     /** E pressed this step. */
     this.interact = false;
+    /** Revive key held this step. */
+    this.revive = false;
     /** Number key: slot index to switch to, or null. */
     this.switchTo = null;
     return this;

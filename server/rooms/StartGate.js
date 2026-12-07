@@ -104,7 +104,7 @@ export class HeroSelectGate extends StartGate {
   }
 
   ready(room) {
-    return this.picks.complete(room.players.map(player => player.id));
+    return this.picks.complete(room.choosers ?? room.players.map(player => player.id));
   }
 
   pick(room, playerId, hero) {

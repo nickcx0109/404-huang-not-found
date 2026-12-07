@@ -143,6 +143,8 @@ export class SnapshotStatus extends PlayerStatus {
       record.you = players[index].id === playerId;
       record.host = players[index].id === host;
       record.hero = players[index].hero ?? null;
+      if (players[index].bot === true) record.bot = true;
+      else delete record.bot;
       if (players[index].ready === true) record.ready = true;
       else delete record.ready;
     }

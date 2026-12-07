@@ -3,6 +3,7 @@ import { ErrorCode } from '../protocol/ErrorCodes.js';
 import { RejoinTokens } from './RejoinTokens.js';
 import { StartGate, GateResult } from './StartGate.js';
 import { ReadyCheck } from './ReadyCheck.js';
+import { BotMember } from './BotMember.js';
 
 /**
  * `picking`: the host pressed start and the room's StartGate holds the game until everyone has a hero.
@@ -21,6 +22,9 @@ export const StartResult = Object.freeze({
 /** Outcome of Room.regroup() and Room.ready(). */
 export const RegroupResult = Object.freeze({ OK: 'ok', NOT_OVER: 'not-over', NOT_REGROUPING: 'not-regrouping' });
 
+/** Outcome of Room.addBot() and Room.removeBot(); the values are the protocol's error codes where one applies. */
+export const BotResult = Object.freeze({ OK: 'ok', FULL: 'full', STARTED: 'started', NOT_BOT: 'not-bot' });
+
 /**
  * One team: up to three members and a lobby that becomes a game on `start()`.
  * A member is anything with `send(message)`; the room knows nothing about sockets.
@@ -29,6 +33,11 @@ export const RegroupResult = Object.freeze({ OK: 'ok', NOT_OVER: 'not-over', NOT
  * during a game the seat is held (`drop`): the player stays in the game, standing still, until
  * the deadline; `reclaim(token, member)` gives the seat back, and `expire(now)` frees seats
  * whose deadline passed as if the player had left.
+ *
+ * The host may fill free seats with AI teammates (`addBot`, G51) while the room is a lobby. An AI seat is a
+ * member like any other (it has a player id, a spawn, a hero and a place in the roster) whose member is a
+ * BotMember that receives nothing; the game plays it (BotSquad). Only people count for `host` and `isEmpty`,
+ * and a person who joins a full lobby takes the seat of the AI that joined last.
  *
  * When a game is lost, a member's `regroup` ends it and brings the team back together in the room
  * (`regroup`), with the same code, members and heroes. Each member says `ready`; when all of them
@@ -52,19 +61,44 @@ export class Room {
   }
 
   get size() { return this.members.size; }
-  get isEmpty() { return this.members.size === 0; }
+  /** No person is left; AI seats alone do not keep a room alive. */
+  get isEmpty() { return this.humanIds.length === 0; }
   get isFull() { return this.members.size >= Room.CAPACITY; }
   get isPlaying() { return this.state === RoomState.PLAYING; }
 
-  /** Player list in join order, as sent in `room` messages; a held seat says `away: true`, a picked hero is `hero`. */
+  /** Ids of the people (not the AI seats) in join order. */
+  get humanIds() {
+    return [...this.members.values()].filter(entry => !entry.bot).map(entry => entry.id);
+  }
+
+  /** Ids of the AI seats in join order. */
+  get botIds() {
+    return [...this.members.values()].filter(entry => entry.bot).map(entry => entry.id);
+  }
+
+  /** Who has to choose a hero before the game begins: the people, the AI is given what is left. */
+  get choosers() {
+    return this.humanIds;
+  }
+
+  /** Whether `playerId` is an AI seat. (Read from the seat, which keeps the flag when a person's `member` is dropped.) */
+  isBot(playerId) {
+    return this.members.get(playerId)?.bot === true;
+  }
+
+  /**
+   * Player list in join order, as sent in `room` messages; a held seat says `away: true`, a picked hero is `hero`,
+   * an AI seat says `bot: true` (and is always ready to play again).
+   */
   get players() {
-    return [...this.members.values()].map(({ id, name, displayId, awayUntil }) => {
+    return [...this.members.values()].map(({ id, name, displayId, awayUntil, bot }) => {
       const entry = { id, name };
       if (displayId) entry.displayId = displayId;
+      if (bot) entry.bot = true;
       if (awayUntil !== null) entry.away = true;
       const hero = this.gate.heroOf(id);
       if (hero) entry.hero = hero;
-      if (this.readiness.isReady(id)) entry.ready = true;
+      if (this.readiness.isReady(id) || (bot && this.state === RoomState.REGROUP)) entry.ready = true;
       return entry;
     });
   }
@@ -75,11 +109,12 @@ export class Room {
   }
 
   /**
-   * The player id that may press start: the earliest member still in the room (members keep
-   * join order), so the creator first and, when the host leaves, whoever joined next. null when empty.
+   * The player id that may press start: the earliest person still in the room (members keep
+   * join order), so the creator first and, when the host leaves, whoever joined next. An AI seat is never
+   * the host. null when no person is left.
    */
   get host() {
-    for (const id of this.members.keys()) return id;
+    for (const entry of this.members.values()) if (!entry.bot) return entry.id;
     return null;
   }
 
@@ -91,26 +126,36 @@ export class Room {
   admitRefusal() {
     // Once start was pressed the team is set, also while it is still choosing heroes.
     if (this.state !== RoomState.LOBBY) return AdmitRefusal.STARTED;
-    if (this.isFull) return AdmitRefusal.FULL;
+    if (this.isFull && this.botIds.length === 0) return AdmitRefusal.FULL;
     return null;
   }
 
-  /** Adds a member, tells everyone, and returns the new player id ("p1".."p3"). */
+  /**
+   * Adds a member, tells everyone, and returns the new player id ("p1".."p3"). In a full lobby the person
+   * takes the seat of the AI that joined last (`admitRefusal` allowed it).
+   */
   add(member, name, displayId = null) {
     const refusal = this.admitRefusal();
     if (refusal) throw new Error(`Room ${this.code} refused a member: ${refusal}`);
+    if (this.isFull) this.detach(this.botIds.at(-1));
     const id = this.freePlayerId();
     this.members.set(id, { id, name, displayId: displayId ?? null, member, token: this.tokens.issue(), awayUntil: null });
     this.announce();
     return id;
   }
 
-  /** Removes a member; returns false when the id was not in the room. */
-  remove(playerId) {
+  /** Takes a member out of the room's books without telling anyone; false when the id was not in the room. */
+  detach(playerId) {
     if (!this.members.delete(playerId)) return false;
     this.gate.memberLeft(this, playerId);
     this.readiness.remove(playerId);
     this.game.memberLeft(this, playerId);
+    return true;
+  }
+
+  /** Removes a member; returns false when the id was not in the room. */
+  remove(playerId) {
+    if (!this.detach(playerId)) return false;
     if (this.isEmpty) this.game.end(this);
     else if (!this.beginWhenReady() && !this.restartWhenReady()) this.announce();
     return true;
@@ -136,6 +181,36 @@ export class Room {
     this.game.memberAway(this, playerId);
     this.announce();
     return true;
+  }
+
+  /**
+   * The host adds an AI teammate to a free seat of the lobby.
+   * @returns {string} a BotResult: 'ok', 'started' outside the lobby, 'full' with no free seat
+   */
+  addBot() {
+    if (this.state !== RoomState.LOBBY) return BotResult.STARTED;
+    if (this.isFull) return BotResult.FULL;
+    const id = this.freePlayerId();
+    this.members.set(id, { id, name: this.botName(), displayId: null, member: new BotMember(), token: null, awayUntil: null, bot: true });
+    this.announce();
+    return BotResult.OK;
+  }
+
+  /**
+   * The host removes an AI teammate from the lobby.
+   * @returns {string} a BotResult: 'ok', 'not-bot' for a seat that is not an AI, 'started' outside the lobby
+   */
+  removeBot(playerId) {
+    if (!this.isBot(playerId)) return BotResult.NOT_BOT;
+    if (this.state !== RoomState.LOBBY) return BotResult.STARTED;
+    this.remove(playerId);
+    return BotResult.OK;
+  }
+
+  /** "AI 1", "AI 2": the smallest number no AI seat has. Not translated, the HUD shows it as it is. */
+  botName() {
+    const used = new Set(this.botIds.map(id => this.members.get(id).name));
+    for (let number = 1; ; number++) if (!used.has(`AI ${number}`)) return `AI ${number}`;
   }
 
   /** May `token` take a seat back? */
@@ -223,6 +298,8 @@ export class Room {
   /** Begins the game when the room is held and its gate has nothing left to wait for. Returns true when it tried. */
   beginWhenReady() {
     if (this.state !== RoomState.PICKING || this.isEmpty || !this.gate.ready(this)) return false;
+    // The people have chosen: the AI seats get the heroes that are left (a plain gate does nothing here).
+    this.gate.force(this);
     this.begin();
     return true;
   }
@@ -260,7 +337,7 @@ export class Room {
 
   /** Starts the level over when the team regroups and every member is ready. Returns true when it tried. */
   restartWhenReady() {
-    if (this.state !== RoomState.REGROUP || this.isEmpty || !this.readiness.complete(this.members.keys())) return false;
+    if (this.state !== RoomState.REGROUP || this.isEmpty || !this.readiness.complete(this.humanIds)) return false;
     this.begin();
     return true;
   }

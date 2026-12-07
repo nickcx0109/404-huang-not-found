@@ -25,14 +25,15 @@ export class HeroLineup {
     return (roster ?? []).find(player => player.you)?.hero ?? null;
   }
 
-  /** The names of the teammates who have not chosen yet (never this page's player). */
+  /** The names of the teammates who have not chosen yet (never this page's player, never an AI: it gets what is left). */
   static waitingFor(roster) {
-    return (roster ?? []).filter(player => !player.hero && !player.you).map(HeroLineup.nameOf);
+    return (roster ?? []).filter(player => !player.hero && !player.you && !player.bot).map(HeroLineup.nameOf);
   }
 
-  /** True when everyone in the roster has a hero. */
+  /** True when every person in the roster has a hero (the AI seats are given theirs when the game starts). */
   static complete(roster) {
-    return (roster ?? []).length > 0 && roster.every(player => Boolean(player.hero));
+    const people = (roster ?? []).filter(player => !player.bot);
+    return people.length > 0 && people.every(player => Boolean(player.hero));
   }
 
   static nameOf(player) {

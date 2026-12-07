@@ -36,16 +36,23 @@ export class TeamRoomScreen extends ScreenWidget {
       this.roster.appendChild(seat.el);
       this.seats.push(seat);
     }
+    this.botNote = this.part('p', 'hud-room-botnote', this.panel);
+    this.botNote.textContent = this.i18n.t('team.botNote');
+    this.botNote.hidden = true;
     this.error = this.part('p', 'hud-net-status is-error', this.panel);
     this.error.setAttribute('aria-live', 'polite');
     const actions = this.part('div', 'hud-room-actions', this.panel);
+    this.addBotButton = this.part('button', 'hud-net-addbot', actions);
+    this.addBotButton.type = 'button';
+    this.addBotButton.textContent = this.i18n.t('team.addBot');
+    this.addBotButton.hidden = true;
     this.leaveButton = this.part('button', 'hud-net-leave', actions);
     this.leaveButton.type = 'button';
     this.leaveButton.textContent = this.i18n.t('team.leave');
     // ScreenWidget made the title, the summary, the hint and the button; put everything in reading order.
     code.insertBefore?.(this.title, this.copyButton);
-    actions.insertBefore?.(this.button, this.leaveButton);
-    for (const node of [this.codeLabel, code, this.invite.field, this.chapterLine, this.summary, this.roster, this.error, this.hint, actions]) {
+    actions.insertBefore?.(this.button, this.addBotButton);
+    for (const node of [this.codeLabel, code, this.invite.field, this.chapterLine, this.summary, this.roster, this.botNote, this.error, this.hint, actions]) {
       this.panel.appendChild(node);
     }
     this._code = '';
@@ -56,6 +63,8 @@ export class TeamRoomScreen extends ScreenWidget {
       this.codeLabel.textContent = this.i18n.t('team.codeTitle');
       this.copyButton.textContent = this.i18n.t('team.copy');
       this.leaveButton.textContent = this.i18n.t('team.leave');
+      this.addBotButton.textContent = this.i18n.t('team.addBot');
+      this.botNote.textContent = this.i18n.t('team.botNote');
       this.invite.retranslate();
       this._roster = '';
       if (this._lastStatus) this.sync(this._lastStatus);
@@ -81,13 +90,22 @@ export class TeamRoomScreen extends ScreenWidget {
   /** One player as a sentence (read by screen readers): the game ID or name, then who hosts and who you are. */
   static label(player, i18n = I18n.default) {
     const display = player.displayId || player.name;
-    return display + (player.host ? i18n.t('team.hostSuffix') : '') + (player.you ? i18n.t('team.youSuffix') : '');
+    return display + (player.bot ? i18n.t('team.botSuffix') : '') + (player.host ? i18n.t('team.hostSuffix') : '')
+      + (player.you ? i18n.t('team.youSuffix') : '');
   }
 
   /** @param {() => void} handler  the start button (it also takes the mouse, like single player) */
   onStart(handler) { this.button.onclick = handler; }
 
   onLeave(handler) { this.leaveButton.onclick = handler; }
+
+  /** @param {() => void} handler  「新增 AI 隊友」 (the host, in the lobby) */
+  onAddBot(handler) { this.addBotButton.onclick = handler; }
+
+  /** @param {(id: string) => void} handler  「移除」 on an AI seat, with that seat's player id */
+  onRemoveBot(handler) {
+    for (const seat of this.seats) seat.onRemove(handler);
+  }
 
   sync(status) {
     super.sync(status);
@@ -103,14 +121,19 @@ export class TeamRoomScreen extends ScreenWidget {
     this.button.hidden = status.isHost === false;
     // The lamp before the hint beats while this player can only wait: for the host, or for the server.
     this.hint.classList.toggle('is-waiting', this.button.hidden || this.button.disabled);
-    const roster = JSON.stringify(status.roster) + '_' + this.i18n.locale;
+    // AI teammates are the host's to add and remove, and only while the room is still a lobby (the server says `started` after).
+    const hosting = status.state === 'team-lobby' && status.isHost !== false;
+    this.addBotButton.hidden = !(hosting && TeamSeats.canAddBot(status.roster, this.seats.length));
+    this.addBotButton.disabled = status.state === 'starting';
+    this.botNote.hidden = !hosting;
+    const roster = JSON.stringify(status.roster) + '_' + status.isHost + '_' + status.state + '_' + this.i18n.locale;
     if (roster !== this._roster) {
       this._roster = roster;
       const seats = TeamSeats.arrange(status.roster, this.seats.length);
       for (let index = 0; index < seats.length; index++) {
         const player = status.roster?.[index];
         const label = player ? this.constructor.label(player, this.i18n) : this.i18n.t('team.seat.empty');
-        this.seats[index].show(seats[index], this.i18n, label);
+        this.seats[index].show(seats[index], this.i18n, label, { removable: hosting && seats[index].bot });
       }
     }
     const notice = status.notice ? teamErrorText(status.notice, this.i18n) : '';
@@ -147,6 +170,8 @@ export class TeamRoomScreen extends ScreenWidget {
     this.copyButton.onclick = null;
     this.invite.dispose();
     this.leaveButton.onclick = null;
+    this.addBotButton.onclick = null;
+    for (const seat of this.seats) seat.dispose();
     super.dispose();
   }
 }

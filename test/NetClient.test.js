@@ -535,3 +535,13 @@ test('NetClient keeps seq unchanged when the socket is closing', () => {
   client.action('reload');
   assert.deepEqual(nonPing(factory.last).map((m) => [m.t, m.seq]), [['input', 1], ['action', 1], ['input', 2], ['action', 2]]);
 });
+
+test('NetClient sends the AI teammate messages and refuses them while closed', () => {
+  const { client, factory } = connected();
+  assert.equal(client.addBot(), true);
+  assert.equal(client.removeBot('p2'), true);
+  assert.deepEqual(factory.last.messages, [{ t: 'add-bot' }, { t: 'remove-bot', id: 'p2' }]);
+  const closed = setup();
+  assert.equal(closed.client.addBot(), false);
+  assert.equal(closed.client.removeBot('p2'), false);
+});

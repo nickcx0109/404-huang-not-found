@@ -15,6 +15,8 @@ export const ErrorCode = Object.freeze({
   NOT_REGROUPING: 'not-regrouping',
   /** `start` while the team regroups: everyone says ready instead. */
   REGROUPING: 'regrouping',
+  /** `remove-bot` for a seat that is not an AI teammate. */
+  NOT_BOT: 'not-bot',
   /** `create` while the server already holds its most rooms (`maxRooms`). */
   SERVER_BUSY: 'server-busy',
   SERVER_ERROR: 'server-error',

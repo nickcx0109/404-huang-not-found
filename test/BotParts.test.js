@@ -135,3 +135,65 @@ test('Loadout reads the slots: best weapon to fight with, magazine share, bandag
   assert.equal(loadout.reserveShare, 20 / 80);
   assert.equal(loadout.bandages, 2);
 });
+
+test('BotSeat sends revive only when the key changes', () => {
+  const sent = [];
+  const seat = new BotSeat({ x: 0, z: 0 }, { input: () => {}, action: m => sent.push(m), now: () => 0 });
+  const command = new BotCommand();
+  for (const held of [false, true, true, false]) {
+    command.revive = held;
+    seat.send(command, 0.1);
+  }
+  assert.deepEqual(sent, [
+    { t: 'action', kind: 'revive', holding: true },
+    { t: 'action', kind: 'revive', holding: false },
+  ]);
+});
+
+test('Navigator skips a path search the shared budget refuses and plans on the next step', () => {
+  let searches = 0;
+  const route = { points: [0, -5, 0, -10], length: 0 };
+  const finder = {
+    lineFree: () => false,
+    createRoute: () => route,
+    findPathInto: () => { searches++; route.length = 2; return true; },
+  };
+  let allowed = false;
+  const navigator = new Navigator(finder, { budget: { take: () => allowed } });
+  const goal = { x: 0, z: -20 };
+  navigator.waypoint({ x: 0, z: 0 }, goal, 0);
+  assert.equal(searches, 0, 'a refused step does not search');
+  allowed = true;
+  navigator.waypoint({ x: 0, z: 0 }, goal, 0.03);
+  assert.equal(searches, 1, 'the next step with budget does');
+});
+
+test('SessionSeatView.mates lists the other seats and objectiveOffered asks the objective parts', async () => {
+  const { SessionSeatView } = await import('../web/js/bots/SessionSeatView.js');
+  const player = (id, x, extra = {}) => ({
+    id, position: { x, z: 0 }, controller: { yaw: 0.5 }, damageable: { alive: true }, downed: false,
+    pinned: false, pin: null, ...extra,
+  });
+  const holder = { id: 'z9' };
+  const players = [
+    player('p1', 0), player('p2', 3, { downed: true }),
+    player('p3', 6, { pinned: true, pin: { holder } }),
+  ];
+  const offers = { value: null };
+  const session = {
+    context: { players, time: 4 },
+    playerById: id => players.find(p => p.id === id),
+    objective: { interactions: [{ offerFor: () => offers.value }] },
+  };
+  const view = new SessionSeatView(session, 'p1', { x: 0, z: 0 }, { stamina: {} }, { isBot: id => id === 'p2' });
+  const mates = view.mates();
+  assert.deepEqual(mates.map(m => m.id), ['p2', 'p3']);
+  assert.deepEqual([mates[0].human, mates[0].downed, mates[0].standing], [false, true, false]);
+  assert.deepEqual([mates[1].human, mates[1].pinned, mates[1].holderId, mates[1].standing], [true, true, 'z9', true]);
+  assert.equal(view.mates(), mates, 'the array is reused');
+  assert.equal(view.objectiveOffered(), false);
+  offers.value = { label: 'board' };
+  assert.equal(view.objectiveOffered(), true);
+  session.objective = null;
+  assert.equal(view.objectiveOffered(), false);
+});
