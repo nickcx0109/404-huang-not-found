@@ -23,7 +23,7 @@ import { PageUnloadLifecycle } from './PageUnloadLifecycle.js';
 import { LocalMode } from './LocalMode.js';
 import { RunStart, RetryStart, ChapterStart, ChainStart, RunStarts } from './RunStarts.js';
 import { RunEntrance } from '../game/GameplayLifecycle.js';
-import { LobbyScreen } from '../ui/hud/LobbyScreen.js';
+import { SoloLobbyScreen } from '../ui/hud/SoloLobbyScreen.js';
 import { LocalEnemyViews } from './LocalEnemyViews.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { EVENTS } from '../game/events.js';
@@ -151,7 +151,7 @@ function runStarts(app, host, chosen, carried) {
     .register(RunEntrance.FIRST, first)
     .register(RunEntrance.MENU, menu)
     .register(RunEntrance.RETRY, new RetryStart(doc => (chapterHere
-      ? new ChapterStartScreen(doc, chapterHere, { i18n }) : new LobbyScreen(doc, { i18n }))));
+      ? new ChapterStartScreen(doc, chapterHere, { i18n }) : new SoloLobbyScreen(doc, { i18n }))));
 }
 
 /**

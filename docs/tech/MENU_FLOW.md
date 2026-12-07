@@ -284,7 +284,8 @@ flowchart TD
 | `TeammatePicker` | `web/js/ui/hud/menu/TeammatePicker.js` | 三顆數量按鈕，寫 `Settings.aiTeammates` |
 | `SettingChoicePicker` | `web/js/ui/hud/menu/SettingChoicePicker.js` | 一排互斥按鈕寫一個設定，說明可以跟著選到的值變；`TeammatePicker`、`SkillPicker` 繼承它 |
 | `SkillPicker` | `web/js/ui/hud/menu/SkillPicker.js` | 三顆身手按鈕，寫 `Settings.aiSkill` |
-| `SquadLine` | `web/js/ui/hud/logic/SquadLine.js` | 開始畫面 summary 後面的「帶 N 位 AI 隊友」 |
+| `SquadLine` | `web/js/ui/hud/logic/SquadLine.js` | 開始畫面 summary 後面的「帶 N 位 AI 隊友」；`ChapterStartScreen`、`ContinueScreen`、`ChapterTitleCard`（G81）、`SoloLobbyScreen`（G81）用它 |
+| `SoloLobbyScreen` | `web/js/ui/hud/SoloLobbyScreen.js` | 單機「重新開始」而這一關沒有章節時的開始畫面：`LobbyScreen` 的字加上 `SquadLine`（G81）；`LobbyScreen` 本身不改 |
 | `SoloHeroPicker` | `web/js/ui/hud/menu/SoloHeroPicker.js` | 三張角色卡（沿用線上的 `HeroCard`），寫 `Settings.soloHero`；只是外觀 |
 
 ## 單機暫停選單的 AI 隊友（G74）

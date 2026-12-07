@@ -1,4 +1,5 @@
 import { HudWidget } from './HudWidget.js';
+import { SquadLine } from './logic/SquadLine.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
@@ -28,14 +29,17 @@ export class ChapterTitleCard extends HudWidget {
     }));
   }
 
-  /** The words for a chapter while the run waits to start, else null. */
+  /**
+   * The words for a chapter while the run waits to start, else null. Single player only, so every mate is an AI
+   * teammate: the goal ends with 「帶 N 位 AI 隊友」 and the hint with the G key, as on ChapterStartScreen (G81).
+   */
   static describe(status, chapter, i18n = I18n.default) {
     if (status.state !== 'lobby') return null;
     return {
       number: i18n.t('chapter.number', { n: chapter.number }),
       title: i18n.t('chapter.' + chapter.id + '.title'),
-      goal: i18n.t('chapter.' + chapter.id + '.goal'),
-      hint: i18n.t('chapters.anyKey'),
+      goal: i18n.t('chapter.' + chapter.id + '.goal') + SquadLine.suffix(status, i18n),
+      hint: i18n.t('chapters.anyKey') + SquadLine.keyHint(status, i18n),
     };
   }
 

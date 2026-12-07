@@ -635,7 +635,7 @@ stateDiagram-v2
 ### G74 單機 AI 隊友的控制
 
 - **技術等級。** 單人設定畫面一排「AI 身手：新手／一般／高手」（`SkillPicker`，和「AI 隊友」那排共用 `SettingChoicePicker`），存在 `Settings.aiSkill`（預設 `normal`），`installGameplay` 當 `BotSquad` 的 `skill`；`LocalSquad.setSkill` 只在 lobby 重建大腦。改的是 `SkillProfile` 的全部數字，不改殭屍、不改 AI 的血量。
-- **開始畫面。** `ChapterStartScreen`／`ContinueScreen` 的 summary 後面接 `SquadLine.suffix(status)`：有 AI 時「　·　帶 N 位 AI 隊友」，0 位時是空字串（和以前一字不差）。`LobbyScreen`（線上也用）和 `ChapterTitleCard` 不改。
+- **開始畫面。** `ChapterStartScreen`／`ContinueScreen` 的 summary 後面接 `SquadLine.suffix(status)`：有 AI 時「　·　帶 N 位 AI 隊友」，0 位時是空字串（和以前一字不差）；`ChapterStartScreen` 的按鍵說明也接 `SquadLine.keyHint`。G81 起另外兩個單機畫面也一樣：`ChapterTitleCard`（贏了一章直接進下一章的字卡）的 goal 和「按任意鍵開始」後面接同兩段；「重新開始」而這一關沒有章節時用 `SoloLobbyScreen`（繼承 `LobbyScreen`，只在 summary／hint 後面加這兩段）。`LobbyScreen` 本身不改，因為那裡的隊友不一定是 AI。
 - **遊戲中加減。** 暫停選單的「加入一位 AI 隊友」「請一位 AI 隊友離開」發 `SQUAD_JOIN_REQUESTED`／`SQUAD_LEAVE_REQUESTED`，`LocalMode` 擁有的 `SquadCommands` 照 `SquadChangeRule` 處理：只在 `playing`／`wave-break`、0～2 位、**沒有人倒地或被撲倒**時（所以不能靠「請走再叫新的」把倒地的 AI 治好），加上 `LocalMode` 自己的否決（換章過場、贏了正要離開）。成功就 `LocalSquad.join(near)`／`leave()`、把新的數量寫回 `Settings.aiTeammates`（下一層、重新開始、下次開遊戲照新的數量），並呼叫 `hud.updateGame(0, game)` 讀一次 HUD——單機暫停時 `LocalMode.frame` 不跑，不讀的話按鈕狀態會停在暫停前。新的 AI 滿血、手槍＋球棒，站在真人背後偏左／偏右／左／右 1.5 m 第一個走得通的地方（都不通就站在真人身上，開打後 `FollowGoal` 讓它走開）；請走的是最後一位，身上的東西跟著消失（和線上隊友離開一樣），結算沒有它的欄。兩種都經 `LocalSquad._rebuildSquad`，所以**留下來的那位 AI 會重新看一次世界**（一個反應時間），發生在暫停中。有人倒地時兩顆按鈕停用，下面一行說明（`LocalPauseMenu.noteFor`）。
 - **出口被倒地的 AI 擋住。** 單機有 AI 倒地時 `TeamTravel.canLeave` 為 false，出口和電梯都不動。`ReviveFirstPrompt`（`game/`）在「真人站在走得了的出口」或「剛被丟掉一次電梯出發（3 秒內）」，而且**唯一的原因是有 AI 倒地**（真人沒倒、手邊沒有可以救的人——那種情況有自己的「按住救人」提示）時，用 `PROMPT_CHANGED` 顯示「先救起倒地的隊友」。沒有 AI 時永遠不發事件。
 
