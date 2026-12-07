@@ -271,7 +271,7 @@ flowchart TD
 
 ## 單機 AI 隊友（G70）
 
-主選單「單人模式」先到 `SoloSetupScreen`：標題、一排「你的角色」三張卡（`SoloHeroPicker`，G73）、一排「AI 隊友：不帶／1 位／2 位」（`TeammatePicker`）、一排「AI 身手：新手／一般／高手」（`SkillPicker`，G74）、「開始」、「返回」。「開始」就是原本的單人模式（`#startStory`、選章節或直接開始，看 `chapters` 選項）；Esc 回主選單。預設「不帶」，進畫面時焦點在「開始」，所以「單人模式」→ Enter → Enter 跟以前一樣兩下開打。← → 在焦點所在的那一排裡走（角色卡片、數量按鈕、身手按鈕各一排），焦點在「開始」時 ← → 是選單的。
+主選單「單人模式」先到 `SoloSetupScreen`：標題、一排「你的角色」三張卡（`SoloHeroPicker`，G73）和卡片下面的「不選角色」（G81）、一排「AI 隊友：不帶／1 位／2 位」（`TeammatePicker`）、一排「AI 身手：新手／一般／高手」（`SkillPicker`，G74）、「開始」、「返回」。「開始」就是原本的單人模式（`#startStory`、選章節或直接開始，看 `chapters` 選項）；Esc 回主選單。預設「不帶」，進畫面時焦點在「開始」，所以「單人模式」→ Enter → Enter 跟以前一樣兩下開打。← → 在焦點所在的那一排裡走（角色卡片、數量按鈕、身手按鈕各一排），焦點在「開始」時 ← → 是選單的。
 
 - 數量存在 `Settings.aiTeammates`（0～2，預設 0），重新開始、換層、換章、重新整理都記得；只有 lobby 能改，開打之後改設定不生效。
 - 主選單連按 5 次 C 的選章節不經過設定畫面，用記住的數量。
@@ -286,7 +286,7 @@ flowchart TD
 | `SkillPicker` | `web/js/ui/hud/menu/SkillPicker.js` | 三顆身手按鈕，寫 `Settings.aiSkill` |
 | `SquadLine` | `web/js/ui/hud/logic/SquadLine.js` | 開始畫面 summary 後面的「帶 N 位 AI 隊友」；`ChapterStartScreen`、`ContinueScreen`、`ChapterTitleCard`（G81）、`SoloLobbyScreen`（G81）用它 |
 | `SoloLobbyScreen` | `web/js/ui/hud/SoloLobbyScreen.js` | 單機「重新開始」而這一關沒有章節時的開始畫面：`LobbyScreen` 的字加上 `SquadLine`（G81）；`LobbyScreen` 本身不改 |
-| `SoloHeroPicker` | `web/js/ui/hud/menu/SoloHeroPicker.js` | 三張角色卡（沿用線上的 `HeroCard`），寫 `Settings.soloHero`；只是外觀 |
+| `SoloHeroPicker` | `web/js/ui/hud/menu/SoloHeroPicker.js` | 三張角色卡（沿用線上的 `HeroCard`），寫 `Settings.soloHero`；只是外觀。卡片下面一顆「不選角色」（`clearButton`，G81）設回 `null`，方向鍵把它當成自己一排 |
 
 ## 單機暫停選單的 AI 隊友（G74）
 

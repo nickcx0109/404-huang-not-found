@@ -151,6 +151,50 @@ test('SoloHeroPicker shows three cards, none chosen at first, and saves the pres
   assert.equal(picker.buttons[0].onclick, null);
 });
 
+test('SoloHeroPicker\'s 「不選角色」 goes back to no hero, and is the selected one while none is chosen (G81)', () => {
+  const settings = settingsStore();
+  const i18n = new I18n();
+  const picker = new SoloHeroPicker(fakeDoc(), settings, { i18n });
+  const none = picker.clearButton;
+  assert.equal(none.textContent, '不選角色');
+  assert.equal(none.attributes['aria-pressed'], 'true', 'nothing chosen yet');
+  assert.equal(none.classList.contains('is-selected'), true);
+  assert.match(none.className, /\bhud-net-chapter\b/, 'the same toggle button as the other rows');
+  picker.buttons[2].onclick();
+  assert.equal(settings.get('soloHero'), 'C');
+  assert.equal(none.attributes['aria-pressed'], 'false');
+  assert.equal(none.classList.contains('is-selected'), false);
+  none.onclick();
+  assert.equal(settings.get('soloHero'), null, 'back to not chosen');
+  assert.deepEqual(picker.buttons.map(card => card.attributes['aria-pressed']), ['false', 'false', 'false']);
+  assert.equal(none.attributes['aria-pressed'], 'true');
+  assert.equal(picker.buttons.length, 3, 'the cards are still the three heroes');
+  const children = picker.el.children;
+  assert.equal(children.indexOf(none), children.indexOf(picker.note) - 1, 'under the cards, above the note');
+  i18n.setLocale('en');
+  picker.retranslate();
+  assert.equal(none.textContent, 'No hero');
+  picker.dispose();
+  assert.equal(none.onclick, null);
+});
+
+test('SoloSetupScreen: 「不選角色」 is a row of its own for the arrows, under the cards (G81)', () => {
+  const doc = fakeDoc();
+  const settings = settingsStore();
+  settings.set('soloHero', 'A');
+  const screen = new SoloSetupScreen(doc, { settings, onStart() {}, onBack() {}, i18n: new I18n() });
+  screen.enter();
+  assert.deepEqual(screen.rows[1], [screen.heroes.clearButton]);
+  screen.heroes.clearButton.focus();
+  assert.equal(screen.onKey({ key: 'ArrowRight' }), true);
+  assert.equal(doc.activeElement, screen.heroes.clearButton, 'it stays put');
+  screen.heroes.clearButton.onclick();
+  assert.equal(settings.get('soloHero'), null);
+  settings.set('soloHero', 'B');
+  screen.enter();
+  assert.equal(screen.heroes.clearButton.attributes['aria-pressed'], 'false', 'enter() reads the setting again');
+});
+
 test('SoloSetupScreen walks the hero cards and the counts as separate rows (G73)', () => {
   const doc = fakeDoc();
   const screen = new SoloSetupScreen(doc, { settings: settingsStore(), onStart() {}, onBack() {}, i18n: new I18n() });

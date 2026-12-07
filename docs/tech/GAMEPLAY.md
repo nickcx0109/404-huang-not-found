@@ -628,7 +628,7 @@ stateDiagram-v2
 
 ### G73 單機選角
 
-- **只是外觀。** 單人設定畫面多一排「你的角色」（三張縮小的 `HeroCard`，`SoloHeroPicker`），選的存在 `Settings.soloHero`（`'A'`／`'B'`／`'C'`，預設 `null` = 沒選）。角色不改開局武器、血量、速度，和線上一樣（`heroes.js` 的 weapon 只是介紹）。沒選的人和以前一個 bit 都不變：外觀照座位順序、HUD 沒有頭像、結算第一欄是「你」。選了就沒有路回「沒選」。
+- **只是外觀。** 單人設定畫面多一排「你的角色」（三張縮小的 `HeroCard`，`SoloHeroPicker`），選的存在 `Settings.soloHero`（`'A'`／`'B'`／`'C'`，預設 `null` = 沒選）。角色不改開局武器、血量、速度，和線上一樣（`heroes.js` 的 weapon 只是介紹）。沒選的人和以前一個 bit 都不變：外觀照座位順序、HUD 沒有頭像、結算第一欄是「你」。卡片下面一顆「不選角色」（G81，和其他排一樣的切換按鈕，沒選時是被選的那顆）把 `soloHero` 設回 `null`，回到沒選的樣子。
 - **誰拿誰。** `SoloHeroes.ai(chosen, index)`：AI 照 A→B→C 的順序拿真人沒選的兩位。`LocalSquad.setHero` 把 `hero` 寫在真人和每位 AI 的 `CombatPlayer` 上（和 `name` 一樣是給畫面讀的標籤，不影響規則；server 的玩家沒有這個欄位）；`PlayerStatus` 讀它（HUD 頭像、隊友列、結算「你 · B」）。
 - **畫面。** `RemotePlayerViews.setRoster` 不會重建已經建好的模型，所以 `LocalTeammateViews` 看到 `LocalSquad.heroVersion` 變了就把 views 丟掉重建。只有 lobby 換（設定畫面只在 lobby 看得到；`installGameplay` 的 `onChange('soloHero')` 也只在 lobby 動作）；HUD 頭像要等開打後第一幀才畫。
 
