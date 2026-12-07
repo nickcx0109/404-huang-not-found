@@ -3,7 +3,7 @@ import { NameTag } from './tags/NameTag.js';
 import { ScreenTagSize } from './tags/TagSize.js';
 
 /** Always as big on screen as a teammate's name seen from this many metres away. */
-const LOOKS_LIKE_A_NAME_AT = 5;
+const LOOKS_LIKE_A_NAME_AT = 8;
 /** The words' colour: pale normally, gold while the local player carries a barrel. */
 const COLORS = Object.freeze(['#e8f4ff', '#ffc233']);
 
