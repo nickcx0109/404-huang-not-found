@@ -38,10 +38,6 @@
 **分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
 
 
-- [~] **S3 第一章擺模型和打光**（等 S1、S2）：霧的流動、遠景剪影；重拍所有機位，和灰盒截圖比較。（進行中：@kyle614，分支 feat/ch1-lighting）
-- [~] **S5b 第二章重拍機位**：S5 的打光做完了，但 `art/style/refs/ch2/` 的機位截圖還沒重拍、也還沒和 `ch2-greybox/` 比較。（進行中：@kyle614，分支 feat/ch2-refs）
-- [~] **S7 第三章資產**（`art/manifest/ch3.json`）：`office_kit`（牆、門、窗、走廊、轉角、樓梯）、`server_rack`（LED 自發光）、`freight_elevator`、`fuel_barrel` 三種狀態（一般、冒煙、毀損）、`rocket`、`launch_pad`、`cage`。可以拆成幾項分別認領。（進行中：@kyle614，分支 feat/ch3-assets）
-- [~] **S8 第三章擺模型和打光**（等 S6、S7）：閃爍日光燈、機房綠色 LED、探照燈打在火箭上。（進行中：@kyle614，分支 feat/ch3-lighting）
 
 ## 修 bug 與效能
 
@@ -67,6 +63,10 @@
 
 ## 已完成
 
+- S3 第一章擺模型和打光：模型和三盞暖色燈之前已經擺好；這次補「霧的流動」（眼睛高度 14 片被風吹著走的霧團，一個 mesh）和「遠景剪影」（跟著鏡頭的圓環上畫對面山的稜線和比霧亮一點的天空），都在 `props/ch1/Weather.js`，強度在 `chapters/ch1.json` 的 `ch1FogBank`／`ch1Sky`。`art/style/refs/ch1/` 重拍 10 張，比較寫在 `STYLE_GUIDE.md`。只多 2 個 draw call、124 個三角面；每張 164～261 個 draw call、33～41 萬個三角面、動態燈 4 盞（PR 待開）
+- S8 第三章擺模型和打光：一、二樓放了走廊口、辦公室門、牆面飾條、柱子護角和燒過的燃料桶（有自己的碰撞箱）；燈管可以指定一直亮（`ch3_ceiling_lamp_on`，樓梯口）或會閃（`ch3_ceiling_lamp_flicker`），亮著的燈管下面多一道很淡的光錐；機櫃改成相鄰兩排面對面、走道地上有綠光；頂樓籠子吃一點探照燈的光（探照燈打火箭是上一輪做的）。全部是畫的，動態燈沒有增加。`art/style/refs/ch3/` 重拍 20 張，比較寫在 `STYLE_GUIDE.md`。一樓最多 236 個 draw call／6.5 萬面，二樓 271／11 萬面（接近 300 的上限），頂樓 71／1.2 萬面（PR 待開）
+- S7 第三章資產：這台電腦沒有 Blender，全部用程式產生（`web/js/props/ch3/`），清單 `art/manifest/ch3.json` 每一筆的 notes 寫了對應的 builder，狀態維持 `planned`（沒有 GLB）。燃料桶三種狀態（`Barrels.js`：`fuel_barrel` 約 480 面、`fuel_barrel_smoking`、`fuel_barrel_wrecked`，後兩種只是佈景）；`server_rack` 一格一格的伺服器加會閃的綠燈（每櫃約 350 面，燈共用四個材質）；`cage` 焊接框架、門、鎖盒紅燈（約 1700 面）；`freight_elevator` 補警示條、護欄、樓層燈；辦公室組件 `OfficeKit.js`（`office_kit_wall`／`_door`／`_corner`／`_corridor`，`_window`／`_stairs` 沿用既有的窗和樓梯）；`rocket`、`launch_pad` 上一輪已重做。`assets.mjs check --chapter ch3` 通過（`all` 需要 Blender，跑不了）（PR 待開）
+- S5b 第二章重拍機位：`art/style/refs/ch2/` 12 張（7 張氣氛、`plan`、4 張 `*-dummies`），和 `ch2-greybox/` 同名對照，比較寫在 `STYLE_GUIDE.md`「上了模型和打光之後」；順手把 `lightCone` 從四層改成八層，路燈旁邊看不到一格一格的光錐了；每張 40～76 個 draw call、2.8～3.8 萬個三角面、動態燈 4 盞（PR 待開）
 - G68 撲擊者的小丑狂笑聲：撲擊者走動時偶爾發出小丑般的瘋狂笑聲（OpenGameArt 的 CC0 錄音，`tools/audio/cut_sfx.py` 切成 4 段 `real/pouncer_laugh_*.ogg`，來源在 `CREDITS.md`，`SynthSounds` 有後備）。新 hook `Enemy.canGroan()`，`Pouncer` 只在走動時回 true；`ZombieSounds` 的 `groanEvery: [5, 9]` 讓每隻自己計時，聲音表搬到 `audio/zombieVoices.js`；線上替身記快照的 `pose`（`snapshotPose`），一樣只在走動時笑（PR #156）
 - G65 撲擊者殭屍（Pouncer）：新的原創特殊殭屍，保持距離、蹲 0.8 秒預警、6～14 m 直線撲過來壓住玩家（不能走、不能開槍、每秒 8 傷害）；隊友打死或累積 20 傷害打下來，一個人玩 4 秒後自己掙脫，倒地也會放開。`enemies/Pouncer.js`（`extends Enemy`）、`enemies/pouncer/`（`PouncerBrain` 和五個 `PouncerState`，跑在 `core/StateMachine`），玩家這邊是 `player/PinnedState` 狀態效果、`GameSession.canAct`；快照多 `pinned`、`pose`、`lift`，HUD 多「被撲倒了！隊友快救你」，身體在 `play/bodies/pouncerBody.js`；`SPAWN_TYPES` 加權出怪：第一章約 3%（開頭沒有）、第二章約 3.8%、第三章沒有（PR #155）
 - G67 隊友被撲倒時提示其他人：隊友被撲擊者壓住時，其他人的畫面上中（事件字卡下面）多一行「（名字）被撲倒了！快支援他」（英文 `{name} IS PINNED - HELP THEM`），好幾人被壓就一人一行；脫困或倒地就消失，被壓的人自己的提示不變。純邏輯 `PinnedTeammates`、`PlayerStatus`／`SnapshotStatus` 的 `pinnedMates`（隊友紀錄多 `pinned`）、新 widget `PinnedAlertWidget`（`SurvivalHud.standard()` 註冊），名字和隊友面板同一個。（PR #157）

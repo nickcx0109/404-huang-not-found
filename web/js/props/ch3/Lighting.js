@@ -2,19 +2,42 @@ import * as THREE from 'three';
 import { DECAL } from '../Ch3Decals.js';
 import { Palette } from '../../Palette.js';
 import { lightCone } from '../ch1/Weather.js';
-import { hash01, glowSpec, glowMaterial, warmLight, glowing, seedParts, part, tube, lightOn, onFloor, flicker, stick, DEG, v3 } from './Shared.js';
+import { hash01, glowSpec, glowMaterial, warmLight, glowing, animate, seedParts, part, tube, lightOn, onFloor, flicker, stick, DEG, v3 } from './Shared.js';
 
 /** How the roof's searchlights are aimed: degrees above level, and the beam's length and end radius in metres. */
 const SEARCHLIGHT = { pitch: 34, reach: 15.5, spread: 2.1 };
+
+/**
+ * The dust a burning tube lights on its way down: a faint cone from the ceiling to the floor.
+ * Faked like every other glow here (palette greybox.ch3TubeHaze is its strength; 0 turns it off).
+ */
+function tubeHaze(factory, key, height, share, levelAt) {
+  const strength = typeof factory.greybox.ch3TubeHaze === 'number' ? factory.greybox.ch3TubeHaze : 0;
+  const haze = new THREE.Group();
+  if (!(strength > 0)) return haze;
+  const spec = glowSpec(factory, key);
+  const cone = lightCone(Palette.color(spec.color), height, 1.35, strength * spec.intensity * share);
+  cone.rotation.x = -Math.PI / 2; // lightCone opens along -Z; a tube shines down
+  cone.position.y = -0.12;
+  if (levelAt) {
+    const full = cone.material.color.clone();
+    animate(factory, (time) => cone.material.color.copy(full).multiplyScalar(levelAt(time)));
+  }
+  haze.add(cone);
+  return haze;
+}
 
 /** Lamps of the chapter: ceiling tubes, emergency lights, the exit sign and the work lamp. */
 export class Lighting {
   /**
    * Strip light in the ceiling grid; the origin is at the ceiling. Most are dead. About one in
    * ten still burns, cold and weak, one in twenty stutters, and some hang by one end.
-   * A burning tube is only a glowing surface plus a faked pool of light on the floor: no real light.
+   * A burning tube is a glowing surface, a faked pool of light on the floor and a faint cone of
+   * lit dust between the two: no real light. `forced` ('on' or 'flicker') is for the tubes a level
+   * places on purpose (ch3_ceiling_lamp_on / ch3_ceiling_lamp_flicker); without it the tube draws
+   * its state from where it hangs.
    */
-  static ceilingLamp(ctx) {
+  static ceilingLamp(ctx, forced) {
     const { factory, size, prop } = ctx;
     seedParts(prop);
     const lamp = new THREE.Group();
@@ -23,16 +46,20 @@ export class Lighting {
     housing.castShadow = false;
     body.add(housing);
     const state = hash01(prop, 7);
-    const lit = state < 0.11;
-    const stutter = !lit && state < 0.17;
+    const lit = forced ? forced === 'on' : state < 0.11;
+    const stutter = forced ? forced === 'flicker' : !lit && state < 0.17;
+    // Two tubes that stutter are never in step: half of them run a few seconds behind.
+    const late = hash01(prop, 9) < 0.5;
+    const faint = late ? 'ch3TubeFaintB' : 'ch3TubeFaint';
+    const beat = late ? (time) => flicker(time + 5.3) : flicker;
     const geometry = new THREE.BoxGeometry(size.w * 0.92, 0.025, size.d * 0.5);
     let strip;
     if (lit) strip = glowing(geometry, glowMaterial(factory, 'ch3Tube'));
-    else if (stutter) strip = glowing(geometry, glowMaterial(factory, 'ch3TubeFaint', (time) => 3 * flicker(time)));
+    else if (stutter) strip = glowing(geometry, glowMaterial(factory, faint, (time) => 3 * beat(time)));
     else strip = new THREE.Mesh(geometry, factory.material('ch3Ceramic'));
     strip.position.y = -0.012;
     body.add(strip);
-    if (hash01(prop, 1) < 0.16) {
+    if (!forced && hash01(prop, 1) < 0.16) {
       body.position.set(0, -size.w * 0.3, 0);
       body.rotation.z = (28 + 22 * hash01(prop, 2)) * DEG;
       lamp.add(stick(factory, 'ch3Cable', v3(size.w * 0.42, 0, 0), v3(size.w * 0.42, -0.12, 0), 0.008, 3));
@@ -40,9 +67,25 @@ export class Lighting {
       body.position.y = -0.09;
     }
     lamp.add(body);
-    if (lit) lamp.add(onFloor(DECAL.glow, 7.5, 7.5, lightOn(factory, 'ch3Tube', 0.1), 0, 0, 0, 0.022 - prop.y));
-    if (stutter) lamp.add(onFloor(DECAL.glow, 7.5, 7.5, lightOn(factory, 'ch3TubeFaint', 0.32, flicker), 0, 0, 0, 0.023 - prop.y));
+    if (lit) {
+      lamp.add(onFloor(DECAL.glow, 7.5, 7.5, lightOn(factory, 'ch3Tube', 0.1), 0, 0, 0, 0.022 - prop.y));
+      lamp.add(tubeHaze(factory, 'ch3Tube', prop.y - 0.12, 1));
+    }
+    if (stutter) {
+      lamp.add(onFloor(DECAL.glow, 7.5, 7.5, lightOn(factory, faint, 0.32, beat), 0, 0, 0, 0.023 - prop.y));
+      lamp.add(tubeHaze(factory, 'ch3Tube', prop.y - 0.12, 1, beat));
+    }
     return lamp;
+  }
+
+  /** A tube that still burns, where the level wants light: over a way on. */
+  static ceilingLampOn(ctx) {
+    return Lighting.ceilingLamp(ctx, 'on');
+  }
+
+  /** A tube with a failing starter, where the level wants unease. */
+  static ceilingLampFlicker(ctx) {
+    return Lighting.ceilingLamp(ctx, 'flicker');
   }
 
   /**

@@ -5,23 +5,24 @@
     "class sets the triangle limit: small_prop 1500, large_prop 6000, module 3000, landmark 20000. maxTriangles (optional) lowers it.",
     "size is [width X, height Y, depth Z] in metres, in game axes; the built model must match it within 10 %.",
     "status: planned = not made yet (tools skip it), wip = being made (checked when its GLB exists), ready = approved; the game loads a model only when it is ready.",
+    "This machine has no Blender, so none of these has a GLB yet (status stays planned). The game draws every one of them from code: the builders named in each entry's notes, in web/js/props/ch3/. A GLB made later replaces the builder of the same name without touching the levels.",
     "pivot (optional): \"custom\" when the origin is on the ground but not under the middle of the model (e.g. a lamp post with a long arm)."
   ],
   "chapter": "ch3",
   "assets": [
-    { "id": "office_kit_wall", "class": "module", "source": "blender", "status": "planned", "notes": "辦公室牆，2 m 格子對齊" },
-    { "id": "office_kit_door", "class": "module", "source": "blender", "status": "planned", "notes": "門" },
-    { "id": "office_kit_window", "class": "module", "source": "blender", "status": "planned", "notes": "窗" },
-    { "id": "office_kit_corridor", "class": "module", "source": "blender", "status": "planned", "notes": "走廊一段" },
-    { "id": "office_kit_corner", "class": "module", "source": "blender", "status": "planned", "notes": "轉角" },
-    { "id": "office_kit_stairs", "class": "module", "source": "blender", "status": "planned", "notes": "樓梯" },
-    { "id": "server_rack", "class": "small_prop", "source": "blender", "status": "planned", "notes": "機房機櫃；LED 用 glow" },
-    { "id": "freight_elevator", "class": "large_prop", "source": "blender", "status": "planned", "notes": "貨梯，含「3/10」顯示面板的位置" },
-    { "id": "fuel_barrel", "class": "small_prop", "source": "blender", "status": "planned", "notes": "燃料桶；一定要醒目，用 glow=\"accent\"" },
-    { "id": "fuel_barrel_smoking", "class": "small_prop", "source": "blender", "status": "planned", "notes": "冒煙的燃料桶" },
-    { "id": "fuel_barrel_wrecked", "class": "small_prop", "source": "blender", "status": "planned", "notes": "炸掉的燃料桶" },
-    { "id": "rocket", "class": "landmark", "source": "blender", "status": "planned", "notes": "頂樓火箭" },
-    { "id": "launch_pad", "class": "landmark", "source": "blender", "status": "planned", "notes": "發射台" },
-    { "id": "cage", "class": "large_prop", "source": "blender", "status": "planned", "notes": "關老黃的籠子" }
+    { "id": "office_kit_wall", "class": "module", "source": "blender", "status": "planned", "notes": "辦公室牆，2 m 格子對齊。目前遊戲用程式產生的版本：props/ch3/OfficeKit.js 的 wall（踢腳板、腰線、每 2 m 一條接縫）" },
+    { "id": "office_kit_door", "class": "module", "source": "blender", "status": "planned", "notes": "門。程式版：OfficeKit.door（門框、門扇、小窗、門把、名牌、讀卡機紅燈；四扇有一扇半開）" },
+    { "id": "office_kit_window", "class": "module", "source": "blender", "status": "planned", "notes": "窗。程式版：Building.window（和 ch3_window 同一個）" },
+    { "id": "office_kit_corridor", "class": "module", "source": "blender", "status": "planned", "notes": "走廊一段。程式版：OfficeKit.corridor（走廊口的門框和垂壁、掛牌）" },
+    { "id": "office_kit_corner", "class": "module", "source": "blender", "status": "planned", "notes": "轉角。程式版：OfficeKit.corner（柱子或外轉角的踢腳、護角、頂圈）" },
+    { "id": "office_kit_stairs", "class": "module", "source": "blender", "status": "planned", "notes": "樓梯。程式版：Building.stairs（和 ch3_stairs 同一個）" },
+    { "id": "server_rack", "class": "small_prop", "source": "blender", "status": "planned", "notes": "機房機櫃；LED 用 glow。程式版：SetPieces.serverRack（機架、一格一格的伺服器、綠色電源燈、會閃的活動燈、偶爾一顆琥珀色故障燈；約三成斷電）" },
+    { "id": "freight_elevator", "class": "large_prop", "source": "blender", "status": "planned", "notes": "貨梯，含「3/10」顯示面板的位置。程式版：SetPieces.freightElevator" },
+    { "id": "fuel_barrel", "class": "small_prop", "source": "blender", "status": "planned", "notes": "燃料桶；一定要醒目，用 glow=\"accent\"。程式版：Barrels.fuelBarrel" },
+    { "id": "fuel_barrel_smoking", "class": "small_prop", "source": "blender", "status": "planned", "notes": "冒煙的燃料桶。程式版：Barrels.fuelBarrelSmoking（燒黑、歪一邊、蓋子掉在旁邊、桶口有餘燼、一縷煙）；只是佈景，不能搬" },
+    { "id": "fuel_barrel_wrecked", "class": "small_prop", "source": "blender", "status": "planned", "notes": "炸掉的燃料桶。程式版：Barrels.fuelBarrelWrecked（橫躺、桶身裂開外翻、地上一圈焦痕）；size 的 w 是桶長" },
+    { "id": "rocket", "class": "landmark", "source": "blender", "status": "planned", "notes": "頂樓火箭。程式版：SetPieces.rocket" },
+    { "id": "launch_pad", "class": "landmark", "source": "blender", "status": "planned", "notes": "發射台。程式版：SetPieces.launchPad" },
+    { "id": "cage", "class": "large_prop", "source": "blender", "status": "planned", "notes": "關老黃的籠子。程式版：SetPieces.cage（焊接框架、圓鐵條、門、鉸鏈、鎖盒和紅燈）" }
   ]
 }

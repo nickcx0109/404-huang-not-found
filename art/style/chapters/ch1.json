@@ -80,6 +80,8 @@
     "ch1Leaf": "#2e2416",
     "ch1Silhouette": "#070a09",
     "ch1Mist": { "color": "#34423f", "intensity": 1 },
+    "ch1FogBank": { "color": "#34423f", "intensity": 1.7 },
+    "ch1Sky": { "color": "#4c6068", "intensity": 0.3 },
     "ch1Torch": { "color": "#cfd8d2", "intensity": 1 },
     "ch1Lamp": { "color": "#ffd9a0", "intensity": 3.2 },
     "ch1Hazard": { "color": "#ff9a2a", "intensity": 4 },
