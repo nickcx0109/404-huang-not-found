@@ -4,6 +4,8 @@ import { StreamSettings } from './StreamSettings.js';
 
 /** Seconds to wait before looking for a free spot again after every sample was blocked. */
 export const STREAM_RETRY_SECONDS = 0.25;
+/** A zombie never appears closer than this (metres) to a player standing (or lying) on a spawn area. */
+export const STREAM_PLAYER_CLEARANCE = 3;
 const ATTEMPTS = 32;
 
 /**
@@ -50,7 +52,8 @@ export class StreamDirector extends WaveDirector {
       const z = area.z + Math.sin(angle) * offset;
       if (x - radius < bounds.minX || x + radius > bounds.maxX ||
           z - radius < bounds.minZ || z + radius > bounds.maxZ ||
-          ctx.collision.hit(x, z, radius, 0, ctx.pathFinder.height)) continue;
+          ctx.collision.hit(x, z, radius, 0, ctx.pathFinder.height) ||
+          StreamDirector.nearPlayer(ctx.players, x, z)) continue;
       result.type = this._pickType(ctx.rng);
       result.x = x;
       result.y = 0;
@@ -60,6 +63,15 @@ export class StreamDirector extends WaveDirector {
     }
     // Every sample was blocked (a player or prop on the area): try again shortly.
     this._wait = STREAM_RETRY_SECONDS;
+    return false;
+  }
+
+  /** True when a player is within STREAM_PLAYER_CLEARANCE of (x, z): the collision world holds walls, not players. */
+  static nearPlayer(players, x, z) {
+    for (const player of players) {
+      const at = player.position;
+      if (at && Math.hypot(at.x - x, at.z - z) < STREAM_PLAYER_CLEARANCE) return true;
+    }
     return false;
   }
 

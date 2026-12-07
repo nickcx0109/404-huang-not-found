@@ -5,7 +5,7 @@ import { CollisionWorld, Aabb } from '../web/js/CollisionWorld.js';
 import { PathFinder } from '../web/js/PathFinder.js';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { GameContext } from '../web/js/game/GameContext.js';
-import { StreamDirector, STREAM_RETRY_SECONDS } from '../web/js/game/StreamDirector.js';
+import { StreamDirector, STREAM_RETRY_SECONDS, STREAM_PLAYER_CLEARANCE } from '../web/js/game/StreamDirector.js';
 import { StreamSettings } from '../web/js/game/StreamSettings.js';
 import { WaveDirector } from '../web/js/game/WaveDirector.js';
 import { TimedWaveDirector } from '../web/js/game/TimedWaveDirector.js';
@@ -158,6 +158,22 @@ test('StreamDirector retries soon when every sample is blocked', () => {
   director.update(0.02, ctx);
   ctx.collision.boxes.length = 0; // the way is free again
   assert.equal(director.nextSpawn(ctx, result), true);
+});
+
+test('StreamDirector never spawns a zombie on top of a player standing in a spawn area', () => {
+  const ctx = context([{ x: 5, z: 5, r: 2 }, { x: -5, z: -5, r: 2 }], seeded(3));
+  ctx.players.push({ position: { x: 5, y: 0, z: 5 } }); // right in the middle of the first area
+  const director = new StreamDirector(STREAM);
+  const result = {};
+  director.start(1, ctx);
+  let spawned = 0;
+  for (let index = 0; index < 200; index++) {
+    director.update(2, ctx);
+    if (!director.nextSpawn(ctx, result)) continue;
+    spawned++;
+    assert.ok(Math.hypot(result.x - 5, result.z - 5) >= STREAM_PLAYER_CLEARANCE, 'kept clear of the player');
+  }
+  assert.ok(spawned > 150, 'the other area still spawns');
 });
 
 test('StreamDirector draws kinds by weight and skips kinds with weight 0', () => {
