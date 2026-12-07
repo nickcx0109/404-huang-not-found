@@ -171,14 +171,31 @@ export class LocalSquad {
       this._tracks.push(new SeatTrack(id, controller));
     }
     this._tagHeroes();
+    this._rebuildSquad();
+    return true;
+  }
+
+  /**
+   * Plays how well the AIs play from now on (G74): a SkillProfile name. Only the lobby builds the brains anew; at any
+   * other time the choice waits for the next build.
+   */
+  setSkill(name) {
+    this.botOptions = { ...this.botOptions, skill: name };
+    if (this.botSquad && !this.disposed && !this.session.disposed && this.session.state === 'lobby') this._rebuildSquad();
+  }
+
+  /**
+   * Brains for the AIs seated now, from the current botOptions. The old squad goes first; the page clock (`_clockMs`)
+   * is kept, because RemoteController.accept earns its movement allowance from it.
+   */
+  _rebuildSquad() {
     this.botSquad?.dispose();
-    this.botSquad = count > 0
+    this.botSquad = this._tracks.length > 0
       ? new BotSquad({ session: this.session, controllers: this.controllers, botIds: this.ids, ...this.botOptions }).connect(this.link)
       : null;
     this._poses.length = 0;
     this._acc = 0;
     for (const track of this._tracks) track.reset();
-    return true;
   }
 
   _spawnFor(index) {

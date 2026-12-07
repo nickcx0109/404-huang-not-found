@@ -343,3 +343,47 @@ test('a hero chosen at construction is given to the AIs as they are seated', t =
   squad.resize(2);
   assert.deepEqual(ctx.players.map(p => p.hero), ['C', 'A', 'B']);
 });
+
+/** A brain that does nothing and remembers the options it was made with. */
+function recorder(seen) {
+  return options => { seen.push(options.skill); return { update: () => ({}), goal: null }; };
+}
+
+test('setSkill in the lobby gives the rebuilt brains the new skill (G74)', t => {
+  const seen = [];
+  const { squad } = setup(t, { botOptions: { randomFor: () => () => 0.5, createBrain: recorder(seen) } });
+  squad.resize(1);
+  assert.deepEqual(seen, ['normal'], 'normal until told otherwise');
+  seen.length = 0;
+  squad.setSkill('expert');
+  assert.deepEqual(seen, ['expert']);
+  squad.resize(2);
+  assert.deepEqual(seen, ['expert', 'expert', 'expert'], 'a later resize keeps it');
+});
+
+test('a skill given at construction is used by the first resize', t => {
+  const seen = [];
+  const { squad } = setup(t, { botOptions: { skill: 'novice', randomFor: () => () => 0.5, createBrain: recorder(seen) } });
+  squad.resize(2);
+  assert.deepEqual(seen, ['novice', 'novice']);
+});
+
+test('setSkill after the game has started waits for the next build', t => {
+  const seen = [];
+  const { squad, session } = setup(t, { botOptions: { randomFor: () => () => 0.5, createBrain: recorder(seen) } });
+  squad.resize(1);
+  session.start();
+  session.update(0.01);
+  seen.length = 0;
+  const built = squad.botSquad;
+  squad.setSkill('expert');
+  assert.equal(squad.botSquad, built, 'the squad is not rebuilt mid-run');
+  assert.deepEqual(seen, []);
+  assert.equal(squad.botOptions.skill, 'expert');
+});
+
+test('setSkill with nobody seated builds nothing', t => {
+  const { squad } = setup(t);
+  squad.setSkill('expert');
+  assert.equal(squad.botSquad, null);
+});
