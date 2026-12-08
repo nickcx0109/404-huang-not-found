@@ -1,20 +1,12 @@
 {
   "name": "boss",
-  "note": "Cutscene 4, rooftop boss appears: the ten storyboard frames in docs/story/cutscenes/storyboard/ch4 (named after the script shots they show), resized to 1600x900 webp, with slow push-ins, a left-to-right pan on the rocket panorama and typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. No `next`: the roof's StoryCues play it when the boss appears.",
+  "note": "Cutscene 4, rooftop boss appears: shots c4_01 and c4_03-c4_10 are Wan 2.2 image-to-video clips made from the storyboard frames in docs/story/cutscenes/storyboard/ch4 (named after the script shots they show), upscaled to 1280x720 at 32 fps and cut to the shot length; c4_02, the empty helipad panorama, stays a storyboard still (resized to 1600x900 webp) with its left-to-right pan because every generated take added people who are not in the script. Typewriter captions only restate the shot headings of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. No `next`: the roof's StoryCues play it when the boss appears.",
   "shots": [
     {
       "id": "c4_01",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c4_01.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.03
-        }
-      },
+      "video": "c4_01.mp4",
       "captions": {
         "delaySeconds": 0.4,
         "charSeconds": 0.045,
@@ -50,17 +42,9 @@
     },
     {
       "id": "c4_03",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c4_03.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.03
-        }
-      },
+      "video": "c4_03.mp4",
       "captions": {
         "delaySeconds": 0.4,
         "charSeconds": 0.045,
@@ -72,45 +56,21 @@
     },
     {
       "id": "c4_04",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c4_04.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.03
-        }
-      }
+      "video": "c4_04.mp4"
     },
     {
       "id": "c4_05",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c4_05.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.03
-        }
-      }
+      "video": "c4_05.mp4"
     },
     {
       "id": "c4_06",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c4_06.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.03
-        }
-      },
+      "video": "c4_06.mp4",
       "captions": {
         "delaySeconds": 0.4,
         "charSeconds": 0.045,
@@ -122,17 +82,9 @@
     },
     {
       "id": "c4_07",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c4_07.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.08
-        }
-      },
+      "video": "c4_07.mp4",
       "captions": {
         "delaySeconds": 0.4,
         "charSeconds": 0.045,
@@ -144,17 +96,9 @@
     },
     {
       "id": "c4_08",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c4_08.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.03
-        }
-      },
+      "video": "c4_08.mp4",
       "captions": {
         "delaySeconds": 0.4,
         "charSeconds": 0.045,
@@ -166,17 +110,9 @@
     },
     {
       "id": "c4_09",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c4_09.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.08
-        }
-      },
+      "video": "c4_09.mp4",
       "captions": {
         "delaySeconds": 0.4,
         "charSeconds": 0.045,
@@ -188,17 +124,9 @@
     },
     {
       "id": "c4_10",
-      "type": "image",
+      "type": "video",
       "duration": 2,
-      "image": "c4_10.webp",
-      "move": {
-        "from": {
-          "scale": 1.0
-        },
-        "to": {
-          "scale": 1.1
-        }
-      }
+      "video": "c4_10.mp4"
     },
     {
       "id": "title",
