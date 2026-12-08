@@ -41,7 +41,7 @@ flowchart TD
 
 | 部分 | 現在 | 檔案 |
 |---|---|---|
-| 單人開始畫面 | 一個標題加「CLICK TO START」 | `web/js/ui/hud/LobbyScreen.js` |
+| 單人開始畫面 | 章節和樓層開頭沒有開始畫面（G108），只有左上角的目標和一行小提示；只有不是章節的關卡才還有「CLICK TO START」 | `web/js/ui/hud/LobbyScreen.js` |
 | 多人 | 已有：輸入名字、建立隊伍（4 碼編號）、輸入編號加入、等候房間、房主開始 | `OnlineLobbyScreen.js`、`TeamRoomScreen.js`、`web/js/net/` |
 | 名字 | 已記在 localStorage | `web/js/net/PlayerName.js` |
 | 遊戲 ID | 沒有 | — |
@@ -113,13 +113,14 @@ flowchart TD
 | `ChapterTicket` | `web/js/level/ChapterTicket.js` | 換頁之後記得「玩家剛剛選了這一章」（sessionStorage，15 分鐘內有效、只能用一次） |
 | `ChapterCard` | `web/js/ui/hud/menu/ChapterCard.js` | 一張章節卡片 |
 | `ChapterSelectScreen` | `web/js/ui/hud/ChapterSelectScreen.js` | `MenuScreen` 子類別，註冊成 `chapters` |
-| `ChapterStartScreen` | `web/js/ui/hud/ChapterStartScreen.js` | 換到那一章之後的「第 N 章　章名／點一下開始」（瀏覽器規定要點一下才能鎖滑鼠） |
+| `StartHint` | `web/js/ui/hud/StartHint.js` | 換到那一章之後畫面下方一行小字「點一下畫面開始」（G108：沒有全螢幕的章節開始畫面了；瀏覽器規定要有一次點擊或按鍵才能鎖滑鼠，`ChapterStart` 聽第一次按鍵或點擊） |
+| `ObjectiveCornerWidget` | `web/js/ui/hud/ObjectiveCornerWidget.js` | 左上角一行「目標：…」，字串鍵來自關卡 JSON 的 `objective.cornerGoal`；頂端中央的 `StatusLine` 照舊顯示一步一步的提示 |
 
 選了一章之後：
 
-1. **這一章有可以播的開場過場** → 先去過場頁面（`cutscene.html?name=<劇本>`），播完或跳過後回到那一章的關卡，看到 `ChapterStartScreen`，點一下開打。
+1. **這一章有可以播的開場過場** → 先去過場頁面（`cutscene.html?name=<劇本>`），播完或跳過後回到那一章的關卡，直接進到遊戲（左上角一行目標，點一下或按任意鍵開始）。
 2. **沒有過場，而且那一章的起始關卡就是現在載入的關卡** → 直接開打，不換頁。
-3. **沒有過場，是別的關卡** → 換到那個關卡（網址的 `server`、`quality` 等選項會保留），看到 `ChapterStartScreen`，點一下開打。
+3. **沒有過場，是別的關卡** → 換到那個關卡（網址的 `server`、`quality` 等選項會保留），直接進到遊戲（左上角一行目標，點一下或按任意鍵開始）。
 
 所以過場還沒做好的章節一樣可以直接玩。
 
@@ -291,7 +292,7 @@ flowchart TD
 | `TeammatePicker` | `web/js/ui/hud/menu/TeammatePicker.js` | 三顆數量按鈕，寫 `Settings.aiTeammates` |
 | `SettingChoicePicker` | `web/js/ui/hud/menu/SettingChoicePicker.js` | 一排互斥按鈕寫一個設定，說明可以跟著選到的值變；`TeammatePicker`、`SkillPicker` 繼承它 |
 | `SkillPicker` | `web/js/ui/hud/menu/SkillPicker.js` | 三顆身手按鈕，寫 `Settings.aiSkill`（線上組隊畫面也用，換成 `RoomSkillChoice`，G80） |
-| `SquadLine` | `web/js/ui/hud/logic/SquadLine.js` | 開始畫面 summary 後面的「帶 N 位 AI 隊友」；`ChapterStartScreen`、`ContinueScreen`、`ChapterTitleCard`（G81）、`SoloLobbyScreen`（G81）用它 |
+| `SquadLine` | `web/js/ui/hud/logic/SquadLine.js` | 開始畫面 summary 後面的「帶 N 位 AI 隊友」；`ContinueScreen`、`SoloLobbyScreen`（G81）用它 |
 | `SoloLobbyScreen` | `web/js/ui/hud/SoloLobbyScreen.js` | 單機「重新開始」而這一關沒有章節時的開始畫面：`LobbyScreen` 的字加上 `SquadLine`（G81）；`LobbyScreen` 本身不改 |
 | `SoloHeroPicker` | `web/js/ui/hud/menu/SoloHeroPicker.js` | 三張角色卡（沿用線上的 `HeroCard`），寫 `Settings.soloHero`；只是外觀。卡片下面一顆「不選角色」（`clearButton`，G81）設回 `null`，方向鍵把它當成自己一排 |
 

@@ -1264,7 +1264,7 @@
     ]
   },
 
-  "objective": { "type": "board", "marker": "car", "outline": "escape_car_38", "goal": "chapter.ch1.goal", "line": "status.findCar" },
+  "objective": { "type": "board", "cornerGoal": "corner.ch1", "marker": "car", "outline": "escape_car_38", "goal": "chapter.ch1.goal", "line": "status.findCar" },
 
   "horde": {
     "maxAlive": 6,

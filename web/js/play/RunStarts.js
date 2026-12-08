@@ -27,23 +27,15 @@ export class RunStart {
 }
 
 /**
- * A chapter's start, chosen in the menu or reached by winning the chapter before: its start screen (name and goal)
- * shows even when the player carries things in from the chapter before.
+ * A chapter's or floor's start, whether chosen in the menu, reached by winning the one before, or walked into (G108):
+ * no start screen to click. The level is on screen at once with its goal line in the corner, and the first key or mouse
+ * press anywhere takes the mouse (the browser wants one gesture for it), which starts the run the usual way (lock, then
+ * mode.start()). Escape does not. Its screen is only a small hint (StartHint) that blocks nothing; it is shown even
+ * when the player carries things in from the level before.
  */
 export class ChapterStart extends RunStart {
-  continueScreen(doc) {
-    return this.lobbyScreen(doc);
-  }
-}
-
-/**
- * The chapter a player reaches by winning the one before (G42): no start screen to click. Its
- * screen (the chapter's title card) blocks nothing, and the first key or mouse press anywhere
- * takes the mouse, which starts the run the usual way (lock, then mode.start()). Escape does not.
- */
-export class ChainStart extends ChapterStart {
   /**
-   * @param {((doc: Document) => object)|null} [screen]  builds the title card
+   * @param {((doc: Document) => object)|null} [screen]  builds the hint widget
    * @param {{target?: object}} [options]  where key and mouse presses are heard (window)
    */
   constructor(screen = null, { target = globalThis.window } = {}) {
@@ -52,8 +44,14 @@ export class ChainStart extends ChapterStart {
     this.trigger = null;
   }
 
+  continueScreen(doc) {
+    return this.lobbyScreen(doc);
+  }
+
   opened(app) {
     this.trigger?.dispose();
+    this.trigger = null;
+    if (!this.target) return;
     this.trigger = new FirstInputTrigger(this.target, () => app.player.requestLock(), {
       done: () => app.player.locked || app.game?.state !== 'lobby',
     });
@@ -63,11 +61,12 @@ export class ChainStart extends ChapterStart {
 /**
  * 「重新開始」: the same level again, with no menu in between. The request came from a click or a
  * key, so the mouse is asked for at once and the game begins as soon as the browser gives it; a
- * browser that wants another click gets the start screen, where one click begins.
+ * browser that wants another click gets the first key or click (ChapterStart), as on any chapter start.
  */
-export class RetryStart extends RunStart {
+export class RetryStart extends ChapterStart {
   opened(app) {
     app.player.requestLock();
+    super.opened(app);
   }
 }
 

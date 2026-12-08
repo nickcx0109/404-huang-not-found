@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FirstInputTrigger } from '../web/js/play/FirstInputTrigger.js';
-import { ChainStart, ChapterStart, RunStart } from '../web/js/play/RunStarts.js';
-import { ChapterTitleCard } from '../web/js/ui/hud/ChapterTitleCard.js';
-import { I18n } from '../web/js/i18n/I18n.js';
+import { ChapterStart, RunStart } from '../web/js/play/RunStarts.js';
 
 function fakeTarget() {
   const listeners = new Map();
@@ -56,11 +54,11 @@ test('FirstInputTrigger lets go once the job is done', () => {
   assert.equal(target.count('keydown'), 0);
 });
 
-test('ChainStart is a chapter start that takes the mouse on the first key or click, not Escape', () => {
+test('ChapterStart takes the mouse on the first key or click, not Escape', () => {
   const target = fakeTarget();
   const card = { name: 'title card' };
-  const start = new ChainStart(() => card, { target });
-  assert.ok(start instanceof ChapterStart && start instanceof RunStart);
+  const start = new ChapterStart(() => card, { target });
+  assert.ok(start instanceof RunStart);
   assert.equal(start.lobbyScreen({}), card);
   assert.equal(start.continueScreen({}), card, 'what the player carries in does not bring back 「點一下繼續」');
 
@@ -79,49 +77,11 @@ test('ChainStart is a chapter start that takes the mouse on the first key or cli
   assert.equal(target.count('keydown'), 0);
 });
 
-test('ChainStart opened again lets go of the first trigger', () => {
+test('ChapterStart opened again lets go of the first trigger', () => {
   const target = fakeTarget();
-  const start = new ChainStart(null, { target });
+  const start = new ChapterStart(null, { target });
   const app = { player: { locked: false, requestLock() {} }, game: { state: 'lobby' } };
   start.opened(app);
   start.opened(app);
   assert.equal(target.count('keydown'), 1);
-});
-
-test('ChapterTitleCard shows the chapter name only while the run waits to start and never blocks a click', () => {
-  const i18n = new I18n();
-  const chapter = { id: 'ch2', number: 2 };
-  assert.equal(ChapterTitleCard.describe({ state: 'playing' }, chapter, i18n), null);
-  const words = ChapterTitleCard.describe({ state: 'lobby' }, chapter, i18n);
-  assert.equal(words.number, '第 2 章');
-  assert.equal(words.title, '堅守陣地');
-  assert.ok(words.goal.length > 0);
-  assert.equal(words.hint, '按任意鍵開始', 'a key starts the run here, so the card says so');
-});
-
-function fakeNode() {
-  const node = {
-    hidden: false, textContent: '', children: [], className: '',
-    classList: { add() {}, remove() {}, toggle() {} },
-    appendChild(child) { node.children.push(child); return child; },
-    remove() {},
-  };
-  return node;
-}
-
-test('ChapterTitleCard is hidden outside the lobby and keeps the plain start layer away while it shows', () => {
-  const i18n = new I18n();
-  const card = new ChapterTitleCard({ createElement: fakeNode }, { id: 'ch2', number: 2 }, { i18n });
-  assert.equal(card.el.hidden, true);
-  assert.equal(card.blocksStart, false);
-  card.sync({ state: 'lobby' });
-  assert.equal(card.el.hidden, false);
-  assert.equal(card.blocksStart, true);
-  assert.equal(card.title.textContent, '堅守陣地');
-  assert.equal(card.number.textContent, '第 2 章');
-  i18n.setLocale('en');
-  assert.equal(card.title.textContent, 'Hold the Gate');
-  card.sync({ state: 'playing' });
-  assert.equal(card.el.hidden, true);
-  assert.equal(card.blocksStart, false);
 });

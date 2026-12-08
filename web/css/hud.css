@@ -534,6 +534,41 @@
   text-shadow: var(--edge);
 }
 
+/* ---- goal line, top left: what the level asks, one quiet line for the whole run ---- */
+
+.hud-corner-goal {
+  top: 1.6em;
+  left: 2.8em;
+  max-width: 34em;
+  font-family: var(--type);
+  font-size: 0.95em;
+  letter-spacing: 0.14em;
+  color: var(--bone);
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-corner-goal[hidden] { display: none; }
+
+/* ---- start hint, low centre: a run without a start screen waits for one click or key ---- */
+
+.hud-start-hint {
+  left: 0;
+  right: 0;
+  bottom: 18%;
+  text-align: center;
+  font-family: var(--type);
+  font-size: 0.9em;
+  letter-spacing: 0.2em;
+  color: var(--ash);
+  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
+  paint-order: stroke fill;
+  text-shadow: var(--edge);
+}
+.hud-start-hint[hidden] { display: none; }
+/* The hint says it; the top line's own 「點一下開始」 stays away. */
+.hud:has(> .hud-start-hint:not([hidden])) > .hud-status { visibility: hidden; }
+
 /* ---- objective countdown, top centre: a small label over a large clock ---- */
 
 .hud-objective {
