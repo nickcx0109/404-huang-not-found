@@ -138,7 +138,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 - **token。** 每個位置在加入時拿到一個 rejoin token（`RejoinTokens`：128 bit 亂數、base64url，22 個字元），只放在那個人自己的 `room` 訊息裡。換連線回來 token 不變。
 - **保留位置。** 遊戲開始後連線斷了（socket close），`RoomServer.disconnect` 不再讓人離開，而是 `Room.drop` 把位置保留 60 秒（`REJOIN_GRACE_MS`）：同一個玩家 id 留在 `GameSession` 裡，血量、武器、位置都不動；沒有 input 進來所以站在原地（殭屍照樣打得到他，隊友照樣能救），手上的救援放開（`RoomGame.memberAway`）。名單裡那個人多 `away: true`，其他人照常玩。大廳裡斷線照舊等於離開。
-- **拿回位置。** 新連線送 `join` 帶同一個 `code` 和 `token`，`Room.reclaim` 把位置還給他（`RoomGame.memberBack`：`RemoteController.resume` 把 `ack` 歸零到 −1，新連線的 `seq` 可以從 1 重新數），接著每個人收到新的 `room`，他馬上收到快照。舊連線 server 還沒發現斷掉時（TCP 半開）也一樣能拿回，舊連線被靜靜踢出房間。
+- **拿回位置。** 新連線送 `join` 帶同一個 `code` 和 `token`，`Room.reclaim` 把位置還給他（`RoomGame.memberBack`：`RemoteController.resume` 把 `ack` 歸零到 −1，新連線的 `seq` 可以從 1 重新數），接著每個人收到新的 `room`，他馬上收到快照。舊連線 server 還沒發現斷掉時（TCP 半開）也一樣能拿回，舊連線被靜靜踢出房間；這時也算新連線（先 memberAway 放開舊連線按著的救援／E，再 memberBack 把 ck 歸零、解除換關後的 eloading），重新載入的網頁從 seq 1 數起也照樣能動。
 - **過期。** `RoomServer.tick` 每步呼叫 `Room.expire(now)`：超過期限的位置當作離開（`memberLeft`，從 session 拿掉）；token 跟著失效，之後再帶它加入就是 `started`。全部位置都過期，房間刪掉。主動按離開（`leave`）是馬上離開，不保留。
 - **瀏覽器。** `NetClient` 記下最後一則 `room` 的 `token`，斷線重連後自動送的 `join` 會帶上；`OnlineMode` 收到重連後的 `room` 時把 `PoseReconciler`、`InputSender` 重設，下一張快照把玩家放回 server 上的位置，編號沒變所以 HUD、音效、開火都不用重建。`OnlineHost` 用 `RejoinTickets` 把 `{code, token}` 存在 sessionStorage `net:rejoin`（限同一分頁，儲存被擋時無法記票）。按離隊或在結算畫面按「回到主畫面」會送出 `leave`、釋放座位並清票；加入失敗也會清票。
 

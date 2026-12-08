@@ -45,7 +45,10 @@ export class RoomGame {
   /** A member's connection dropped during the game; the seat is held for a rejoin (the player stays). */
   memberAway(room, playerId) {}
 
-  /** A held seat was taken back by the same player on a new connection. */
+  /**
+   * The same player is back on a new connection: a held seat was taken back, or a seat whose old connection the
+   * server had not seen close was taken over (then `memberAway` comes first, for the old connection).
+   */
   memberBack(room, playerId) {}
 
   /** A member left, or a held seat expired; other members may remain. */
