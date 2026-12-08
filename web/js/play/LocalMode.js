@@ -127,6 +127,11 @@ export class LocalMode extends GameMode {
     return this.app.game.canRestart && !this.advance?.leaving && !this.story.holding;
   }
 
+  /** True while a cutscene plays over the game (the next chapter's after a win, the boss, the ending): the game music makes way. */
+  get cutscenePlaying() {
+    return Boolean(this.advance?.leaving) || this.story.holding;
+  }
+
   start() {
     const squad = this.squad;
     if (this._arrived) squad?.arriveAt(this.app.player);

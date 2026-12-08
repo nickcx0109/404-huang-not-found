@@ -35,10 +35,13 @@ export class MusicDirector {
   }
 
   /**
-   * @param {{state: string|null, locked: boolean, down?: boolean}} status
+   * @param {{state: string|null, locked: boolean, down?: boolean, cutscene?: boolean}} status
+   *   cutscene: a cutscene plays over the game (the next chapter's after a win, the boss, the ending); it brings
+   *   its own music, so the game's fades out
    * @returns {{track: {src: string, volume: number}|null, level: number}}
    */
-  decide({ state, locked, down = false }) {
+  decide({ state, locked, down = false, cutscene = false }) {
+    if (cutscene) return { track: null, level: 0 };
     if (MENU_STATES.has(state) && this.menuInLobby) return this.#play(this.playlist.menuTrack(), this.levels.menu);
     return this.#play(this.playlist.levelTrack(this.level), this.#levelFor(state, locked, down));
   }
