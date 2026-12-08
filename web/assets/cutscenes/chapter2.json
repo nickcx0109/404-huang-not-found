@@ -1,67 +1,59 @@
 {
   "name": "chapter2",
-  "note": "Cutscene 2, chapter 1 to chapter 2: storyboard frames (docs/story/cutscenes/storyboard/ch2, resized to 1600x900 webp) with slow push-ins and typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 2), ending on the chapter title card. Shots c2_05 and c2_10 to c2_13 have no frame yet and are left out; durations follow the script.",
+  "note": "Cutscene 2, chapter 1 to chapter 2: every shot is a Wan 2.2 image-to-video clip made from its storyboard frame (docs/story/cutscenes/storyboard/ch2), upscaled to 1280x720 at 32 fps and cut to the shot length, with typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 2), ending on the chapter title card. Shots c2_05 and c2_10 to c2_13 have no frame yet and are left out; durations follow the script.",
   "next": "index.html?level=ch2&play=1",
   "shots": [
     {
       "id": "c2_01",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c2_01.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.08 } },
+      "video": "c2_01.mp4",
       "captions": { "delaySeconds": 0.5, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["FOUND THE JEEP"] }
     },
     {
       "id": "c2_02",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c2_02.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } }
+      "video": "c2_02.mp4"
     },
     {
       "id": "c2_03",
-      "type": "image",
+      "type": "video",
       "duration": 2,
-      "image": "c2_03.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } }
+      "video": "c2_03.mp4"
     },
     {
       "id": "c2_04",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c2_04.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.04 } },
+      "video": "c2_04.mp4",
       "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["BREAK THROUGH"] }
     },
     {
       "id": "c2_06",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c2_06.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
+      "video": "c2_06.mp4",
       "captions": { "delaySeconds": 0.4, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["THEY'RE STILL BEHIND US"] }
     },
     {
       "id": "c2_07",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c2_07.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.08 } },
+      "video": "c2_07.mp4",
       "captions": { "delaySeconds": 0.5, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["DESTINATION REACHED"] }
     },
     {
       "id": "c2_08",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c2_08.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } }
+      "video": "c2_08.mp4"
     },
     {
       "id": "c2_09",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c2_09.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
+      "video": "c2_09.mp4",
       "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["LOCKED. IT NEEDS TIME TO CRACK."] }
     },
     {
