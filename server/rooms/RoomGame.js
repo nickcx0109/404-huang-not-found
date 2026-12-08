@@ -17,11 +17,20 @@ export class RoomGame {
   }
 
   /**
-   * Is the game over (lost or won), so the team may regroup and play the level again? The room
-   * then calls `end` and, once everyone is ready, `start` again on this same object.
+   * Is the game over (lost or won), so the team may regroup and play again? The room then calls
+   * `end` and `startOver` and, once everyone is ready, `start` again on this same object.
    */
   get finished() {
     return false;
+  }
+
+  /**
+   * The team regroups after a finished game (called right after `end`): the level its next `start`
+   * plays. The default stays on the level the room was on.
+   * @returns {string}
+   */
+  startOver(room) {
+    return room.level;
   }
 
   /** One fixed simulation step while the room is playing. */

@@ -11,6 +11,8 @@ import { MessageParser } from '../server/protocol/ClientMessages.js';
 import { parseServerMessage } from '../web/js/net/protocol.js';
 import { InteractAction } from '../server/game/actions/InteractAction.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { ChapterProgression } from '../web/js/level/ChapterProgression.js';
+import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
 
 const base = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 function level(name, target, blocked = false) {
@@ -18,10 +20,10 @@ function level(name, target, blocked = false) {
     props: [], markers: [{ id: 'to_' + target, type: 'exit', x: 5, z: 0, r: 1, yaw: 90 }],
     spawns: { ...base.spawns, players: [{ x: 0, z: 0, yaw: 0 }, { x: 0, z: 2, yaw: 0 }] } };
 }
-function setup(t, blocked = false, load) {
+function setup(t, blocked = false, load, gameOptions = {}) {
   let ms = 1000;
   const a = level('a', 'b', blocked), b = level('b', 'a');
-  const game = new SessionRoomGame({ now: () => ms, loadLevel: load ?? (name => ({ a, b })[name]), sessionOptions: { rng: () => 0.5 } });
+  const game = new SessionRoomGame({ now: () => ms, loadLevel: load ?? (name => ({ a, b })[name]), sessionOptions: { rng: () => 0.5 }, ...gameOptions });
   const room = new Room('ABCD', 'a', game);
   const host = new FakeMember('host'), guest = new FakeMember('guest');
   room.add(host, 'Ann'); room.add(guest, 'Bo'); room.start();
@@ -49,7 +51,49 @@ test('online exits require E at the authoritative pose; transition carries every
   assert.equal(room.level, 'b');
 });
 
-test('a team that dies after a level change regroups on the level it died on, not the one it began on', t => {
+/** Kills the whole team and has both members regroup and say ready. */
+function loseAndRegroup(game, room, step) {
+  const lost = game.session;
+  for (let hit = 0; hit < 30 && !game.finished; hit++) {
+    for (const player of lost.context.players) {
+      if (player.damageable.alive) player.damageable.takeDamage(new DamageInfo({ amount: 9999, sourceId: 'test', targetId: player.id }));
+    }
+    step();
+  }
+  assert.equal(lost.state, 'game-over');
+  room.regroup('p1');
+  room.regroup('p2');
+  assert.equal(room.state, 'regroup');
+}
+
+test('a team that dies on a later level of the story regroups on its first level, the barricades standing again (G106)', t => {
+  const story = new ChapterProgression(new ChapterCatalog().register({ id: 'one', number: 1, level: 'a' })
+    .register({ id: 'two', number: 2, level: 'b' }));
+  const { game, room, host, step, place } = setup(t, true, undefined, { progression: story });
+  place(4.2);
+  step(Math.ceil(2.5 / STEP_SECONDS) + 2, true);
+  assert.deepEqual([...game.cleared], ['a:to_b'], 'the block is cleared');
+  place(0); step();
+  place(5); step(1, true);
+  assert.equal(room.level, 'b');
+  step(2);
+  const lost = game.session;
+  loseAndRegroup(game, room, step);
+  assert.equal(room.level, 'a', 'the room says where the team starts over while it regroups');
+  assert.equal(host.ofType('room').at(-1).level, 'a', 'and tells the pages, which load that level');
+  room.ready('p1', true);
+  room.ready('p2', true);
+  assert.equal(room.state, 'playing');
+  assert.notEqual(game.session, lost);
+  assert.equal(game.session.context.level.name, 'a');
+  assert.equal(game.cleared.size, 0);
+  assert.equal(game.levelFlow.flows.get('p1').isBlocked('to_b'), true, 'the block stands again');
+  for (const player of game.session.context.players) {
+    assert.equal(player.damageable.health, player.damageable.maxHealth);
+  }
+});
+
+test('a team that dies on a level outside the story regroups on the level it died on, not the one it began on', t => {
   const { game, room, step, place } = setup(t);
   place(5); step(1, true);
   assert.equal(room.level, 'b');

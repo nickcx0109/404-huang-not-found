@@ -44,7 +44,7 @@ export const BotResult = Object.freeze({ OK: 'ok', FULL: 'full', STARTED: 'start
  *
  * When a game is lost, a member's `regroup` ends it and brings the team back together in the room
  * (`regroup`), with the same code, members and heroes. Each member says `ready`; when all of them
- * have, the same level starts over. Who leaves or loses their connection is no longer ready.
+ * have, the game starts over on the level its `startOver` named (the story's first level). Who leaves or loses their connection is no longer ready.
  */
 export class Room {
   static CAPACITY = 3;
@@ -327,7 +327,7 @@ export class Room {
 
   /**
    * A member pressed 「重新開始」 after the game was lost. The first press ends the game and brings
-   * the team back to the room, nobody ready yet; a later press (a teammate) is told the room as it is.
+   * the team back to the room, nobody ready yet, on the level the next game starts on; a later press (a teammate) is told the room as it is.
    * @returns {string} a RegroupResult: 'ok', or 'not-over' while the game is still being played
    */
   regroup(playerId) {
@@ -338,6 +338,8 @@ export class Room {
     }
     if (!this.isPlaying || !this.game.finished) return RegroupResult.NOT_OVER;
     this.game.end(this);
+    // The game says where the team plays next (the story starts over from its first level, G106).
+    this.level = this.game.startOver(this);
     this.state = RoomState.REGROUP;
     this.readiness.clear();
     this.announce();

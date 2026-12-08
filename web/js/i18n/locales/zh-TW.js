@@ -188,7 +188,7 @@ export const zhTW = Object.freeze({
   'team.seat.empty': '等待加入…',
   'team.seat.ready': '準備好了',
   'team.readySuffix': '（準備好了）',
-  'team.regroup.summary': '這一局輸了。大家都按「準備」，就從這一關重新開始。',
+  'team.regroup.summary': '這一局輸了。大家都按「準備」，就從第一章重新開始。',
   'team.regroup.hint': '{ready}/{total} 人準備好了，按「準備」',
   'team.regroup.waiting': '{ready}/{total} 人準備好了，等隊友…',
   'team.regroup.ready': '準備',

@@ -92,6 +92,16 @@ export class SessionRoomGame extends RoomGame {
     return this.session?.canRestart === true;
   }
 
+  /**
+   * A team that regroups starts the story over (G106): from its first chapter's first level, with every
+   * barricade standing again. A level outside the story is played again where it is.
+   */
+  startOver(room) {
+    this.cleared = new Set();
+    const first = this.progression.first();
+    return first && this.progression.chapterOf(room.level) ? first.level : room.level;
+  }
+
   start(room) {
     const level = this.loadLevel(room.level);
     const spawns = level?.spawns?.players;
@@ -109,7 +119,7 @@ export class SessionRoomGame extends RoomGame {
     for (const [id, controller] of controllers) controller.attach(session, id);
     this.session = session;
     this.controllers = controllers;
-    // A team that regrouped plays the level again: nothing is pending, every page is on it.
+    // A team that regrouped starts over: nothing is pending, every page is on the level it starts on.
     this.pendingLevel = null;
     this.objectiveCarry = null;
     this.advanceTried = false;
