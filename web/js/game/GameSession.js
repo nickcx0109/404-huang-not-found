@@ -73,7 +73,9 @@ export class GameSession {
       }),
       ctx.events.on(EVENTS.PICKUP_REQUESTED, request => this.pickUp(request.ownerId)),
       ctx.events.on(EVENTS.OBJECTIVE_REQUESTED, request => {
-        if (this.canMove) this.objective.request(request.ownerId, this);
+        // The same E starts a revive (PICKUP_REQUESTED): a downed teammate in reach comes first, so the
+        // press does not, say, drive the jeep off without them.
+        if (this.canMove && !this.revives.targetFor(this.playerById(request.ownerId))) this.objective.request(request.ownerId, this);
       }),
       ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => this.resolveDamage(info)),
       ctx.events.on(EVENTS.ENEMY_SPAWN_REQUESTED, request => this.answerSpawn(request)),
@@ -271,8 +273,9 @@ export class GameSession {
     const targetPlayer = this.playerById(info.targetId);
     const sourceEnemy = ctx.enemies.find(enemy => enemy.id === info.sourceId && enemy.active);
     const targetEnemy = ctx.enemies.find(enemy => enemy.id === info.targetId && enemy.active);
-    // Area effects marked friendlyFire can hit either team, including a blast triggered by the source's death.
-    const target = sourcePlayer?.damageable.alive && targetEnemy ? targetEnemy :
+    // Area effects marked friendlyFire can hit either team, including a blast triggered by the source's death
+    // and a grenade or fire whose thrower has gone down since.
+    const target = sourcePlayer && (sourcePlayer.damageable.alive || info.friendlyFire) && targetEnemy ? targetEnemy :
       sourcePlayer && info.friendlyFire && targetPlayer ? targetPlayer :
       sourceEnemy && info.friendlyFire ? (targetPlayer || targetEnemy) :
       sourceEnemy?.damageable.alive && (targetPlayer || (targetEnemy === sourceEnemy && targetEnemy));

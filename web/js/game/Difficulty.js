@@ -27,12 +27,14 @@ export class Difficulty {
    * player too) and a shorter wait between spawns. Distances, directions and the mix of types stay as written.
    */
   horde(data) {
-    return {
+    const scaled = {
       ...data,
       maxAlive: Math.max(1, Math.min(this.maxAliveCap, Math.round(data.maxAlive * this.hordeScale))),
-      perExtraPlayer: data.perExtraPlayer * this.hordeScale,
       spawnInterval: Math.max(this.minSpawnInterval, data.spawnInterval / this.hordeScale),
     };
+    // Optional in a `stream` block: left out, it stays out (scaling undefined would write NaN and fail the check).
+    if (data.perExtraPlayer !== undefined) scaled.perExtraPlayer = data.perExtraPlayer * this.hordeScale;
+    return scaled;
   }
 
   /**
