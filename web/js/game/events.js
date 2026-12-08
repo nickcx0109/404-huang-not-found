@@ -13,7 +13,7 @@
  * AMMO_REFILLED remains the per-crate notification { ownerId, crateId }.
  * FUEL_LIFTED { ownerId, barrelId }: a fuel barrel went into a player's hands. FUEL_DELIVERED adds
  * { delivered, required } (it is in the lift); FUEL_DESTROYED adds { usable, required } (it blew up);
- * FUEL_DROPPED adds { x, z } (its carrier went down and it lies there for anyone to lift).
+ * FUEL_DROPPED adds { x, z } (its carrier went down, or set it down on purpose with E, and it lies there for anyone to lift).
  * KEYCARD_TAKEN { ownerId, keycardId }: a player took the team's chapter 3 key card. ELEVATOR_CALLED
  * { ownerId, target }: a player rode the elevator (target is the level it goes to). HUANG_RESCUED { x, z }: the
  * roof boss died and Huang came out there. ROCKET_LAUNCHED { ownerId }: a player launched the rocket with Huang.

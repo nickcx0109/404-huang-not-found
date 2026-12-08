@@ -207,3 +207,25 @@ test('the shipped chapter 3 floors ask for 10 of 20 barrels and load them on the
   const ids = [...ground.field.barrels, ...upper.field.barrels].map(barrel => barrel.id);
   assert.equal(new Set(ids).size, 20, 'barrel ids are unique across the floors');
 });
+
+test('E away from the lift sets the barrel down in front, anyone can lift it again, at the lift it still loads', t => {
+  const { session, controllers, go, pressE, objective, field } = run(floor(), ['p1', 'p2']);
+  t.after(() => session.dispose());
+  go('p1', 4.5, 0);
+  pressE('p1');
+  assert.equal(field.barrelOf('p1').id, 'fuel_01');
+  go('p1', 4.5, 8);
+  assert.equal(session.pickups.offerFor(session.playerById('p1'), {}).verb, 'prompt.fuel.setDown');
+  pressE('p1');
+  assert.equal(field.barrelOf('p1'), null);
+  assert.deepEqual([field.barrels[0].state, field.barrels[0].position.x, field.barrels[0].position.z], ['ground', 4.5, 7]);
+  assert.equal(session.playerById('p1').weapons.handsLocked, false);
+  go('p2', 4.5, 7.6);
+  pressE('p2');
+  assert.equal(field.barrelOf('p2').id, 'fuel_01', 'a teammate lifts it again');
+  go('p2', 0, -9);
+  assert.equal(session.pickups.offerFor(session.playerById('p2'), {}).verb, 'prompt.fuel.load');
+  pressE('p2');
+  assert.equal(objective.tally.count, 1, 'at the lift E loads it');
+  assert.equal(controllers.get('p2').speedMultiplier, 1);
+});

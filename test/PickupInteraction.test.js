@@ -262,3 +262,28 @@ test('Full-stack pickup overlapping an unusable ammo crate shows FULL on offerFo
   assert.equal(readyOffer.full, false);
   assert.equal(readyOffer.note, null);
 });
+
+test('lasts are asked after the extras, the guns and the ammo', () => {
+  const events = new EventBus();
+  const ctx = { events, time: 0 };
+  const player = createPlayer(events, 0, 0);
+  const calls = [];
+  const part = (name, answers) => ({
+    offerFor: (_player, out) => { calls.push(`offer:${name}`); return answers ? Object.assign(out, { verb: name }) : null; },
+    take: () => { calls.push(`take:${name}`); return answers; },
+  });
+  const interaction = new PickupInteraction({
+    weaponPickups: part('guns', false), ammoCrates: part('ammo', false), extras: [part('extra', false)], lasts: [part('last', true)],
+  });
+  assert.equal(interaction.offerFor(player, {}, 0).verb, 'last');
+  assert.equal(interaction.take(player, ctx), true);
+  assert.deepEqual(calls.filter(c => c.startsWith('take:')), ['take:extra', 'take:guns', 'take:ammo', 'take:last']);
+
+  const busy = new PickupInteraction({
+    weaponPickups: part('guns', true), ammoCrates: part('ammo', false), lasts: [part('last', true)],
+  });
+  calls.length = 0;
+  assert.equal(busy.offerFor(player, {}, 0).verb, 'guns');
+  assert.equal(busy.take(player, ctx), true);
+  assert.deepEqual(calls.filter(c => c.startsWith('take:')), ['take:guns'], 'a gun on the ground wins over the last resort');
+});

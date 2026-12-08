@@ -70,6 +70,12 @@ export class Objective {
   get interactions() { return []; }
 
   /**
+   * Things of this objective used with E only when nothing else is (after the guns and ammo on the ground),
+   * like setting a carried fuel barrel down. None by default.
+   */
+  get lastInteractions() { return []; }
+
+  /**
    * Why the block in front of an exit (LevelFlow) may not be cleared yet: a language key for the prompt,
    * or null when the players may clear it. Nothing is locked by default.
    * @param {string} exitId  id of the exit marker the block stands in front of

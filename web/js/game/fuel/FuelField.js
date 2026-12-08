@@ -141,15 +141,26 @@ export class FuelField {
         continue;
       }
       if (carrier.downed || carrier.damageable?.alive === false) {
-        barrel.setDown(carrier.position);
-        FuelField._emptyHands(carrier);
-        ctx.events.emit(EVENTS.FUEL_DROPPED, { ownerId: carrier.id, barrelId: barrel.id,
-          x: barrel.position.x, z: barrel.position.z });
+        this.setDown(carrier, carrier.position, ctx);
         continue;
       }
       barrel.follow(carrier.position);
       carrier.effects.refresh(CARRY_EFFECT, CARRY_EFFECT_SECONDS, { movementSpeed: this.rules.carrySpeed }, ctx.time);
     }
+  }
+
+  /**
+   * The barrel on that player's back goes on the ground at `spot` ({x, z}), for anyone to lift again:
+   * when they go down (where they fell) or set it down on purpose (FuelSetDown).
+   * @returns {boolean} whether they had one
+   */
+  setDown(player, spot, ctx) {
+    const barrel = this.barrelOf(player.id);
+    if (!barrel?.setDown(spot)) return false;
+    FuelField._emptyHands(player);
+    ctx.events.emit(EVENTS.FUEL_DROPPED, { ownerId: player.id, barrelId: barrel.id,
+      x: barrel.position.x, z: barrel.position.z });
+    return true;
   }
 
   /** The carrier is gone: the barrel stands where this floor had it, or leaves with them when it came from another floor. */
