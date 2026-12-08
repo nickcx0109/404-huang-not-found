@@ -621,7 +621,7 @@ stateDiagram-v2
 | 2 | `revive`（`ReviveBehaviour`） | 有倒地隊友，沒在包紮，3 m 內沒有看得到的殭屍（已經開始救就不管殭屍）：走到 1.4 m 內、而且兩人胸口高（0.9 m）之間沒有東西擋（和遊戲的 `ReviveInteraction` 同一條線），才按住 `revive`；隔著拒馬或車子就繼續繞過去 |
 | 3 | `heal` | G50 原本的 |
 | 4 | `engage` | G50 原本的；推進的方向是 `FollowGoal` |
-| 5 | `investigate` | G50 原本的 |
+| 5 | `investigate` | G50 原本的（只聽到、沒看到的殭屍轉頭看最多 2.5 秒；卡在牆後一直不出現就不管它，同一隻要等聽不到或看到後才會再轉頭） |
 | 6 | `loot`（`LeashedLootBehaviour`） | 只撿離跟隨對象 8 m 內的東西 |
 | 7 | `follow`（`FollowBehaviour`） | 預設：走到跟隨對象背後 |
 

@@ -5,6 +5,7 @@ import { FollowGoal } from '../web/js/bots/FollowGoal.js';
 import { BotCommand } from '../web/js/bots/BotCommand.js';
 import { AimMotor } from '../web/js/bots/AimMotor.js';
 import { FollowBehaviour } from '../web/js/bots/behaviours/FollowBehaviour.js';
+import { InvestigateBehaviour } from '../web/js/bots/behaviours/InvestigateBehaviour.js';
 import { ReviveBehaviour } from '../web/js/bots/behaviours/ReviveBehaviour.js';
 import { RescuePinnedBehaviour } from '../web/js/bots/behaviours/RescuePinnedBehaviour.js';
 import { HoldPositionBehaviour } from '../web/js/bots/behaviours/HoldPositionBehaviour.js';
@@ -257,6 +258,31 @@ test('FollowBehaviour keeps still beside an AI with room between them, and besid
   over.team.observe([mate('p2', 0, -3.4), mate('p1', 0.2, 0, { human: false, standing: false, downed: true })], over.self, 0);
   new FollowBehaviour().update(0.03, over);
   assert.equal(over.command.moving, false, 'a downed AI is revived, not stepped away from');
+});
+
+test('InvestigateBehaviour turns toward a zombie it only hears, but gives up on one that never shows', () => {
+  const brain = fakeBrain();
+  let heard = { id: 'z1', x: 0, z: 3 };
+  brain.awareness.heardOnly = () => heard;
+  const investigate = new InvestigateBehaviour();
+  brain.time = 10;
+  assert.equal(investigate.wants(brain), true, 'heard behind a wall: look');
+  investigate.update(0.03, brain);
+  assert.equal(brain.stood, 1);
+  brain.time = 11.5;
+  assert.equal(investigate.wants(brain), true, 'still turning toward it');
+  // Stuck behind the wall for good: the AI must not stand there while the person walks away.
+  brain.time = 13;
+  assert.equal(investigate.wants(brain), false, 'never seen: back to following');
+  brain.time = 20;
+  assert.equal(investigate.wants(brain), false, 'the same zombie does not hold it again');
+  heard = { id: 'z2', x: 3, z: 0 };
+  assert.equal(investigate.wants(brain), true, 'another noise is worth a look');
+  heard = null;
+  assert.equal(investigate.wants(brain), false);
+  heard = { id: 'z2', x: 3, z: 0 };
+  brain.time = 21;
+  assert.equal(investigate.wants(brain), true, 'heard again after it went quiet (or came into view): a fresh look');
 });
 
 test('FollowBehaviour holds and scans with nobody to follow', () => {
