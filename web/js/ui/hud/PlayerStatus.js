@@ -75,6 +75,8 @@ export class PlayerStatus {
     this.breakSeconds = 0;
     /** The level's goal line for the start screen, and its countdown { label, seconds } or null. */
     this.goal = 'SURVIVE THE WAVES';
+    /** Language key of the top-left corner line (「目標：…」), or null for none. */
+    this.cornerGoal = null;
     this.objective = null;
     /** Language key of the top line that replaces the zombie count, or null. */
     this.statusLine = null;
@@ -225,6 +227,7 @@ export class PlayerStatus {
     this.breakSeconds = session.state === 'wave-break' ? Math.max(0, Math.ceil(session.breakEndsAt - context.time)) : 0;
     this.canMove = Boolean(session.canMove);
     this.goal = session.objective?.goal ?? 'SURVIVE THE WAVES';
+    this.cornerGoal = session.objective?.cornerGoal ?? null;
     this.objective = session.objective?.status ?? null;
     this.statusLine = session.objective?.statusLine ?? null;
     this.target = session.objective?.hintTarget?.(context.level) ?? null;

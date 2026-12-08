@@ -5,6 +5,7 @@ import { HealthWidget } from './HealthWidget.js';
 import { StaminaWidget } from './StaminaWidget.js';
 import { AmmoWidget } from './AmmoWidget.js';
 import { StatusLine } from './StatusLine.js';
+import { ObjectiveCornerWidget } from './ObjectiveCornerWidget.js';
 import { CrosshairWidget } from './CrosshairWidget.js';
 import { DamageOverlay } from './DamageOverlay.js';
 import { PromptWidget } from './PromptWidget.js';
@@ -98,6 +99,7 @@ export class SurvivalHud extends Hud {
       .add(new BossBarWidget(doc, language))
       .add(new StoryBeatWidget(doc, language))
       .add(new PinnedAlertWidget(doc, language))
+      .add(new ObjectiveCornerWidget(doc, language))
       .add(lobby)
       .add(new GameOverScreen(doc, language))
       .add(new VictoryScreen(doc, language))
