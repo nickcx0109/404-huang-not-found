@@ -16,8 +16,9 @@ const placed = (prop, x, z) => {
   };
 };
 
-const cars = ['car_wreck_2', 'car_flipped_10', 'car_wreck_16', 'car_flipped_23', 'car_wreck_27', 'car_wreck_33', 'escape_car_38'];
-const largerVehicles = ['truck_wreck_8', 'van_wreck_18', 'truck_wreck_30'];
+const cars = ['car_wreck_2', 'car_flipped_10', 'car_wreck_16', 'car_flipped_23', 'car_wreck_27', 'car_wreck_33'];
+// The escape jeep (S16) is a lifted 4x4 with a loaded roof rack, taller than eye height like the trucks.
+const largerVehicles = ['truck_wreck_8', 'van_wreck_18', 'truck_wreck_30', 'escape_car_38'];
 
 test('ch1 collision boxes cover the measured vehicle body footprints', async () => {
   const level = await load();
@@ -85,6 +86,27 @@ test('ch1 loose luggage, cartons, skid marks and light pools stay walkable', asy
     const p = placed(prop, x, z);
     assert.equal(world.hit(p.x, p.z, PLAYER_BODY.radius, 0, PLAYER_BODY.height), null, id);
   }
+});
+
+test('ch1 the jeep can be boarded from behind it and from beside its rear doors', async () => {
+  const level = await load();
+  const world = CollisionWorld.fromLevel(level);
+  const prop = level.props.find(p => p.name === 'escape_car');
+  const box = world.boxes.find(b => b.id === prop.collider);
+  const marker = level.markers.find(m => m.id === level.objective.marker);
+  const gap = PLAYER_BODY.radius + 0.05;
+  const spots = {
+    behind: { x: prop.x, z: box.maxZ + gap },
+    'left rear door': { x: box.minX - gap, z: prop.z + 0.5 },
+    'right rear door': { x: box.maxX + gap, z: prop.z + 0.5 },
+  };
+  for (const [label, spot] of Object.entries(spots)) {
+    assert.equal(world.hit(spot.x, spot.z, PLAYER_BODY.radius, 0, PLAYER_BODY.height), null, label + ' is free to stand in');
+    assert.ok(Math.hypot(spot.x - marker.x, spot.z - marker.z) <= marker.r, label + ' is inside the boarding marker');
+  }
+  // the jeep is taller than a player: an eye-height shot across it hits it
+  const origin = { x: box.minX - 0.1, y: PLAYER_BODY.eyeHeight, z: prop.z };
+  assert.ok(Math.abs(world.raycast(origin, { x: 1, y: 0, z: 0 }, box.maxX - box.minX + 0.2) - 0.1) < 1e-9);
 });
 
 test('ch1 players can traverse the chapter and zombies can still reach every player spawn', async () => {

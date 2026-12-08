@@ -1,5 +1,7 @@
 ﻿// B18: measure only solid vehicle sections, excluding decals, light cones and loose debris.
 // Run from the repository root: node tools/art/check-ch1-vehicles.mjs [--measure]
+// Only the code-built stand-ins (models=0). The escape jeep is drawn by its GLB model; its prop footprint
+// is the model's own box, which test/ModelFootprints.test.js checks against the GLB and the collider.
 import assert from 'node:assert/strict';
 import { parseArgs } from 'node:util';
 import { startServer } from '../serve.mjs';
@@ -17,7 +19,7 @@ try {
     const THREE = await import('three');
     const app = window.__app;
     const rows = [];
-    for (const prop of app.level.props.filter(p => p.collider && /^(ch1_car_|ch1_box_truck|escape_car)/.test(p.name))) {
+    for (const prop of app.level.props.filter(p => p.collider && /^(ch1_car_|ch1_box_truck)/.test(p.name))) {
       // Build with the real position first: flipped cars use it as their deterministic seed.
       const object = app.builder.props.create(prop, app.level.collider(prop.collider));
       object.position.set(0, 0, 0);
@@ -55,7 +57,7 @@ try {
     }
     return rows;
   });
-  assert.equal(rows.length, 10);
+  assert.equal(rows.length, 9);
   for (const row of rows) {
     const min = row.min.map(value => Math.floor(value * 1000) / 1000);
     const max = row.max.map(value => Math.ceil(value * 1000) / 1000);
