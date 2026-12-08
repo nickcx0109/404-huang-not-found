@@ -41,6 +41,7 @@
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 **分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
 
+- [ ] **S18 第二章調回陰森**（使用者 12/9 回報：第二章太亮、不夠陰森，要像第一章或第三章的風格）：S17 重做公司門口時把霧調薄、環境光調亮，整體偏藍灰又亮。照第一章（濃霧、暗、手電筒為主）或第三章的打光，調 `ch2` 的霧、環境光／半球光、天空色和工作燈、警示燈的強度與顏色，讓畫面暗下來、靠點光源照亮；動態光維持 4 盞以內。完成前後各拍一組 `tools/art/shots.mjs --level ch2` 給使用者比較，並確認玩起來還看得到殭屍和三個崗位。
 
 
 ## 修 bug 與效能
@@ -59,6 +60,7 @@
   - 檢查：`npm test`；無頭瀏覽器播一次截 2–3 張圖；Esc 可以跳過。詳細見 `docs/tech/GAMEPLAY.md`「章節串接」。
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
+- [ ] **G109 換遊戲背景音樂**（使用者 12/9 回報：現在的 BGM 很難聽）：現在四首在 `web/assets/music/`（主選單 Tragic ambient、第一章 Zombies march、第二章 EmptyCity、第三章 Bio-Hazard）。使用者記得之前有找到不錯的曲子，但 repo 和 CREDITS 裡只有這四首的紀錄，**先問使用者是哪幾首、在哪裡找到的**，再照 `web/assets/music/CREDITS.md` 的規則換：只能用 CC0 或 CC-BY 4.0（不能用 NC／ND、Pixabay、YouTube Audio Library、AI 生成），`node tools/audio/make_music.mjs --one` 轉檔、改 `tracks.json` 一行、補來源。每章找 2～3 首候選給使用者試聽再決定。
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 
