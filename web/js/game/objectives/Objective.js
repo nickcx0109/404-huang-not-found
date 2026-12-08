@@ -11,6 +11,18 @@ export class Objective {
   /** One line for the start screen, e.g. 'HOLD THE GATE UNTIL IT OPENS'. */
   get goal() { return 'SURVIVE THE WAVES'; }
 
+  /**
+   * Language key of the one short line pinned in the top-left corner of the screen (「目標：…」), or null for none.
+   * It comes from the level's data (`"cornerGoal"` in its objective), so a new level needs no code.
+   */
+  get cornerGoal() { return this._cornerGoal ?? null; }
+
+  /** Gives the corner line's language key (Objectives sets it from the level's data); returns the objective. */
+  withCornerGoal(key) {
+    this._cornerGoal = key ? String(key) : null;
+    return this;
+  }
+
   /** Plain HUD record { label, seconds } while there is something to show, otherwise null. */
   get status() { return null; }
 

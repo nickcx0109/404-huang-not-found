@@ -31,7 +31,7 @@ export class Objectives {
     if (!data) return new EndlessObjective();
     const create = this._types.get(data.type);
     if (!create) throw new Error('Unknown objective type "' + data.type + '"');
-    return create(data, level);
+    return create(data, level).withCornerGoal(data.cornerGoal ?? null);
   }
 
   static standard() {
