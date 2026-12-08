@@ -223,6 +223,6 @@ updateGame(dt, session) {
 
 ## 6. 測試與 DOM 邊界
 
-- 本文件取材自 `7846ffc` 的程式。該版本實跑 `npm test` 共 **610 項通過**。指令由 Node 內建 runner 執行 `test/**/*.test.js`。 [package.json](../../package.json)
+- 本文件取材自 `7846ffc`（11/29）的程式，當時 `npm test` 共 610 項通過；到 2026-12-08 的 `f4cd256` 已增加到 **2,453 項，全部通過**。指令由 Node 內建 runner 執行 `test/**/*.test.js`。 [package.json](../../package.json)
 - 純邏輯測試直接匯入 ES modules，透過模擬時間、可注入的亂數和 plain controller 驅動，不需瀏覽器。涵蓋事件訂閱、狀態切換、武器、敵人行為，以及同一個 Session 工廠以一名或三名玩家跑第二章。 [EventBus.test.js](../../test/EventBus.test.js) · [StateMachine.test.js](../../test/StateMachine.test.js) · [Weapon.test.js](../../test/Weapon.test.js) · [ChaseBrain.test.js](../../test/ChaseBrain.test.js) · [createSession.test.js](../../test/createSession.test.js)
 - DOM 與 Three.js 留在 App、渲染外觀和 UI 等呈現端。HUD 把資料判讀與繪製所需的計算放到可單獨測的模組，第一人稱 View 註冊也接收模型工廠以便在 Node 驗證。房間測試使用真實 `RoomServer` 配合測試連線，驗證 server 行為和 protocol。 [HudAmmoMeter.test.js](../../test/HudAmmoMeter.test.js) · [standardViewModels.js](../../web/js/views/weapons/views/standardViewModels.js) · [SessionRoomGame.test.js](../../test/SessionRoomGame.test.js)
