@@ -112,6 +112,56 @@ export class Atmosphere {
   }
 
   /**
+   * A generator work light on a tripod, as the defenders put them in their sandbag emplacements:
+   * a mast, a lamp head tipped down toward the front (-Z), a glowing lens and a pool of light on
+   * the ground in front of it. Drawn, not cast, like the street lamps.
+   */
+  static workLight(ctx) {
+    const { factory } = ctx;
+    const spec = glowSpec(factory, 'ch2WorkLight');
+    const base = Palette.color(spec.color);
+    const metal = factory.material('metal');
+    const rig = new THREE.Group();
+    const mast = 2.5;
+    [0, 2.09, 4.19].forEach((angle) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.25, 5), metal);
+      leg.position.set(Math.sin(angle) * 0.32, 0.58, Math.cos(angle) * 0.32);
+      leg.rotation.set(Math.cos(angle) * 0.28, 0, -Math.sin(angle) * 0.28);
+      rig.add(leg);
+    });
+    rig.add(factory.part(metal, 0.05, mast, 0.05, 0, 0, 0));
+    const parts = shared(factory, 'work-light', () => {
+      const lens = new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(spec.intensity) });
+      lens.name = 'ch2:work-light-lens';
+      const pool = lightMaterial(shared(factory, 'disc', softDisc), base.clone().multiplyScalar(spec.pool ?? 0.2), 'ch2:work-light-pool');
+      return { lens, pool };
+    });
+    const head = new THREE.Group();
+    head.position.set(0, mast, 0);
+    head.rotation.x = -0.75;
+    head.add(factory.part(factory.material('tire'), 0.46, 0.3, 0.16, 0, -0.15, 0));
+    const lens = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.02), parts.lens);
+    lens.position.set(0, 0, -0.09);
+    head.add(lens);
+    // The lamps stand in the emplacements, right beside the defenders, where a cone of lit air
+    // would fill their view: the beam is drawn only when the palette asks for one ("beam" > 0).
+    if ((spec.beam ?? 0) > 0) {
+      const cone = lightCone(base, mast + 0.9, spec.spread ?? 2.4, spec.beam);
+      cone.material.fog = false;
+      cone.position.set(0, 0, -0.1);
+      head.add(cone);
+    }
+    rig.add(head);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry((spec.spread ?? 2.4) * 1.3, 20), parts.pool);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(0, 0.03, -2.4);
+    pool.renderOrder = 15;
+    pool.userData.dynamic = true;
+    rig.add(pool);
+    return rig;
+  }
+
+  /**
    * Something burning beyond the end of a street: a wide, low glow standing across it, so
    * whatever walks toward the plaza is a dark shape against it. `size` is [width, height, -].
    */

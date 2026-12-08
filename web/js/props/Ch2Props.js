@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { PropSet } from './PropSet.js';
 import { Atmosphere } from './ch2/Atmosphere.js';
+import { Compound } from './ch2/Compound.js';
+import { LotSurface } from './ch2/LotSurface.js';
+import { windowMaterial } from './ch2/Shared.js';
 
 // Ch2Props: greybox stand-ins for chapter 2 (the plaza in front of the MVIDIA gate).
 // Same contract as CommonProps.js: each builder gets { prop, size, factory } and returns an
@@ -61,6 +64,16 @@ export class Ch2Props extends PropSet {
     street_lamp_lit: Atmosphere.litStreetLamp,
     ch2_far_glow: Atmosphere.farGlow,
     ch2_ground_mist: Atmosphere.groundMist,
+    ch2_work_light: Atmosphere.workLight,
+    ch2_fence: Compound.fence,
+    ch2_compound_wall: Compound.wall,
+    ch2_gate_pillar: Compound.pillar,
+    ch2_office: Compound.office,
+    ch2_low_building: Compound.lowBuilding,
+    ch2_treeline: Compound.treeline,
+    ch2_paint_line: LotSurface.paintLine,
+    ch2_paint_circle: LotSurface.paintCircle,
+    ch2_puddle: LotSurface.puddle,
   };
 
   static get extras() {
@@ -87,6 +100,17 @@ export class Ch2Props extends PropSet {
       hq_wall: ({ object, prop, size }) => {
         object.scale.set(prop.scale * size.w / 16, prop.scale * size.h / 12,
           prop.scale * size.d / 3);
+      },
+      guard_booth: ({ object, factory }) => {
+        // The booth is manned: a lit room behind every pane of the model's window band
+        // (glass 2.34 m wide from 1.12 m to 2.15 m up), just outside the dark glass.
+        const lit = windowMaterial(factory, 0.6);
+        [[0, -1.176, 0], [0, 1.176, Math.PI], [-1.176, 0, Math.PI / 2], [1.176, 0, -Math.PI / 2]].forEach(([x, z, turn]) => {
+          const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.0), lit);
+          pane.position.set(x, 1.64, z);
+          pane.rotation.y = turn + Math.PI;
+          object.add(pane);
+        });
       },
       warning_light: beaconLight(2.6),
       warning_beacon: beaconLight(0.2),
