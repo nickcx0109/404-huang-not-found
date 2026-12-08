@@ -88,6 +88,25 @@ test('LevelFlow keeps a blocked exit shut and clears the block after the key is 
   assert.deepEqual(calls, [['floor2', 'floor1']]);
 });
 
+test('LevelFlow does not let a locked block be cleared and says why, until the lock opens', () => {
+  const box = new Aabb(4, 0, -1, 6, 1.5, 1, 'block_to_floor2');
+  const { flow, collision, body } = setup({ markers: [exit('to_floor2', 3.4, 0)], blocks: [box] });
+  const asked = [];
+  let note = 'prompt.needSomething';
+  flow.lock = (exitId) => { asked.push(exitId); return note; };
+
+  body.x = 3.2;
+  assert.deepEqual(flow.update(0.5, false), { exitId: 'to_floor2', progress: 0, note: 'prompt.needSomething' });
+  assert.deepEqual(flow.update(5, true), { exitId: 'to_floor2', progress: 0, note: 'prompt.needSomething' });
+  assert.equal(collision.boxes.includes(box), true, 'holding for longer than it takes clears nothing');
+  assert.equal(asked[0], 'to_floor2');
+
+  note = null;
+  assert.equal(flow.update(1, true).progress, 0.5, 'the time held while it was locked does not count');
+  assert.equal(flow.update(1, true), null);
+  assert.equal(collision.boxes.includes(box), false);
+});
+
 test('LevelFlow only offers to clear a block that is within reach', () => {
   const box = new Aabb(4, 0, -1, 6, 1.5, 1, 'block_to_floor2');
   const { flow, body } = setup({ markers: [exit('to_floor2', 3.4, 0)], blocks: [box] });

@@ -403,13 +403,23 @@ export class OnlineMode extends GameMode {
     this.hud.setStartVisible(!app.player.locked);
   }
 
+  /**
+   * The prompt for the snapshot's `flow`: travelling at an open exit, clearing a block (with its line), or,
+   * for a block the server says is locked (`note`), why it cannot be cleared yet.
+   */
+  static flowPrompt(flow) {
+    const id = 'online-level-flow';
+    if (typeof flow.note === 'string') return { id, key: flow.note, progress: null };
+    return { id, key: flow.kind === 'exit' ? 'prompt.travel' : 'prompt.clearWay', progress: flow.progress };
+  }
+
   _snapshot(snapshot) {
     if (snapshot.level && snapshot.level !== this.app.options.level) return;
     this.buffer.push(snapshot); // duplicates and very late ones are refused by the buffer itself
     if (!this.view.applySnapshot(snapshot)) return;
     this.flowMirror?.apply(snapshot.cleared);
     this.app.events.emit(EVENTS.PROMPT_CHANGED, snapshot.flow
-      ? { id: 'online-level-flow', key: snapshot.flow.kind === 'exit' ? 'prompt.travel' : 'prompt.clearWay', progress: snapshot.flow.progress }
+      ? OnlineMode.flowPrompt(snapshot.flow)
       : { id: 'online-level-flow', text: null });
     const changed = this.pickups.apply(snapshot.pickups);
     for (const pickupId of changed) this.pickupViews.refresh(pickupId);
