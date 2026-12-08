@@ -54,6 +54,7 @@ import { installAudio } from '../audio/installAudio.js';
 import { LocalSquad } from '../bots/LocalSquad.js';
 import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
 import { RunStatsStore } from '../level/RunStatsStore.js';
+import { GroundCarryStore } from '../level/GroundCarryStore.js';
 import { LocalTeammateViews } from './LocalTeammateViews.js';
 import { SquadOrderKey } from '../player/SquadOrderKey.js';
 import { BoardingStand } from './BoardingStand.js';
@@ -81,6 +82,8 @@ export async function installGameplay(app) {
   let tallyArrival = new RunStatsStore().take(app.level.name);
   // What the previous level's objective carried (the fuel run of chapter 3); also the first run only.
   let objectiveCarry = new ObjectiveCarryStore().take(app.level.name);
+  // What lay on the ground of the floors already left (B45); also the first run only.
+  let groundArrival = new GroundCarryStore().take(app.level.name);
   // Single player chooses a chapter in the menu. Another chapter is another page, so the choice
   // travels in a ticket: the page that holds it opens on 「點一下開始」 for that chapter.
   const catalog = ChapterCatalog.standard();
@@ -112,8 +115,9 @@ export async function installGameplay(app) {
   const arrivedFrom = new URLSearchParams(window.location.search).get('from');
   const playAlone = () => modes.use(() => {
     const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival, objectiveCarry, arrivedFrom, mateArrival,
-      tallyArrival);
+      tallyArrival, groundArrival);
     tallyArrival = null;
+    groundArrival = null;
     arrival = null;
     mateArrival = null;
     objectiveCarry = null;
@@ -175,11 +179,12 @@ function runStarts(app, host, chosen, carried) {
  *   `continueScreen` (「點一下繼續」, or the chapter's own start screen after 「下一章」) instead of the start screen;
  *   objectiveCarry: what the previous level's objective carried, handed to this level's objective;
  *   teammateCarry: what the AI teammates carried (one CarryOverState or null per AI), put on the seated AIs;
+ *   grounds: what lay on the ground of the floors already left (a GroundMemory, B45), put back if this is one of them;
  *   leadsOn: whether winning goes straight on to the next chapter's cutscene, with no result screen (G84)
  */
 export function createGameplayRun(app, {
   lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null, teammateCarry = null, runTally = null,
-  leadsOn = () => false,
+  grounds = null, leadsOn = () => false,
 } = {}) {
   if (document.pointerLockElement) document.exitPointerLock();
   app.player._releaseKeys();
@@ -214,6 +219,8 @@ export function createGameplayRun(app, {
   if (objectiveCarry) app.game.objective.restoreCarry(objectiveCarry, app.game);
   // The result screens count the whole run (G98): go on from the floors and chapters before.
   if (runTally) app.game.continueStats(runTally);
+  // A floor walked back to keeps what was taken from it (B45); before the ground views draw anything.
+  grounds?.restore(app.game);
   if (carryOver) {
     const catalog = createWeaponCatalog();
     carryOver.applyTo(player, id => catalog.create(id));

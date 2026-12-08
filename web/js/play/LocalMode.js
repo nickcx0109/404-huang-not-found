@@ -10,6 +10,7 @@ import { CarryOverStore } from '../level/CarryOverStore.js';
 import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
 import { PartyCarryStore } from '../level/PartyCarryStore.js';
 import { RunStatsStore } from '../level/RunStatsStore.js';
+import { GroundMemory } from '../pickups/GroundMemory.js';
 import { travelTo } from '../level/travelTo.js';
 import { PauseExits } from '../game/PauseExits.js';
 import { StoryCues } from '../game/story/StoryCues.js';
@@ -37,9 +38,11 @@ export class LocalMode extends GameMode {
    *   run goes on from them, a restart counts from zero
    * @param {string|null} [arrivedFrom]  the level the person walked in from (the URL's `from`); the AI
    *   teammates of the first run join them at the exit when it starts
+   * @param {GroundMemory|null} [groundArrival]  what lay on the ground of the floors already left (B45); only the first
+   *   run gets it, a restart deals every floor afresh
    */
   constructor(app, starts = new RunStarts(), arrival = null, objectiveCarry = null, arrivedFrom = null, teammateCarry = null,
-    runTally = null) {
+    runTally = null, groundArrival = null) {
     super();
     this.app = app;
     /** The first run opens with the person on an exit marker: the AIs stand there too once it starts (start()). */
@@ -51,13 +54,19 @@ export class LocalMode extends GameMode {
     let arrivedWith = objectiveCarry;
     let matesArrival = teammateCarry;
     let tallyArrival = runTally;
+    let groundsArrival = groundArrival;
+    /** The running run's GroundMemory: what it arrived with, or a fresh one; this floor is added when the team leaves. */
+    this.grounds = new GroundMemory();
     /** What the running session's objective was handed; kept for a level whose objective carries nothing itself. */
     this._objectiveCarry = null;
     /** Ways on that load another page instead of building a run here, by RunEntrance (filled in below). */
     this.departures = new Map();
     this.lifecycle = new GameplayLifecycle(app.events, entrance => {
       const start = starts.for(entrance);
+      this.grounds = groundsArrival ?? new GroundMemory();
+      groundsArrival = null; // a restart deals every floor afresh
       const run = createGameplayRun(app, {
+        grounds: this.grounds,
         lobbyScreen: doc => start.lobbyScreen(doc), carryOver, continueScreen: doc => start.continueScreen(doc),
         objectiveCarry: arrivedWith, teammateCarry: matesArrival, runTally: tallyArrival,
         // A win that leads on to the next chapter shows no result screen: its cutscene plays straight away (G84).
@@ -200,6 +209,11 @@ export class LocalMode extends GameMode {
   /** The whole run's stats so far (a RunTally, G98), for the next floor or chapter. */
   runStats() {
     return this.app.game.carryStats();
+  }
+
+  /** What lies on the ground of every floor left so far, this one as it is now (B45). */
+  groundCarry() {
+    return this.grounds.remember(this.app.game).toJSON();
   }
 
   /** The objective's own state; on a level whose objective has none (the roof), what it arrived with passes through. */

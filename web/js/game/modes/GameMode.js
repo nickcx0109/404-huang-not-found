@@ -69,6 +69,14 @@ export class GameMode {
   }
 
   /**
+   * What lies on the ground of the floors already left, this one included (a GroundMemory, B45), for the level
+   * flow to take to the next floor, or null for none. Online play keeps it on the server, so it keeps the default.
+   */
+  groundCarry() {
+    return null;
+  }
+
+  /**
    * Called when the page is unloading (reload, navigation, tab close) rather than switching modes
    * in-place. Defaults to `dispose()`; online play overrides it to close the socket without
    * leaving the team so the server holds the seat for a rejoin.
