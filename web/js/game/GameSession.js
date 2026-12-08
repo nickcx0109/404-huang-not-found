@@ -73,7 +73,9 @@ export class GameSession {
       }),
       ctx.events.on(EVENTS.PICKUP_REQUESTED, request => this.pickUp(request.ownerId)),
       ctx.events.on(EVENTS.OBJECTIVE_REQUESTED, request => {
-        if (this.canMove) this.objective.request(request.ownerId, this);
+        // The same E starts a revive (PICKUP_REQUESTED): a downed teammate in reach comes first, so the
+        // press does not, say, drive the jeep off without them.
+        if (this.canMove && !this.revives.targetFor(this.playerById(request.ownerId))) this.objective.request(request.ownerId, this);
       }),
       ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => this.resolveDamage(info)),
       ctx.events.on(EVENTS.ENEMY_SPAWN_REQUESTED, request => this.answerSpawn(request)),
