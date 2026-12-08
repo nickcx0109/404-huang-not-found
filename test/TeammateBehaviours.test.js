@@ -123,6 +123,19 @@ test('FollowGoal goes to the leader himself when the spot is behind a wall', () 
   assert.deepEqual({ ...put(mate('p2', 3, -10), self()) }, { x: 3, z: -10 });
 });
 
+test('FollowGoal with a wall behind the leader takes its own side in front of him, so two AIs do not stack', () => {
+  // The leader stands with his back to a wall (a gate behind him, +Z): every spot behind him is in the wall.
+  const lineFree = (ax, az, bx, bz) => bz <= az;
+  const left = goalFor({ slot: 0, lineFree });
+  const right = goalFor({ slot: 1, lineFree });
+  const leader = mate('p2', 0, -10); // faces −Z
+  const a = left.put(leader, self(0, -30));
+  const b = right.put(leader, self(0, -30));
+  assert.ok(a.z < -10 && b.z < -10, 'in front of him, where the way is free');
+  assert.ok(a.x < 0 && b.x > 0, 'slot 0 still on his left, slot 1 on his right');
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 2, 'two separate spots, not the leader himself twice');
+});
+
 test('FollowGoal keeps its spot for half a second while the leader strolls', () => {
   const { put } = goalFor();
   const first = { ...put(mate('p2', 0, -10), self(), 0) };
@@ -211,6 +224,39 @@ test('FollowBehaviour otherwise keeps watch: slot 1 looks behind the leader', ()
   }
   assert.ok(Math.abs(front.aim.wantYaw - 0.9) < 1e-9);
   assert.ok(Math.abs(back.aim.wantYaw - (0.4 + Math.PI)) < 1e-9);
+});
+
+test('FollowBehaviour: two AIs that stopped on one spot step apart, each away from the other', () => {
+  // Both walked the same way to the leader and stopped where they crossed `near`: on top of each other.
+  const left = fakeBrain({ at: self(0, 0), slot: 0 });
+  const right = fakeBrain({ at: self(0.2, 0), slot: 1 });
+  left.team.observe([mate('p2', 0, -3.4), mate('p3', 0.2, 0, { human: false })], left.self, 0);
+  right.team.observe([mate('p2', 0, -3.4), mate('p1', 0, 0, { human: false })], right.self, 0);
+  new FollowBehaviour().update(0.03, left);
+  new FollowBehaviour().update(0.03, right);
+  assert.equal(left.command.left, true, 'slot 0 steps away to its left (−X)');
+  assert.equal(right.command.right, true, 'slot 1 steps away to its right (+X)');
+  assert.equal(left.stood + right.stood, 0);
+  // Exactly one spot: the slot picks the side.
+  const a = fakeBrain({ at: self(0, 0), slot: 0 });
+  const b = fakeBrain({ at: self(0, 0), slot: 1 });
+  a.team.observe([mate('p2', 0, -3.4), mate('p3', 0, 0, { human: false })], a.self, 0);
+  b.team.observe([mate('p2', 0, -3.4), mate('p1', 0, 0, { human: false })], b.self, 0);
+  new FollowBehaviour().update(0.03, a);
+  new FollowBehaviour().update(0.03, b);
+  assert.equal(a.command.left, true);
+  assert.equal(b.command.right, true);
+});
+
+test('FollowBehaviour keeps still beside an AI with room between them, and beside a downed one', () => {
+  const brain = fakeBrain({ at: self(0, 0), slot: 1 });
+  brain.team.observe([mate('p2', 0, -3.4), mate('p1', 1.5, 0, { human: false })], brain.self, 0);
+  new FollowBehaviour().update(0.03, brain);
+  assert.equal(brain.command.moving, false, '1.5 m apart is room enough');
+  const over = fakeBrain({ at: self(0, 0), slot: 1 });
+  over.team.observe([mate('p2', 0, -3.4), mate('p1', 0.2, 0, { human: false, standing: false, downed: true })], over.self, 0);
+  new FollowBehaviour().update(0.03, over);
+  assert.equal(over.command.moving, false, 'a downed AI is revived, not stepped away from');
 });
 
 test('FollowBehaviour holds and scans with nobody to follow', () => {

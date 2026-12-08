@@ -134,6 +134,22 @@ test('an AI follows the person, through RemoteController', t => {
   assert.ok(dist(p2, human.controller) <= 6, `AI is ${dist(p2, human.controller).toFixed(1)} m away`);
 });
 
+test('two AIs that catch up with the person do not end up standing on one spot (chapter 2)', t => {
+  const { squad, session, human } = setup(t);
+  squad.resize(2);
+  session.start();
+  const p2 = squad.controllers.get('p2');
+  const p3 = squad.controllers.get('p3');
+  const apart = () => p2.body.radius + p3.body.radius;
+  // Out in the yard, then with his back to the gate (every spot behind him is in the gate), facing the yard.
+  for (const [x, z, yaw] of [[0, -10, 0], [2, 16.2, 0], [-0.8, -11.8, 2], [3, 16.2, 0]]) {
+    Object.assign(human.controller, { x, z, yaw });
+    run(squad, session, 8);
+    assert.ok(dist(p2, human.controller) <= 6 && dist(p3, human.controller) <= 6, 'both came along');
+    assert.ok(dist(p2, p3) >= apart(), `at (${x}, ${z}) the AIs stand ${dist(p2, p3).toFixed(2)} m apart`);
+  }
+});
+
 test('an AI never ends a step inside a wall', t => {
   const { squad, session, ctx, human } = setup(t);
   squad.resize(1);

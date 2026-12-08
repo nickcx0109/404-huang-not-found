@@ -105,6 +105,24 @@ export class TeamAwareness {
   }
 
   /**
+   * The standing AI teammate nearest `self` within `room` metres (centre to centre), or null. Two AIs that walked
+   * the same way to the person they follow stop where they cross FollowGoal's `near`, on top of each other.
+   */
+  crowdingMate(self, room) {
+    let best = null;
+    let bestDistance = room;
+    for (const record of this._records.values()) {
+      if (record.human || !record.standing) continue;
+      const distance = Math.hypot(record.x - self.x, record.z - self.z);
+      if (distance < bestDistance) {
+        best = record;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  /**
    * Whether `self` stands in the way of the walking leader: ahead of the leader by 0 to `ahead` metres and
    * less than `width` metres off the line he faces. A standing leader blocks nobody.
    */

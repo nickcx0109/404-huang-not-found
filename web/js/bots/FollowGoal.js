@@ -5,13 +5,17 @@ import { LevelGoal, LevelGoals } from './LevelGoals.js';
  * within `near` metres of him, starts walking when he is more than `far` away (the gap between the two stops
  * it from flickering), and then aims for a spot `gap` metres behind him and a little to one side (`slot` 0
  * left, 1 right, so two AIs do not stack). The spot is only recomputed every `refreshSeconds` or when he has
- * moved 2 m, so the Navigator does not replan on every step; behind a wall it falls back to him.
+ * moved 2 m, so the Navigator does not replan on every step. With a wall behind him it takes its side in front of
+ * him, then beside him, and only when all of those are walled off, him.
  *
  * It replaces the level's goal in the brain, so even EngageBehaviour's "keep making ground while shooting"
  * walks toward the person, and an AI never finishes an objective: `canFinish` is always false. `inner` is the
  * level's own goal, kept for `progress` in simulator reports.
  */
 export class FollowGoal extends LevelGoal {
+  /** Spots tried in order, as [gaps ahead of him, sides out]: behind, in front, beside (twice as far out). */
+  static PLACES = Object.freeze([[-1, 1], [1, 1], [0, 2]]);
+
   /**
    * @param {object} level
    * @param {import('./TeamAwareness.js').TeamAwareness} team
@@ -63,11 +67,18 @@ export class FollowGoal extends LevelGoal {
     const rightX = Math.cos(leader.yaw);
     const rightZ = -Math.sin(leader.yaw);
     const offset = this.slot === 0 ? -this.side : this.side;
-    let x = leader.x - forwardX * this.gap + rightX * offset;
-    let z = leader.z - forwardZ * this.gap + rightZ * offset;
-    if (!this.lineFree(leader.x, leader.z, x, z)) {
-      x = leader.x;
-      z = leader.z;
+    // Behind him on this slot's side; with a wall there (his back to a gate), the same side in front of him, then
+    // beside him. Only when all are walled off, him: two AIs falling back to one spot stood stacked on it.
+    let x = leader.x;
+    let z = leader.z;
+    for (const [along, across] of FollowGoal.PLACES) {
+      const spotX = leader.x + forwardX * this.gap * along + rightX * offset * across;
+      const spotZ = leader.z + forwardZ * this.gap * along + rightZ * offset * across;
+      if (this.lineFree(leader.x, leader.z, spotX, spotZ)) {
+        x = spotX;
+        z = spotZ;
+        break;
+      }
     }
     this._anchor = { x, z };
     this._anchorAt = time;
