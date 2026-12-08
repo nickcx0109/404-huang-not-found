@@ -77,3 +77,14 @@ test('refuses timings and heights that make no sense', () => {
   assert.throws(() => new DownedView({ fall: 0 }), RangeError);
   assert.throws(() => new DownedView({ eyeHeight: 0.2, lyingEye: 0.3 }), RangeError);
 });
+
+test('going down again while still getting up holds the look where the player fell this time', () => {
+  const view = new DownedView({ yawRange: 20, rise: 0.8 });
+  const look = { pitch: 0, yaw: 0 };
+  run(view, 1, true, look);
+  run(view, 0.2, false, look);
+  assert.ok(view.active, 'still on the way up');
+  look.yaw = 2; // turned round after the revive
+  run(view, 0.1, true, look);
+  assert.equal(look.yaw, 2, 'the new fall is the new centre: the view does not snap back to the old one');
+});

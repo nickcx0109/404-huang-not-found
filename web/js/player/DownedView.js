@@ -45,6 +45,8 @@ export class DownedView {
   }
 
   update(dt, downed) {
+    // A new fall (even one while still getting up from the last) is held around where the player looks now.
+    if (downed && !this.downed) this.anchor = null;
     this.downed = Boolean(downed);
     if (this.downed) this.progress = Math.min(1, this.progress + dt / this.fall);
     else this.progress = Math.max(0, this.progress - dt / this.rise);
