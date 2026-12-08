@@ -251,3 +251,23 @@ test('dispose clears a pending departure', t => {
   assert.equal(objective.takeDeparture(), null);
   t.diagnostic('disposed');
 });
+
+test('a carrier at the card or the elevator uses those first; elsewhere E sets the barrel down', t => {
+  const { session, go, pressE, offer, deliver, objective } = run();
+  t.after(() => session.dispose());
+  go('p2', 9.5, 0);
+  pressE('p2');
+  assert.equal(objective.field.barrelOf('p2').id, 'fuel_02');
+  deliver('p1');
+  go('p2', 19, 0);
+  assert.equal(offer('p2').verb, 'prompt.keycard.take', 'the card comes before setting down');
+  pressE('p2');
+  assert.equal(objective.accessProgress.keycard, true);
+  assert.ok(objective.field.barrelOf('p2'), 'still carrying');
+  go('p2', -19, 0);
+  assert.equal(offer('p2').verb, 'prompt.elevator.ride', 'the elevator comes before setting down');
+  go('p2', 10, 10);
+  assert.equal(offer('p2').verb, 'prompt.fuel.setDown');
+  pressE('p2');
+  assert.equal(objective.field.barrelOf('p2'), null);
+});
