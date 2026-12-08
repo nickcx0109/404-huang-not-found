@@ -4,8 +4,9 @@ import { BOSS_RULES, bossRules, bossHealth } from '../web/js/enemies/boss/BossRu
 
 test('BOSS_RULES holds the decided numbers and cannot be changed', () => {
   assert.ok(Object.isFrozen(BOSS_RULES));
-  assert.equal(BOSS_RULES.health, 12000);
-  assert.equal(BOSS_RULES.healthPerExtraPlayer, 0.6);
+  assert.equal(BOSS_RULES.health, 26400);
+  assert.deepEqual(BOSS_RULES.healthShares, [0.25, 0.5, 1]);
+  assert.ok(Object.isFrozen(BOSS_RULES.healthShares));
   assert.equal(BOSS_RULES.swipeDamage, 40);
   assert.equal(BOSS_RULES.slamDamage, 50);
   assert.equal(BOSS_RULES.slamRadius, 7);
@@ -39,13 +40,23 @@ test('the giant body still leaves every attack readable and dodgeable', () => {
   assert.ok(BOSS_RULES.summonRadius > body, 'the summon ring shows outside the body');
 });
 
-test('bossHealth is 12000 for one player and 60% more for each extra player', () => {
-  assert.equal(bossHealth(1), 12000);
-  assert.equal(bossHealth(2), 19200);
+test('bossHealth is a quarter of the full health for one player, half for two, all of it for three', () => {
+  assert.equal(bossHealth(1), 6600);
+  assert.equal(bossHealth(2), 13200);
   assert.equal(bossHealth(3), 26400);
-  assert.equal(bossHealth(2, bossRules({ health: 1000, healthPerExtraPlayer: 0.5 })), 1500);
+  assert.equal(bossHealth(4), 26400, 'a bigger team uses the last share');
+  assert.equal(bossHealth(2, bossRules({ health: 1000, healthShares: [0.1, 0.6, 1, 2] })), 600);
+  assert.equal(bossHealth(5, bossRules({ health: 1000, healthShares: [0.1, 0.6, 1, 2] })), 2000);
   for (const bad of [0, -1, 1.5, NaN, '2', undefined]) assert.throws(() => bossHealth(bad), RangeError);
 });
+
+test('bossRules rejects health shares that make no game', () => {
+  for (const healthShares of [[], [0, 1], [-0.5, 1], [0.5, NaN], [1, 0.5], [0.25, 1, 0.5], 1, 'a', null]) {
+    assert.throws(() => bossRules({ healthShares }), RangeError, JSON.stringify(healthShares));
+  }
+  assert.deepEqual(bossRules({ healthShares: [1, 1, 1] }).healthShares, [1, 1, 1]);
+});
+
 
 test('bossRules applies overrides, ignores unknown keys and returns a frozen copy', () => {
   const rules = bossRules({ slamDamage: 50, unknown: 3 });

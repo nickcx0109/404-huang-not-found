@@ -80,7 +80,7 @@ test('before the boss the roof points at the pad: focus and the distance line', 
 });
 
 test('a player on the launch pad brings up one real Boss at the boss marker, sized for the team', t => {
-  for (const [ids, health] of [[['p1'], 12000], [['p1', 'p2', 'p3'], 26400]]) {
+  for (const [ids, health] of [[['p1'], 6600], [['p1', 'p2'], 13200], [['p1', 'p2', 'p3'], 26400]]) {
     const { level, session, spawned, toPad, objective } = run(ids);
     t.after(() => session.dispose());
     toPad();
