@@ -377,6 +377,12 @@ export const en = Object.freeze({
   'card.liftOpen': 'ELEVATOR UNLOCKED',
   'card.bossPhase': 'IT\'S ENRAGED',
 
+  // Cutscenes
+  'cutscene.skip': 'Skip  Esc',
+  'cutscene.clickToPlay': 'Click to play',
+  'cutscene.escToSkip': 'Esc: skip',
+  'cutscene.videoFailed': 'Video cannot be played',
+
   // Survival HUD instructions
   'hud.instructions': 'Mouse: Look / Left click: Fire, Use  Right click: Heal teammate  WASD: Move  Space: Jump  R: Reload  E: Pick up  1-7, Wheel: Switch weapon',
 });

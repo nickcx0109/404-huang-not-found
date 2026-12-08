@@ -131,5 +131,6 @@ PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then run
 - 字幕隨語音拉長：有 `voice` 時，字幕每行依字數分配語音時間，打字速度自動配合語音長度。要自己控制就填 `captions.charSeconds`，或 `captions.stretch: false` 關掉。
 - 背景音樂：腳本最上層 `music: { src, volume?, fadeIn?, fadeOut?, duck?, duckFade?, loop? }`。`volume` 預設 0.8；`fadeIn` 1 秒、`fadeOut` 1.5 秒；有語音時音樂降到 `duck` 倍（預設 0.35），降／升各花 `duckFade` 秒（預設 0.3）；音樂比過場短時 `loop`（預設 `true`）重播。
 - 自動播放限制：瀏覽器拒絕時，聲音先安靜，到玩家第一次點擊或按鍵才從目前時間點接著播；獨立頁面的「點一下播放」本身就是一次點擊。按 Esc／跳過鈕，所有語音、音效、音樂立刻停止。
+- 過場頁面上的字（跳過鈕、「點一下播放」、影片無法播放）走 i18n 的 `cutscene.*`，跟著設定的語言；遊戲裡用 `I18n.default`，獨立頁面 `cutscenes/main.js` 自己讀 `Settings.browser()`。字幕和標題卡是劇本內容，只有中文。
 - 程式分工：`logic/` 的 `Ticker`、`NewsSpec`、`TerminalScript`、`CardSpec`、`ShotAudioSpec`、`SfxSchedule`、`VoiceTiming`、`MusicMix` 是純邏輯（有 `test/`）；`AudioClip` 包 `<audio>`，`ShotAudio` 管一個鏡頭的語音與音效（每個 `Shot` 都有一個，組合而非繼承），`MusicTrack` 管背景音樂與壓低。
 

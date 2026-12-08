@@ -95,3 +95,36 @@ test('Esc still skips and Enter still starts a cutscene that waits for a click',
   assert.equal(gestures, 1, 'it starts once');
   overlay.close();
 });
+
+test('the overlay words follow the chosen language', async t => {
+  const { I18n } = await import('../web/js/i18n/I18n.js');
+  const page = fakePage(t);
+  const i18n = new I18n({ locale: 'en' });
+  const overlay = new CutsceneOverlay(page.host, { i18n });
+  assert.equal(overlay.skipButton.textContent, 'Skip  Esc');
+  overlay.waitForStart();
+  const prompt = overlay.root.children.at(-1);
+  const [title, hint] = prompt.children[0].children;
+  assert.deepEqual([title.textContent, hint.textContent], ['Click to play', 'Esc: skip']);
+  overlay.cancelStart();
+  overlay.close();
+  const zh = new CutsceneOverlay(fakePage(t).host, { i18n: new I18n({ locale: 'zh-TW' }) });
+  assert.equal(zh.skipButton.textContent, '跳過 Esc');
+  zh.close();
+});
+
+test('the "video cannot be played" notice follows the chosen language', async () => {
+  const { I18n } = await import('../web/js/i18n/I18n.js');
+  const { VideoPanel } = await import('../web/js/cutscenes/VideoPanel.js');
+  const saved = globalThis.document;
+  const make = () => ({ className: '', hidden: false, textContent: '', children: [], append(...n) { this.children.push(...n); } });
+  globalThis.document = { createElement: make };
+  try {
+    const panel = new VideoPanel({ video: 'clip.mp4' }, file => file, new I18n({ locale: 'en' }));
+    panel.failed = true;
+    panel.build();
+    assert.equal(panel.placeholder.textContent, 'Video cannot be played');
+  } finally {
+    globalThis.document = saved;
+  }
+});

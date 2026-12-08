@@ -5,10 +5,16 @@
  * cutscene can play inside the game page without leaving the page.
  * All class names start with `cs-` (see web/css/cutscene.css).
  */
+import { I18n } from '../i18n/I18n.js';
+
 export class CutsceneOverlay {
-  /** @param {HTMLElement} host  where the overlay is added */
-  constructor(host) {
+  /**
+   * @param {HTMLElement} host  where the overlay is added
+   * @param {{i18n?: I18n}} [options]  the words on the overlay follow its language (default `I18n.default`)
+   */
+  constructor(host, { i18n = I18n.default } = {}) {
     this.host = host;
+    this.i18n = i18n;
     /** Called when the player asks to skip (Esc or the skip button). */
     this.onSkip = () => {};
     this.onCaption = () => false;
@@ -22,7 +28,7 @@ export class CutsceneOverlay {
     this.skipButton = document.createElement('button');
     this.skipButton.type = 'button';
     this.skipButton.className = 'cs-skip';
-    this.skipButton.textContent = '跳過 Esc';
+    this.skipButton.textContent = i18n.t('cutscene.skip');
     this.skipButton.hidden = true;
     this.skipButton.addEventListener('click', () => this.onSkip(), { signal: this.abort.signal });
     this.root.append(this.stage, this.skipButton);
@@ -64,7 +70,14 @@ export class CutsceneOverlay {
   waitForStart(onGesture) {
     const prompt = document.createElement('div');
     prompt.className = 'cs-start';
-    prompt.innerHTML = '<div class="cs-start-box"><h1>點一下播放</h1><p>Esc：跳過</p></div>';
+    const box = document.createElement('div');
+    box.className = 'cs-start-box';
+    const title = document.createElement('h1');
+    title.textContent = this.i18n.t('cutscene.clickToPlay');
+    const hint = document.createElement('p');
+    hint.textContent = this.i18n.t('cutscene.escToSkip');
+    box.append(title, hint);
+    prompt.append(box);
     this.root.append(prompt);
     return new Promise(resolve => {
       const done = () => {

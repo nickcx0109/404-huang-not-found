@@ -10,9 +10,14 @@
 
 import { loadCutscene } from './CutsceneLoader.js';
 import { playCutscene } from './playCutscene.js';
+import { I18n } from '../i18n/I18n.js';
+import { Settings } from '../core/Settings.js';
 
 window.__ready = false;
 window.__error = null;
+
+// The page's own words (skip button, click to play) follow the language chosen in the game's settings.
+I18n.default.bindSettings(Settings.browser());
 
 const params = new URLSearchParams(location.search);
 const name = params.get('name') ?? 'opening';
