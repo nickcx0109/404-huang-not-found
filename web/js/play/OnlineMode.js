@@ -25,6 +25,7 @@ import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
+import { BoardingStand } from './BoardingStand.js';
 import { Objectives } from '../game/objectives/Objectives.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
 import { ScopeState } from '../weapons/ScopeState.js';
@@ -179,7 +180,8 @@ export class OnlineMode extends GameMode {
     this.beacon = ObjectiveBeacon.create(app.scene, {
       events, objective: guide, level: app.level, props: app.propFactory,
       locate: () => {
-        if (!this.view.canAct) return null;
+        // Not while the server offers a revive on E instead (BoardingStand).
+        if (!this.view.canAct || BoardingStand.revivesFirst(this.view.local)) return null;
         standing.position.x = app.player.x;
         standing.position.z = app.player.z;
         return standing;
