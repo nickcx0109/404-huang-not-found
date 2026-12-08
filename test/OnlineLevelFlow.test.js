@@ -126,6 +126,22 @@ test('blocked exit progress is server timed, cancels on release/range/away and c
   assert.ok(host.ofType('snapshot').at(-1).cleared.includes('a:to_b'));
 });
 
+test('a block the objective locks cannot be cleared online; the seat is told why, and it clears once the lock opens', t => {
+  const { game, host, step, place } = setup(t, true);
+  let note = 'prompt.clearWay.needFuel';
+  game.session.objective.exitLock = exitId => (exitId === 'to_b' ? note : null);
+  place(3.5);
+  step(120, true);
+  assert.deepEqual(game.levelFlow.status.get('p1'), { exitId: 'to_b', progress: 0, note: 'prompt.clearWay.needFuel' });
+  assert.ok(game.session.context.collision.boxes.some(box => box.id === 'block_to_b'));
+  const sent = host.ofType('snapshot').at(-1);
+  assert.equal(sent.flow.note, 'prompt.clearWay.needFuel');
+  assert.ok(parseServerMessage(JSON.stringify(sent)), 'the browser accepts a snapshot with the note');
+  note = null;
+  step(76, true);
+  assert.ok(!game.session.context.collision.boxes.some(box => box.id === 'block_to_b'));
+});
+
 test('a lost held heartbeat expires and a downed teammate prevents travel', t => {
   const { game, room, step, place } = setup(t, true);
   place(3.5); game.action(room, 'p1', { kind: 'interact', holding: true });

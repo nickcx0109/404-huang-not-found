@@ -68,10 +68,12 @@ function createHudPrompt(events) {
   let shown = null;
   return {
     show(status) {
-      const progress = status ? status.progress : null;
-      if (progress === shown) return;
-      shown = progress;
-      events.emit(EVENTS.PROMPT_CHANGED, status ? { id, key: 'prompt.clearWay', progress } : { id, text: null });
+      // A locked block shows why it cannot be cleared, without the line that fills up.
+      const progress = status ? (status.note ? null : status.progress) : null;
+      const now = status ? (status.note ?? progress) : null;
+      if (now === shown) return;
+      shown = now;
+      events.emit(EVENTS.PROMPT_CHANGED, status ? { id, key: status.note ?? 'prompt.clearWay', progress } : { id, text: null });
     },
     remove() {},
   };
@@ -88,6 +90,8 @@ export function installLevelFlow(app) {
     player: app.player,
     store: sessionSet(),
     navigate: (target, from) => travelTo(app, target, from),
+    // Only a running game has an objective that can lock a block; the scene viewer has none.
+    lock: (exitId) => app.game?.objective?.exitLock?.(exitId) ?? null,
   });
   if (flow.exits.length === 0) return null;
 

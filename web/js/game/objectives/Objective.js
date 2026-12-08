@@ -69,6 +69,13 @@ export class Objective {
    */
   get interactions() { return []; }
 
+  /**
+   * Why the block in front of an exit (LevelFlow) may not be cleared yet: a language key for the prompt,
+   * or null when the players may clear it. Nothing is locked by default.
+   * @param {string} exitId  id of the exit marker the block stands in front of
+   */
+  exitLock(exitId) { return null; }
+
   /** Called once when the session that owns this objective is built: the place to subscribe to its events. */
   begin(session) {}
   /**

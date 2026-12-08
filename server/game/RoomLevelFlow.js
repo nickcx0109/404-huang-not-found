@@ -13,7 +13,7 @@ export class RoomLevelFlow {
     const ctx = session.context;
     this.flows = new Map([...controllers].map(([id, controller]) => [id, new LevelFlow({
       level: ctx.level, collision: ctx.collision, player: controller, store,
-      requireInteract: true, navigate,
+      requireInteract: true, navigate, lock: exitId => session.objective.exitLock(exitId),
     })]));
     // Each flow has its own block index, but every seat uses the same collision world.
     for (const flow of this.flows.values()) flow.onCleared = box => {

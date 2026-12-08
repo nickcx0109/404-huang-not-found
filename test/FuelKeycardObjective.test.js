@@ -195,6 +195,19 @@ test('a floor with no card or lift but an upstairs sends the team to the stairs'
   assert.equal(objective.statusLine, 'status.fuel.collect');
 });
 
+test('the block of the way upstairs is locked until the lift is full; other blocks and floors without an upstairs are not', t => {
+  const { session, objective } = run(upFloor());
+  t.after(() => session.dispose());
+  const upObjective = new FuelKeycardObjective({ ...OBJECTIVE, upstairs: 'up' }, session.context.level);
+  assert.equal(upObjective.exitLock('up'), 'prompt.clearWay.needFuel');
+  assert.equal(upObjective.exitLock('to_somewhere_else'), null);
+  assert.equal(objective.exitLock('up'), null, 'no upstairs in the level data: nothing is locked');
+  upObjective.restoreCarry(COMPLETE_FUEL, session);
+  assert.equal(upObjective.exitLock('up'), null);
+  const named = new FuelKeycardObjective({ ...OBJECTIVE, upstairs: 'up', upLockNote: 'prompt.other' }, session.context.level);
+  assert.equal(named.exitLock('up'), 'prompt.other');
+});
+
 test('a floor with no upstairs keeps the find and take lines', t => {
   const { session, deliver, go, pressE, objective } = run();
   t.after(() => session.dispose());

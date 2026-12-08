@@ -348,6 +348,7 @@ export const en = Object.freeze({
   'prompt.swap': 'E  SWAP FOR {name}',
   'prompt.pickup': 'E  PICK UP {name}',
   'prompt.clearWay': 'HOLD E   CLEAR THE WAY',
+  'prompt.clearWay.needFuel': 'BARRICADE  LOAD THE FUEL FIRST',
   'prompt.reviveFirst': 'Revive your teammate first',
   'prompt.travel': 'E   TRAVEL WITH TEAM',
   'prompt.board': 'E   GET IN',

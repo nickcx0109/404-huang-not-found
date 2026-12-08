@@ -18,7 +18,8 @@ function only(markers, type) {
  * opens when the lift is full and the card is taken; riding it stores a departure that the game
  * loop hands to the level change (takeDeparture), so nothing outside needs to know this kind.
  * Floors without the card or the elevator markers still carry and show the same state. With `upstairs`
- * (a marker id: the stairs) a floor that has neither sends the team there once the lift is full, and
+ * (a marker id: the stairs) a floor that has neither sends the team there once the lift is full (until
+ * then the block in front of it cannot be cleared: `exitLock`), and
  * `focus` names the next thing to head for (the card, the lift or the stairs).
  */
 export class FuelKeycardObjective extends FuelObjective {
@@ -30,6 +31,7 @@ export class FuelKeycardObjective extends FuelObjective {
    * @param {string|null} [data.upstairs]  id of the marker of the way up, for a floor with no card or lift
    * @param {string} [data.upFindLine]  language key of the top line there before the card is taken
    * @param {string} [data.upRideLine]  language key of the top line there once the card is taken
+   * @param {string} [data.upLockNote]  language key shown at the block of the way up while the lift is not full
    * @param {{markers?: object[]}} [level]  the level, for its fuel, keycard and elevator markers
    */
   constructor(data = {}, level = {}) {
@@ -37,7 +39,9 @@ export class FuelKeycardObjective extends FuelObjective {
     const {
       to = null, findLine = 'status.keycard.find', rideLine = 'status.elevator.take',
       upstairs = null, upFindLine = 'status.keycard.upstairs', upRideLine = 'status.elevator.upstairs',
+      upLockNote = 'prompt.clearWay.needFuel',
     } = data;
+    this._upLockNote = String(upLockNote);
     this._findLine = String(findLine);
     this._rideLine = String(rideLine);
     this._upFindLine = String(upFindLine);
@@ -84,6 +88,11 @@ export class FuelKeycardObjective extends FuelObjective {
   }
 
   get interactions() { return this._parts; }
+
+  /** The way upstairs stays blocked until the lift is full: the fuel is all on this floor. */
+  exitLock(exitId) {
+    return this._upstairs?.id === exitId && !this.complete ? this._upLockNote : null;
+  }
 
   /** { keycard, open } for the snapshot and the views; the same object every time. */
   get accessStatus() {

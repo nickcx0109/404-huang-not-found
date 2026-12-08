@@ -25,8 +25,12 @@ export class LevelFlow {
    * @param {number} [parts.clearSeconds]  how long the interact key must be held
    * @param {boolean} [parts.requireInteract] online exits require held E; local exits remain automatic
    * @param {number} [parts.reach]  how close to a block the player must stand, in metres
+   * @param {(exitId: string) => string|null} [parts.lock]  why a block may not be cleared yet (a language key
+   *   for the prompt), or null when it may; holding does nothing while it is locked
    */
-  constructor({ level, collision, player, navigate, store = new Set(), clearSeconds = 2.5, reach = 1.6, requireInteract = false }) {
+  constructor({ level, collision, player, navigate, store = new Set(), clearSeconds = 2.5, reach = 1.6, requireInteract = false,
+    lock = () => null }) {
+    this.lock = lock;
     this.level = level;
     this.collision = collision;
     this.player = player;
@@ -77,8 +81,9 @@ export class LevelFlow {
 
   /**
    * Advances by dt seconds. `holding` is whether the interact key is down.
-   * @returns {{exitId: string, progress: number}|null} the block the player can clear right
-   *   now and how far along they are (0..1), for a prompt; null when there is none
+   * @returns {{exitId: string, progress: number, note?: string}|null} the block the player stands at
+   *   and how far along they are (0..1), for a prompt; `note` is set (and progress stays 0) while
+   *   it is locked; null when there is none
    */
   /** Cancels held progress while a higher priority interaction owns E. */
   cancelInteraction() { this._held = 0; this._focus = null; }
@@ -104,6 +109,11 @@ export class LevelFlow {
     this._focus = focus;
     if (!focus) return null;
 
+    const note = this.lock(focus);
+    if (note) {
+      this._held = 0;
+      return { exitId: focus, progress: 0, note };
+    }
     this._held = holding ? this._held + dt : 0;
     if (this._held >= this.clearSeconds) {
       this.clear(focus);
