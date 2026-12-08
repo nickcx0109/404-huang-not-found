@@ -313,6 +313,7 @@ export const en = Object.freeze({
   'carry.fuel': 'CARRYING A FUEL BARREL',
   'prompt.fuel.lift': 'LIFT THE FUEL BARREL',
   'prompt.fuel.load': 'LOAD THE LIFT',
+  'prompt.fuel.setDown': 'SET THE FUEL BARREL DOWN',
   'prompt.fuel.oneAtATime': 'FUEL BARREL  ONE AT A TIME',
   'prompt.keycard.take': 'TAKE THE KEY CARD',
   'prompt.keycard.fuelFirst': 'KEY CARD  LOAD THE FUEL FIRST',

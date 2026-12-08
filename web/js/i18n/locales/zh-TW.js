@@ -313,6 +313,7 @@ export const zhTW = Object.freeze({
   'carry.fuel': '背著燃料桶',
   'prompt.fuel.lift': '背起燃料桶',
   'prompt.fuel.load': '放進貨梯',
+  'prompt.fuel.setDown': '放下燃料桶',
   'prompt.fuel.oneAtATime': '燃料桶　一次只能背一桶',
   'prompt.keycard.take': '拿起權限卡',
   'prompt.keycard.fuelFirst': '權限卡　燃料送滿後才能拿',
