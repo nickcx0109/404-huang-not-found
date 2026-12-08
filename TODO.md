@@ -37,8 +37,6 @@
 
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 **分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
-- [~] **S16 第一章逃走用的吉普車照分鏡重做**（使用者 12/7）：現在的 `escape_car` 是一台灰色轎車，分鏡 `docs/story/cutscenes/storyboard/ch2/01_c2_01.png`（和 `08`、`09`）是一台改裝過的裝甲越野車：方正的車身、車頂行李架和箱子、車窗和尾燈外面的鐵網、車尾掛備胎、前後防撞桿、大顆越野胎、髒污和血跡、紅色尾燈。重做 `art/blender/escape_car.py` → `web/assets/models/escape_car.glb`，第一章終點和第二章停在門口的那台都用它；碰撞箱、上車範圍、外框跟著新的大小調。（進行中：@kyle614，分支 feat/escape-jeep）
-- [~] **S17 第二章公司門口照分鏡重做**（使用者 12/7：現在像監獄，跟分鏡根本不一樣）：照 `docs/story/cutscenes/storyboard/ch2/08_c2_08.png` 改 `web/levels/ch2.json` 的擺設和需要的模型：畫了格線和中央圓圈的濕停車場、三組馬蹄形沙包陣地、停著的轎車／廂型車／貨車、帆布帳篷和成堆的箱子與油桶、亮著窗的辦公樓、鐵絲網圍籬、三個入口的紅色警示燈、紅白護欄和拒馬，大門兩側是崗亭；拿掉把場地圍成一圈的灰色高牆感。玩法（守門 180 秒、殭屍從三個入口來、路徑和掩體）不變。（進行中：@kyle614，分支 feat/ch2-lot）
 
 
 
@@ -69,6 +67,8 @@
 
 ## 已完成
 
+- S16 第一章逃走用的吉普車照分鏡重做：`escape_car` 從灰色轎車改成分鏡 `ch2/01` 的裝甲越野車（方正的車身、車頂行李架和箱子、每扇窗的鐵網、車尾備胎和罩著鐵籠的紅尾燈、前後防撞桿、側踏板、越野胎、補丁和血跡），5,557 面、2.07 × 2.44 × 4.91 m；規格卡搬到 `art/manifest/common.json`，第二章也用同一台。第一章的碰撞箱 1.9 × 4.3 → 2.08 × 4.92、上車範圍半徑 2.5 → 3.2 m（車尾和兩側後門旁都能上車）。`asset.part(name, outline=False)` 讓鐵網、行李架這種細的零件不進高光外框。實測（Chrome）：走到車旁出現「按 E 上車」、按下去過關，人穿不過車身。和分鏡的差距：比較乾淨（鉚釘、泥巴少）、胎紋不夠粗、手電筒正照時車漆偏淺（直接合進 main）
+- S17 第二章公司門口照分鏡重做：照 `ch2/08` 改成被圍攻的公司停車場。外圍的灰色高牆換成看不見的擋牆加鐵絲網圍籬、樹林、左上角亮著窗的五層辦公樓、大門兩側的矮廠房和亮燈的崗亭；地上畫了格線、中線和 9.6 m 的圓圈，加 20 個水窪；兩排停著的轎車、廂型車，兩側帆布帳篷配箱子和油桶，三組沙包陣地各有工作燈，三個入口有紅色警示燈、紅白護欄和拒馬；吉普車停在中間偏右、車尾朝大門（8, −9.4）。新模型 `ch2_jersey_barrier`、`ch2_hedgehog`、`ch2_tent`、`ch2_crate_stack`；霧變薄、環境光調亮。玩法沒變（邊界、大門、面板、商店、出生點、三個崗位都在原位；七個被擺設蓋到的補給點挪了位置）。效能 `overview` 76 draw call／3.8 萬面 → 約 120／11 萬面，動態光維持 4 盞。實測（Chrome）：四個生成點的殭屍都走得到每個崗位和門鎖（16/16），玩家走遍 25 個標記沒有卡住，守滿 180 秒會過關；`test/Ch2Lot.test.js` 守著這些。和分鏡的差距：整體偏藍灰、不是分鏡的暖褐色；遠處的車位淡在霧裡；水窪反光很淡。**沒驗到**：沒有用真的顯示卡、真人玩過；`assets.mjs all --chapter ch2` 在這台電腦因為缺 `../asset_drop` 素材包，`barricade` 那一項過不了（`check` 有過）（直接合進 main）
 - G88 `npm test` 在 Windows 全過：`SeatModules.test.js` 改用 `fileURLToPath` 取 `web/js` 的路徑，不再拼成 `C:\C:\...`（直接合進 main）
 - G75 單機清路障後殭屍尋路會更新：確認是真的會卡（`PathFinder` 把路障那幾格記成不能走，清掉之後不會重算），`LocalSquad.invalidatePaths` 拿掉「有 AI 才做」的條件，沒有 AI 時清路障也會讓尋路重算；測試改成兩種情況都要重算。沒有在瀏覽器實際清路障看殭屍繞過來（直接合進 main）
 - G76 線上倒地隊友的顯示：已經在 `e3f2ab4`（G96 紅色輪廓那次）修好，`RemotePlayerViews` 改成 `alive !== false || downed`，倒地的隊友會躺著畫出來、有紅色輪廓；這次只確認程式和伺服器快照的 `downed` 有送，沒有開兩個瀏覽器實測
