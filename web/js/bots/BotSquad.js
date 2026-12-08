@@ -13,6 +13,9 @@ import { PathBudget } from '../game/PathBudget.js';
  * that moves its squad to a new level (SessionRoomGame#changeLevel) can plug it into the real room afterwards.
  */
 export class BotSquad {
+  /** Seconds between two bots' looks around: one 30 Hz step, so with a look every 0.1 s (3 steps) they never share one. */
+  static LOOK_STAGGER = 1 / 30;
+
   /**
    * @param {object} options
    * @param {import('../game/GameSession.js').GameSession} options.session
@@ -101,7 +104,12 @@ export class BotSquad {
     const used = new Set(this._bots.map(bot => bot.slot));
     let slot = 0;
     while (used.has(slot)) slot++;
-    this._bots.push(this._seat(id, slot));
+    const bot = this._seat(id, slot);
+    // A brain's first look is set by its slot as a game time near zero, so one made mid-game would look on the same
+    // steps as the bot already here: put it one step after that bot's next look instead.
+    const other = this._bots.find(existing => Number.isFinite(existing.brain.nextThinkAt));
+    if (other && typeof bot.brain.thinkFrom === 'function') bot.brain.thinkFrom(other.brain.nextThinkAt + BotSquad.LOOK_STAGGER);
+    this._bots.push(bot);
     return true;
   }
 

@@ -170,6 +170,26 @@ test('an AI that picks up a gun inside the jeep\'s circle does not get in and wi
   assert.equal(session.state, 'playing', 'only a person gets in');
 });
 
+test('an AI that joins mid-game looks around on other steps than the AI already there (G81 with the stagger)', t => {
+  const { squad, session, human } = setup(t);
+  session.start();
+  session.update(0.01);
+  squad.join(human.controller);
+  run(squad, session, 0.6);
+  squad.join(human.controller);
+  const looks = new Map();
+  let step = 0;
+  for (const [id, brain] of squad.botSquad.brains) {
+    const perceive = brain.perceive.bind(brain);
+    brain.perceive = view => { looks.set(step, [...(looks.get(step) ?? []), id]); return perceive(view); };
+  }
+  const update = squad.botSquad.update.bind(squad.botSquad);
+  squad.botSquad.update = dt => { step++; update(dt); };
+  run(squad, session, 3);
+  assert.ok(looks.size > 40, 'both keep looking around');
+  assert.deepEqual([...looks.values()].filter(ids => ids.length > 1), [], 'never both in one step');
+});
+
 test('an AI never ends a step inside a wall', t => {
   const { squad, session, ctx, human } = setup(t);
   squad.resize(1);
