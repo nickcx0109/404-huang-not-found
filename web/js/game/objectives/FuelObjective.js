@@ -2,6 +2,7 @@ import { Objective } from './Objective.js';
 import { FuelField } from '../fuel/FuelField.js';
 import { FuelBarrelTargets } from '../fuel/FuelBarrelTargets.js';
 import { FuelProgress } from '../fuel/FuelProgress.js';
+import { FuelSetDown } from '../fuel/FuelSetDown.js';
 
 /**
  * Chapter 3: carry fuel barrels to the freight lift until it has what the rocket needs
@@ -34,6 +35,7 @@ export class FuelObjective extends Objective {
     this._carry = String(carry);
     this.field = FuelField.fromLevel(level, { depot, required, total });
     this._targets = new FuelBarrelTargets(this.field);
+    this._setDown = new FuelSetDown(this.field);
     this._unsubscribe = null;
   }
 
@@ -56,6 +58,9 @@ export class FuelObjective extends Objective {
   }
 
   get interactions() { return [this.field]; }
+
+  /** E with a barrel on the back and nothing else to use sets it down in front (G107). */
+  get lastInteractions() { return [this._setDown]; }
 
   begin(session) {
     // Bullets set a barrel off; a zombie hurting its carrier does not.
