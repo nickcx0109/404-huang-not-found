@@ -24,6 +24,7 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
+- [~] **G107 燃料桶可以放下**（使用者 12/9 要求）：背著燃料桶、不在貨梯旁時按 E，把桶放在面前約 1 m（那裡站不下就放腳下），任何人都能再撿；在貨梯旁按 E 照舊是裝進貨梯。提示改成「按 E 放下燃料桶」。起點：`FuelField.take()`／`offerFor()`、`FuelBarrel.setDown()`（目前只有倒地時用）。單機和線上共用同一份邏輯，`test/` 補測試。（進行中：@big0527，分支 feat/fuel-set-down）
 - 12/7 實測回饋（使用者自己玩過後提出）：
 
 
