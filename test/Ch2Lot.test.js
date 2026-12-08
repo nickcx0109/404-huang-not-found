@@ -1,6 +1,6 @@
 // Chapter 2 as the car park of the storyboard (S17): the dressing must leave the game as it was -
 // pickups reachable, the defenders reachable from every entrance, the real alarm lights at the
-// three entrances - and keep a clear, flat bay free for the heroes' jeep.
+// three entrances - and keep the heroes' jeep parked in a bay with room to walk round it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,20 +14,22 @@ const level = new LevelData(raw, 'ch2');
 const world = CollisionWorld.fromLevel(level);
 const finder = new PathFinder(world);
 
-// The jeep (about 2.4 x 5 m) parks right of centre behind the front emplacement, nose to the gate,
+// The jeep (about 2.4 x 5 m) parks right of centre behind the front emplacement, its back to the gate as in the storyboard,
 // with a metre to walk round it on every side.
 const JEEP = { x: 8.0, z: -9.4, w: 2.4 + 2, d: 5 + 2 };
 const FLAT = new Set(['ch2_paint_line', 'ch2_paint_circle', 'ch2_puddle', 'ch2_ground_mist']);
 
 const overlaps = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.z - b.z) * 2 < a.d + b.d;
 
-test('the jeep bay is clear: no collision box and nothing standing in it', () => {
-  for (const box of level.solidBoxes) assert.ok(!overlaps(box, JEEP), 'jeep bay blocked by ' + box.id);
+test('the jeep stands alone in its bay: no other collision box and nothing else standing in it', () => {
+  for (const box of level.solidBoxes) assert.ok(box.id === 'escape_car' || !overlaps(box, JEEP), 'jeep bay blocked by ' + box.id);
   for (const prop of level.props) {
     if (FLAT.has(prop.name) || prop.collider) continue;
     assert.ok(!overlaps({ x: prop.x, z: prop.z, w: 0.6, d: 0.6 }, JEEP), 'jeep bay holds a ' + prop.name);
   }
-  assert.ok(!level.props.some((prop) => prop.name === 'escape_car'), 'the jeep is parked by whoever merges its model');
+  const jeep = level.solidBoxes.find((box) => box.id === 'escape_car');
+  assert.ok(jeep && level.props.some((prop) => prop.name === 'escape_car'), 'the jeep is parked in the lot');
+  assert.deepEqual([jeep.x, jeep.z], [JEEP.x, JEEP.z]);
 });
 
 test('every pickup and post stands in the open and can be walked to from the first spawn', () => {
