@@ -46,6 +46,8 @@
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
   - 12/7 G87 順手改了：倒地的隊友不再因為快照 `alive: false` 被藏起來，改成躺著畫並加紅框；還沒用兩個瀏覽器實測線上。
+- [~] **B43 過場文字跟著語言**（使用者 12/8 要求）：過場上的「跳過 Esc」「點一下播放」「影片無法播放」選英文時也是中文，改成走 i18n。（進行中：@kyle614，分支 fix/cutscene-i18n）
+- [~] **B44 波次空檔的手榴彈也有傷害**（使用者 12/8 要求）：波次之間丟手榴彈或燃燒彈打不到殭屍，因為傷害只在 playing 狀態結算。（進行中：@kyle614，分支 fix/break-grenades）
 
 ## 其他
 
