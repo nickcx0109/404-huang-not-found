@@ -62,6 +62,21 @@ test('lowering the scope returns exactly to the base field of view', () => {
   assert.ok(!doc.body.classList.contains('is-scoped'));
 });
 
+test('drop (Esc, the window losing focus) lowers the scope at once: no zoomed view is left on the pause screen', () => {
+  const { state, camera, controller, gun, doc, view } = setup();
+  state.scoped = true;
+  for (let i = 0; i < 20; i++) view.update(1 / 60);
+  view.drop();
+  assert.equal(state.scoped, false);
+  assert.equal(camera.fov, 70);
+  assert.equal(controller.lookScale, 1);
+  assert.equal(gun.visible, true);
+  assert.equal(doc.body.classList.contains('is-scoped'), false);
+  assert.equal(doc.body.children[0].classList.contains('is-on'), false);
+  view.update(1 / 60);
+  assert.equal(camera.fov, 70, 'and it stays down');
+});
+
 test('dispose restores the camera and removes the overlay', () => {
   const { state, camera, controller, gun, doc, view } = setup();
   state.scoped = true;
