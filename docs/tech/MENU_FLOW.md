@@ -123,6 +123,8 @@ flowchart TD
 
 所以過場還沒做好的章節一樣可以直接玩。
 
+選一章（包括「單人模式」）是新的一場：`ChapterLauncher.launch` 先清掉這個分頁記住的路障（`forgetClearedBlocks`，和 G106 的「重新開始」一樣）。以前在第三章搬開路障後按「回到主畫面」再開新遊戲，打到第三章時路障已經不見，不用送滿燃料就能上二樓（G105 的鎖被跳過）。贏了一章接下一章（`ChapterAdvance` → `ChapterLauncher.enter`）是同一場，不清。
+
 - **接上過場播放器（C1，PR #65）要做的事**：PR #65 合併後，把 `chapters.js` 第一章的 `opening: null` 改成 `opening: 'opening'` 就會先播開場。現在先留 `null`，是因為檔案還不在 repo 裡，先填的話每次開頁面都會多一筆 404。這條路已經用 PR #65 的檔案在本機測過（選第一章 → 過場 → 跳過 → 第一章開始畫面 → 開打）。
 - **過場播完要回到哪裡**：去過場頁面時網址會多帶 `&next=index.html?level=<關卡>&play=1&…`（保留 `server`、`quality` 等選項）。PR #65 現在是照劇本 JSON 裡寫死的 `next` 走，會掉這些選項；合併時建議讓過場頁面優先用網址上的 `next`（只接受同一個資料夾下的相對網址）。
 - **瀏覽器不讓存 sessionStorage 時**：票存不起來，過場播完會回到主選單、選了又去播過場。所以這種情況下直接跳過過場開始遊戲（`ChapterLauncher.launch`）。

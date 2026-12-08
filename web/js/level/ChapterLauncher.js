@@ -19,13 +19,16 @@ export class ChapterLauncher {
    * @param {{urlFor(chapter: object, next?: string): string|null}} parts.openings
    * @param {(url: string) => void} parts.navigate  loads another page
    * @param {() => string} [parts.search]  the page's query string
+   * @param {() => void} [parts.forget]  drops what the browser session remembers of an earlier run (the
+   *   barricades it cleared): a chapter chosen in the menu is a new game
    */
-  constructor({ currentLevel, tickets, openings, navigate, search = () => globalThis.location?.search ?? '' }) {
+  constructor({ currentLevel, tickets, openings, navigate, search = () => globalThis.location?.search ?? '', forget = () => {} }) {
     this.currentLevel = currentLevel;
     this.tickets = tickets;
     this.openings = openings;
     this.navigate = navigate;
     this.search = search;
+    this.forget = forget;
   }
 
   /** The query string that shows `level`, keeping the page's lasting options (play, server, quality, ...). */
@@ -43,6 +46,8 @@ export class ChapterLauncher {
    * @returns {'started'|'opening'|'level'} what happened
    */
   launch(chapter, start) {
+    // A new game: a barricade cleared in an earlier run (「回到主畫面」 from chapter 3) must stand again.
+    this.forget();
     const here = chapter.level === this.currentLevel;
     const levelSearch = ChapterLauncher.levelSearch(this.search(), chapter.level);
     // The cutscene page is told where the chapter is, with this page's lasting options.
