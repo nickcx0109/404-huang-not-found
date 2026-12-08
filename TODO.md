@@ -46,10 +46,6 @@
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
   - 12/7 G87 順手改了：倒地的隊友不再因為快照 `alive: false` 被藏起來，改成躺著畫並加紅框；還沒用兩個瀏覽器實測線上。
-- [~] **B39 全專案抓 bug：玩法邏輯**（使用者 12/8 要求）：`core/`、`entities/`、`game/`、`weapons/`、`enemies/`、`pickups/`、`player/`，找到就修並補測試。（進行中：@kyle614，分支 fix/audit-logic）
-- [~] **B40 全專案抓 bug：AI 隊友與關卡**（使用者 12/8 要求）：`bots/`、`level/`、`props/`、`seat/`、`web/js` 根目錄的碰撞／尋路／關卡讀取、`web/levels/*.json`。（進行中：@kyle614，分支 fix/audit-level）
-- [~] **B41 全專案抓 bug：連線**（使用者 12/8 要求）：`net/`、`play/`、`server/`。（進行中：@kyle614，分支 fix/audit-net）
-- [~] **B42 全專案抓 bug：介面、畫面與音效**（使用者 12/8 要求）：`ui/`、`views/`、`audio/`、`cutscenes/`、`effects/`、`i18n/`、`web/*.html`。（進行中：@kyle614，分支 fix/audit-ui）
 
 ## 其他
 
@@ -285,6 +281,10 @@
 - B36 第一章抓 bug：被撲擊者壓住的人不能上吉普車、也不再顯示「按 E 上車」（`BoardObjective.isInside`）。直接合進 main
 - B37 第二章抓 bug：過關時本人倒地，還站著的 AI 隊友照樣帶裝備到下一章（`ChapterAdvance`、`PartyCarryStore`）；持續生成的殭屍不會出現在站在生成區的玩家 3 m 內（`StreamDirector.nearPlayer`，第三章一樓和二樓也受惠）。直接合進 main
 - B38 第三章抓 bug：線上從二樓帶桶子下樓送滿後，一樓貨梯的標籤和藍框會收掉（`FuelMirror.applySnapshot` 讀 server 的 `tally`）。直接合進 main
+- B39 全專案抓 bug：玩法邏輯。吉普車旁有倒地隊友時 E 先救人、不上車（`GameSession`）；投擲者倒地後手榴彈和火還是會傷殭屍；`stream` 沒寫 `perExtraPlayer` 不再變 NaN（`Difficulty.horde`）；起身中再倒地時視角以新位置為中心（`DownedView`）。直接合進 main
+- B40 全專案抓 bug：AI 隊友與關卡。兩個 AI 隊友不再疊在同一點（`FollowGoal`、`TeamAwareness.crowdingMate`）；AI 撿東西不會順便上吉普車過關（`TeammateSeat`）；隔著拒馬不再一直按救援（`Perception.clearBetween`）；只聽到沒看到的殭屍 2.5 秒後放棄；中途加入的 AI 錯開轉頭時間；從選單開新遊戲會忘掉上一局清掉的路障（`ChapterLauncher`）；server 讓跳到一半倒地的人落地、走下箱子算掉落不算跳（`RemoteController`、`FeetCheck`）；第二章殭屍數字的文件更新。直接合進 main
+- B41 全專案抓 bug：連線。舊連線還沒斷就用 token 重新加入時當成新連線，重新載入的網頁不會動不了（`Room.reclaim`）；`yaw` 換算到 −π～π，超大數字不會讓全隊快照壞掉（`AngleField`）；能救人時不顯示「按 E 上車」（`play/BoardingStand`）；離隊後網址拿掉 `join`（`TeamLinks.left`）。直接合進 main
+- B42 全專案抓 bug：介面、畫面與音效。目標外框用的道具複本在重來時釋放（`views/outline/PropCopy`，第三章頂樓每次重來少漏約 50 個 geometry）；關掉音效時不再丟出 AudioContext 錯誤；放開滑鼠時狙擊鏡馬上收起（`ScopeView.drop`）；過場播放時遊戲音樂淡出；過場中按 Enter／空白鍵不會按到底下的「進入遊戲」。直接合進 main
 - G101 第三章燃料全部放一樓：`ch3_2f` 的 8 桶（fuel_13～fuel_20，marker 和模型）搬到 `ch3` 一樓，位置用碰撞和尋路挑過（離其他桶至少 7.5 m、不在殭屍生成點和燒過的桶旁邊），總數仍是 20 桶；二樓只剩權限卡和電梯。直接合進 main
 - G95 權限卡藏起來：拿掉 `beacon: true` 和 `scale: 3`，卡從辦公室中間的桌上移到南邊角落、翻倒的桌子後面的地上（從辦公室門口看不到）；燃料送滿後仍有 G86 的穿牆外框。直接合進 main
 - G94 第三章二樓殭屍多一點：`ch3_2f` 的 `stream` 同時存活 8 → 12、生成間隔 2.2 → 1.4 秒。直接合進 main
