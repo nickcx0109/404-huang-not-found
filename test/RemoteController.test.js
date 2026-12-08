@@ -114,6 +114,28 @@ test('rooted or not-playing players only turn; feet height stays within a jump',
   assert.equal(detached.accept(input(1, { x: 0.1 }), 0), InputResult.ROOTED);
 });
 
+test('a player downed in mid-jump comes down to the ground (or the box under them), not hovering till revived', () => {
+  const { session, controller } = fixture({ walls: [new Aabb(1, 0, -1, 3, 0.8, 1)] });
+  let now = 1000;
+  let seq = 0;
+  const send = fields => controller.accept(input(++seq, fields), now += 50);
+  for (const y of [0.21, 0.4, 0.55]) send({ y });
+  assert.ok(controller.y > 0.5, 'in the air, y = ' + controller.y);
+  session.rooted = true; // downed at the top of the jump
+  assert.equal(send({ y: 0.6 }), InputResult.ROOTED);
+  assert.equal(controller.y, 0, 'down on the floor');
+  assert.equal(controller.x, 0, 'without moving sideways');
+  session.rooted = false;
+  assert.equal(send({ y: 0 }), InputResult.MOVED, 'back up where the browser says it lies');
+  // Over a crate: it lands on the crate's top.
+  Object.assign(controller, { x: 2, y: 1.3 });
+  controller.feet.reset(0.8);
+  controller.feet.airTime = 0.2;
+  session.rooted = true;
+  send({ x: 2, y: 1.3 });
+  assert.equal(controller.y, 0.8);
+});
+
 test('aimInto casts from the eyes: yaw 0 looks toward −Z, positive yaw turns left, positive pitch up', () => {
   const { controller } = fixture();
   const aim = { origin: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: 0 } };

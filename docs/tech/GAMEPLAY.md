@@ -151,7 +151,7 @@ classDiagram
 ### G8d 遠端控制器契約
 
 - Server 將通過驗證的座標寫入各玩家的控制器。`CombatPlayer.update` 在 Playing 或 WaveBreak 的模擬步把控制器座標複製到 `player.position`。拾取與救援查詢使用最近一次同步的位置。要讓同一批輸入中的拾取看見新座標，先更新控制器並推進一次模擬，再送出 `PICKUP_REQUESTED`。持續按住救援的距離會在每步同步座標後重新判定。
-- 寫入位移前，先確認 `session.canMove` 並檢查 `session.isRooted(playerId)`。倒地、失去行動能力或手上的道具要求站定時，保留原本的腳底座標。控制器座標會由模擬步直接複製，位移限制由 Server 在寫入前執行。
+- 寫入位移前，先確認 `session.canMove` 並檢查 `session.isRooted(playerId)`。倒地、失去行動能力或手上的道具要求站定時，保留原本的水平座標；腳底若在空中（跳到一半倒地），直接落到下面的地板或箱頂（`RemoteController._dropToSupport`），不會懸在半空中直到被救起。控制器座標會由模擬步直接複製，位移限制由 Server 在寫入前執行。
 - 每次分派開火或其他需要瞄準的命令前，依該玩家最近一次接受的姿勢填入共用的 `session.context.aim.origin` 和 `direction`。瞄準可以立即使用已接受的姿勢。射線從 `(x, y + PLAYER_BODY.eyeHeight, z)` 出發，`y` 是腳底高度。`yaw`、`pitch` 用弧度，`yaw = 0` 朝 −Z，正 `yaw` 向左轉，正 `pitch` 向上。瀏覽器的 `PlayerCombat` 直接讀取相機，射線起點包含跳躍偏移。
 
 - G8d 的實作在 `server/game/`：`RemoteController` 就是上面的控制器，`accept(input, now)` 做速度和碰撞檢查，`aimInto(aim)` 填瞄準射線。`ChaseBrain` 每步追最近的、活著且沒倒地的玩家（單人時就是那一個人）。細節見 [連線設計](NETWORK.md) 的「server 實作」。
