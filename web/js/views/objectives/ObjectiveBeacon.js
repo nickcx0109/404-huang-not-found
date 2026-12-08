@@ -1,6 +1,7 @@
 import { ObjectivePrompt } from '../../game/objectives/ObjectivePrompt.js';
 import { OutlinePulse } from '../outline/OutlinePulse.js';
 import { OutlineShell } from '../outline/OutlineShell.js';
+import { PropCopy } from '../outline/PropCopy.js';
 
 const BLUE = '#4fa8ff';
 /** How much bigger than the vehicle the glowing shell is drawn. */
@@ -34,19 +35,21 @@ export class ObjectiveBeacon {
     this.prompt = new ObjectivePrompt({ events, objective, level, locate });
     this.outline = new OutlineShell({ color: BLUE, pulse: new OutlinePulse({ min: 0.4, max: 0.85, perSecond: PULSE_PER_SECOND }),
       scale: SHELL_SCALE, clock: () => this.time });
-    this.shell = ObjectiveBeacon._shell(level, objective.outline, props, this.outline);
-    if (this.shell) scene.add(this.shell);
+    this.copy = ObjectiveBeacon._copy(level, objective.outline, props);
+    this.shell = this.copy ? this.outline.around(this.copy) : null;
+    if (this.shell) {
+      this.shell.name = 'objective-outline';
+      scene.add(this.shell);
+    }
     this.update(0);
   }
 
-  /** A copy of the prop bound to collider `colliderId`, drawn as `outline` (an OutlineShell), a little bigger. */
-  static _shell(level, colliderId, props, outline) {
+  /** A fresh copy of the prop bound to collider `colliderId`, for the outline to be drawn around; null without one. */
+  static _copy(level, colliderId, props) {
     if (!colliderId || !props) return null;
     const prop = level.props?.find(candidate => candidate.collider === colliderId);
     if (!prop) return null;
-    const shell = outline.around(props.create(prop, level.collider(colliderId), level.collisionBox(colliderId)));
-    shell.name = 'objective-outline';
-    return shell;
+    return props.create(prop, level.collider(colliderId), level.collisionBox(colliderId));
   }
 
   update(dt) {
@@ -59,5 +62,6 @@ export class ObjectiveBeacon {
     this.prompt.dispose();
     if (this.shell) this.scene.remove(this.shell);
     this.outline.dispose();
+    PropCopy.release(this.copy);
   }
 }

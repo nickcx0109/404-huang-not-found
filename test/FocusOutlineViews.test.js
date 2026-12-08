@@ -138,6 +138,22 @@ test('a makeBeaconOutline factory draws the beacon instead of the prop outline f
   assert.equal(beaconOutlines[0].disposed, 1);
 });
 
+test('dispose gives back the geometry of the prop copies and the beacon it built', () => {
+  const f = fakes();
+  f.level.objective.focusProps.a = { prop: 'card', beacon: true };
+  const geometries = [];
+  const mesh = () => {
+    const geometry = { disposed: 0, dispose() { this.disposed++; } };
+    geometries.push(geometry);
+    return { isMesh: true, geometry, userData: {}, children: [] };
+  };
+  f.props.create = () => ({ userData: {}, children: [mesh()] });
+  const views = make(f, { focus: null }, { makeBeacon: () => mesh() });
+  assert.equal(geometries.length, 3, 'card, its beacon and door');
+  views.dispose();
+  assert.deepEqual(geometries.map(geometry => geometry.disposed), [1, 1, 1]);
+});
+
 test('without a makeBeacon factory a beacon entry draws no beacon', () => {
   const f = fakes();
   f.level.objective.focusProps.a = { prop: 'card', beacon: true };

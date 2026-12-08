@@ -1,5 +1,6 @@
 import { DepotHighlight } from '../../game/fuel/DepotHighlight.js';
 import { FUEL_RULES } from '../../game/fuel/FuelRules.js';
+import { PropCopy } from '../outline/PropCopy.js';
 
 /**
  * The find-it outline of the place the fuel goes to (chapter 3: the freight lift), shown through walls
@@ -31,9 +32,9 @@ export class DepotOutlineView {
     this.field = field;
     this.highlight = new DepotHighlight({ required: level.objective?.required ?? FUEL_RULES.required });
     this.outline = makeOutline();
-    const copy = props.create(prop, prop.collider ? level.collider(prop.collider) : undefined,
+    this.copy = props.create(prop, prop.collider ? level.collider(prop.collider) : undefined,
       prop.collider ? level.collisionBox(prop.collider) : undefined);
-    this.shell = this.outline.around(copy);
+    this.shell = this.outline.around(this.copy);
     this.shell.name = 'depot-outline';
     scene.add(this.shell);
     this.update(0);
@@ -51,5 +52,6 @@ export class DepotOutlineView {
   dispose() {
     this.scene.remove(this.shell);
     this.outline.dispose();
+    PropCopy.release(this.copy);
   }
 }
