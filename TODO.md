@@ -25,6 +25,8 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - [~] **G107 燃料桶可以放下**（使用者 12/9 要求）：背著燃料桶、不在貨梯旁時按 E，把桶放在面前約 1 m（那裡站不下就放腳下），任何人都能再撿；在貨梯旁按 E 照舊是裝進貨梯。提示改成「按 E 放下燃料桶」。起點：`FuelField.take()`／`offerFor()`、`FuelBarrel.setDown()`（目前只有倒地時用）。單機和線上共用同一份邏輯，`test/` 補測試。（進行中：@big0527，分支 feat/fuel-set-down）
+- [~] **G108 章節開始不用再點「開始」，目標改在左上角**（使用者 12/9 要求）：拿掉章節開始畫面（大標題＋「開始」按鈕＋操作說明那張，`ChapterStartScreen`／`ChapterTitleCard`），直接進遊戲，左上角用一行簡短寫這章的目標：第一章「目標：找到森林深處的吉普車」、第二章「目標：防守直到大門開啟」、第三章一樓「目標：收集油桶到貨梯」、二樓「目標：找到權限卡搭電梯上樓」、頂樓「目標：解決巨大殭屍」。滑鼠鎖定還是要一次點擊（瀏覽器規定），點畫面任何地方就好。（進行中：@big0527，分支 feat/objective-corner）
+- [~] **B46 死掉後重來，畫面莫名多一個人頭**（使用者 12/9 回報）：死掉按重新開始後，場景裡會多出一個人頭。先重現、找出是哪個模型沒清掉（可能是倒地鏡頭、隊友模型或黃的人像），修好並補測試。（進行中：@big0527，分支 fix/restart-stray-head）
 - 12/7 實測回饋（使用者自己玩過後提出）：
 
 
