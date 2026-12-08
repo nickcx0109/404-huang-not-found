@@ -496,7 +496,7 @@ stateDiagram-v2
 - 頂樓的兩段過場（C7d）：
   - `BossObjective.summon` 在叫出 Boss 時發 `BOSS_APPEARED { id }`（只發一次，在登場秒數之前）。`game/story/StoryCue` 聽一個事件、播一個過場、只播一次；`CutsceneHold` 是「過場正在播」的計數旗標；`StoryCues` 把兩個 cue 組起來：`boss` 聽 `BOSS_APPEARED`，`ending` 聽 `VICTORY` 且 `objective.finale` 為真（第一、二章贏了不會播）。過場播放器（`playCutscene`）是注入的，所以整套能在 Node 用假播放器測。`play/LocalMode` 建立 `StoryCues.inPage`。
   - 播的時候：cue 在事件那一刻就同步 hold，並放開滑鼠（`exitPointerLock`）；`LocalMode.frame` 看到 hold 就不跑 session（Boss、波次、計時都停），`canRestart` 和暫停選單的離開項也關掉。播完或 Esc 跳過，hold 放開，畫面回到平常「滑鼠沒鎖」的暫停狀態（暫停選單，點一下回到遊戲，音樂也照暫停的規則回來），Boss 的登場秒數從這時才開始走。結局：`VICTORY` 一發就蓋上去，播完才看得到全破畫面。
-  - 每段每次進頁面只播一次：cue 活在 `LocalMode` 裡，死後「重新開始」（同一頁重開）不會再播 Boss 登場；整頁重新載入（換樓層回來、重新整理）才會重來。
+  - 每段每次進頁面只播一次：cue 活在 `LocalMode` 裡，同一頁重開（除錯的 `restart()`、「回到主畫面」）不會再播 Boss 登場；整頁重新載入（換樓層回來、重新整理）才會重來。死後「重新開始」會回第一章（G106），再打到頂樓時是新的一頁，會再播。
   - 線上：不播。伺服器一出現 Boss 就開打，沒有可以拿來等過場的延遲，所以線上兩段都不播（和 C3b 換章不播一樣），`StoryCues` 只由單機的 `LocalMode` 建立。
 
 ### G5 頁內重開
@@ -746,7 +746,7 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 - 畫面：`PlayerStatus.kills` 改讀 `runKills`（沒有就退回 `kills`），所以三個結算畫面的總擊殺和每人一欄（`GameSession.results`）都是整場的。`GameSession.kills` 本身還是只算這一關（波數和 `wave.cleared` 照舊）。
 - 單機換樓層：`travelTo` 呼叫 `app.mode.runStats()`（`GameMode` 預設 `null`；`LocalMode` 回傳 `app.game.carryStats()`），用 `level/RunStatsStore` 寫進 sessionStorage（key `level-flow:run-stats`，和 `CarryOverStore` 一樣記下要去的關卡）。單機換章：`ChapterAdvance` 多一個 `runStats: {save(level)}`，`LocalMode` 給它存同一個 store；存失敗不會擋住換章。下一頁 `installGameplay` 用 `RunStatsStore.take(關卡名)` 取一次，只交給第一個 `LocalMode` 的第一次 run，`createGameplayRun` 在 AI 隊友就座後 `continueStats`。AI 隊友的 id（`p2`、`p3`…）每頁一樣，所以他們的數字也跟著帶。
 - 線上：`SessionRoomGame.changeLevel`（換樓層、換章都走這裡）在新 session 建好後 `next.session.continueStats(this.session.carryStats())`；快照的 `kills` 送 `runKills`，`stats` 照舊送 `results`，所以已經是整場的。
-- 重新開始：結算畫面的「重新開始」是新的一場，從 0 算。單機重開時 `LocalMode` 不再把 tally 交給新的 run（和 `CarryOverState` 一樣只有第一次 run 拿得到），重新整理頁面時 store 已經取走了；線上重組（regroup）走 `SessionRoomGame.start`，新 session 不 seed。
+- 重新開始：結算畫面的「重新開始」是新的一場，從第一章、從 0 算（G106，見 [MENU_FLOW.md](MENU_FLOW.md)「結算畫面的兩個選擇」）。單機重開時 `LocalMode` 不再把 tally 交給新的 run（和 `CarryOverState` 一樣只有第一次 run 拿得到），重新整理頁面時 store 已經取走了；線上重組（regroup）走 `SessionRoomGame.start`，新 session 不 seed。
 - 測試：`RunTally.test.js`（跨兩關累積、沒 seed 從 0、JSON、`RunStatsStore`、`ChapterAdvance` 存檔），`SessionRoomGame.test.js`（線上換章後 `runKills`、`results` 和快照 `kills`）。
 - 測試：`PlayerStats.test.js`、`MatchStats.test.js`、`StatEvents.test.js`（三個事件和 session 的 `results`）、`HudPlayerStatus.test.js`、`NetViewModel.test.js`（`SnapshotStatus`）、`SnapshotWriter.test.js`／`NetProtocol.test.js`（快照）、`ResultColumns.test.js`、`ResultTable.test.js`（三個畫面）。
 

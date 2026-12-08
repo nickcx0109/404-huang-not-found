@@ -125,14 +125,14 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 組長決定：多人的「重新開始」回到組隊畫面，等大家都按準備才開始。
 
-- **房間狀態。** `playing` →（遊戲結束後有人送 `regroup`）→ `regroup` →（全員 `ready`）→ `playing`。進 `regroup` 時 server 呼叫 `RoomGame.end` 結束那一局（不再送快照），隊伍編號、成員、角色（`StartGate` 的選角）都保留；全員準備好後 `Room.begin()` 再呼叫同一個 `RoomGame` 的 `start`，從 `room.level`（隊伍死掉的那一關）重新開始，不播過場、不再選角。重新開始失敗時所有人收到 `start-failed`，房間留在 `regroup`、準備清空，可以再按一次準備。
+- **房間狀態。** `playing` →（遊戲結束後有人送 `regroup`）→ `regroup` →（全員 `ready`）→ `playing`。進 `regroup` 時 server 呼叫 `RoomGame.end` 結束那一局（不再送快照），隊伍編號、成員、角色（`StartGate` 的選角）都保留；`end` 之後馬上問 `RoomGame.startOver(room)` 下一局在哪一關（預設是原本的 `room.level`；`SessionRoomGame` 回故事的第一章第一關 `ChapterProgression.first()`，不屬於故事的關卡留在原地，G106），寫進 `room.level` 再廣播 `room`。全員準備好後 `Room.begin()` 再呼叫同一個 `RoomGame` 的 `start`，從 `room.level` 重新開始，不播過場、不再選角。重新開始失敗時所有人收到 `start-failed`，房間留在 `regroup`、準備清空，可以再按一次準備。
 - **誰決定能不能重來。** `RoomGame.finished`（預設 false）；`SessionRoomGame` 是 `session.canRestart`，也就是全滅或過關的結算畫面。還在打的時候送 `regroup` 收到 `not-over`。
 - **誰準備好了。** server 的 `ReadyCheck`（`server/rooms/ReadyCheck.js`，純邏輯）。全員是指房間裡所有成員，斷線保留中的位置也算：他回來前不會開始。
 - **離開和斷線。** `leave`、保留期過了、斷線（`Room.drop`）都會把那個人從準備名單拿掉。離開後如果剩下的人都準備好了，遊戲直接開始。斷線的人重連回來看到的是同一個房間，要再按一次準備。
 - **房主。** `regroup` 時 `start` 回 `regrouping`，不能跳過準備。第一次開始還是房主按開始（→ 選角），沒有改。
 - **新成員。** `regroup` 也不收新成員（`started`）。
-- **一局的狀態。** `SessionRoomGame.end` 會換一個新的 `SnapshotWriter`、清掉 `levelFlow`；`start` 清掉還沒處理的換關（`pendingLevel`）和 `reloading`。`tickCount` 不歸零，瀏覽器的 input `seq` 也繼續往上數（同一條連線），新的 `RemoteController` 照收。這一關已經清掉的路障（`cleared`）保留。
-- **瀏覽器。** 結算畫面的「重新開始」送 `regroup`，收到 `state: 'regroup'` 的 `room` 後，`OnlineHost` 用同一條連線建新的 `OnlineMode`（和換編號時一樣）。`NetworkedSession.state` 多一個 `team-regroup`（沒有快照、房間是 `regroup`），這時顯示 `ReadyRoomScreen`：每個人都有「準備／取消準備」，座位標「準備好了」。全員準備好後和第一次開始一樣：`starting` → 第一張快照 → 點一下進入遊戲。還停在結算畫面的隊友收到 `regroup` 的 `room` 不會被拉走，要自己按重新開始。「回到主畫面」送 `leave`。
+- **一局的狀態。** `SessionRoomGame.end` 會換一個新的 `SnapshotWriter`、清掉 `levelFlow`；`start` 清掉還沒處理的換關（`pendingLevel`）和 `reloading`。`tickCount` 不歸零，瀏覽器的 input `seq` 也繼續往上數（同一條連線），新的 `RemoteController` 照收。已經清掉的路障（`cleared`）在 `startOver` 清空：從第一章重來，路障都回來（G106）。
+- **瀏覽器。** 結算畫面的「重新開始」送 `regroup`，收到 `state: 'regroup'` 的 `room` 後，`OnlineHost` 用同一條連線建新的 `OnlineMode`（和換編號時一樣）。`NetworkedSession.state` 多一個 `team-regroup`（沒有快照、房間是 `regroup`），這時顯示 `ReadyRoomScreen`：每個人都有「準備／取消準備」，座位標「準備好了」。全員準備好後和第一次開始一樣：`starting` → 第一張快照 → 點一下進入遊戲。`room.level` 和這一頁不一樣時（在第二、三章全滅，G106），每一頁照換關的路走：`onLevel` 存票、載入第一章、用票 `join` 回原座位（`regroup` 時座位也會保留到重連期限），在新的一頁看到準備畫面；還停在結算畫面的隊友也一起被帶過去。`room.level` 沒變時，還停在結算畫面的隊友收到 `regroup` 的 `room` 不會被拉走，要自己按重新開始。「回到主畫面」送 `leave`。
 
 ## 斷線重連（G8i）
 
@@ -184,7 +184,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
   - 地上的槍位置來自關卡 marker，上面放什麼只看 snapshot 的 `pickups`（`PickupMirror`）。
   - 彈藥箱位置來自關卡的 `ammo` marker，能不能用只看 snapshot 的 `crates`（`AmmoCrateMirror`，形狀和 `AmmoCrateField` 一樣，交給同一個 `AmmoCrateViews`）；第一張有 `crates` 的快照之前都當作可以用（舊 server 不送）。冷卻中的箱子外框變暗、不閃。
   - 手榴彈、汽油彈和燃燒的地面：`SnapshotBuffer` 也插值 `effects`（照 id 配對，沒有就是空的），`EffectMirror` 每格把插值後的清單變成 `EffectViews` 讀的 `ctx.effects`（同一個 id 同一個物件，有在動的才有 `velocity`，所以飛行中會轉、停下來不轉）。效果和別人一樣晚 100 ms 畫，爆炸閃光是 `effect.exploded` 事件，會比畫面上的手榴彈早一點點。
-- **重開。** GameOver／Victory 的「重新開始」（或 Enter）讓同一隊回到房間，大家按準備後重玩這一關（見「全滅後重來」）；「回到主畫面」離開隊伍。
+- **重開。** GameOver／Victory 的「重新開始」（或 Enter）讓同一隊回到房間，大家按準備後從第一章重來（見「全滅後重來」）；「回到主畫面」離開隊伍。
 - **燈光預算。** 能連線的網頁（`play=1` 且有 server）建場景前用 `LightBudget` 把 `alarm.light.count` 降到 1（第二章原本 3 盞），線上每格還要多畫遠端玩家和插值。
 - **Online exits and obstacles** (`installLevelFlow`): server-owned interactions, transitions and snapshots; see G8k below.
 - 除錯：`&debug=1` 時 `window.__netDebug` 有 `state()`、`start()`、`aimAt(x, z, y)`、`fire()`、`leave()`。

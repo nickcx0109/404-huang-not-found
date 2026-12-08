@@ -233,8 +233,8 @@ test('a late ticker catches up a few steps at once, stamped one step apart for s
   assert.equal(game.tickCount, 8, 'at most five steps per tick; the rest is dropped');
 });
 
-test('a team that regroups after the game is over plays the same level again from the spawns', t => {
-  // No chapter after this one: the won game stays on its result screen.
+test('a team that regroups after the game is over on a level outside the story plays it again from the spawns', t => {
+  // No chapters: the won game stays on its result screen, and a regroup has no first chapter to go back to.
   const { host, guest, room, run, send, games } = startTwoPlayerGame(t, { progression: new ChapterProgression(new ChapterCatalog()) });
   run(30, () => host.input({ z: host.z - 0.3 }));
   const [game] = games;
@@ -268,6 +268,51 @@ test('a team that regroups after the game is over plays the same level again fro
   assert.ok(host.seq > seqBefore && seqBefore > 0);
   assert.ok(host.snapshots.at(-1).players[0].z < ch2.spawns.players[0].z, 'the player moves again');
   assertEveryMessageParses(host.connection, guest.connection);
+});
+
+test('a team that dies in chapter 2 regroups on chapter 1: the pages reload there, take their seats back and start fresh (G106)', t => {
+  const ch1 = JSON.parse(readFileSync(new URL('../web/levels/ch1.json', import.meta.url), 'utf8'));
+  const { server, host, guest, room, run, send, connect, games } = startTwoPlayerGame(t);
+  run(5);
+  const [game] = games;
+  for (let hit = 0; hit < 30 && !game.finished; hit++) {
+    for (const player of game.session.context.players) {
+      if (player.damageable.alive) player.damageable.takeDamage(new DamageInfo({ amount: 9999, sourceId: 'test', targetId: player.id }));
+    }
+    run(1);
+  }
+  assert.equal(game.session.state, 'game-over');
+  send(host.connection, { t: 'regroup' });
+  for (const browser of [host, guest]) {
+    const told = browser.connection.ofType('room').at(-1);
+    assert.equal(told.state, 'regroup');
+    assert.equal(told.level, 'ch1', 'every page is told the level the team starts over on');
+  }
+  // Each page loads chapter 1: its connection closes and a new one takes the seat back with the token.
+  const reload = browser => {
+    const { code, token } = browser.connection.ofType('room').at(-1);
+    server.disconnect(browser.connection);
+    const next = new Browser(connect(browser.connection.label + '-ch1'), send);
+    send(next.connection, { t: 'join', name: 'x', code, token });
+    return next;
+  };
+  const hostAgain = reload(host);
+  assert.equal(server.findRoom(room.code), room, 'the room outlives the moment nobody is connected');
+  const guestAgain = reload(guest);
+  assert.deepEqual([hostAgain.id, guestAgain.id], ['p1', 'p2']);
+  assert.equal(guestAgain.connection.ofType('room').at(-1).state, 'regroup');
+  assert.equal(room.players.some(player => player.away), false);
+  send(hostAgain.connection, { t: 'ready', ready: true });
+  send(guestAgain.connection, { t: 'ready', ready: true });
+  assert.equal(room.state, 'playing');
+  assert.equal(room.level, 'ch1');
+  hostAgain.placeAt(ch1.spawns.players[0]);
+  run(10);
+  const snapshot = hostAgain.snapshots.at(-1);
+  assert.equal(snapshot.level, 'ch1');
+  assert.equal(snapshot.state, 'playing');
+  for (const player of game.session.context.players) assert.equal(player.damageable.health, player.damageable.maxHealth);
+  assertEveryMessageParses(hostAgain.connection, guestAgain.connection);
 });
 
 test('a won chapter leads the team straight on to the next one; who stood keeps their health, the fallen start fresh', t => {

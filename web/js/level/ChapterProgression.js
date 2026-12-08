@@ -16,6 +16,11 @@ export class ChapterProgression {
     return this.catalog.ofLevel(level);
   }
 
+  /** Where the story begins: its first chapter, or null for an empty catalog. */
+  first() {
+    return this.catalog.list()[0] ?? null;
+  }
+
   /** The chapter after the one `level` belongs to, or null for the last chapter and levels outside the story. */
   next(level) {
     const chapter = this.chapterOf(level);

@@ -188,7 +188,7 @@ export const en = Object.freeze({
   'team.seat.empty': 'Waiting to join…',
   'team.seat.ready': 'READY',
   'team.readySuffix': ' (Ready)',
-  'team.regroup.summary': 'The team fell. When everyone presses Ready, this level starts over.',
+  'team.regroup.summary': 'The team fell. When everyone presses Ready, the story starts over from chapter one.',
   'team.regroup.hint': '{ready}/{total} ready. Press Ready',
   'team.regroup.waiting': '{ready}/{total} ready. Waiting for teammates...',
   'team.regroup.ready': 'Ready',

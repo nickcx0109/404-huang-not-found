@@ -35,6 +35,15 @@ function sessionSet() {
   };
 }
 
+/** Forgets every block cleared so far: a run that starts the story over finds them standing again (G106). */
+export function forgetClearedBlocks() {
+  try {
+    window.sessionStorage.removeItem(STORE_KEY);
+  } catch (error) {
+    // no storage: nothing was remembered either
+  }
+}
+
 /**
  * Hides the props bound to a removed block (PropFactory marks each prop root with the id of the
  * collider it is bound to). Props that merely stand inside the block's box are left alone.

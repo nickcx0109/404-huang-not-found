@@ -4,7 +4,7 @@ import { EVENTS } from './events.js';
 export const RunEntrance = Object.freeze({
   /** The page's first run: the main menu, or the start screen of the chapter the player chose. */
   FIRST: 'first',
-  /** 「重新開始」 on the result screen: the same level again at once, no menu, no cutscene. */
+  /** 「重新開始」 on the result screen: a new run at once, no menu, no cutscene (the story starts over, G106). */
   RETRY: 'retry',
   /** 「回到主畫面」: a fresh run behind the main menu. */
   MENU: 'menu',
@@ -27,15 +27,28 @@ export class GameplayLifecycle {
    * @param {EventBus} events
    * @param {(entrance: string) => {session: object, dispose: () => void}} createRun  builds a run; entrance is a RunEntrance
    * @param {Map<string, string>} [routes]  event name -> RunEntrance
+   * @param {(entrance: string) => boolean} [leave]  asked before a requested run is built: true when the page
+   *   goes somewhere else instead (「重新開始」 on a later chapter loads the first one), so the run here stays as it is
    */
-  constructor(events, createRun, routes = RESULT_ROUTES) {
+  constructor(events, createRun, routes = RESULT_ROUTES, leave = () => false) {
     this.createRun = createRun;
+    this.leave = leave;
     this.current = null;
     this.disposed = false;
     this.unsubscribe = [...routes].map(([event, entrance]) => events.on(event, () => {
-      if (this.current?.session.canRestart) this.restart(entrance);
+      if (this.current?.session.canRestart) this.enter(entrance);
     }));
     this.restart(RunEntrance.FIRST);
+  }
+
+  /**
+   * A way on the player asked for (the result screen, the pause menu): the page may leave for it instead of
+   * building a run here.
+   * @returns {object|null} the new run's session, or null when the page is leaving
+   */
+  enter(entrance) {
+    if (this.disposed || this.leave(entrance)) return null;
+    return this.restart(entrance);
   }
 
   /** Builds a fresh run at once, whatever the state of the current one. */

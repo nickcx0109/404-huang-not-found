@@ -1,9 +1,11 @@
 import { GameMode } from '../game/modes/GameMode.js';
-import { GameplayLifecycle } from '../game/GameplayLifecycle.js';
+import { GameplayLifecycle, RunEntrance, RESULT_ROUTES } from '../game/GameplayLifecycle.js';
 import { createGameplayRun } from './installGameplay.js';
 import { CarryOverState } from '../game/CarryOverState.js';
 import { RunStarts } from './RunStarts.js';
 import { ChapterAdvance } from '../level/ChapterAdvance.js';
+import { StoryRestart } from '../level/StoryRestart.js';
+import { forgetClearedBlocks } from '../level/installLevelFlow.js';
 import { CarryOverStore } from '../level/CarryOverStore.js';
 import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
 import { PartyCarryStore } from '../level/PartyCarryStore.js';
@@ -51,6 +53,8 @@ export class LocalMode extends GameMode {
     let tallyArrival = runTally;
     /** What the running session's objective was handed; kept for a level whose objective carries nothing itself. */
     this._objectiveCarry = null;
+    /** Ways on that load another page instead of building a run here, by RunEntrance (filled in below). */
+    this.departures = new Map();
     this.lifecycle = new GameplayLifecycle(app.events, entrance => {
       const start = starts.for(entrance);
       const run = createGameplayRun(app, {
@@ -66,7 +70,7 @@ export class LocalMode extends GameMode {
       tallyArrival = null; // a restart is a new run: its stats start from zero
       start.opened(app);
       return run;
-    });
+    }, RESULT_ROUTES, entrance => this.departures.get(entrance)?.leave() ?? false);
     // Winning a chapter goes straight on to the next one (only on a page that knows the story's chapters).
     const chapters = app.chapters;
     this.advance = chapters ? new ChapterAdvance({
@@ -78,6 +82,12 @@ export class LocalMode extends GameMode {
       capture: () => this.carryOver(),
       runStats: { save: level => new RunStatsStore().save(level, this.runStats()) },
     }) : null;
+    // 「重新開始」 starts the story over (G106): from a later level the page loads the first chapter, with nothing kept.
+    if (chapters) {
+      this.departures.set(RunEntrance.RETRY, new StoryRestart({
+        progression: chapters.progression, currentLevel: app.level.name, launcher: chapters.launcher, forget: forgetClearedBlocks,
+      }));
+    }
     // The roof's two cutscenes (the boss comes up; the story is won): each plays once while the game stands still.
     this.story = StoryCues.inPage({
       events: app.events,
