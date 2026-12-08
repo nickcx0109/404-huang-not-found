@@ -38,6 +38,20 @@ export class NumberField extends Field {
   }
 }
 
+/**
+ * An angle in radians: any finite number, brought into [-PI, PI). The browser's yaw grows as the player turns,
+ * so it is wrapped rather than refused; wrapping also keeps a huge value from overflowing to Infinity when it is
+ * rounded for the wire (which would make every member's snapshot unreadable).
+ */
+export class AngleField extends NumberField {
+  read(value) {
+    if (super.read(value) === INVALID) return INVALID;
+    const turn = 2 * Math.PI;
+    const wrapped = value - turn * Math.floor((value + Math.PI) / turn);
+    return wrapped >= -Math.PI && wrapped < Math.PI ? wrapped : 0;
+  }
+}
+
 export class IntegerField extends Field {
   constructor({ min = -Number.MAX_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER, ...options } = {}) {
     super(options);

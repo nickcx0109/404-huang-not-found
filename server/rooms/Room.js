@@ -251,7 +251,9 @@ export class Room {
     const wasAway = entry.awayUntil !== null;
     entry.member = member;
     entry.awayUntil = null;
-    if (wasAway) this.game.memberBack(this, entry.id);
+    // A takeover is a new connection too: the old one's held keys end and the new one numbers its inputs from 1.
+    if (!wasAway && previous !== member) this.game.memberAway(this, entry.id);
+    if (wasAway || previous !== member) this.game.memberBack(this, entry.id);
     this.announce();
     return { id: entry.id, previous };
   }

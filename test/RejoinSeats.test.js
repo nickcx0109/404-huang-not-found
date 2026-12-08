@@ -91,7 +91,7 @@ test('Room.reclaim takes over a seat whose old connection has not been seen clos
   const { room, game, b } = playingRoom();
   const fresh = new FakeMember('b2');
   assert.deepEqual(room.reclaim('t0000000000000001', fresh), { id: 'p2', previous: b });
-  assert.deepEqual(game.calls, [], 'the player never left the game');
+  assert.deepEqual(game.calls, [['away', 'p2'], ['back', 'p2']], 'the player never left the game; only the connection changed');
   room.sendTo('p2', { t: 'snapshot' });
   assert.deepEqual(fresh.last, { t: 'snapshot' });
 });

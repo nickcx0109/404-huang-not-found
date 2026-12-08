@@ -1,6 +1,6 @@
 import { MessageSchema } from './MessageSchema.js';
 import { VariantSchema } from './VariantSchema.js';
-import { TextField, NumberField, IntegerField, BooleanField, ChoiceField } from './Fields.js';
+import { TextField, NumberField, AngleField, IntegerField, BooleanField, ChoiceField } from './Fields.js';
 import { RoomCodes, CODE_ALPHABET, CODE_LENGTH } from '../rooms/RoomCodes.js';
 import { TOKEN_PATTERN } from '../rooms/RejoinTokens.js';
 import { HERO_IDS } from '../../web/js/game/heroes/heroes.js';
@@ -41,7 +41,8 @@ export function clientSchemas() {
     new MessageSchema('ping', { c: new NumberField() }),
     new MessageSchema('input', {
       seq: seq(), x: new NumberField(), y: new NumberField(), z: new NumberField(),
-      yaw: new NumberField(), pitch: new NumberField(),
+      // yaw is wrapped into one turn (AngleField); pitch is clamped to ±85° by the RemoteController.
+      yaw: new AngleField(), pitch: new NumberField(),
       // Whether sprint is held; a message without it counts as walking.
       sprint: new BooleanField({ optional: true }),
     }),

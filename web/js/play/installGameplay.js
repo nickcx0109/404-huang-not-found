@@ -55,6 +55,7 @@ import { TeammateCarryStore } from '../level/TeammateCarryStore.js';
 import { RunStatsStore } from '../level/RunStatsStore.js';
 import { LocalTeammateViews } from './LocalTeammateViews.js';
 import { SquadOrderKey } from '../player/SquadOrderKey.js';
+import { BoardingStand } from './BoardingStand.js';
 
 /**
  * Turns gameplay on (`?play=1`). The page plays in one GameMode at a time (app.modes): LocalMode,
@@ -258,7 +259,8 @@ export function createGameplayRun(app, {
   // Chapter 1's jeep: a pulsing blue edge like a weapon on the ground, and 「按 E 上車」 beside it.
   const beacon = ObjectiveBeacon.create(app.scene, {
     events: ctx.events, objective: session.objective, level: ctx.level, props: app.propFactory,
-    locate: () => (session.canMove ? player : null),
+    // Not while E would revive a downed teammate instead (BoardingStand).
+    locate: BoardingStand.local(session, player),
   });
   if (beacon) app.gameViews.push(beacon);
   // Built only when this run opens with the menu: taking the intro is a one-time thing.

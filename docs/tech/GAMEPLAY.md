@@ -471,7 +471,7 @@ stateDiagram-v2
 - `HackObjective`（`hack`，繼承 `HoldOutObjective`，G45）：計時和勝利條件一樣，但 `status` 給 `{label, progress}`（0 到 1，沒有 `seconds`）。第二章用它：`ObjectiveBarWidget`（`ui/hud/`）在最上面畫破解進度條和百分比（`objective.hackGate`「破解大門門鎖」），不顯示倒數；`ObjectiveWidget` 遇到沒有 `seconds` 的狀態就保持隱藏，狀態列會往下讓位。線上的 `SnapshotWriter.objective()` 原樣送出 `status`，所以快照帶 `progress`。
 - 新增一種過關條件：寫一個 `Objective` 子類，在 `Objectives.standard()` 加一行 `register`，在關卡檔寫 `objective.type`。
 - `ReachObjective`（`reach`）：有 `marker` 時，站著（活著、沒倒地）的玩家走進那個 `objective` 標記的 `r` 就 `win()`。`BoardObjective`（`board`，繼承它）：走到不算，要在標記裡按 E。E 在 `PlayerCombat` 先送 `PICKUP_REQUESTED`、再送 `OBJECTIVE_REQUESTED`，Session 在可行動時轉給 `objective.request(playerId, session)`（`Objective` 預設什麼都不做）；線上是 `board` action。E 不是結算畫面的按鍵，不會和「重新開始」的 Enter 衝突；吉普車旁若剛好也有可撿的東西，同一下 E 也會撿起來。救援範圍內有倒地的隊友時，E 先救人、不上車（Session 在 `revives.targetFor` 有對象時不轉給 objective），救起來後再按一次才上車。
-- `Objective.beacon`：要玩家走過去互動的標記 id（`BoardObjective` 才有）。有的話 `views/objectives/ObjectiveBeacon.js` 在 `outline` 指定的道具外面套一層放大 5%、只畫背面的藍色外殼，和地上武器一樣脈動；`ObjectivePrompt` 在本地玩家站進標記時顯示「按 E 上車」。只有 `play=1` 才建立。
+- `Objective.beacon`：要玩家走過去互動的標記 id（`BoardObjective` 才有）。有的話 `views/objectives/ObjectiveBeacon.js` 在 `outline` 指定的道具外面套一層放大 5%、只畫背面的藍色外殼，和地上武器一樣脈動；`ObjectivePrompt` 在本地玩家站進標記時顯示「按 E 上車」；旁邊有能救的倒地隊友時不顯示（E 先救人，`play/BoardingStand`：單機問 `session.revives.targetFor`，線上看快照的 `offer` 是不是救人）。只有 `play=1` 才建立。
 
 ### 高光外框 OutlineShell（`web/js/views/outline/`）
 
