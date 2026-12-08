@@ -268,6 +268,7 @@ export class Vehicles {
     const pool = new QuadSheet().floor(MARK.soft, 0, size.d / 2 + 1.8, 5, 4.5, 0, 0.06);
     const light = pool.mesh(glowSheetMaterial(factory, 'ch1TailGlow', '#ff3b2f', 0.06));
     light.renderOrder = 7;
+    light.userData.outline = false; // light on the road, not part of the car: the boarding outline skips it
     group.add(light);
   }
 

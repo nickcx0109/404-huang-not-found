@@ -37,7 +37,11 @@
       "plastic_dark": "#24272a",
       "paint_white": "#b8b7ac",
       "paint_yellow": "#a18b2f",
-      "paint_red": "#7b2c25"
+      "paint_red": "#7b2c25",
+      "paint_olive": "#3a3f31",
+      "mud": "#2b251c",
+      "blood": "#4d1411",
+      "steel_worn": "#383c3d"
     }
   },
 

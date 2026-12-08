@@ -57,6 +57,7 @@ export class Ch1Props extends PropSet {
     tree: ForestProps.treeModel,
     guardrail: (ctx) => RoadsideProps.fitRailModel(ctx, 12),
     guardrail_broken: (ctx) => RoadsideProps.fitRailModel(ctx, 9),
-    escape_car: ({ factory, size, object }) => Vehicles.addTailGlow(factory, size, object, 0.665),
+    // the jeep's caged tail lamps are 1.02 m up (LAMP_Z in art/blender/escape_car.py)
+    escape_car: ({ factory, size, object }) => Vehicles.addTailGlow(factory, size, object, 1.02),
   };
 }
