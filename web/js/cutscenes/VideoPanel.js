@@ -1,11 +1,14 @@
 import { parseVideo, videoTime } from './logic/VideoTiming.js';
+import { I18n } from '../i18n/I18n.js';
 
 const LOAD_TIMEOUT_MS = 4000;
 const SYNC_TOLERANCE_SECONDS = 0.25;
 
 /** A video filling one panel, driven by the same clock as the captions. */
 export class VideoPanel {
-  constructor(spec, assetUrl) {
+  /** @param {I18n} [i18n]  language of the "cannot play" notice (default `I18n.default`) */
+  constructor(spec, assetUrl, i18n = I18n.default) {
+    this.i18n = i18n;
     this.spec = parseVideo(spec);
     this.src = assetUrl(this.spec.video);
     this.media = null;
@@ -59,7 +62,7 @@ export class VideoPanel {
     element.className = 'cs-panel';
     this.placeholder = document.createElement('span');
     this.placeholder.className = 'cs-video-placeholder';
-    this.placeholder.textContent = '影片無法播放';
+    this.placeholder.textContent = this.i18n.t('cutscene.videoFailed');
     this.placeholder.hidden = !this.failed;
     element.append(this.placeholder);
     if (this.media) element.append(this.media);
