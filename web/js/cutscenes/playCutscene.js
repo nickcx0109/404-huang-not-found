@@ -98,7 +98,8 @@ export async function playCutscene(id, options = {}) {
     const resume = () => player.resumeAudio();
     gesture = new AbortController();
     window.addEventListener('pointerdown', resume, { signal: gesture.signal });
-    window.addEventListener('keydown', resume, { signal: gesture.signal });
+    // capture phase: the overlay stops every key press there, before it reaches the page
+    window.addEventListener('keydown', resume, { capture: true, signal: gesture.signal });
     return await player.play({ from: start });
   } catch (error) {
     console.error(error);
