@@ -15,12 +15,12 @@ export const PAUSE_ROUTES = Object.freeze(new Map([
 export class PauseExits {
   /**
    * @param {EventBus} events
-   * @param {{restart: (entrance: string) => unknown}} lifecycle
+   * @param {{enter: (entrance: string) => unknown}} lifecycle
    */
   constructor(events, lifecycle, { routes = PAUSE_ROUTES, allowed = () => true } = {}) {
     this.disposed = false;
     this.unsubscribe = [...routes].map(([event, entrance]) => events.on(event, () => {
-      if (!this.disposed && allowed()) lifecycle.restart(entrance);
+      if (!this.disposed && allowed()) lifecycle.enter(entrance);
     }));
   }
 

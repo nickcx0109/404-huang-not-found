@@ -5,7 +5,7 @@ import { EVENTS } from '../web/js/game/events.js';
 import { RunEntrance } from '../web/js/game/GameplayLifecycle.js';
 import { PauseExits } from '../web/js/game/PauseExits.js';
 
-const lifecycle = () => ({ restarts: [], restart(entrance) { this.restarts.push(entrance); } });
+const lifecycle = () => ({ restarts: [], enter(entrance) { this.restarts.push(entrance); } });
 
 test('the pause requests restart the run with the matching entrance, with no canRestart guard', () => {
   const events = new EventBus();
