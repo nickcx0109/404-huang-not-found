@@ -273,8 +273,9 @@ export class GameSession {
     const targetPlayer = this.playerById(info.targetId);
     const sourceEnemy = ctx.enemies.find(enemy => enemy.id === info.sourceId && enemy.active);
     const targetEnemy = ctx.enemies.find(enemy => enemy.id === info.targetId && enemy.active);
-    // Area effects marked friendlyFire can hit either team, including a blast triggered by the source's death.
-    const target = sourcePlayer?.damageable.alive && targetEnemy ? targetEnemy :
+    // Area effects marked friendlyFire can hit either team, including a blast triggered by the source's death
+    // and a grenade or fire whose thrower has gone down since.
+    const target = sourcePlayer && (sourcePlayer.damageable.alive || info.friendlyFire) && targetEnemy ? targetEnemy :
       sourcePlayer && info.friendlyFire && targetPlayer ? targetPlayer :
       sourceEnemy && info.friendlyFire ? (targetPlayer || targetEnemy) :
       sourceEnemy?.damageable.alive && (targetPlayer || (targetEnemy === sourceEnemy && targetEnemy));
