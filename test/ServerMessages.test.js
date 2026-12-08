@@ -13,7 +13,7 @@ test('MessageParser accepts every client message type and drops unknown fields',
   assert.deepEqual(parse({ t: 'leave' }), { t: 'leave' });
   assert.deepEqual(parse({ t: 'start' }), { t: 'start' });
   assert.deepEqual(parse({ t: 'ping', c: 12.5 }), { t: 'ping', c: 12.5 });
-  const input = { t: 'input', seq: 3, x: 1.25, y: 0, z: -4, yaw: 3.142, pitch: -0.2 };
+  const input = { t: 'input', seq: 3, x: 1.25, y: 0, z: -4, yaw: 3.14, pitch: -0.2 };
   assert.deepEqual(parse(input), input);
   assert.deepEqual(parse({ t: 'action', seq: 4, kind: 'switch', at: 1000, index: 2 }),
     { t: 'action', seq: 4, kind: 'switch', at: 1000, index: 2 });

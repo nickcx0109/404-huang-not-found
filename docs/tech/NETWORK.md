@@ -49,7 +49,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `remove-bot` | `id`（`p1`～`p3`） | 房主在 lobby 移除那個 AI；所有人收到新的 `room`。錯誤：`no-room`、`not-host`、`not-bot`（那個座位是真人或沒有人）、`started` |
 | `bot-skill` | `skill`（`novice`、`normal`、`expert`） | 房主在 lobby 選 AI 隊友的身手（G80）；存在 `Room.botSkill`，所有人收到帶新 `botSkill` 的 `room`。別的值是 `bad-message`。錯誤：`no-room`、`not-host`、`started`（按了開始之後就定了，選角、遊戲中、`regroup` 都不能改） |
 | `ping` | `c`（client 時間 ms） | 對時用，server 回 `pong` |
-| `input` | `seq`, `x`, `z`, `y`, `yaw`, `pitch`, `sprint?`（有按住衝刺且體力允許；沒帶就當走路） | 每秒 30 次，自己算好的位置和視角 |
+| `input` | `seq`, `x`, `z`, `y`, `yaw`, `pitch`, `sprint?`（有按住衝刺且體力允許；沒帶就當走路） | 每秒 30 次，自己算好的位置和視角。server 收到時把 `yaw` 換成 −π～π 之間的同一個方向（`AngleField`），太大的數字不會在四捨五入時變成 Infinity、讓全隊的快照讀不了 |
 | `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）、`order`（沒有其他欄位，AI 隊友「跟著我／守在這裡」切換，見〈AI 隊友指令（G79）〉）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
 
 ### Server → Client
