@@ -194,6 +194,20 @@ test('a carrier who leaves the game sets the barrel back where it stood', () => 
   assert.deepEqual([field.barrels[0].state, field.barrels[0].position.x], [BARREL_STATE.GROUND, 0]);
 });
 
+test('setDown puts the carried barrel on the ground at the spot and says so', () => {
+  const { ctx, add, field } = fixture();
+  const dropped = [];
+  ctx.events.on(EVENTS.FUEL_DROPPED, detail => dropped.push(detail));
+  const player = add('p1', 0.5, 0);
+  assert.equal(field.setDown(player, { x: 3, z: 4 }, ctx), false, 'nothing on the back');
+  field.take(player, ctx);
+  assert.equal(field.setDown(player, { x: 3, z: 4 }, ctx), true);
+  const barrel = field.barrels[0];
+  assert.deepEqual([barrel.state, barrel.carrierId, barrel.position.x, barrel.position.z], [BARREL_STATE.GROUND, null, 3, 4]);
+  assert.deepEqual(dropped, [{ ownerId: 'p1', barrelId: 'fuel_01', x: 3, z: 4 }]);
+  assert.equal(field.barrelOf('p1'), null);
+});
+
 test('capture and restore carry the run to another floor', () => {
   const { ctx, add, moveTo, field } = fixture();
   const player = add('p1', 0.5, 0);
