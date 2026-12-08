@@ -19,6 +19,7 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
+- [~] **G106 「重新開始」從第一章重來**（使用者 12/8）：現在死掉按「重新開始」是在死掉的那一關滿血重來，整個遊戲很快就打完。改成重新開始一律回到第一章第一關、什麼都不帶（血量、武器、清掉的路障、整場的統計都重來）；已經在第一章就原地重開。單機的結算畫面和暫停選單、線上的重組（regroup）都要；起點 `web/js/game/GameplayLifecycle.js`、`web/js/play/LocalMode.js`、`server/rooms/Room.js`、`server/game/SessionRoomGame.js`。（進行中：@kyle614，分支 feat/restart-from-chapter-one）
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
