@@ -61,3 +61,12 @@ test('EnemyFactory tunes each zombie once, so pooled zombies do not keep speedin
   const exploder = factory.create('exploder', { x: 2, z: 2 });
   assert.equal(exploder.blastDamage, 20);
 });
+
+test('Difficulty.horde keeps an optional perExtraPlayer optional (a stream block may leave it out)', async () => {
+  const { StreamSettings } = await import('../web/js/game/StreamSettings.js');
+  const stream = { maxAlive: 8, spawnInterval: 2, types: { walker: 1 } };
+  const scaled = new Difficulty({ hordeScale: 2 }).horde(stream);
+  assert.equal('perExtraPlayer' in scaled, false, 'nothing to scale: no NaN written in its place');
+  assert.equal(new StreamSettings(scaled).perExtraPlayer, 0);
+  assert.equal(new Difficulty({ hordeScale: 2 }).horde({ ...stream, perExtraPlayer: 1.5 }).perExtraPlayer, 3);
+});
