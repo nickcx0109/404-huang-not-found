@@ -63,6 +63,12 @@ export const en = Object.freeze({
   'chapter.ch2.goal': 'Hold the gate of headquarters until the lock opens.',
   'chapter.ch3.title': 'Rescue at Headquarters',
   'chapter.ch3.goal': 'Collect rocket fuel, free Lao Huang and bring down the final boss.',
+  // The one line in the top-left corner while playing (the level's `cornerGoal`).
+  'corner.ch1': 'OBJECTIVE: FIND THE JEEP DEEP IN THE FOREST',
+  'corner.ch2': 'OBJECTIVE: DEFEND UNTIL THE GATE OPENS',
+  'corner.ch3': 'OBJECTIVE: BRING THE FUEL BARRELS TO THE FREIGHT LIFT',
+  'corner.ch3_2f': 'OBJECTIVE: FIND THE KEYCARD AND TAKE THE ELEVATOR UP',
+  'corner.ch3_roof': 'OBJECTIVE: TAKE DOWN THE GIANT ZOMBIE',
   'menu.profileId': 'Player ID: {id}',
 
   // Profile Setup
@@ -300,6 +306,7 @@ export const en = Object.freeze({
   // Status Line
   'status.restart': 'CLICK RESTART OR PRESS ENTER',
   'status.lobby': 'CLICK TO START',
+  'corner.start': 'CLICK TO START',
   'status.waveBreak': 'NEXT WAVE IN {seconds}',
   'status.findCar': 'FIND THE ARMORED CAR',
   'status.hint': '{line}: {metres} m {arrow}',

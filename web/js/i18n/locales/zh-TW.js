@@ -63,6 +63,12 @@ export const zhTW = Object.freeze({
   'chapter.ch2.goal': '守住公司總部的大門，撐到開鎖完成。',
   'chapter.ch3.title': '總部救人',
   'chapter.ch3.goal': '收集火箭燃料、救出老黃、打倒最終 Boss。',
+  // The one line in the top-left corner while playing (the level's `cornerGoal`).
+  'corner.ch1': '目標：找到森林深處的吉普車',
+  'corner.ch2': '目標：防守直到大門開啟',
+  'corner.ch3': '目標：收集油桶到貨梯',
+  'corner.ch3_2f': '目標：找到權限卡搭電梯上樓',
+  'corner.ch3_roof': '目標：解決巨大殭屍',
   'menu.profileId': '玩家 ID：{id}',
 
   // Profile Setup
@@ -300,6 +306,7 @@ export const zhTW = Object.freeze({
   // Status Line
   'status.restart': '點擊重新開始或按 Enter',
   'status.lobby': '點一下開始',
+  'corner.start': '點一下畫面開始',
   'status.waveBreak': '下一波倒數 {seconds} 秒',
   'status.findCar': '找到裝甲車',
   'status.hint': '{line}：{metres} 公尺 {arrow}',
