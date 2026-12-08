@@ -266,7 +266,7 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 - `CarriedItem`（`Weapon` 子類，抽象）：一小疊物品，`count`／`maxCount`，不用子彈。用完 `depleted`，`LoadoutHolder.update` 把它拿出格子，手上的換到下一格。撿到同一種就疊（`canAbsorb`／`absorb`），放不下的留在地上；滿了就不能撿（`refuses`）；別種就整疊交換。槍不疊，同款也是交換。
 - `Bandage`（第 6 格 `healing`，最多 2）：左鍵治療自己、右鍵（`SECONDARY_REQUESTED`）治療前方 2.5 m、70 度內的隊友；3 秒後補 40，這時才扣一個。滿血不能用；換武器（`holster`）、自己或對方死掉都會取消，不扣。`progress(time)` 給 HUD：`PlayerStatus.action` 是「自我治療」「正在治療 ○○」「○○ 正在治療你」，`PromptWidget` 在下方畫字和進度線。
-- `Throwable`（第 5 格 `throwable`，最多 2，抽象）用 `ThrowFire` Strategy 丟出：從眼睛沿準心方向，速度 13 m/s 加上 3 m/s 往上，丟出去的東西放進 `ctx.effects`。`Grenade` → `ThrownGrenade`：撞牆、落地會彈，3 秒後爆，半徑 5 m，中心 150、邊緣 30，牆後的擋住。`Molotov` → `ThrownMolotov`：碰到牆或地就破，留下 `FireArea`：半徑 3 m、6 秒、每 0.5 秒 12.5（每秒 25）。傷害都只送 `DAMAGE_REQUESTED`（`kind` 是 `explosion`／`fire`），Session 規則不變，所以不會傷到玩家。
+- `Throwable`（第 5 格 `throwable`，最多 2，抽象）用 `ThrowFire` Strategy 丟出：從眼睛沿準心方向，速度 13 m/s 加上 3 m/s 往上，丟出去的東西放進 `ctx.effects`。`Grenade` → `ThrownGrenade`：撞牆、落地會彈，3 秒後爆，半徑 5 m，中心 150、邊緣 30，牆後的擋住。`Molotov` → `ThrownMolotov`：碰到牆或地就破，留下 `FireArea`：半徑 3 m、6 秒、每 0.5 秒 12.5（每秒 25）。傷害都只送 `DAMAGE_REQUESTED`（`kind` 是 `explosion`／`fire`），Session 規則不變，所以不會傷到玩家。 波次之間的休息也照樣結算傷害和擊殺（`GameSession.inCombat`：`playing` 或 `wave-break`），休息前丟出去還沒爆的、還在燒的都算。
 - `ctx.effects`：`Effect` 子類，`update(dt, ctx)` 回傳 false 就被 `GameSession.updateEffects` 移除（Playing 和 WaveBreak 都跑）。畫面是 `EffectViews`，依 `kind` 註冊做 mesh 的函式，App 每幀呼叫 `update(dt)`。
 - 地上的點：`WeaponCatalog.register(id, { pool })`，pool 就是 marker 種類。`healing` 抽 `bandage`，`throwable` 從 `grenade`、`molotov` 等機率抽；新的治療物、投擲物註冊到對的 pool 就會出現。
 - 傷害自己和隊友：`AreaDamage.damageInRadius` 對範圍內的敵人和玩家（包括丟的人）都送傷害，`DamageInfo.friendlyFire` 為 true。Session 只讓這種傷害從玩家打到玩家，子彈和近戰還是打不到隊友。丟的人在爆炸或火燒完前倒地，這種傷害照樣打得到殭屍（和打得到隊友一樣）；倒地的人自己的子彈不算。

@@ -266,8 +266,13 @@ export class GameSession {
     return this.machine.current !== before;
   }
 
+  /** Whether hits count: during a wave and in the break after it (a grenade or fire left over still works). */
+  get inCombat() {
+    return this.state === 'playing' || this.state === 'wave-break';
+  }
+
   resolveDamage(info) {
-    if (this.state !== 'playing' || !(info instanceof DamageInfo)) return 0;
+    if (!this.inCombat || !(info instanceof DamageInfo)) return 0;
     const ctx = this.context;
     const sourcePlayer = this.playerById(info.sourceId);
     const targetPlayer = this.playerById(info.targetId);
@@ -284,7 +289,7 @@ export class GameSession {
   }
 
   recordDeath({ entity, info }) {
-    if (this.state !== 'playing' || entity.damageable.alive || entity.deathRecorded ||
+    if (!this.inCombat || entity.damageable.alive || entity.deathRecorded ||
         !this.context.enemies.includes(entity)) return;
     entity.deathRecorded = true;
     if (!this.playerById(info.sourceId)) return;
