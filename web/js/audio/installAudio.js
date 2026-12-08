@@ -44,8 +44,9 @@ const withWeaponCues = rule => {
  * The game stops while the mouse is not locked, so the sound pauses with it (TODO B14), but only
  * while the game runs: with `state` given, the menu and result screens keep sounding (PausePolicy).
  *
- * `music` ({ level, state, down?, menuInLobby? }) adds GameMusic: `state()` is the game state,
- * `down()` whether the local player is down or dead. A timer, not `update`, drives it and the pause
+ * `music` ({ level, state, down?, cutscene?, menuInLobby? }) adds GameMusic: `state()` is the game state,
+ * `down()` whether the local player is down or dead, `cutscene()` whether a cutscene plays over the game
+ * (the music fades out under it). A timer, not `update`, drives it and the pause
  * rule, since single player stops calling `update` while the mouse is free.
  *
  * `pausePolicy` replaces the default PausePolicy (online passes NeverPausePolicy: Esc does not stop the game).
@@ -99,7 +100,8 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
     const dt = Math.min(0.25, (now - last) / 1000);
     last = now;
     followLock();
-    gameMusic.update(dt, { state: music.state(), locked: !pause.paused(player.locked), down: music.down?.() ?? false });
+    gameMusic.update(dt, { state: music.state(), locked: !pause.paused(player.locked), down: music.down?.() ?? false,
+      cutscene: music.cutscene?.() ?? false });
   }, TICK_MS) : null;
   return {
     board,

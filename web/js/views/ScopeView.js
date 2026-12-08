@@ -59,7 +59,17 @@ export class ScopeView {
     if (gun) gun.visible = !scoped && this.blend < 0.5;
   }
 
-  dispose() {
+  /**
+   * Lowers the scope at once, without the ease (Esc, the window losing focus). The game stops updating
+   * while the mouse is free, so an eased lowering would leave the paused view zoomed in, gun hidden.
+   */
+  drop() {
+    this.scope.cancel();
+    this._rest();
+  }
+
+  /** The camera, the mouse, the gun and the overlay as they are with no scope. */
+  _rest() {
     this.blend = 0;
     if (this.camera.fov !== this.baseFov) {
       this.camera.fov = this.baseFov;
@@ -69,6 +79,11 @@ export class ScopeView {
     const gun = this.weaponView();
     if (gun) gun.visible = true;
     this.doc.body.classList.remove(SCOPED_CLASS);
+    this.el.classList.remove('is-on');
+  }
+
+  dispose() {
+    this._rest();
     this.el.remove();
   }
 }

@@ -34,10 +34,7 @@ export class PlayerCombat {
     this._onBlur = () => {
       this.trigger.release();
       ctx.session?.revives.hold(ownerId, false);
-      if (this.scopeView) {
-        this.scopeView.scope.cancel();
-        this.scopeView.update(0);
-      }
+      this.scopeView?.drop();
     };
     this._onPointerLockChange = () => {
       if (!document.pointerLockElement) this._onBlur();

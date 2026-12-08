@@ -233,7 +233,7 @@ export function createGameplayRun(app, {
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings,
     teammatePosition: id => squad.poseOf(id), teammates: () => squad.poses(),
     music: { level: app.level.name, menuInLobby: !carryOver, state: () => session.state,
-      down: () => player.downed || !player.damageable.alive } });
+      down: () => player.downed || !player.damageable.alive, cutscene: () => Boolean(app.mode?.cutscenePlaying) } });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),

@@ -42,6 +42,16 @@ test('it outlines a fresh copy of the level\'s depot prop, with its collider, an
   assert.equal(f.scene.added[0].visible, true);
 });
 
+test('dispose gives back the geometry of the prop copy it built', () => {
+  const f = fakes();
+  const geometry = { disposed: 0, dispose() { this.disposed++; } };
+  f.props.create = () => ({ userData: {}, children: [{ isMesh: true, geometry, userData: {}, children: [] }] });
+  const view = DepotOutlineView.create(f.scene, f.level, new FuelMirror(f.level.markers.filter(m => m.type === 'fuel')),
+    { props: f.props, makeOutline: f.makeOutline });
+  view.dispose();
+  assert.equal(geometry.disposed, 1);
+});
+
 test('it goes away once the depot has the level\'s required fuel, and follows the server online', () => {
   const f = fakes();
   const mirror = new FuelMirror(f.level.markers.filter(m => m.type === 'fuel'));

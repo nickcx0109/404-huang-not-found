@@ -11,6 +11,13 @@ import { DuckEnvelope } from './DuckEnvelope.js';
 const LIMITER = Object.freeze({ threshold: -4, knee: 2, ratio: 20, attack: 0.002, release: 0.2 });
 
 /**
+ * resume(), suspend() and close() answer with a promise. Closing the context (a restart tears the run's sound
+ * down) rejects every resume and suspend still pending with InvalidStateError; nobody waits for them, so the
+ * rejection is dropped here instead of reaching the console as an unhandled one.
+ */
+const quietly = result => { result?.catch?.(() => {}); };
+
+/**
  * The SoundBoard's output in the browser. Browsers only allow sound after the player clicks or presses a
  * key, so nothing is created until `unlock()`; until then every cue is quietly skipped. On unlock it
  * builds the synthesized cues, then loads the files listed in the manifest and swaps them in as they
@@ -52,7 +59,7 @@ export class WebAudioOutput {
   unlock() {
     if (this.disposed) return;
     if (this.synth) {
-      if (!this.paused && this.synth.context.state === 'suspended') this.synth.context.resume();
+      if (!this.paused && this.synth.context.state === 'suspended') quietly(this.synth.context.resume());
       return;
     }
     const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -81,7 +88,7 @@ export class WebAudioOutput {
     this.priorityVoice = Object.create(this.synth);
     this.priorityVoice.output = this.priority;
     this._applyVolumes();
-    if (this.paused) context.suspend();
+    if (this.paused) quietly(context.suspend());
     SynthSounds.registerInto(this.library);
     if (this.manifestUrl) this._loadFiles().catch(error => {
       if (!this.disposed) console.warn('[audio] sound files not loaded:', error);
@@ -100,13 +107,13 @@ export class WebAudioOutput {
   pause() {
     if (this.disposed || this.paused) return;
     this.paused = true;
-    if (this.synth?.context.state === 'running') this.synth.context.suspend();
+    if (this.synth?.context.state === 'running') quietly(this.synth.context.suspend());
   }
 
   resume() {
     if (this.disposed || !this.paused) return;
     this.paused = false;
-    if (this.synth?.context.state === 'suspended') this.synth.context.resume();
+    if (this.synth?.context.state === 'suspended') quietly(this.synth.context.resume());
   }
 
   play(cue, mix) {
@@ -209,7 +216,7 @@ export class WebAudioOutput {
     for (const unsubscribe of this.volumeSubscriptions) unsubscribe?.();
     for (const key of [...this.loops.keys()]) this.setLoop(key, null);
     for (const disconnect of this.loopDisconnects) disconnect();
-    this.synth?.context.close();
+    quietly(this.synth?.context.close());
     this.synth = null;
     this.library.clear();
   }

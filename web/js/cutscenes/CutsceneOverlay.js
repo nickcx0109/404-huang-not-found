@@ -28,16 +28,28 @@ export class CutsceneOverlay {
     this.root.append(this.stage, this.skipButton);
     host.append(this.root);
 
-    // Esc skips at any time, including before the first click; capture phase so
-    // the page under the overlay (menu, pause screen) does not also react.
+    // Esc skips at any time, including before the first click. Every key press stops here (capture phase):
+    // the page under the overlay (menu, pause screen, game) must not react to it. Enter and Space would also
+    // press whatever button has the focus down there (the pause screen's 「進入遊戲」 under the boss
+    // cutscene, which took the mouse back mid-cutscene), so their default is cancelled too. Listeners of
+    // the overlay's own (waitForStart, the sound resume in playCutscene) are on the window's capture phase
+    // as well, so they still hear the key. Key releases go through: a key let go now must not stay held.
     window.addEventListener('keydown', event => {
+      event.stopPropagation();
       if (event.key === 'Escape') this.onSkip();
       else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         if (!this.onCaption(event.key === 'ArrowLeft' ? -1 : 1)) return;
-      } else return;
+      } else if (!CutsceneOverlay.pressesButton(event)) return;
       event.preventDefault();
-      event.stopPropagation();
     }, { capture: true, signal: this.abort.signal });
+    window.addEventListener('keyup', event => {
+      if (CutsceneOverlay.pressesButton(event)) event.preventDefault();
+    }, { capture: true, signal: this.abort.signal });
+  }
+
+  /** Enter and Space press the focused button. */
+  static pressesButton(event) {
+    return event.key === 'Enter' || event.key === ' ';
   }
 
   showSkipButton() {
@@ -65,11 +77,13 @@ export class CutsceneOverlay {
         onGesture?.();
         done();
       }, { once: true, signal: this.abort.signal });
-      window.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
+      const onKey = event => {
+        if (!CutsceneOverlay.pressesButton(event)) return;
+        window.removeEventListener('keydown', onKey, true);
         onGesture?.();
         done();
-      }, { once: true, signal: this.abort.signal });
+      };
+      window.addEventListener('keydown', onKey, { capture: true, signal: this.abort.signal });
     });
   }
 

@@ -1,3 +1,5 @@
+import { PropCopy } from '../outline/PropCopy.js';
+
 /**
  * The blue find-it outline of the prop that belongs to the next step. The level file says which prop
  * goes with which marker (`objective.focusProps: { markerId: { prop, scale? } }`), `source.focus` says
@@ -46,14 +48,15 @@ export class FocusOutlineViews {
         shell.name = 'focus-outline';
         shell.visible = false;
         scene.add(shell);
-        const parts = [{ outline, shell }];
+        const parts = [{ outline, shell, copy }];
         if (entry.beacon && makeBeacon) {
           const beaconOutline = makeBeaconOutline({});
-          const beaconShell = beaconOutline.around(makeBeacon(prop));
+          const beacon = makeBeacon(prop);
+          const beaconShell = beaconOutline.around(beacon);
           beaconShell.name = 'focus-beacon';
           beaconShell.visible = false;
           scene.add(beaconShell);
-          parts.push({ outline: beaconOutline, shell: beaconShell });
+          parts.push({ outline: beaconOutline, shell: beaconShell, copy: beacon });
         }
         this._byProp.set(name, { outline, shell, parts });
       }
@@ -78,9 +81,10 @@ export class FocusOutlineViews {
 
   dispose() {
     for (const { parts } of this._byProp.values()) {
-      for (const { outline, shell } of parts) {
+      for (const { outline, shell, copy } of parts) {
         this.scene.remove(shell);
         outline.dispose();
+        PropCopy.release(copy);
       }
     }
     this._byProp.clear();

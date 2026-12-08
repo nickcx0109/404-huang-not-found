@@ -54,6 +54,14 @@ test('the director turns the level track down for pause, being down and the resu
   assert.equal(director.decide({ state: 'game-over', locked: false }).track.src, 'city.ogg');
 });
 
+test('a cutscene over the game (the next chapter\'s, the ending) silences the game music: the cutscene has its own', () => {
+  const director = new MusicDirector(playlist(), { level: 'ch1' });
+  for (const state of ['victory', 'playing', 'lobby']) {
+    assert.deepEqual(director.decide({ state, locked: false, cutscene: true }), { track: null, level: 0 }, state);
+  }
+  assert.equal(director.decide({ state: 'victory', locked: false, cutscene: false }).track.src, 'forest.ogg');
+});
+
 test('arriving from the previous level, the start screen already plays the level track', () => {
   const director = new MusicDirector(playlist(), { level: 'ch3', menuInLobby: false });
   assert.equal(director.decide({ state: 'lobby', locked: false }).track.src, 'hq.ogg');

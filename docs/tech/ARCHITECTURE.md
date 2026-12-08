@@ -104,7 +104,7 @@ PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then run
 - 暫停：`PausePolicy` 決定什麼時候整個 `AudioContext` 暫停：只有遊戲正在進行（`playing`、`wave-break`）而滑鼠沒有鎖定時（按了 Esc）。主選單、結算畫面、線上組隊房間都照常有聲音。線上遊戲按 Esc 並不會暫停，所以 `OnlineMode` 對 `installAudio` 傳入 `NeverPausePolicy`（同樣的 `paused(locked)` 介面，永遠回 `false`），Esc 時音樂與音效照常；音樂降音量也跟著同一個策略。
 - 遊戲音樂：`music/GameMusic` 把音樂檔解碼成 `AudioBuffer`，用 `loop = true` 無縫重播，每首一個 gain node 接到 `music` 匯流排（音樂滑桿只控制匯流排，淡入淡出只動每首自己的 gain node）。`installAudio` 每 100 ms 呼叫一次 `update`（用計時器而不是遊戲迴圈，因為選單和暫停時遊戲迴圈不更新）。純邏輯在 `music/logic/`（有 `test/`）：
   - `MusicPlaylist`：讀 `web/assets/music/tracks.json`（主選單一首、每關一首、`fallback` 給沒列到的關卡、每首音量、淡入淡出秒數）。**換歌只要改這個檔的一行**；檔案來源與授權在 `web/assets/music/CREDITS.md`，轉檔用 `node tools/audio/make_music.mjs`。
-  - `MusicDirector`：依遊戲狀態決定放哪首、多大聲。主選單放選單曲；開打後放關卡曲；暫停 0.35、倒地或死亡 0.45、Game Over 0.35、勝利 0.6（`MUSIC_LEVELS`）。
+  - `MusicDirector`：依遊戲狀態決定放哪首、多大聲。主選單放選單曲；開打後放關卡曲；暫停 0.35、倒地或死亡 0.45、Game Over 0.35、勝利 0.6（`MUSIC_LEVELS`）。過場蓋在遊戲上時（過關後的下一章過場、Boss、結局；單人由 `LocalMode.cutscenePlaying` 回答）淡出成無聲，讓過場自己的音樂和語音出來。
   - `MusicMixer`：換曲時等功率交叉淡化（預設 2 秒），音量變化在 0.6 秒內滑過去；新曲載入完成才開始淡入。
 - 換關：每一關是重新載入的新頁面，所以前一關的音樂無法和下一關交叉淡化；新頁面的關卡曲從 0 淡入。從上一關接過來的頁面（`carryOver`）一開始就放關卡曲，不回到選單曲。
 - 過場：章節開頭的過場在另一個頁面（`cutscene.html`）播，遊戲音樂在那時本來就不存在，過場自己的音樂見下方 `MusicTrack`。以後若在遊戲頁面上用 `playCutscene`，要先讓遊戲音樂靜音。

@@ -47,6 +47,29 @@ test('a decode that finishes after disposal cannot restore an old audio buffer',
   assert.equal(await pending, null);
 });
 
+test('closing the sound while a resume or suspend is still pending leaves no unhandled rejection', async () => {
+  const unhandled = [];
+  const onUnhandled = reason => unhandled.push(reason);
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    // A real AudioContext rejects every pending resume() and suspend() with InvalidStateError when it is closed.
+    const closed = () => Promise.reject(Object.assign(new Error('AudioContext is closed.'), { name: 'InvalidStateError' }));
+    const context = { state: 'suspended', resume: closed, suspend: closed, close: closed };
+    const output = new WebAudioOutput();
+    output.synth = { context };
+    output.unlock(); // resume()
+    context.state = 'running';
+    output.pause(); // suspend()
+    context.state = 'suspended';
+    output.resume(); // resume()
+    output.dispose();
+    await new Promise(resolve => setTimeout(resolve, 10));
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
+  assert.deepEqual(unhandled, []);
+});
+
 function fakeContext(state = 'running') {
   const calls = [];
   return {
