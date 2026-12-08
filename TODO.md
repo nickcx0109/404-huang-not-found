@@ -19,7 +19,6 @@
 
 玩法比美術優先。介面和擴充步驟都在 [docs/tech/GAMEPLAY.md](docs/tech/GAMEPLAY.md)，每一項都先讀它。新內容一律放在新檔案、用繼承或註冊加進去，不改 `Pistol`、`Walker` 這兩個範例。
 
-- [~] **G105 第三章一樓：燃料桶送滿才能清樓梯的路障**（使用者 12/8）：現在一樓通往二樓的路障（`block_to_ch3_2f`）隨時可以按住 E 搬開。改成貨梯的燃料送滿（`FuelKeycardObjective.complete`）之後才能搬；還沒送滿時站在路障旁顯示「要先把燃料送滿」，按住 E 沒有進度。單機和線上都要；起點 `web/js/level/LevelFlow.js`、`installLevelFlow.js`、`server/game/RoomLevelFlow.js`。（進行中：@kyle614，分支 feat/barricade-needs-fuel）
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
@@ -68,6 +67,7 @@
 
 ## 已完成
 
+- G105 第三章一樓：燃料桶送滿才能清樓梯的路障。`Objective.exitLock(exitId)`（預設 `null`）回傳某個出口的障礙現在為什麼不能搬；`FuelKeycardObjective` 在貨梯還沒滿時對 `upstairs` 的出口回 `prompt.clearWay.needFuel`。`LevelFlow` 多一個 `lock` 選項，鎖著時按住 E 不累積進度、提示改成「路障　要先把燃料送滿」（沒有進度條）；單機 `installLevelFlow` 和線上 `RoomLevelFlow` 都接到同一個判斷，線上的說明跟著快照的 `flow.note` 送到瀏覽器。二樓和其他關卡不受影響，場景檢視（沒有 `play=1`）照舊。瀏覽器實測（Chrome、單機）：燃料沒滿時站在路障旁顯示那句話，按住 E 4 秒路障還在；送滿後提示變回「按住 E 搬開障礙物」，按住就搬開。線上只有測試（`OnlineLevelFlow`）沒有實際開房。測試時有一次殭屍在旁邊時按住 E 的提示中途消失、路障沒搬開（清掉殭屍重跑就正常，和 G77 記的那次中斷同一種，不是這次改的）（直接合進 main）
 - S16 第一章逃走用的吉普車照分鏡重做：`escape_car` 從灰色轎車改成分鏡 `ch2/01` 的裝甲越野車（方正的車身、車頂行李架和箱子、每扇窗的鐵網、車尾備胎和罩著鐵籠的紅尾燈、前後防撞桿、側踏板、越野胎、補丁和血跡），5,557 面、2.07 × 2.44 × 4.91 m；規格卡搬到 `art/manifest/common.json`，第二章也用同一台。第一章的碰撞箱 1.9 × 4.3 → 2.08 × 4.92、上車範圍半徑 2.5 → 3.2 m（車尾和兩側後門旁都能上車）。`asset.part(name, outline=False)` 讓鐵網、行李架這種細的零件不進高光外框。實測（Chrome）：走到車旁出現「按 E 上車」、按下去過關，人穿不過車身。和分鏡的差距：比較乾淨（鉚釘、泥巴少）、胎紋不夠粗、手電筒正照時車漆偏淺（直接合進 main）
 - S17 第二章公司門口照分鏡重做：照 `ch2/08` 改成被圍攻的公司停車場。外圍的灰色高牆換成看不見的擋牆加鐵絲網圍籬、樹林、左上角亮著窗的五層辦公樓、大門兩側的矮廠房和亮燈的崗亭；地上畫了格線、中線和 9.6 m 的圓圈，加 20 個水窪；兩排停著的轎車、廂型車，兩側帆布帳篷配箱子和油桶，三組沙包陣地各有工作燈，三個入口有紅色警示燈、紅白護欄和拒馬；吉普車停在中間偏右、車尾朝大門（8, −9.4）。新模型 `ch2_jersey_barrier`、`ch2_hedgehog`、`ch2_tent`、`ch2_crate_stack`；霧變薄、環境光調亮。玩法沒變（邊界、大門、面板、商店、出生點、三個崗位都在原位；七個被擺設蓋到的補給點挪了位置）。效能 `overview` 76 draw call／3.8 萬面 → 約 120／11 萬面，動態光維持 4 盞。實測（Chrome）：四個生成點的殭屍都走得到每個崗位和門鎖（16/16），玩家走遍 25 個標記沒有卡住，守滿 180 秒會過關；`test/Ch2Lot.test.js` 守著這些。和分鏡的差距：整體偏藍灰、不是分鏡的暖褐色；遠處的車位淡在霧裡；水窪反光很淡。**沒驗到**：沒有用真的顯示卡、真人玩過；`assets.mjs all --chapter ch2` 在這台電腦因為缺 `../asset_drop` 素材包，`barricade` 那一項過不了（`check` 有過）（直接合進 main）
 - G88 `npm test` 在 Windows 全過：`SeatModules.test.js` 改用 `fileURLToPath` 取 `web/js` 的路徑，不再拼成 `C:\C:\...`（直接合進 main）
