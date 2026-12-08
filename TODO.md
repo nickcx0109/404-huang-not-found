@@ -26,7 +26,6 @@
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - [~] **G108 章節開始不用再點「開始」，目標改在左上角**（使用者 12/9 要求）：拿掉章節開始畫面（大標題＋「開始」按鈕＋操作說明那張，`ChapterStartScreen`／`ChapterTitleCard`），直接進遊戲，左上角用一行簡短寫這章的目標：第一章「目標：找到森林深處的吉普車」、第二章「目標：防守直到大門開啟」、第三章一樓「目標：收集油桶到貨梯」、二樓「目標：找到權限卡搭電梯上樓」、頂樓「目標：解決巨大殭屍」。滑鼠鎖定還是要一次點擊（瀏覽器規定），點畫面任何地方就好。（進行中：@big0527，分支 feat/objective-corner）
 - [~] **B46 死掉後重來，畫面莫名多一個人頭**（使用者 12/9 回報）：死掉按重新開始後，場景裡會多出一個人頭。先重現、找出是哪個模型沒清掉（可能是倒地鏡頭、隊友模型或黃的人像），修好並補測試。（進行中：@big0527，分支 fix/restart-stray-head）
-- [~] **G110 BOSS 血量照人數**（使用者 12/9 要求）：三人是現在的血量（26400），兩人 50%（13200），一人 25%（6600）。人數照現在的算法（`BossObjective.summon` 用 `session.context.players.length`，單機的 AI 隊友也算一人）。改 `BossRules`／`bossHealth`，測試和 GAMEPLAY.md 的數字一起改。（進行中：@big0527，分支 feat/boss-health-by-team）
 - 12/7 實測回饋（使用者自己玩過後提出）：
 
 
@@ -69,6 +68,7 @@
 
 ## 已完成
 
+- G110 BOSS 血量照人數：三人 26400、兩人 13200、一人 6600（`BossRules.healthShares`，三人以上用最後一個比例），`bossHealth` 改查比例表並檢查比例大於 0 且不遞減，`lethalHitShare` 照最大血量自動跟著縮放。只跑了單元測試和伺服器測試，沒有實際開遊戲打王驗證手感。（直接合進 main）
 - G107 燃料桶可以放下：背著燃料桶、旁邊沒有別的東西可以用時按 E，桶放在面前 1 m（前面是牆、擺設或關卡外就放腳下），提示「放下燃料桶」；在貨梯旁照舊是裝進貨梯。新類別 `FuelSetDown`，經 `Objective.lastInteractions` 排在救人、貨梯、權限卡、電梯、武器、彈藥之後；`FuelField.setDown` 和倒地共用。單機和線上（server 用同一個 `createSession`）共用邏輯；測試 2475 全過，ch2 畫面比對 same／noise。**沒驗到**：沒有在瀏覽器實際背桶放下，線上沒開房（直接合進 main）
 - G106 「重新開始」從第一章重來：死掉（或全破、或暫停選單）按「重新開始」不再是在那一關滿血重打，而是回第一章第一關全部重來。單機 `StoryRestart`（`web/js/level/`）註冊在 `LocalMode.departures` 的 `retry` 入口，`GameplayLifecycle.enter` 先問它：清掉記住的路障、`ChapterLauncher.enter` 載入第一章；已在第一章第一關或測試關卡照舊原地重開。線上 `RoomGame.startOver`（`SessionRoomGame` 回 `ChapterProgression.first()`、清空 `cleared`），`Room.regroup` 把它寫進 `room.level`，各頁照換關的路載入第一章、用票回座位再按準備。文件：MENU_FLOW.md「結算畫面的兩個選擇」、NETWORK.md「全滅後重來」。（直接合進 main）
 - G105 第三章一樓：燃料桶送滿才能清樓梯的路障。`Objective.exitLock(exitId)`（預設 `null`）回傳某個出口的障礙現在為什麼不能搬；`FuelKeycardObjective` 在貨梯還沒滿時對 `upstairs` 的出口回 `prompt.clearWay.needFuel`。`LevelFlow` 多一個 `lock` 選項，鎖著時按住 E 不累積進度、提示改成「路障　要先把燃料送滿」（沒有進度條）；單機 `installLevelFlow` 和線上 `RoomLevelFlow` 都接到同一個判斷，線上的說明跟著快照的 `flow.note` 送到瀏覽器。二樓和其他關卡不受影響，場景檢視（沒有 `play=1`）照舊。瀏覽器實測（Chrome、單機）：燃料沒滿時站在路障旁顯示那句話，按住 E 4 秒路障還在；送滿後提示變回「按住 E 搬開障礙物」，按住就搬開。線上只有測試（`OnlineLevelFlow`）沒有實際開房。測試時有一次殭屍在旁邊時按住 E 的提示中途消失、路障沒搬開（清掉殭屍重跑就正常，和 G77 記的那次中斷同一種，不是這次改的）（直接合進 main）

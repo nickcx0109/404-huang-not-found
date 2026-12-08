@@ -100,7 +100,7 @@ export class Boss extends Enemy {
     this.damageable.reset();
   }
 
-  /** Health for the team that came: sets maximum and current health to `bossHealth(playerCount)`. */
+  /** Health for the team that came: sets maximum and current health to `bossHealth(playerCount)` (its `healthShares`). */
   muster(playerCount) {
     const health = bossHealth(playerCount, this.rules);
     this.damageable.maxHealth = health;

@@ -3,10 +3,13 @@
  * zombie on the roof. Times are seconds, distances metres, damage health points. Pure data, no DOM.
  */
 export const BOSS_RULES = Object.freeze({
-  /** Health with one player. */
-  health: 12000,
-  /** Extra health per extra player, as a share of `health` (0.6: two players 19200, three 26400). */
-  healthPerExtraPlayer: 0.6,
+  /** Health of a full team of three players. */
+  health: 26400,
+  /**
+   * Share of `health` by team size, index = players - 1 (one player 6600, two 13200, three 26400); a bigger team
+   * uses the last share.
+   */
+  healthShares: Object.freeze([0.25, 0.5, 1]),
   /**
    * Walking speed in phase 1 and in phase 2 (m/s). A player walks 4.5 and sprints 7 (PlayerSpeed): phase 1 is
    * 0.8 of walking, phase 2 as fast as walking, so backing away only gains ground while the stamina lasts.
@@ -109,11 +112,20 @@ export function bossRules(overrides = {}) {
   const rules = { ...BOSS_RULES };
   for (const key of Object.keys(BOSS_RULES)) if (overrides[key] !== undefined) rules[key] = overrides[key];
   for (const [key, value] of Object.entries(rules)) {
+    if (key === 'healthShares') continue;
     if (!Number.isFinite(value) || value < 0) throw new RangeError('Boss rule "' + key + '" must be a number of 0 or more');
   }
   for (const key of ['health', 'speed', 'phaseTwoSpeed', 'scale', 'slamRadius', 'slamWindup', 'chargeWindup', 'chargeSpeed']) {
     if (rules[key] <= 0) throw new RangeError('Boss rule "' + key + '" must be more than 0');
   }
+  const shares = rules.healthShares;
+  if (!Array.isArray(shares) || shares.length < 1 || shares.some(share => !Number.isFinite(share) || share <= 0)) {
+    throw new RangeError('Boss health shares must be a list of numbers above 0');
+  }
+  if (shares.some((share, index) => index > 0 && share < shares[index - 1])) {
+    throw new RangeError('A bigger team never makes the boss weaker (health shares must not decrease)');
+  }
+  rules.healthShares = Object.freeze([...shares]);
   if (rules.phaseTwoAt <= 0 || rules.phaseTwoAt >= 1) throw new RangeError('Phase 2 starts at a share of health (0..1)');
   if (rules.phaseTwoCooldownScale <= 0 || rules.phaseTwoCooldownScale > 1) {
     throw new RangeError('Phase 2 cooldowns are a share of the phase 1 cooldowns (0..1]');
@@ -134,10 +146,12 @@ export function bossRules(overrides = {}) {
 }
 
 /**
- * The boss's health for this many players: `health`, plus `healthPerExtraPlayer` of it for each player after the first.
+ * The boss's health for this many players: `health` times the share for the team size (`healthShares`, the last
+ * share for any bigger team).
  * @param {number} playerCount  whole number, 1 or more
  */
 export function bossHealth(playerCount, rules = BOSS_RULES) {
   if (!Number.isInteger(playerCount) || playerCount < 1) throw new RangeError('Boss health needs a player count of 1 or more');
-  return Math.round(rules.health * (1 + rules.healthPerExtraPlayer * (playerCount - 1)));
+  const shares = rules.healthShares;
+  return Math.round(rules.health * shares[Math.min(playerCount, shares.length) - 1]);
 }
