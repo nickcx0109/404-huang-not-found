@@ -625,7 +625,7 @@ stateDiagram-v2
 | 6 | `loot`（`LeashedLootBehaviour`） | 只撿離跟隨對象 8 m 內的東西 |
 | 7 | `follow`（`FollowBehaviour`） | 預設：走到跟隨對象背後 |
 
-  Reflex：選武器、換彈、`ObjectiveHandsReflex`（最後）。沒有 `board`。
+  Reflex：選武器、換彈、`ObjectiveHandsReflex`（最後）。沒有 `board`：AI 的座位是 `TeammateSeat`（`BotSeat` 子類），按 E 只送 `pickup`、不送 `board`，所以 AI 去撿吉普車圈裡的槍也不會上車過關（吉普車的 `BoardObjective` 沒有 `interactions`，`ObjectiveHandsReflex` 看不到它）。
 - **`FollowGoal` 取代關卡目標。** 距離最近的站著的真人 > 6 m 開始跟、< 3.5 m 停（遲滯），目標點在他背後 2.5 m、側邊 ±1.2 m（兩個 AI 一左一右），每 0.5 秒或他移動超過 2 m 才重算；那個點在牆後（例如他背靠第二章的大門）就改成同一側的他前方 2.5 m，再不行是同一側的旁邊 2.4 m，都在牆後才是他本人的位置（以前直接用他本人的位置，兩個 AI 會走到同一點疊在一起）；> 10 m 而且體力允許才衝刺。因為每一關都是跟著真人走，ch2、ch3 不需要另外的 `LevelGoal`。擋在走路的真人前面（門口）就往旁邊讓；停下來時離另一位站著的 AI 不到 1.2 m（中心到中心，兩人從同一個方向走來、在 3.5 m 那一圈同一個地方停下）就各自往遠離對方的方向走開（`TeamAwareness.crowdingMate`）。
 - **`ObjectiveHandsReflex`：AI 不完成關卡目標。** `PickupInteraction` 先問關卡目標的零件再問地上的槍，所以 AI 站在電梯旁邊按 E 撿槍會叫電梯。`SessionSeatView.objectiveOffered()` 用的是 server 上同一個 `offerFor`（和 HUD 的 E 提示同一個來源），為真時 reflex 把 `interact` 清掉。代價：放在電梯或燃料旁邊的槍 AI 拿不到。AI 也不破解、不背燃料、不拿卡、不搭電梯、不丟投擲物、不用腎上腺素。
 - **人數規則**：AI 算進人數。`StreamSettings.maxAliveFor`、`AmbientHordeDirector`、`BossObjective.muster` 都數 `ctx.players`，所以加了 AI 殭屍和 Boss 血量也會多（實測見 SIM_PLAYTEST.md）。誤傷沒有新規則：子彈打不到隊友，AI 打死貼在隊友旁邊的 Exploder 爆炸會傷到隊友（G71）。

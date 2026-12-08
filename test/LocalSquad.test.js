@@ -9,6 +9,7 @@ import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { Rifle } from '../web/js/weapons/Rifle.js';
 import { createWeaponCatalog } from '../web/js/game/createSession.js';
 import { CarryOverState } from '../web/js/game/CarryOverState.js';
+import { FetchOrder } from '../web/js/bots/orders/MateOrder.js';
 
 const ch2 = levelFileLoader()('ch2');
 const spawns = ch2.spawns.players;
@@ -148,6 +149,25 @@ test('two AIs that catch up with the person do not end up standing on one spot (
     assert.ok(dist(p2, human.controller) <= 6 && dist(p3, human.controller) <= 6, 'both came along');
     assert.ok(dist(p2, p3) >= apart(), `at (${x}, ${z}) the AIs stand ${dist(p2, p3).toFixed(2)} m apart`);
   }
+});
+
+test('an AI that picks up a gun inside the jeep\'s circle does not get in and win chapter 1', t => {
+  const ch1 = levelFileLoader()('ch1');
+  const car = ch1.markers.find(m => m.id === 'car');
+  // The person stands beside the jeep, outside its marker; a rifle lies right by it (left there by an AI sent away).
+  const pose = { x: car.x + 4.5, y: 0, z: car.z, yaw: 0, pitch: 0, speedMultiplier: 1 };
+  const session = createSession(ch1, { players: [{ id: 'player-local', controller: pose }], rng: () => 0.5 });
+  new StartGrace(600).install(session);
+  const squad = new LocalSquad({ session, botOptions: { randomFor: () => () => 0.5 } });
+  t.after(() => { squad.dispose(); session.dispose(); });
+  session.start();
+  session.update(0.01);
+  squad.join({ x: car.x + 4.5, z: car.z, yaw: 0 });
+  const pickup = session.pickups.weaponPickups.place(new Rifle(), { x: car.x + 0.5, y: 0, z: car.z });
+  squad.order.give(0, new FetchOrder({ id: pickup.id, x: pickup.position.x, z: pickup.position.z, radius: pickup.radius }));
+  run(squad, session, 6);
+  assert.equal(session.playerById('p2').weapons.inSlot('primary')?.id, 'rifle', 'it fetched the rifle');
+  assert.equal(session.state, 'playing', 'only a person gets in');
 });
 
 test('an AI never ends a step inside a wall', t => {

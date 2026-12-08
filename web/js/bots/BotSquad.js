@@ -1,5 +1,5 @@
 /** Shared by the server (SessionRoomGame) and single-player AI seats (G70). */
-import { BotSeat } from './BotSeat.js';
+import { TeammateSeat } from './TeammateSeat.js';
 import { SessionSeatView } from './SessionSeatView.js';
 import { TeammateBrain } from './TeammateBrain.js';
 import { PathBudget } from '../game/PathBudget.js';
@@ -50,7 +50,7 @@ export class BotSquad {
       action: message => this._link?.action(id, message),
       now: () => this._link?.now() ?? 0,
     };
-    const seat = new BotSeat(controller, link);
+    const seat = new TeammateSeat(controller, link);
     const brain = createBrain({
       level: session.context.level, collision: session.context.collision, pathFinder, skill,
       random: randomFor(index), slot: index, budget: this.budget, maxSightChecks,

@@ -6,6 +6,7 @@ import { RouteTrack } from '../web/js/bots/RouteTrack.js';
 import { LevelGoals, RouteGoal, HoldGoal, SurviveGoal } from '../web/js/bots/LevelGoals.js';
 import { Awareness } from '../web/js/bots/Awareness.js';
 import { BotSeat } from '../web/js/bots/BotSeat.js';
+import { TeammateSeat } from '../web/js/bots/TeammateSeat.js';
 import { Navigator } from '../web/js/bots/Navigator.js';
 import { Loadout, SLOT, weaponReach } from '../web/js/bots/Loadout.js';
 import { SkillProfile } from '../web/js/bots/SkillProfile.js';
@@ -134,6 +135,17 @@ test('Loadout reads the slots: best weapon to fight with, magazine share, bandag
   assert.equal(loadout.magazineShare, 0.5);
   assert.equal(loadout.reserveShare, 20 / 80);
   assert.equal(loadout.bandages, 2);
+});
+
+test('a person\'s seat asks to pick up and to board on E; an AI teammate\'s seat only picks up', () => {
+  for (const [Seat, kinds] of [[BotSeat, ['pickup', 'board']], [TeammateSeat, ['pickup']]]) {
+    const sent = [];
+    const seat = new Seat({ x: 0, z: 0 }, { input: () => {}, action: m => sent.push(m), now: () => 0 });
+    const command = new BotCommand();
+    command.interact = true;
+    seat.send(command, 0.1);
+    assert.deepEqual(sent.map(m => m.kind), kinds);
+  }
 });
 
 test('BotSeat sends revive only when the key changes', () => {
