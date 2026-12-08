@@ -50,10 +50,12 @@ export class BotSeat {
       this.reviving = command.revive;
       this.link.action({ t: 'action', kind: 'revive', holding: this.reviving });
     }
-    // E asks for both, like the browser's PlayerCombat: whatever is there (a gun, the car) answers.
-    if (command.interact) {
-      this.link.action({ t: 'action', kind: 'pickup' });
-      this.link.action({ t: 'action', kind: 'board' });
-    }
+    if (command.interact) this.pressInteract();
+  }
+
+  /** E asks for both, like the browser's PlayerCombat: whatever is there (a gun, the car) answers. */
+  pressInteract() {
+    this.link.action({ t: 'action', kind: 'pickup' });
+    this.link.action({ t: 'action', kind: 'board' });
   }
 }

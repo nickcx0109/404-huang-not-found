@@ -181,14 +181,14 @@ node tools/serve.mjs
 | `maxAlive` | 同時活著的上限（1～40），到了就先不生 |
 | `perExtraPlayer` | 每多一位玩家加這麼多上限（選填，預設 0，總數最多 40） |
 | `spawnInterval` | 每隻之間隔幾秒 |
-| `types` | 各種殭屍的相對權重：`walker`、`runner`、`tank`、`exploder`，至少一個大於 0 |
+| `types` | 各種殭屍的相對權重：`walker`、`runner`、`tank`、`exploder`、`pouncer`，至少一個大於 0 |
 
 ```json
 "stream": { "maxAlive": 14, "perExtraPlayer": 3, "spawnInterval": 1.4,
             "types": { "walker": 60, "runner": 28, "tank": 4, "exploder": 8 } }
 ```
 
-第三章一、二樓（`ch3`、`ch3_2f`）也用 `stream`，比第二章輕：`maxAlive` 8、`perExtraPlayer` 2、`spawnInterval` 2.2（走位背桶比較慢，要有喘息的空間）。想再調輕或調重，只改這兩個關卡檔的這一行。頂樓（`ch3_roof`）是 Boss 戰，由 `BossObjective` 出怪，不放 `stream`。
+第三章一、二樓（`ch3`、`ch3_2f`）也用 `stream`，比第二章（14、3、0.14）輕：一樓 `maxAlive` 8、`perExtraPlayer` 2、`spawnInterval` 2.2（走位背桶比較慢，要有喘息的空間）；二樓（G94，只找權限卡）12、2、1.4。想再調輕或調重，只改這兩個關卡檔的這一行。頂樓（`ch3_roof`）是 Boss 戰，由 `BossObjective` 出怪，不放 `stream`。
 
 ### `ambush`（選填）
 

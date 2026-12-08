@@ -97,3 +97,24 @@ test('ChapterLauncher.enter goes straight to the level of the chapter with a tic
   assert.deepEqual(log.issued, ['ch2']);
   assert.deepEqual(log.navigated, ['?level=ch2&play=1&debug=1&quality=low'], 'lasting options stay, per-visit ones go');
 });
+
+test('ChapterLauncher.launch is a new game: it forgets the barricades an earlier run cleared; enter does not', () => {
+  const log = [];
+  const launcher = new ChapterLauncher({
+    currentLevel: 'ch3_2f',
+    tickets: { issue: () => true },
+    openings: { urlFor: () => null },
+    navigate: url => log.push('navigate ' + url),
+    search: () => '?level=ch3_2f&play=1',
+    forget: () => log.push('forget'),
+  });
+  // 「回到主畫面」 on the second floor, then 「單人模式」: the story starts again, so chapter 3's barricade must stand
+  // again when the player gets there (it only opens once the fuel is delivered, G105).
+  launcher.launch({ id: 'ch1', level: 'ch1', opening: null }, () => log.push('start'));
+  assert.deepEqual(log, ['forget', 'navigate ?level=ch1&play=1']);
+  log.length = 0;
+  launcher.enter({ id: 'ch3', level: 'ch3', opening: null });
+  assert.deepEqual(log, ['navigate ?level=ch3&play=1'], 'winning a chapter carries on the same run');
+  assert.doesNotThrow(() => new ChapterLauncher({ currentLevel: 'ch1', tickets: { issue: () => true },
+    openings: { urlFor: () => null }, navigate: () => {} }).launch({ id: 'ch1', level: 'ch1' }, () => {}), 'forget is optional');
+});

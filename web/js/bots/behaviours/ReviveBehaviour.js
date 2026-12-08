@@ -43,7 +43,10 @@ export class ReviveBehaviour extends BotBehaviour {
     }
     const self = brain.self;
     const distance = Math.hypot(target.x - self.x, target.z - self.z);
-    if (distance > this.reach) {
+    // The game only stands someone up across a clear line (a hedgehog or a car between blocks it): near but
+    // behind cover, walk on round it rather than hold the key for nothing until they bleed out.
+    const clear = !brain.perception || brain.perception.clearBetween(self, target);
+    if (distance > this.reach || !clear) {
       this.holdingId = null;
       brain.walkTo(target, { sprint: distance > 8 && brain.wantsSprint() });
       return;

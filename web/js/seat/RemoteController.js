@@ -129,6 +129,7 @@ export class RemoteController {
     this.pitch = Math.min(Math.max(input.pitch, -MAX_PITCH), MAX_PITCH);
     if (this.rooted) {
       this.stamina.update(seconds, false);
+      this._dropToSupport();
       return InputResult.ROOTED;
     }
 
@@ -158,6 +159,20 @@ export class RemoteController {
     this._spendStamina(pace, walked, seconds, verdict.jumped);
     const exact = Math.abs(moved.x - input.x) < 1e-6 && Math.abs(moved.z - input.z) < 1e-6 && Math.abs(y - input.y) < 1e-6;
     return exact ? InputResult.MOVED : InputResult.CLAMPED;
+  }
+
+  /**
+   * A rooted body does not move sideways, but it does not hang in the air either: someone downed in mid-jump
+   * comes down onto the floor or the box under them at once (before, the server kept the height of the jump, and
+   * everyone saw them hovering until they were revived).
+   */
+  _dropToSupport() {
+    const collision = this.session?.context?.collision;
+    if (!collision) return;
+    const floor = collision.supportAt(this.x, this.z, this.body.radius, this.y, 0);
+    if (floor >= this.y) return;
+    this.y = floor;
+    this.feet.reset(floor);
   }
 
   /**

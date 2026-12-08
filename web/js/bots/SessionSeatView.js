@@ -88,6 +88,7 @@ export class SessionSeatView {
       record.id = mate.id;
       record.x = mate.position.x;
       record.z = mate.position.z;
+      record.y = mate.position.y ?? 0;
       record.radius = mate.body?.radius ?? 0;
       record.yaw = mate.controller?.yaw ?? 0;
       record.human = !this.isBot(mate.id);

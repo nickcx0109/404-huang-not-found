@@ -18,6 +18,7 @@ import { ChapterOpenings } from '../level/ChapterOpenings.js';
 import { ChapterTicket } from '../level/ChapterTicket.js';
 import { StartShortcut } from '../level/StartShortcut.js';
 import { ChapterLauncher } from '../level/ChapterLauncher.js';
+import { forgetClearedBlocks } from '../level/installLevelFlow.js';
 import { ChapterProgression } from '../level/ChapterProgression.js';
 import { ModeSwitch } from '../game/modes/ModeSwitch.js';
 import { PageUnloadLifecycle } from './PageUnloadLifecycle.js';
@@ -94,6 +95,7 @@ export async function installGameplay(app) {
     launcher: new ChapterLauncher({
       currentLevel: app.level.name, tickets, openings,
       navigate: url => { window.location.href = url; },
+      forget: forgetClearedBlocks,
     }),
   };
   // A ticket comes from the menu or from winning the chapter before (which also carries the player's things): either way

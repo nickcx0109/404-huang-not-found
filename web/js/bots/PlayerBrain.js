@@ -84,6 +84,16 @@ export class PlayerBrain {
     return this.time < this.distractedUntil;
   }
 
+  /** Game time of the next look around. */
+  get nextThinkAt() {
+    return this._nextThinkAt;
+  }
+
+  /** Puts the next look around at game time `time` (a squad staggers its brains' looks onto different steps). */
+  thinkFrom(time) {
+    this._nextThinkAt = time;
+  }
+
   /** One step of `dt` seconds: returns the BotCommand for this step. */
   update(dt, view) {
     this.time = view.time;

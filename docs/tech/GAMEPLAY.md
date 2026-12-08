@@ -151,7 +151,7 @@ classDiagram
 ### G8d 遠端控制器契約
 
 - Server 將通過驗證的座標寫入各玩家的控制器。`CombatPlayer.update` 在 Playing 或 WaveBreak 的模擬步把控制器座標複製到 `player.position`。拾取與救援查詢使用最近一次同步的位置。要讓同一批輸入中的拾取看見新座標，先更新控制器並推進一次模擬，再送出 `PICKUP_REQUESTED`。持續按住救援的距離會在每步同步座標後重新判定。
-- 寫入位移前，先確認 `session.canMove` 並檢查 `session.isRooted(playerId)`。倒地、失去行動能力或手上的道具要求站定時，保留原本的腳底座標。控制器座標會由模擬步直接複製，位移限制由 Server 在寫入前執行。
+- 寫入位移前，先確認 `session.canMove` 並檢查 `session.isRooted(playerId)`。倒地、失去行動能力或手上的道具要求站定時，保留原本的水平座標；腳底若在空中（跳到一半倒地），直接落到下面的地板或箱頂（`RemoteController._dropToSupport`），不會懸在半空中直到被救起。控制器座標會由模擬步直接複製，位移限制由 Server 在寫入前執行。
 - 每次分派開火或其他需要瞄準的命令前，依該玩家最近一次接受的姿勢填入共用的 `session.context.aim.origin` 和 `direction`。瞄準可以立即使用已接受的姿勢。射線從 `(x, y + PLAYER_BODY.eyeHeight, z)` 出發，`y` 是腳底高度。`yaw`、`pitch` 用弧度，`yaw = 0` 朝 −Z，正 `yaw` 向左轉，正 `pitch` 向上。瀏覽器的 `PlayerCombat` 直接讀取相機，射線起點包含跳躍偏移。
 
 - G8d 的實作在 `server/game/`：`RemoteController` 就是上面的控制器，`accept(input, now)` 做速度和碰撞檢查，`aimInto(aim)` 填瞄準射線。`ChaseBrain` 每步追最近的、活著且沒倒地的玩家（單人時就是那一個人）。細節見 [連線設計](NETWORK.md) 的「server 實作」。
@@ -306,12 +306,12 @@ CrowdSeparation 對存活、啟用且高度相交的敵人做兩輪 O(n²) 配�
 
 ## G44 持續生怪（第二章）
 
-第二章是守點，殭屍從三個入口（`spawns.zombies`）來。關卡檔有 `stream` 區塊時，`createSession()` 用 `StreamDirector`（`WaveDirector` 的子類別，`openEnded` 為 true）：每 `spawnInterval` 秒從隨機一個出生區抽一個不卡碰撞、離每位玩家至少 3 公尺（`STREAM_PLAYER_CLEARANCE`，站在出生區上的玩家身上不會冒出殭屍）的點生一隻，活著的數量到 `maxAlive`（每多一位玩家加 `perExtraPlayer`，最多 40）就先不生；沒有波次也沒有休息。種類依 `types` 權重抽。數字由 `StreamSettings` 檢查，`Difficulty.horde()` 一樣會放大。
+第二章是守點，殭屍從左街、右街和北邊停車場（`spawns.zombies` 的四個出生區，停車場有兩個）來。關卡檔有 `stream` 區塊時，`createSession()` 用 `StreamDirector`（`WaveDirector` 的子類別，`openEnded` 為 true）：每 `spawnInterval` 秒從隨機一個出生區抽一個不卡碰撞、離每位玩家至少 3 公尺（`STREAM_PLAYER_CLEARANCE`，站在出生區上的玩家身上不會冒出殭屍）的點生一隻，活著的數量到 `maxAlive`（每多一位玩家加 `perExtraPlayer`，最多 40）就先不生；沒有波次也沒有休息。種類依 `types` 權重抽。數字由 `StreamSettings` 檢查，`Difficulty.horde()` 一樣會放大。
 
-- 第二章：`maxAlive` 14（每多一人 +3）、每 1.4 秒一隻、Walker 60 / Runner 28 / Tank 4 / Exploder 8；第一章是 26 隻、每 0.8 秒。
+- 第二章：`maxAlive` 14（每多一人 +3）、每 0.14 秒一隻（原本 1.4 秒，後來調成十倍快，所以死一隻幾乎馬上補回上限）、Walker 60 / Runner 28 / Tank 4 / Exploder 8 / Pouncer 4；第一章是 26 隻、每 0.8 秒。
 - 挑 director 的順序在 `game/directors.js` 的 `DIRECTOR_CHOICES`（`horde`、`stream`，都沒有就用波次表），要加新的 director 就加一列。
 - 欄位說明見 `web/levels/README.md` 的 `stream`。
-- **第三章（G53）**：`ch3`、`ch3_2f` 也各有 `stream` 區塊，數字比第二章輕：`{ maxAlive: 8, perExtraPlayer: 2, spawnInterval: 2.2, types: walker 72／runner 18／tank 4／exploder 6 }`（第二章是 14／3／1.4）。以前沒有區塊，走波次表（每波乘 10，第一波 40 隻、同時最多 30 隻）；現在同時最多 8 隻（四人 14 隻）、每 2.2 秒最多補一隻，一分鐘最多約 27 隻，背桶走得慢也有喘息的空間。G94 之後二樓（`ch3_2f`）改成同時最多 12 隻、每 1.4 秒補一隻（二樓只剩找權限卡，不用背桶），一樓不變。只改關卡檔，第一、二章不變。頂樓（`ch3_roof`）是 Boss 戰，由 `BossObjective` 自己出怪（`ownsSpawning`），所以沒有 `stream` 區塊（G58）。
+- **第三章（G53）**：`ch3`、`ch3_2f` 也各有 `stream` 區塊，數字比第二章輕：`{ maxAlive: 8, perExtraPlayer: 2, spawnInterval: 2.2, types: walker 72／runner 18／tank 4／exploder 6 }`（第二章是 14／3／0.14）。以前沒有區塊，走波次表（每波乘 10，第一波 40 隻、同時最多 30 隻）；現在同時最多 8 隻（四人 14 隻）、每 2.2 秒最多補一隻，一分鐘最多約 27 隻，背桶走得慢也有喘息的空間。G94 之後二樓（`ch3_2f`）改成同時最多 12 隻、每 1.4 秒補一隻（二樓只剩找權限卡，不用背桶），一樓不變。只改關卡檔，第一、二章不變。頂樓（`ch3_roof`）是 Boss 戰，由 `BossObjective` 自己出怪（`ownsSpawning`），所以沒有 `stream` 區塊（G58）。
 
 ## G32 持續生怪（第一章）
 
@@ -618,15 +618,15 @@ stateDiagram-v2
 | 順序 | behaviour | 條件 |
 |---|---|---|
 | 1 | `rescue`（`RescuePinnedBehaviour`） | 隊友被撲倒，20 m 內：打壓人的那一隻，站穩打；還看不到就往被壓的人走 |
-| 2 | `revive`（`ReviveBehaviour`） | 有倒地隊友，沒在包紮，3 m 內沒有看得到的殭屍（已經開始救就不管殭屍）：走到 1.4 m 內，按住 `revive` |
+| 2 | `revive`（`ReviveBehaviour`） | 有倒地隊友，沒在包紮，3 m 內沒有看得到的殭屍（已經開始救就不管殭屍）：走到 1.4 m 內、而且兩人胸口高（0.9 m）之間沒有東西擋（和遊戲的 `ReviveInteraction` 同一條線），才按住 `revive`；隔著拒馬或車子就繼續繞過去 |
 | 3 | `heal` | G50 原本的 |
 | 4 | `engage` | G50 原本的；推進的方向是 `FollowGoal` |
-| 5 | `investigate` | G50 原本的 |
+| 5 | `investigate` | G50 原本的（只聽到、沒看到的殭屍轉頭看最多 2.5 秒；卡在牆後一直不出現就不管它，同一隻要等聽不到或看到後才會再轉頭） |
 | 6 | `loot`（`LeashedLootBehaviour`） | 只撿離跟隨對象 8 m 內的東西 |
 | 7 | `follow`（`FollowBehaviour`） | 預設：走到跟隨對象背後 |
 
-  Reflex：選武器、換彈、`ObjectiveHandsReflex`（最後）。沒有 `board`。
-- **`FollowGoal` 取代關卡目標。** 距離最近的站著的真人 > 6 m 開始跟、< 3.5 m 停（遲滯），目標點在他背後 2.5 m、側邊 ±1.2 m（兩個 AI 一左一右），每 0.5 秒或他移動超過 2 m 才重算，在牆後就改成他本人的位置；> 10 m 而且體力允許才衝刺。因為每一關都是跟著真人走，ch2、ch3 不需要另外的 `LevelGoal`。擋在走路的真人前面（門口）就往旁邊讓。
+  Reflex：選武器、換彈、`ObjectiveHandsReflex`（最後）。沒有 `board`：AI 的座位是 `TeammateSeat`（`BotSeat` 子類），按 E 只送 `pickup`、不送 `board`，所以 AI 去撿吉普車圈裡的槍也不會上車過關（吉普車的 `BoardObjective` 沒有 `interactions`，`ObjectiveHandsReflex` 看不到它）。
+- **`FollowGoal` 取代關卡目標。** 距離最近的站著的真人 > 6 m 開始跟、< 3.5 m 停（遲滯），目標點在他背後 2.5 m、側邊 ±1.2 m（兩個 AI 一左一右），每 0.5 秒或他移動超過 2 m 才重算；那個點在牆後（例如他背靠第二章的大門）就改成同一側的他前方 2.5 m，再不行是同一側的旁邊 2.4 m，都在牆後才是他本人的位置（以前直接用他本人的位置，兩個 AI 會走到同一點疊在一起）；> 10 m 而且體力允許才衝刺。因為每一關都是跟著真人走，ch2、ch3 不需要另外的 `LevelGoal`。擋在走路的真人前面（門口）就往旁邊讓；停下來時離另一位站著的 AI 不到 1.2 m（中心到中心，兩人從同一個方向走來、在 3.5 m 那一圈同一個地方停下）就各自往遠離對方的方向走開（`TeamAwareness.crowdingMate`）。
 - **`ObjectiveHandsReflex`：AI 不完成關卡目標。** `PickupInteraction` 先問關卡目標的零件再問地上的槍，所以 AI 站在電梯旁邊按 E 撿槍會叫電梯。`SessionSeatView.objectiveOffered()` 用的是 server 上同一個 `offerFor`（和 HUD 的 E 提示同一個來源），為真時 reflex 把 `interact` 清掉。代價：放在電梯或燃料旁邊的槍 AI 拿不到。AI 也不破解、不背燃料、不拿卡、不搭電梯、不丟投擲物、不用腎上腺素。
 - **人數規則**：AI 算進人數。`StreamSettings.maxAliveFor`、`AmbientHordeDirector`、`BossObjective.muster` 都數 `ctx.players`，所以加了 AI 殭屍和 Boss 血量也會多（實測見 SIM_PLAYTEST.md）。誤傷沒有新規則：子彈打不到隊友，AI 打死貼在隊友旁邊的 Exploder 爆炸會傷到隊友（G71）。
 - **不在隊友旁邊引爆（G71，`BlastSafety`）。** 先看遊戲怎麼炸：`Exploder` 只有在引信點燃之後才會爆（貼身 `attack()` 點燃，0.7 秒後 `detonate`，爆炸傷害固定 40，半徑 `EXPLODER_SETTINGS.blastRadius` = 3，量到身體邊緣，`AreaDamage` 對站著和倒地的玩家都算，也傷到開槍的人）；**沒點燃就被打死不會爆**，點燃後被打死則當場引爆，位置和 0.7 秒後本來就會炸的地方一樣。所以規則是：沒點燃的永遠可以打（打死牠就是救人）；已點燃、而且爆炸會碰到任何隊友（真人或 AI、站著或倒地，死了不算）或自己的，就不開槍，因為子彈擋不住這次爆炸，只會拿掉隊友跑出去的那 0.7 秒。其他殭屍照打，`EngageBehaviour` 會挑下一隻最近的；只剩這一隻時 `engage` 不接手，往下走 `investigate`／`follow`。半徑讀敵人自己的 `blastRadius`（`Perception` 的 sighting 多帶 `type`、`fusing`、`blastRadius`；`SessionSeatView` 的隊友和自己多帶身體半徑），不複製數字。牆和高低差不算（保守，寧可不開槍）。掛法：`PlayerBrain.targetFilter`（預設 `null`，G50 的模擬玩家不變），`TeammateBrain` 設成 `BlastSafety`，`Awareness.target(time, range, accept)` 跳過被拒絕的。**燃料桶**：子彈打中真的會炸（`FuelBarrelTargets`／`FuelField.explode`，半徑 3、中心 40 邊緣 15，不分誰開的槍），但 `Perception` 只回報殭屍，AI 不會把桶當目標，第三章的目標也還是 `SurviveGoal`（AI 不扛桶）。

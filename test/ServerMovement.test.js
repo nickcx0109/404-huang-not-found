@@ -214,6 +214,37 @@ test('hovering in mid air is cut short: a reported height must follow a jump arc
   assert.equal(highest, 0);
 });
 
+test('walking off a box is a fall, not a jump: a body that keeps reporting the box height comes down at once', () => {
+  // An AI seat reports the last height it was given; a modified browser can do the same on purpose.
+  const world = worldWith({ id: 'crate', x: -1, z: 0, w: 2, d: 4, h: 0.8 });
+  const server = serverFor(world, { x: -1, z: 0 });
+  server.y = 0.8;
+  server.feet.reset(0.8);
+  const sender = new Sender(server);
+  let x = -1;
+  let floatedTo = null;
+  for (let i = 0; i < 1.5 / STEP; i++) {
+    x += PLAYER_SPEED.walk * STEP;
+    sender.send({ x, y: 0.8, z: 0 });
+    if (server.x > 0.35 && server.y > 0.4) floatedTo = server.x;
+  }
+  assert.equal(server.y, 0);
+  // A real fall from 0.8 m at walking speed passes half way down about 1.5 m out (body edge 0.35 m + 0.25 s of falling).
+  assert.ok(floatedTo === null || floatedTo < 1.7, `it walked on air at the box height to x = ${floatedTo}`);
+  assert.equal(server.stamina.ratio, 1, 'falling off is not a jump');
+});
+
+test('a jump from the very edge of a box, a step after the server lost the box, still gets the jump arc', () => {
+  const world = worldWith({ id: 'crate', x: -1, z: 0, w: 2, d: 4, h: 0.8 });
+  const feet = new FeetCheck();
+  feet.reset(0.8);
+  // Off the box at the same height (the server's rounded x is already past the edge), then the jump arrives.
+  feet.settle(world, 0.5, 0, 0.8, STEP);
+  const verdict = feet.settle(world, 0.55, 0, 0.95, STEP);
+  assert.equal(verdict.y, 0.95, 'the jump is not cut down to a fall');
+  assert.equal(verdict.jumped, true);
+});
+
 test('a reported height is never more than a jump above the surface under the feet', () => {
   const server = serverFor(worldWith());
   const sender = new Sender(server);
