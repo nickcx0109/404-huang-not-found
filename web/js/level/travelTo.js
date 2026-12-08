@@ -2,6 +2,7 @@ import { CarryOverStore } from './CarryOverStore.js';
 import { ObjectiveCarryStore } from './ObjectiveCarryStore.js';
 import { TeammateCarryStore } from './TeammateCarryStore.js';
 import { RunStatsStore } from './RunStatsStore.js';
+import { GroundCarryStore } from './GroundCarryStore.js';
 
 /**
  * Load another level of the chapter: the page reloads, so what the player owns, what the AI teammates own
@@ -21,6 +22,9 @@ export function travelTo(app, target, from) {
   // The run's stats go on counting on the next floor (G98).
   const stats = app.mode?.runStats?.() ?? null;
   if (stats) new RunStatsStore().save(target, stats);
+  // What was left lying on each floor stays there when the team comes back (B45).
+  const ground = app.mode?.groundCarry?.() ?? null;
+  if (ground) new GroundCarryStore().save(target, ground);
   const next = new URLSearchParams(window.location.search);
   next.set('level', target);
   next.set('from', from);
