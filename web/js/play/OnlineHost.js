@@ -202,6 +202,16 @@ export class OnlineHost {
 
   _leave(notice) {
     this.tickets.clear();
+    // The page was opened (or reloaded on a level change) with `&join=CODE`: drop it, or the next reload or level
+    // exit of the single-player run would join the team just left.
+    const href = TeamLinks.left(globalThis.location?.href ?? '');
+    if (href && href !== globalThis.location.href) {
+      try {
+        globalThis.history?.replaceState(globalThis.history.state, '', href);
+      } catch {
+        // A browser that refuses: the old behaviour, nothing worse.
+      }
+    }
     this._notice = notice;
     this._return();
   }

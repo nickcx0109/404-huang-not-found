@@ -34,6 +34,17 @@ export class TeamLinks {
     return url.toString();
   }
 
+  /**
+   * The page's own link once the player has left the team: `join` dropped, so a reload or a level exit taken later
+   * (which keeps the page's parameters) does not join that team again. Null for a bad href.
+   */
+  static left(href) {
+    const url = TeamLinks.#parse(href);
+    if (!url) return null;
+    url.searchParams.delete('join');
+    return url.toString();
+  }
+
   static #parse(href) {
     try {
       return new URL(href);
