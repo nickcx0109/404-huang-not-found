@@ -1,5 +1,6 @@
 import { TeamTravel } from '../../web/js/game/TeamTravel.js';
 import { TeamCarry } from '../../web/js/game/TeamCarry.js';
+import { GroundMemory } from '../../web/js/pickups/GroundMemory.js';
 import { RoomLevelFlow } from './RoomLevelFlow.js';
 import { createWeaponCatalog } from '../../web/js/game/createSession.js';
 import { readFileSync } from 'node:fs';
@@ -74,6 +75,8 @@ export class SessionRoomGame extends RoomGame {
     this.cleared = new Set();
     /** What the previous level's objective carried (Objective.carryState), kept while the team stays in the chapter. */
     this.objectiveCarry = null;
+    /** What lies on the ground of the chapter's floors the team has left (B45), put back when it walks in again. */
+    this.grounds = new GroundMemory();
     this.pendingLevel = null;
     /** Set once the won chapter tried to lead on, so a failed load is not retried every step. */
     this.advanceTried = false;
@@ -122,6 +125,7 @@ export class SessionRoomGame extends RoomGame {
     // A team that regrouped starts over: nothing is pending, every page is on the level it starts on.
     this.pendingLevel = null;
     this.objectiveCarry = null;
+    this.grounds = new GroundMemory();
     this.advanceTried = false;
     this.reloading = new Set();
     this.inputs = new Map([...controllers].map(([id, controller]) => [id, new InputThrottle(controller)]));
@@ -248,6 +252,8 @@ export class SessionRoomGame extends RoomGame {
     let next;
     // What the objective carries (the fuel run); a level whose objective has none passes on what it was handed.
     const objectiveCarry = this.session.objective?.carryState?.() ?? this.objectiveCarry;
+    // The floor being left is written down (B45); a new chapter starts with every floor dealt afresh.
+    const grounds = freshFallen ? new GroundMemory() : GroundMemory.fromJSON(this.grounds.toJSON()).remember(this.session);
     try {
       const level = this.loadLevel(target);
       const carry = TeamCarry.capture(players, { freshFallen });
@@ -258,6 +264,7 @@ export class SessionRoomGame extends RoomGame {
       const catalog = createWeaponCatalog();
       for (const player of next.session.context.players) carry.get(player.id)?.applyTo(player, id => catalog.create(id));
       if (objectiveCarry) next.session.objective.restoreCarry?.(objectiveCarry, next.session);
+      grounds.restore(next.session);
       // The result screens count the whole run (G98): the next floor or chapter goes on from this one's numbers.
       next.session.continueStats(this.session.carryStats());
     } catch (error) {
@@ -279,6 +286,7 @@ export class SessionRoomGame extends RoomGame {
     next.squad = null;
     this.squad?.connect(this._botLink(room));
     this.objectiveCarry = objectiveCarry;
+    this.grounds = grounds;
     for (const flow of this.levelFlow.flows.values()) flow.navigate = (target, from) => { this.pendingLevel ??= { target, from }; };
     next.relay.detach();
     this.relay.attach(this.session.context.events, message => room.broadcast(message));
