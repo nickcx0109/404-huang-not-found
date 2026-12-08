@@ -46,6 +46,10 @@
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
   - 12/7 G87 順手改了：倒地的隊友不再因為快照 `alive: false` 被藏起來，改成躺著畫並加紅框；還沒用兩個瀏覽器實測線上。
+- [~] **B39 全專案抓 bug：玩法邏輯**（使用者 12/8 要求）：`core/`、`entities/`、`game/`、`weapons/`、`enemies/`、`pickups/`、`player/`，找到就修並補測試。（進行中：@kyle614，分支 fix/audit-logic）
+- [~] **B40 全專案抓 bug：AI 隊友與關卡**（使用者 12/8 要求）：`bots/`、`level/`、`props/`、`seat/`、`web/js` 根目錄的碰撞／尋路／關卡讀取、`web/levels/*.json`。（進行中：@kyle614，分支 fix/audit-level）
+- [~] **B41 全專案抓 bug：連線**（使用者 12/8 要求）：`net/`、`play/`、`server/`。（進行中：@kyle614，分支 fix/audit-net）
+- [~] **B42 全專案抓 bug：介面、畫面與音效**（使用者 12/8 要求）：`ui/`、`views/`、`audio/`、`cutscenes/`、`effects/`、`i18n/`、`web/*.html`。（進行中：@kyle614，分支 fix/audit-ui）
 
 ## 其他
 
