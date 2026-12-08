@@ -156,6 +156,7 @@ export function createSession(levelRaw, {
   return new GameSession(ctx, {
     factory, director, separation: new CrowdSeparation(),
     lod: director.settings?.rest ? new HordeLod(director.settings) : null,
-    pickups: new PickupInteraction({ weaponPickups: pickups, ammoCrates: crates, extras: objective.interactions }), objective,
+    pickups: new PickupInteraction({ weaponPickups: pickups, ammoCrates: crates, extras: objective.interactions,
+      lasts: objective.lastInteractions }), objective,
   });
 }
