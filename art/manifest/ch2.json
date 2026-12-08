@@ -18,6 +18,10 @@
     { "id": "barricade", "class": "small_prop", "source": "blender", "status": "ready", "size": [3.2, 1.47, 1.05], "footprint": {"min": [-1.6, 0, -0.526], "max": [1.6, 1.467, 0.526]}, "notes": "水泥護欄；模型來自 PSX urban stacked pack (valsekamerplant, CC0) Jersey_barrier_dirty" },
     { "id": "warning_light", "class": "small_prop", "source": "blender", "status": "ready", "size": [0.3, 2.71, 0.3], "notes": "紅色警示燈，2.4 m 的桿子上；燈罩 glow=\"alarm\"，會動的紅光由 Ch2Props.js 的 registerExtras 加" },
     { "id": "warning_beacon", "class": "small_prop", "source": "blender", "status": "ready", "size": [0.24, 0.31, 0.24], "notes": "同上但沒有桿子，放在保全亭屋頂" },
-    { "id": "hq_wall", "class": "module", "source": "blender", "status": "ready", "size": [16, 12, 3], "notes": "總部正面的牆" }
+    { "id": "hq_wall", "class": "module", "source": "blender", "status": "ready", "size": [16, 12, 3], "notes": "總部正面的牆" },
+    { "id": "ch2_jersey_barrier", "class": "small_prop", "source": "blender", "status": "ready", "size": [2.0, 0.83, 0.63], "footprint": {"min": [-1, 0, -0.321], "max": [1, 0.83, 0.311]}, "notes": "Red-and-white painted concrete jersey barrier, 2 m (storyboard ch2 frame 08)" },
+    { "id": "ch2_hedgehog", "class": "small_prop", "source": "blender", "status": "ready", "size": [1.81, 1.35, 1.81], "footprint": {"min": [-0.907, 0, -0.907], "max": [0.907, 1.354, 0.907]}, "notes": "Czech hedgehog: three steel beams welded across each other" },
+    { "id": "ch2_tent", "class": "large_prop", "source": "blender", "status": "ready", "size": [4.24, 2.6, 3.33], "footprint": {"min": [-2.121, 0, -1.666], "max": [2.121, 2.6, 1.666]}, "notes": "Olive canvas field tent, front open, flap rolled up" },
+    { "id": "ch2_crate_stack", "class": "small_prop", "source": "blender", "status": "ready", "size": [1.39, 1.01, 0.87], "footprint": {"min": [-0.697, 0, -0.438], "max": [0.697, 1.01, 0.438]}, "notes": "Two wooden crates and an olive ammunition box" }
   ]
 }
