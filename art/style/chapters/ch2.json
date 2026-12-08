@@ -1,15 +1,15 @@
 {
   "_about": "Chapter 2, hold the gate. This file is the palette block \"ch2\" (levels pick it with \"palette\": \"ch2\"). It starts from the chosen mood (heavy) and changes only what a three-way defence needs; the differences are listed in STYLE_GUIDE.md.",
   "extends": "mood/heavy",
-  "fog": { "color": "#161c23", "density": 0.045 },
-  "hemisphere": { "sky": "#8090a4", "ground": "#22272e", "intensity": 1.5 },
+  "fog": { "color": "#1b2129", "density": 0.028 },
+  "hemisphere": { "sky": "#8a95a4", "ground": "#2b2a2a", "intensity": 1.9 },
   "moon": { "intensity": 0 },
   "flashlight": { "intensity": 2.8, "angle": 30, "penumbra": 0.55, "distance": 40 },
   "post": {
-    "exposure": 0.75,
+    "exposure": 0.8,
     "vignette": { "strength": 0.6 }
   },
-  "_assets": { "colors": { "sign_enamel": "#712c25" } },
+  "_assets": { "colors": { "sign_enamel": "#712c25", "ch2_canvas": "#5a5c3b", "ch2_crate_olive": "#4b4e34" } },
   "accent": {
     "color": "#ffb020",
     "intensity": 3,
@@ -19,7 +19,7 @@
   "alarm": {
     "color": "#ff2a1f",
     "intensity": 4,
-    "light": { "count": 3, "intensity": 8, "distance": 30, "angle": 36, "decay": 1, "rpm": 14, "tilt": -12, "sweep": 55 }
+    "light": { "count": 3, "intensity": 10, "distance": 34, "angle": 36, "decay": 1, "rpm": 14, "tilt": -12, "sweep": 55 }
   },
   "greybox": {
     "ch2Sodium": { "color": "#ffb061", "intensity": 3.2, "beam": 0.08, "pool": 0.16, "spread": 3.2 },
@@ -27,7 +27,7 @@
     "ch2Mist": "#566472",
     "ground": "#3a4149",
     "grid": "#333a42",
-    "groundRoughness": 0.6,
+    "groundRoughness": 0.45,
     "collider": "#59616a",
     "car": "#3a4047",
     "tire": "#15181b",
@@ -47,8 +47,21 @@
     "fence": "#3d444c",
     "metal": "#2f353b",
     "dummy": "#454c47",
+    "ch2Window": { "color": "#ffbd70", "intensity": 1.5 },
+    "ch2WorkLight": { "color": "#ffe4bc", "intensity": 3.4, "beam": 0, "pool": 0.16, "spread": 2.2 },
+    "ch2ChainLink": "#7d858c",
+    "ch2Razor": "#9aa1a6",
+    "ch2FencePost": "#4a5158",
+    "ch2Paint": "#c4beab",
+    "ch2Puddle": "#10151a",
+    "ch2Pine": "#18211c",
+    "ch2Office": "#5b5f60",
+    "ch2OfficeBand": "#2b2f33",
+    "ch2Works": "#545a5e",
+    "ch2Shutter": "#4f565d",
+    "ch2Roof": "#33383d",
     "surfaces": {
-      "ground": { "texture": "asphalt", "metres": [6, 2.2], "roughness": 0.6 },
+      "ground": { "texture": "asphalt", "metres": [6, 2.2], "roughness": 0.45 },
       "building": { "texture": "brick", "metres": [4, 4] },
       "hqWall": { "texture": "concrete", "metres": [4, 1.45] },
       "lowWall": { "texture": "concrete", "metres": [3, 1.1] },
@@ -57,7 +70,11 @@
       "sandbags": { "texture": "sandbags", "metres": [1.2, 0.55] },
       "gateDoor": { "texture": "metal", "metres": [2, 2], "gain": 0.6 },
       "shop": { "texture": "metal", "metres": [1.5, 1.5] },
-      "gate": { "texture": "metal", "metres": [2, 2] }
+      "gate": { "texture": "metal", "metres": [2, 2] },
+      "ch2Office": { "texture": "concrete", "metres": [3.5, 3.5] },
+      "ch2Works": { "texture": "stucco", "metres": [3, 3] },
+      "ch2Shutter": { "texture": "metal", "metres": [1.5, 1.5] },
+      "ch2Roof": { "texture": "metal", "metres": [2, 2] }
     }
   }
 }
