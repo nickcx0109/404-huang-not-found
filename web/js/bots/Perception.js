@@ -70,6 +70,23 @@ export class Perception {
     return this.collision.raycast(this._origin, this._direction, distance) >= distance;
   }
 
+  /**
+   * True when no wall stands between two bodies at `height` above each one's feet: the line the game's revive
+   * needs (ReviveInteraction with LineOfSight, 0.9 m), so a hedgehog or a car between two people blocks it.
+   */
+  clearBetween(a, b, height = 0.9) {
+    if (!this.collision) return true;
+    const oy = (a.y ?? 0) + height;
+    const dx = b.x - a.x;
+    const dy = (b.y ?? 0) + height - oy;
+    const dz = b.z - a.z;
+    const distance = Math.hypot(dx, dy, dz);
+    if (distance < 1e-6) return true;
+    Object.assign(this._origin, { x: a.x, y: oy, z: a.z });
+    Object.assign(this._direction, { x: dx / distance, y: dy / distance, z: dz / distance });
+    return this.collision.raycast(this._origin, this._direction, distance) >= distance;
+  }
+
   /** Seen: in the view cone, nearer than the fog and with a clear line to its chest (or its head over low cover). */
   canSee(viewer, point, height = 1.8) {
     const distance = Math.hypot(point.x - viewer.x, point.z - viewer.z);

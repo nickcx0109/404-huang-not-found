@@ -618,7 +618,7 @@ stateDiagram-v2
 | 順序 | behaviour | 條件 |
 |---|---|---|
 | 1 | `rescue`（`RescuePinnedBehaviour`） | 隊友被撲倒，20 m 內：打壓人的那一隻，站穩打；還看不到就往被壓的人走 |
-| 2 | `revive`（`ReviveBehaviour`） | 有倒地隊友，沒在包紮，3 m 內沒有看得到的殭屍（已經開始救就不管殭屍）：走到 1.4 m 內，按住 `revive` |
+| 2 | `revive`（`ReviveBehaviour`） | 有倒地隊友，沒在包紮，3 m 內沒有看得到的殭屍（已經開始救就不管殭屍）：走到 1.4 m 內、而且兩人胸口高（0.9 m）之間沒有東西擋（和遊戲的 `ReviveInteraction` 同一條線），才按住 `revive`；隔著拒馬或車子就繼續繞過去 |
 | 3 | `heal` | G50 原本的 |
 | 4 | `engage` | G50 原本的；推進的方向是 `FollowGoal` |
 | 5 | `investigate` | G50 原本的 |

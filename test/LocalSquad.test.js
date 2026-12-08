@@ -195,6 +195,29 @@ test('a downed person is stood up by the AI while the game goes on', t => {
   assert.equal(session.results.find(row => row.id === 'p2').revives, 1);
 });
 
+test('an AI on the far side of a hedgehog from a downed person walks round it instead of holding the key there', t => {
+  const { squad, session, human, ctx } = setup(t);
+  squad.resize(1);
+  session.start();
+  session.update(0.01);
+  // 1.2 m apart with the west hedgehog between them: near enough by distance, but the revive needs a clear line.
+  const near = { x: -21.22, z: 2.95 };
+  const fallen = { x: -22.33, z: 2.49 };
+  Object.assign(human.controller, fallen);
+  const p2 = squad.controllers.get('p2');
+  Object.assign(p2, near);
+  Object.assign(session.playerById('p2').position, near);
+  run(squad, session, 0.3);
+  const origin = { x: near.x, y: 0.9, z: near.z };
+  const along = Math.hypot(fallen.x - near.x, fallen.z - near.z);
+  assert.ok(ctx.collision.raycast(origin, { x: (fallen.x - near.x) / along, y: 0, z: (fallen.z - near.z) / along }, along) < along,
+    'something stands between the two spots');
+  human.damageable.takeDamage(new DamageInfo({ amount: 1000, sourceId: 'test', targetId: 'player-local' }));
+  run(squad, session, 15);
+  assert.equal(human.downed, false, `stood up (the AI is at ${p2.x.toFixed(2)}, ${p2.z.toFixed(2)})`);
+  assert.equal(human.damageable.alive, true);
+});
+
 test('an AI shoots a zombie in front of it and writes the shared aim', t => {
   const { squad, session, ctx } = setup(t);
   squad.resize(1);
