@@ -56,6 +56,7 @@ def build(asset):
 | `asset.mesh(name, verts, faces, at=…, color=…)` | 任意形狀：頂點清單＋面清單（從外面看逆時針） |
 | `glow="accent"`（代替 `color=`） | 會發光的部分。種類：`accent`（該章重點色）、`accent_faulty`（招牌壞掉的部分）、`alarm`（紅色警示燈）、`screen`（螢幕）。顏色和閃爍由遊戲依 palette 決定，腳本不用管 |
 | `asset.align_bottom_center()` | 畫完後整個移到「站在 z = 0、x y 置中」 |
+| `with asset.part("thin_steel", outline=False):` | 區塊裡的形狀變成獨立的一塊，遊戲的高亮外框（把模型放大一點畫在後面）不畫它。給很細的東西用（鐵網、管狀車頂架），不然外框會在旁邊多畫一層發光的網格。例子：`escape_car.py` |
 
 規則：
 
