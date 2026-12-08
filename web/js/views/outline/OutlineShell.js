@@ -75,13 +75,17 @@ export class OutlineShell {
     return this.scale;
   }
 
-  /** A copy of `source` drawn with `material` (default: the outline's) at `renderOrder`, without lights or shadows. */
+  /**
+   * A copy of `source` drawn with `material` (default: the outline's) at `renderOrder`, without lights or shadows.
+   * Parts a model marks `outline: false` (thin mesh grilles and tube racks, see asset.part in
+   * art/blender/_lib/asset.py) are left out: their bigger copy would float beside them as a second grid.
+   */
   _copy(source, material = this.material, renderOrder = this.renderOrder) {
     const shell = source.clone();
     shell.name = 'outline';
-    const lights = [];
+    const dropped = [];
     shell.traverse(object => {
-      if (object.isLight) lights.push(object);
+      if (object.isLight || object.userData.outline === false) dropped.push(object);
       if (!object.isMesh) return;
       object.material = material;
       object.castShadow = false;
@@ -89,7 +93,7 @@ export class OutlineShell {
       object.renderOrder = renderOrder;
       object.onBeforeRender = () => this.update(this.clock());
     });
-    for (const light of lights) light.parent.remove(light);
+    for (const object of dropped) object.parent.remove(object);
     return shell;
   }
 

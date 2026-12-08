@@ -47,15 +47,19 @@ class Asset:
         self._part_of = {}
         self._pivots = {}
         self._current_part = None
+        self._no_outline = set()
         self._markers = {}
 
     # ---- moving parts ----------------------------------------------------------------
 
-    def part(self, name, pivot=(0, 0, 0)):
+    def part(self, name, pivot=(0, 0, 0), outline=True):
         """Shapes made inside `with asset.part("slide", pivot=(x, y, z)):` stay a separate
         piece of the model, so that the game can move it (a pistol's slide, its magazine).
 
         pivot: the point the game turns or slides the piece about, in the script's own axes.
+        outline: False leaves the piece out of the game's highlight outline (a slightly bigger
+            copy of the model drawn behind it), for thin parts such as mesh grilles and tube
+            racks, whose copy would float beside them as a second, glowing grid.
         Everything outside a part() block is joined into the fixed body, as before.
         """
         if not isinstance(name, str) or not name.replace("_", "").isalnum() or name != name.lower():
@@ -63,6 +67,8 @@ class Asset:
         if name in self._pivots:
             raise AssetError("%s: part %r is defined twice" % (self.id, name))
         self._pivots[name] = Vector(pivot)
+        if not outline:
+            self._no_outline.add(name)
         return _PartScope(self, name)
 
     def marker(self, name, at):
@@ -307,6 +313,8 @@ class Asset:
                 # still measures and previews as one piece.
                 obj["part"] = part_name
                 obj["pivot"] = self._game_point(self._pivots[part_name])
+                if part_name in self._no_outline:
+                    obj["outline"] = False  # read by web/js/views/outline/OutlineShell.js
             joined.append(obj)
         self._parts = joined
         self._part_of = {}
