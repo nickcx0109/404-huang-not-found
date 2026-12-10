@@ -24,7 +24,6 @@
 - [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
-- [~] **B46 死掉後重來，畫面莫名多一個人頭**（使用者 12/9 回報）：死掉按重新開始後，場景裡會多出一個人頭。先重現、找出是哪個模型沒清掉（可能是倒地鏡頭、隊友模型或黃的人像），修好並補測試。（進行中：@big0527，分支 fix/restart-stray-head）
 - 12/7 實測回饋（使用者自己玩過後提出）：
 
 
@@ -67,6 +66,7 @@
 
 ## 已完成
 
+- B46 進遊戲時閃一幀大頭：不是重來沒清掉的模型，是 HUD 隊友欄的英雄頭像（SVG）在 `hud.css` 載入前沒有樣式、撐滿畫面一幀（跳過開場動畫載入第一章時最明顯）。新類別 `StyleGate` 讓 HUD 在 `hud.css`、`menu.css` 載入或失敗前先隱藏；說明在 KNOWN_ISSUES.md。
 - G111 拿掉「點一下畫面開始」：章節和樓層開頭不再有任何開始提示，新類別 `QuietStart`（不顯示字，只在 lobby 擋住「CLICK TO START」層並讓 CSS 藏起頂端的「點一下開始」）取代 `StartHint`；按任何鍵或點一下照舊抓滑鼠開始。
 - G108 章節開始不用再點「開始」，目標改在左上角：單人章節和樓層開頭不再有大標題加「開始」按鈕的開始畫面，也不用再點「點一下繼續」，關卡直接在畫面上；左上角一行「目標：…」（字來自關卡 JSON 的 `objective.cornerGoal`，中英文都有），第一次按鍵或點擊就鎖滑鼠開打，畫面下方只留一行小提示「點一下畫面開始」。用 Playwright 在 ch1、ch2、ch3、ch3_2f、ch3_roof 的 `play=1&start=1` 驗過目標行和點擊鎖滑鼠，也模擬過走樓梯帶東西換層；沒驗：真正的 GPU 瀏覽器、線上模式（沒改動，左上角行在線上不顯示）、章節之間的過場接關。（直接合進 main）
 - G110 BOSS 血量照人數：三人 26400、兩人 13200、一人 6600（`BossRules.healthShares`，三人以上用最後一個比例），`bossHealth` 改查比例表並檢查比例大於 0 且不遞減，`lethalHitShare` 照最大血量自動跟著縮放。只跑了單元測試和伺服器測試，沒有實際開遊戲打王驗證手感。（直接合進 main）
