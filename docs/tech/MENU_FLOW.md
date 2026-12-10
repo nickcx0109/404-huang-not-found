@@ -113,7 +113,7 @@ flowchart TD
 | `ChapterTicket` | `web/js/level/ChapterTicket.js` | 換頁之後記得「玩家剛剛選了這一章」（sessionStorage，15 分鐘內有效、只能用一次） |
 | `ChapterCard` | `web/js/ui/hud/menu/ChapterCard.js` | 一張章節卡片 |
 | `ChapterSelectScreen` | `web/js/ui/hud/ChapterSelectScreen.js` | `MenuScreen` 子類別，註冊成 `chapters` |
-| `StartHint` | `web/js/ui/hud/StartHint.js` | 換到那一章之後畫面下方一行小字「點一下畫面開始」（G108：沒有全螢幕的章節開始畫面了；瀏覽器規定要有一次點擊或按鍵才能鎖滑鼠，`ChapterStart` 聽第一次按鍵或點擊） |
+| `QuietStart` | `web/js/ui/hud/QuietStart.js` | 換到那一章之後畫面上不顯示任何開始提示（G108 拿掉全螢幕的章節開始畫面，G111 再拿掉下方那行「點一下畫面開始」）；瀏覽器規定要有一次點擊或按鍵才能鎖滑鼠，`ChapterStart` 聽第一次按鍵或點擊 |
 | `ObjectiveCornerWidget` | `web/js/ui/hud/ObjectiveCornerWidget.js` | 左上角一行「目標：…」，字串鍵來自關卡 JSON 的 `objective.cornerGoal`；頂端中央的 `StatusLine` 照舊顯示一步一步的提示 |
 
 選了一章之後：

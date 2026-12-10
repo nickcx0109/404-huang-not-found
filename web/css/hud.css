@@ -550,24 +550,11 @@
 }
 .hud-corner-goal[hidden] { display: none; }
 
-/* ---- start hint, low centre: a run without a start screen waits for one click or key ---- */
+/* ---- quiet start: a run without a start screen waits for one click or key, and says nothing (G111) ---- */
 
-.hud-start-hint {
-  left: 0;
-  right: 0;
-  bottom: 18%;
-  text-align: center;
-  font-family: var(--type);
-  font-size: 0.9em;
-  letter-spacing: 0.2em;
-  color: var(--ash);
-  -webkit-text-stroke: 0.04em rgba(8, 6, 5, 0.6);
-  paint-order: stroke fill;
-  text-shadow: var(--edge);
-}
-.hud-start-hint[hidden] { display: none; }
-/* The hint says it; the top line's own 「點一下開始」 stays away. */
-.hud:has(> .hud-start-hint:not([hidden])) > .hud-status { visibility: hidden; }
+.hud-quiet-start { display: none; }
+/* The top line's own 「點一下開始」 stays away too. */
+.hud:has(> .hud-quiet-start.is-waiting) > .hud-status { visibility: hidden; }
 
 /* ---- objective countdown, top centre: a small label over a large clock ---- */
 

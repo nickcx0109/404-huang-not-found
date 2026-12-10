@@ -306,7 +306,6 @@ export const zhTW = Object.freeze({
   // Status Line
   'status.restart': '點擊重新開始或按 Enter',
   'status.lobby': '點一下開始',
-  'corner.start': '點一下畫面開始',
   'status.waveBreak': '下一波倒數 {seconds} 秒',
   'status.findCar': '找到裝甲車',
   'status.hint': '{line}：{metres} 公尺 {arrow}',

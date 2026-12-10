@@ -30,7 +30,7 @@ export class RunStart {
  * A chapter's or floor's start, whether chosen in the menu, reached by winning the one before, or walked into (G108):
  * no start screen to click. The level is on screen at once with its goal line in the corner, and the first key or mouse
  * press anywhere takes the mouse (the browser wants one gesture for it), which starts the run the usual way (lock, then
- * mode.start()). Escape does not. Its screen is only a small hint (StartHint) that blocks nothing; it is shown even
+ * mode.start()). Escape does not. Its screen (QuietStart, G111) shows nothing and blocks nothing; it is the same even
  * when the player carries things in from the level before.
  */
 export class ChapterStart extends RunStart {

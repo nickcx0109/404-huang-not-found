@@ -306,7 +306,6 @@ export const en = Object.freeze({
   // Status Line
   'status.restart': 'CLICK RESTART OR PRESS ENTER',
   'status.lobby': 'CLICK TO START',
-  'corner.start': 'CLICK TO START',
   'status.waveBreak': 'NEXT WAVE IN {seconds}',
   'status.findCar': 'FIND THE ARMORED CAR',
   'status.hint': '{line}: {metres} m {arrow}',
