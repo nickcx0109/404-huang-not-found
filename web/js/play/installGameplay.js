@@ -11,7 +11,7 @@ import { LocalPauseMenu } from '../ui/hud/pause/LocalPauseMenu.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { ContinueScreen } from '../ui/hud/ContinueScreen.js';
 import { IntroGate } from '../ui/hud/logic/IntroGate.js';
-import { StartHint } from '../ui/hud/StartHint.js';
+import { QuietStart } from '../ui/hud/QuietStart.js';
 import { ChapterIntermission } from './ChapterIntermission.js';import { ChapterCatalog } from '../level/ChapterCatalog.js';
 import { ChapterOpenings } from '../level/ChapterOpenings.js';
 import { ChapterTicket } from '../level/ChapterTicket.js';
@@ -147,7 +147,7 @@ export async function installGameplay(app) {
 }
 
 /**
- * How the single-player runs of this visit begin (G108: no start screen, the level is on screen with its goal line in the
+ * How the single-player runs of this visit begin (G108, G111: no start screen and no start line, the level is on screen with its goal line in the
  * corner and the first key or click takes the mouse):
  *   first  the chosen chapter (menu choice, the chapter before won, or `?start=1`) or a level walked into with the
  *          player's things (the floors of chapter 3): the game itself; else the menu;
@@ -160,12 +160,12 @@ function runStarts(app, host, chosen, carried) {
   const i18n = app.i18n;
   const menu = new RunStart(host ? host.localRunOptions().lobbyScreen : null);
   const chapterHere = app.chapters?.catalog.ofLevel(app.level.name) ?? null;
-  const first = chosen || carried ? new ChapterStart(doc => new StartHint(doc, { i18n })) : menu;
+  const first = chosen || carried ? new ChapterStart(doc => new QuietStart(doc)) : menu;
   return new RunStarts()
     .register(RunEntrance.FIRST, first)
     .register(RunEntrance.MENU, menu)
     .register(RunEntrance.RETRY, new RetryStart(doc => (chapterHere
-      ? new StartHint(doc, { i18n }) : new SoloLobbyScreen(doc, { i18n }))));
+      ? new QuietStart(doc) : new SoloLobbyScreen(doc, { i18n }))));
 }
 
 /**
