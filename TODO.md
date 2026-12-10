@@ -25,6 +25,7 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - [~] **B46 死掉後重來，畫面莫名多一個人頭**（使用者 12/9 回報）：死掉按重新開始後，場景裡會多出一個人頭。先重現、找出是哪個模型沒清掉（可能是倒地鏡頭、隊友模型或黃的人像），修好並補測試。（進行中：@big0527，分支 fix/restart-stray-head）
+- [~] **G111 拿掉「點一下畫面開始」提示**（使用者 12/10 要求）：G108 章節開頭畫面下方那行 `StartHint` 不要了，整行拿掉；按任何鍵或點一下照舊會抓滑鼠開始（瀏覽器規定新頁面一定要按一下才能抓滑鼠）。（進行中：@big0527，分支 feat/no-start-hint）
 - 12/7 實測回饋（使用者自己玩過後提出）：
 
 
