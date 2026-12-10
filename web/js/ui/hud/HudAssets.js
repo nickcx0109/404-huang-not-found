@@ -1,3 +1,5 @@
+import { StyleGate } from './StyleGate.js';
+
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Special+Elite&family=Stardos+Stencil:wght@700&display=swap';
 const STYLESHEET = new URL('../../../css/hud.css', import.meta.url).href;
 // After hud.css: the menus before a game and the team room restyle the shared screen parts.
@@ -27,8 +29,8 @@ export class HudAssets {
   /** @param {HTMLElement} layer  the HUD root; it receives the CSS variable that points at the filter */
   install(layer) {
     this._link(FONTS);
-    this._link(STYLESHEET);
-    this._link(MENU_STYLESHEET);
+    // The HUD stays hidden until its own sheets are in (B46); the web fonts may be slow or blocked and are not waited for.
+    this.gate = new StyleGate(layer, [this._link(STYLESHEET), this._link(MENU_STYLESHEET)]);
     const holder = this.doc.createElement('div');
     holder.className = 'hud-defs';
     holder.innerHTML = FILTERS;
@@ -45,6 +47,7 @@ export class HudAssets {
     link.href = href;
     this.doc.head.appendChild(link);
     this.nodes.push(link);
+    return link;
   }
 
   dispose() {
