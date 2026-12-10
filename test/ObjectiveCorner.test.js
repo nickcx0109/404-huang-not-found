@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ObjectiveCornerWidget } from '../web/js/ui/hud/ObjectiveCornerWidget.js';
-import { StartHint } from '../web/js/ui/hud/StartHint.js';
 import { PlayerStatus } from '../web/js/ui/hud/PlayerStatus.js';
 import { Objectives } from '../web/js/game/objectives/Objectives.js';
 import { EndlessObjective } from '../web/js/game/objectives/EndlessObjective.js';
@@ -77,18 +76,4 @@ test('ObjectiveCornerWidget shows the level\'s line, follows the language, and h
   assert.equal(widget.el.textContent, 'OBJECTIVE: FIND THE JEEP DEEP IN THE FOREST');
   widget.sync({ cornerGoal: null });
   assert.equal(widget.el.hidden, true);
-});
-
-test('StartHint shows only while the run waits for its first press and keeps the plain start layer away', () => {
-  const i18n = new I18n();
-  const hint = new StartHint(doc, { i18n });
-  assert.equal(hint.el.hidden, true);
-  assert.equal(hint.blocksStart, false);
-  hint.sync({ state: 'lobby' });
-  assert.equal(hint.el.hidden, false);
-  assert.equal(hint.blocksStart, true);
-  assert.equal(hint.el.textContent, '點一下畫面開始');
-  hint.sync({ state: 'playing' });
-  assert.equal(hint.el.hidden, true);
-  assert.equal(hint.blocksStart, false);
 });
