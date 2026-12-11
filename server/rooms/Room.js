@@ -105,6 +105,8 @@ export class Room {
       if (awayUntil !== null) entry.away = true;
       const hero = this.gate.heroOf(id);
       if (hero) entry.hero = hero;
+      const want = this.gate.wantOf(id);
+      if (want) entry.want = want;
       if (this.readiness.isReady(id) || (bot && this.state === RoomState.REGROUP)) entry.ready = true;
       return entry;
     });
@@ -315,6 +317,25 @@ export class Room {
     if (this.state !== RoomState.PICKING || !this.members.has(playerId)) return GateResult.CLOSED;
     const result = this.gate.pick(this, playerId, hero);
     if (result === GateResult.OK && !this.beginWhenReady()) this.announce();
+    return result;
+  }
+
+  /** A member is looking at `hero` while the room chooses; the others see it. Anything else is ignored. */
+  want(playerId, hero) {
+    if (this.state !== RoomState.PICKING || !this.members.has(playerId)) return false;
+    if (!this.gate.want(this, playerId, hero)) return false;
+    this.announce();
+    return true;
+  }
+
+  /**
+   * A member gives their hero back while the room chooses.
+   * @returns {string} a GateResult: 'ok', 'unknown' when they had none, 'closed' when the room is not choosing
+   */
+  unpick(playerId) {
+    if (this.state !== RoomState.PICKING || !this.members.has(playerId)) return GateResult.CLOSED;
+    const result = this.gate.unpick(this, playerId);
+    if (result === GateResult.OK) this.announce();
     return result;
   }
 

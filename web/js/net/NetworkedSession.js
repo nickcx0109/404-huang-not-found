@@ -39,6 +39,8 @@ export class NetworkedSession {
     this.displayIds = new Map();
     /** Player id -> the hero they picked ('A', 'B', 'C'). */
     this.heroes = new Map();
+    /** Player id -> the hero they are looking at and have not taken. */
+    this.wants = new Map();
     /** Players who said ready while the team regroups. */
     this.ready = new Set();
     if (room) this.applyRoom(room);
@@ -55,12 +57,14 @@ export class NetworkedSession {
     this.names.clear();
     this.displayIds.clear();
     this.heroes.clear();
+    this.wants.clear();
     this.ready.clear();
     for (const player of room.players ?? []) {
       if (player.ready === true) this.ready.add(player.id);
       this.names.set(player.id, player.name);
       if (player.displayId) this.displayIds.set(player.id, player.displayId);
       if (player.hero) this.heroes.set(player.id, player.hero);
+      if (player.want) this.wants.set(player.id, player.want);
     }
     return before !== undefined && before !== null && this.you !== before;
   }
@@ -176,6 +180,11 @@ export class NetworkedSession {
   /** The hero a player picked, or null (no hero select on this server, or not chosen yet). */
   heroOf(id) {
     return this.heroes.get(id) ?? null;
+  }
+
+  /** The hero a player is looking at while the team chooses, or null. */
+  wantOf(id) {
+    return this.wants.get(id) ?? null;
   }
 
   /** Has this player said ready to play again (only while the team regroups)? */

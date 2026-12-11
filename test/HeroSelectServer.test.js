@@ -43,6 +43,9 @@ test('the pick message is validated: a hero must be A, B or C', () => {
   assert.equal(parser.parse('{"t":"pick","hero":"D"}'), null);
   assert.equal(parser.parse('{"t":"pick"}'), null);
   assert.equal(parser.parse('{"t":"pick","hero":1}'), null);
+  assert.deepEqual(parser.parse('{"t":"hover","hero":"C"}'), { t: 'hover', hero: 'C' });
+  assert.equal(parser.parse('{"t":"hover","hero":"D"}'), null);
+  assert.deepEqual(parser.parse('{"t":"unpick"}'), { t: 'unpick' });
 });
 
 test('over the wire: host starts, both click the same hero, one hears hero-taken, the game begins when all have picked', () => {

@@ -208,6 +208,16 @@ export class NetClient {
     return this._send({ t: CLIENT_MESSAGES.PICK, hero });
   }
 
+  /** Tells the team which hero this player is looking at while choosing; the answer is a new `room`, if any. */
+  hover(hero) {
+    return this._send({ t: CLIENT_MESSAGES.HOVER, hero });
+  }
+
+  /** Gives the picked hero back while the team chooses; the answer is a new `room`. */
+  unpick() {
+    return this._send({ t: CLIENT_MESSAGES.UNPICK });
+  }
+
   /** 「重新開始」 after a lost game: the team goes back to its room; the answer is a `room` in state `regroup`. */
   regroup() {
     return this._send({ t: CLIENT_MESSAGES.REGROUP });

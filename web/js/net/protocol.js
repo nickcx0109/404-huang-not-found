@@ -10,6 +10,8 @@ export const CLIENT_MESSAGES = Object.freeze({
   LEAVE: 'leave',
   START: 'start',
   PICK: 'pick',
+  HOVER: 'hover',
+  UNPICK: 'unpick',
   REGROUP: 'regroup',
   READY: 'ready',
   ADD_BOT: 'add-bot',
@@ -52,13 +54,15 @@ const isList = (value, isItem) => isArray(value) && value.every((item) => isObje
 const allFinite = (record, keys) => keys.every((key) => isFiniteNumber(record[key]));
 
 /**
- * `room.players` entry: `{ id, name, displayId?, hero?, ready?, bot? }`; `hero` is the hero the player picked
+ * `room.players` entry: `{ id, name, displayId?, hero?, want?, ready?, bot? }`; `want` is the hero the player
+ * is looking at while the team chooses; `hero` is the hero the player picked
  * ('A', 'B', 'C'); `ready: true` while the team regroups after a lost game and this player is ready;
  * `bot: true` for an AI teammate's seat (G51).
  */
 const isRosterEntry = (p) => isString(p.id) && isString(p.name)
   && (p.displayId === undefined || p.displayId === null || isString(p.displayId))
   && (p.hero === undefined || p.hero === null || isString(p.hero))
+  && (p.want === undefined || p.want === null || isString(p.want))
   && (p.ready === undefined || isBoolean(p.ready))
   && (p.bot === undefined || isBoolean(p.bot));
 

@@ -43,6 +43,8 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `leave` | | 離開房間 |
 | `start` | | 只有房主（`room.host`）可以按開始，其他人會收到 `not-host`。有選角的 server（`HeroSelectGate`）第一次 `start` 讓房間進入 `picking`；房主在 `picking` 時再送一次 `start` 是「不等了」：還沒選的人拿到剩下的角色，遊戲開始 |
 | `pick` | `hero`（`A`、`B`、`C`） | 選角：只有房間在 `picking` 時有效。成功時所有人收到新的 `room`；角色已被別人選走時，只有送的人收到 `hero-taken`；不在選角階段收到 `not-picking` |
+| `hover` | `hero`（`A`、`B`、`C`） | 選角時「我正在看這位」：還沒選角的人才算，有變化時所有人收到新的 `room`（`players[].want`）；其他情況直接忽略，不回錯誤 |
+| `unpick` | | 選角時把自己的角色還回去，所有人收到新的 `room`；不在選角階段收到 `not-picking` |
 | `regroup` | | 結算畫面按「重新開始」：遊戲已經結束（全滅或過關）時，整隊回到房間（`regroup`），每個人收到新的 `room`；房間已經在 `regroup` 時只回送的人一則 `room`。遊戲還在進行收到 `not-over`（見「全滅後重來」） |
 | `ready` | `ready`（布林） | 在 `regroup` 時說自己準備好了（`true`）或取消（`false`）；所有人收到新的 `room`，全員準備好遊戲就重新開始。不在 `regroup` 收到 `not-regrouping` |
 | `add-bot` | | 房主在 lobby 加一個 AI 隊友；所有人收到新的 `room`。錯誤：`no-room`、`not-host`、`full`、`started` |
@@ -56,7 +58,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 | `t` | 欄位 | 說明 |
 |---|---|---|
-| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,ready?,bot?}]`, `level`, `state`, `botSkill`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`bot: true` 表示那個座位是 AI 隊友（G51；快照和事件沒有變，AI 在快照裡就是一般玩家，舊瀏覽器會忽略 `bot`、把它畫成一般隊友）；`picking` 時另有 `pickSeconds`（選角最多等幾秒）；`botSkill` 是房主選的 AI 身手（G80，`novice`／`normal`／`expert`，沒選過是 `normal`），每則都帶，所以後來加入或重連的人也看得到；`protocol.js` 把它當可有可無，舊 server 沒帶時瀏覽器當 `normal` |
+| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,want?,ready?,bot?}]`, `level`, `state`, `botSkill`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`bot: true` 表示那個座位是 AI 隊友（G51；快照和事件沒有變，AI 在快照裡就是一般玩家，舊瀏覽器會忽略 `bot`、把它畫成一般隊友）；`picking` 時另有 `pickSeconds`（選角最多等幾秒）；`botSkill` 是房主選的 AI 身手（G80，`novice`／`normal`／`expert`，沒選過是 `normal`），每則都帶，所以後來加入或重連的人也看得到；`protocol.js` 把它當可有可無，舊 server 沒帶時瀏覽器當 `normal` |
 | `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`server-busy`、`not-host`、`hero-taken`、`not-picking`、`not-over`、`not-regrouping`、`regrouping`、`not-bot`、`start-failed`、`server-error` | 被拒絕的原因；`not-bot` 是 `remove-bot` 指到不是 AI 的座位；`regrouping` 是房主在 `regroup` 時按了開始（要大家按準備，不能替大家開始）；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`server-busy` 是 `create` 時房間數已到 `RoomServer` 的 `maxRooms`（預設 100），不會開新房，人留在原本的房間；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
 | `pong` | `c`, `s`（server 時間 ms） | 對時 |
 | `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`, `fuel?`, `access?`, `huang?`, `focus?`，以及 HUD 用的 `goal`, `objective`, `line`, `tally`, `gauge`, `finale`, `breakSeconds` | 每秒 20 次 |
@@ -90,7 +92,8 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 - **誰決定。** server。`Room` 把「按開始到遊戲開始之間要做什麼」交給一個 `StartGate`（Strategy，`server/rooms/StartGate.js`）：預設的 `StartGate` 什麼都不做，按開始就直接開打（測試和沒有選角的用法都是這個）；`server/main.mjs` 給每個房間一個 `HeroSelectGate`，它讓房間停在 `picking`，直到每個人都選了。
 - **搶同一位。** `HeroPicks`（`web/js/game/heroes/HeroPicks.js`，純邏輯，server 和測試共用）一次只處理一則 `pick`：先到的拿到，後到的收到 `hero-taken`。兩個人同時點同一張卡，一定只有一個人拿到。
-- **改主意。** 在 `picking` 期間可以再 `pick` 別的角色，原本那位會空出來。
+- **改主意。** 在 `picking` 期間可以再 `pick` 別的角色，原本那位會空出來；也可以 `unpick` 還回去。全員選好後等 3 秒（`HERO_CONFIRM_MS`，`server/main.mjs` 設定）才開始，讓最後一個選的人也來得及取消。
+- **看得到隊友在想什麼。** 還沒選的人游標或焦點停在哪張卡就送 `hover`，每個人的名字標籤（`HeroCursors`，座位顏色：藍、黃、綠）跟著移到那張卡上方；選定後標籤填滿、卡片外框換成他的顏色。
 - **全員選好。** 最後一個人選完，server 自己開始遊戲（`Room.beginWhenReady`），不用房主再按。
 - **不等了。** 房主在 `picking` 時再送一次 `start`：還沒選的人依序拿到剩下的角色，遊戲開始。進入 `picking` 後 1.5 秒內的第二個 `start` 不算數（`FORCE_DELAY_MS`）：那是同一次按鍵（連點、按住 Enter），不然房主手滑一下，整隊就跳過選角了。
 - **有上限。** 選角最多 60 秒（`HERO_SELECT_LIMIT_MS`），時間到 `RoomServer.tick` 會呼叫 `Room.settle(now)`，沒選的人拿到剩下的角色，遊戲開始。所以不會因為房主不選也不按、或有人用舊版頁面，整隊卡住。`picking` 期間的 `room` 訊息多一個 `pickSeconds`（上限秒數），選角畫面會把它寫出來。
@@ -98,7 +101,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **有人斷線。** 房間進入 `picking` 之後，斷線會保留座位和已選角色（`Room.drop`，60 秒）。重新整理或關閉分頁時，`OnlineMode.unload` 只關閉 WebSocket。重新整理後，同一分頁會帶 token 回到原座位；房間還在選角時會回到選角畫面，已開打時會進入原本的遊戲。若玩家還沒選角，隊伍最多等到選角時限，房主也可按「不等了」提前開始。
 - **開始失敗。** 關卡載入失敗時房間回到 `lobby`，選的角色清掉，所有人收到 `start-failed`。
 - **進不來。** 房間一進入 `picking` 就不再收新成員（`started`）。
-- **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張 `HeroCard`（人像由 `HeroPortrait` 用 3D 模型的同一組零件畫出正面），只回報點擊，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。
+- **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張只有人像的 `HeroCard`，只回報玩家的動作，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。
 - **相容。** 沒有 `HeroSelectGate` 的 server 不會送 `picking`，瀏覽器端就照舊：按開始直接進遊戲，隊友模型照座位順序分配。
 - **滑鼠。** 按開始不再鎖滑鼠（要留著點角色卡）。遊戲開始時滑鼠還沒鎖的人會看到「遊戲開始／進入遊戲」，點一下就進去。
 

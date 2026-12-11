@@ -33,6 +33,8 @@ export function clientSchemas() {
     new MessageSchema('leave'),
     new MessageSchema('start'),
     new MessageSchema('pick', { hero: new ChoiceField(HERO_IDS) }),
+    new MessageSchema('hover', { hero: new ChoiceField(HERO_IDS) }),
+    new MessageSchema('unpick'),
     new MessageSchema('regroup'),
     new MessageSchema('ready', { ready: new BooleanField() }),
     new MessageSchema('add-bot'),
