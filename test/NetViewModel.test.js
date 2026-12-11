@@ -111,7 +111,8 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   assert.deepEqual([status.state, status.wave, status.kills, status.canMove], ['playing', 2, 7, true]);
   assert.deepEqual([status.goal, status.objective.seconds], ['HOLD THE GATE', 42]);
   assert.deepEqual([status.x, status.z, status.yaw], [1.5, 2.5, 0.3]);
-  assert.deepEqual(status.threats, [{ id: 'enemy-4', x: 3, z: 4 }], 'dead zombies are no threat');
+  assert.deepEqual(status.threats, [{ id: 'enemy-4', x: 3, z: 4 }, { id: 'p1', x: 1, z: 2 }],
+    'the overlay can locate teammates as well as active zombies');
   assert.equal(status.enemies, 1);
   assert.deepEqual(status.mates, [{ id: 'p1', name: 'ANN', health: 30, maxHealth: 100, down: true, pinned: false, healing: true, hero: null, order: null }]);
 

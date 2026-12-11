@@ -344,6 +344,18 @@ test('DamageOverlay lights the half of the screen a hit came from, fades, and ma
   hud.dispose();
 });
 
+test('friendly damage lights the side the teammate attacked from', () => {
+  const { events, player, session, hud, damage } = setup();
+  session.context.players.push({ id: 'mate', position: { x: -4, z: 0 },
+    damageable: { health: 100, maxHealth: 100 } });
+  player.damageable.health = 70;
+  events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: { sourceId: 'mate' }, amount: 30, health: 70 });
+  hud.updateGame(0, session);
+  assert.equal(Number(damage.side('left').el.style.opacity), 1);
+  assert.equal(damage.side('back').el.style.opacity, undefined);
+  hud.dispose();
+});
+
 test('PromptWidget shows, updates and hides a prompt sent as an event', () => {
   const { events, hud, prompt } = setup();
   const has = name => prompt.el.classList.contains(name);
