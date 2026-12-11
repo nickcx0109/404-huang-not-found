@@ -78,12 +78,13 @@ export class OnlineMode extends GameMode {
   /**
    * @param {App} app
    * @param {{client: NetClient, room: object, onLeave: (notice?: string) => void,
-   *   onRoom?: (room: object) => void, onRenamed?: (room: object) => void,
+   *   initialLook?: {yaw: number, pitch: number},
+   *   onRoom?: (room: object) => void, onRenamed?: (room: object, look: object|null) => void,
    *   onLevel?: (room: object) => void, onRegroup?: (room: object) => void}} options  `onRenamed`
    *   builds a new OnlineMode on the same client when the server gives this page another player id
    *   (a rejoin into a different slot); `onRegroup` does the same when the team regroups after a lost game
    */
-  constructor(app, { client, room, onLeave, onRoom = null, onRenamed = null, onLevel = null, onRegroup = null }) {
+  constructor(app, { client, room, onLeave, initialLook = null, onRoom = null, onRenamed = null, onLevel = null, onRegroup = null }) {
     super();
     this.app = app;
     this.client = client;
@@ -113,6 +114,7 @@ export class OnlineMode extends GameMode {
     this.screening = new OnlineScreening({ client, i18n: app.i18n });
     this.buffer = new SnapshotBuffer({ delay: 100 });
     this.reconciler = new PoseReconciler({ threshold: 1 });
+    this.awaitingInitialAim = initialLook === null;
     this.cadence = new FireCadence();
     this.specs = WeaponSpecs.standard();
     this.loadout = new RemoteLoadout(this.specs);
@@ -125,6 +127,10 @@ export class OnlineMode extends GameMode {
     player.speedMultiplier = 1;
     const spawns = app.level.spawns.players;
     player.spawnAt(spawns[Math.min(NetworkedSession.slotOf(id), spawns.length - 1)]);
+    if (initialLook) {
+      player.setLook(initialLook.yaw, initialLook.pitch);
+      player._syncCamera();
+    }
     app.game = null;
 
     const mode = this;
@@ -450,9 +456,11 @@ export class OnlineMode extends GameMode {
       player.z += offset.z;
       player.velocityX = 0;
       player.velocityZ = 0;
-      // The spawn sets the initial aim. Later corrections preserve mouse look and recoil.
-      if (offset.first) {
-        player.setLook(me.yaw, me.pitch);
+      // Only a fresh mode waiting at its spawn takes the server's aim. A reconnect
+      // resets positional placement, and the last acknowledged angles can lag behind.
+      if (offset.first && this.awaitingInitialAim) {
+        if (!player.locked) player.setLook(me.yaw, me.pitch);
+        this.awaitingInitialAim = false;
       }
       player._syncCamera();
       this.inputs.reset();
@@ -493,7 +501,8 @@ export class OnlineMode extends GameMode {
       // Everything here was built for the old id (HUD, sounds, recoil, combat): hand the client,
       // still in the team, to a fresh mode instead of patching each part.
       this.handedOff = true;
-      this.onRenamed(room);
+      const { yaw, pitch } = this.app.player;
+      this.onRenamed(room, this.awaitingInitialAim ? null : { yaw, pitch });
     }
   }
 
