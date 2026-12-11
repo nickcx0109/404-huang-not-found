@@ -260,14 +260,14 @@ test('SettingChoicePicker is a row of buttons for one setting, with a note that 
 
 import { SkillPicker } from '../web/js/ui/hud/menu/SkillPicker.js';
 
-test('SkillPicker starts on normal, saves a choice and says what each level means (G74)', () => {
+test('SkillPicker starts on normal, saves a choice and introduces each level (G74)', () => {
   const settings = settingsStore();
   const i18n = new I18n();
   const picker = new SkillPicker(fakeDoc(), settings, { i18n });
   const pressed = () => [...picker.buttons.values()].map(button => button.attributes['aria-pressed']);
   assert.deepEqual([...picker.buttons.keys()], SkillPicker.LEVELS);
   assert.deepEqual(pressed(), ['false', 'true', 'false']);
-  assert.equal(picker.note.textContent, '跟一般玩家差不多。');
+  assert.equal(picker.note.textContent, '會開槍，也會尖叫，大致上幫得上忙。');
   picker.buttons.get('expert').onclick();
   assert.equal(settings.get('aiSkill'), 'expert');
   assert.equal(picker.note.textContent, i18n.t('solo.skill.note.expert'));
