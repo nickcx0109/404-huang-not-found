@@ -1,3 +1,5 @@
+export const DEFAULT_MAX_PUSH = 2;
+
 /**
  * A zombie's reeling after being hit: stopped for a moment and pushed back. Pure numbers.
  *
@@ -11,7 +13,7 @@ export class Stagger {
    *   maxPause: longest stop (s); maxPush: most it can be pushed back at once (m);
    *   settleRate: how fast the push is spent (1/s)
    */
-  constructor({ maxPause = 0.6, maxPush = 2, settleRate = 14 } = {}) {
+  constructor({ maxPause = 0.6, maxPush = DEFAULT_MAX_PUSH, settleRate = 14 } = {}) {
     this.maxPause = maxPause;
     this.maxPush = maxPush;
     this.settleRate = settleRate;
@@ -30,18 +32,21 @@ export class Stagger {
    * @param {number} push   metres to be pushed along (dirX, dirZ), added to what is left
    * @param {number} dirX  direction of the push, away from the attacker; any length
    * @param {number} dirZ
+   * @param {number} pushLimit  optional higher cap for a particularly heavy hit
    */
-  hit(pause, push, dirX, dirZ) {
+  hit(pause, push, dirX, dirZ, pushLimit = 0) {
     if (!(pause > 0)) return;
     this.pause = Math.min(this.maxPause, Math.max(this.pause, pause));
     const length = Math.hypot(dirX, dirZ);
     if (!(push > 0) || length < 1e-9) return;
+    // A light hit cannot take away any remaining momentum from a previous heavy one.
+    const limit = Math.max(this.maxPush, pushLimit, Math.hypot(this.pushX, this.pushZ));
     this.pushX += dirX / length * push;
     this.pushZ += dirZ / length * push;
     const total = Math.hypot(this.pushX, this.pushZ);
-    if (total > this.maxPush) {
-      this.pushX *= this.maxPush / total;
-      this.pushZ *= this.maxPush / total;
+    if (total > limit) {
+      this.pushX *= limit / total;
+      this.pushZ *= limit / total;
     }
   }
 

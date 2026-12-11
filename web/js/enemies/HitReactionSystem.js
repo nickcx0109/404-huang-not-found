@@ -34,7 +34,7 @@ export class HitReactionSystem {
     entity.stagger.hit(
       reaction.pauseFor(amount, info.hitPart === 'head') * entity.stunScale,
       reaction.pushFor(amount) * entity.pushScale,
-      apart ? dx : 0, apart ? dz : -1);
+      apart ? dx : 0, apart ? dz : -1, reaction.pushLimit);
     return true;
   }
 

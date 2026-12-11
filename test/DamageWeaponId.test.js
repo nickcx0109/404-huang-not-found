@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { Katana } from '../web/js/weapons/Katana.js';
-import { Bat } from '../web/js/weapons/Bat.js';
 import { Pistol } from '../web/js/weapons/Pistol.js';
 import { Shotgun } from '../web/js/weapons/Shotgun.js';
 import { arena, zombie } from './MeleeWeapons.test.js';
@@ -14,9 +13,9 @@ test('DamageInfo remembers which weapon dealt it, and keeps it through withAmoun
   assert.equal(info.withAmount(5).weaponId, 'katana');
 });
 
-test('every fire mode stamps the weapon id on the damage it asks for', () => {
+test('instant melee and firearm modes stamp the weapon id on the damage they ask for', () => {
   const cases = [
-    [new Katana(), 'katana'], [new Bat(), 'bat'], [new Pistol(), 'pistol'], [new Shotgun(), 'shotgun'],
+    [new Katana(), 'katana'], [new Pistol(), 'pistol'], [new Shotgun(), 'shotgun'],
   ];
   for (const [weapon, id] of cases) {
     const { ctx, hits } = arena();

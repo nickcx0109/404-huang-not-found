@@ -1,8 +1,9 @@
-import { MeleeWeapon } from './MeleeWeapon.js';
+import { MeleeSweep } from './MeleeSweep.js';
+import { WindupMeleeWeapon } from './WindupMeleeWeapon.js';
 
-/** Baseball bat: the starting melee weapon. Hits the closest enemy within 2.2 m in a 90 degree arc in front. */
-export class Bat extends MeleeWeapon {
-  constructor(fireMode) {
-    super({ id: 'bat', damage: 45, range: 2.2, arcDegrees: 90, cooldownSeconds: 0.6, fireMode });
+/** The starting melee weapon trades speed and reach for a heavy shove. */
+export class Bat extends WindupMeleeWeapon {
+  constructor(fireMode = new MeleeSweep(4)) {
+    super({ id: 'bat', damage: 110, range: 2.3, arcDegrees: 110, windupSeconds: 0.7, cooldownSeconds: 0.35, fireMode });
   }
 }
