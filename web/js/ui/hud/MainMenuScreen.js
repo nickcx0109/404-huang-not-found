@@ -3,7 +3,7 @@ import { MenuEntry } from './menu/MenuEntry.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
- * The first screen: the game's name, the level's goal and one MenuEntry per action,
+ * The first screen: the game's name, its tagline and one MenuEntry per action,
  * all in the left column so the key art on the right stays in view.
  */
 export class MainMenuScreen extends MenuScreen {
@@ -25,15 +25,9 @@ export class MainMenuScreen extends MenuScreen {
     this.setTitle(i18n.t('menu.title'));
     this.profile = profile;
     this.shortcuts = shortcuts;
-    this.goal = this.part('p', 'hud-screen-summary');
-    this.goal.textContent = i18n.t('menu.summary');
-    this._statusGoal = null;
-    this.profileEl = null;
-    if (profile) {
-      this.profileEl = this.part('p', 'hud-menu-profile');
-      this._updateProfile();
-      this._unsubscribe.push(profile.onChange(() => this._updateProfile()));
-    }
+    // The menu stands for the whole game: the level behind it does not put its objective here.
+    this.tagline = this.part('p', 'hud-screen-summary');
+    this.tagline.textContent = i18n.t('menu.summary');
     const buttons = this.part('div', 'hud-menu-actions');
     this.entries = [];
     for (const action of actions) {
@@ -78,16 +72,9 @@ export class MainMenuScreen extends MenuScreen {
     return taken;
   }
 
-  sync(status) {
-    this._statusGoal = status.goal;
-    const goal = this.i18n.t(status.goal ?? 'menu.summary');
-    if (this.goal.textContent !== goal) this.goal.textContent = goal;
-    this._updateProfile();
-  }
-
   retranslate() {
     this.setTitle(this.i18n.t('menu.title'));
-    this.goal.textContent = this.i18n.t(this._statusGoal ?? 'menu.summary');
+    this.tagline.textContent = this.i18n.t('menu.summary');
     this._updateProfile();
     for (const entry of this.entries) entry.retranslate(this.i18n);
   }

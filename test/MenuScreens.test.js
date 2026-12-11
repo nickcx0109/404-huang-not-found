@@ -147,10 +147,10 @@ test('MainMenuScreen sets the name in two parts and has one entry per action', (
   assert.equal(screen.el.attributes['aria-label'], '404 HUANG NOT FOUND');
   assert.deepEqual(screen.entries.map(entry => entry.label.textContent), ['單人模式', '設定']);
   screen.sync({ goal: 'HOLD THE GATE UNTIL THE LOCK OPENS' });
-  assert.equal(screen.goal.textContent, '守住大門直到門鎖解除');
+  assert.equal(screen.tagline.textContent, '撐過屍潮', 'not the objective of the level behind the menu');
   i18n.setLocale('en');
   assert.deepEqual(screen.entries.map(entry => entry.label.textContent), ['Solo Play', 'Settings']);
-  assert.equal(screen.goal.textContent, 'HOLD THE GATE UNTIL THE LOCK OPENS');
+  assert.equal(screen.tagline.textContent, 'SURVIVE THE WAVES');
 });
 
 test('MenuHud shows the Esc hint only where there is a way back', () => {
