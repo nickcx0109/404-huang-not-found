@@ -83,6 +83,7 @@ export const en = Object.freeze({
   'settings.tab.controls': 'Controls',
   'settings.tab.audio': 'Audio',
   'settings.tab.video': 'Video',
+  'settings.name': 'Name',
   'settings.language': 'Language',
   'settings.language.zh-TW': '繁體中文',
   'settings.language.en': 'English',

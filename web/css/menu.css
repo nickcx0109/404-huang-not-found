@@ -822,6 +822,17 @@
   text-align: start;
 }
 .hud-controls-sheet__keys { display: inline-flex; flex-wrap: wrap; gap: 0.3em; }
+.hud-settings-name {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.3em 0.5em;
+  color: var(--bone);
+  background: #17130f;
+  border: 1px solid var(--ash);
+  font: 1em var(--type);
+}
+.hud-settings-name-error { margin: 0; text-align: start; }
+.hud-settings-name-error:empty { display: none; }
 .hud-settings-panel .hud-settings-note { margin: 0.4em 0 0; font-size: 0.9em; color: rgba(216, 210, 196, 0.7); }
 
 /* ---- narrow and short windows --------------------------------------------- */

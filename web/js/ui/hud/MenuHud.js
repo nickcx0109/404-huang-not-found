@@ -63,7 +63,7 @@ export class MenuHud extends HudWidget {
     // The chapter select is for demos and development: no entry or key hint leads there.
     const shortcuts = chapters ? [{ sequence: new SecretKeySequence(), activate: () => this.go('chapters') }] : [];
     this.register('main', new MainMenuScreen(doc, actions, { i18n, shortcuts }));
-    this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n }));
+    this.register('settings', new SettingsScreen(doc, back, settings, qualityOverride, { i18n, profile }));
     if (soloSquad) {
       this.register('solo', new SoloSetupScreen(doc, { settings: soloSquad.settings, onStart: soloStart, onBack: back, i18n }));
     }

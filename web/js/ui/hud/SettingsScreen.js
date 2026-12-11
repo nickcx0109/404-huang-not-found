@@ -2,6 +2,7 @@ import { MenuScreen } from './MenuScreen.js';
 import { SENSITIVITY } from '../../core/Settings.js';
 import { TabStrip } from './menu/TabStrip.js';
 import { ControlsSheet } from './menu/ControlsSheet.js';
+import { NameRow } from './menu/NameRow.js';
 import { SensitivityScale } from './logic/SensitivityScale.js';
 import { I18n } from '../../i18n/I18n.js';
 
@@ -16,10 +17,10 @@ const TABS = Object.freeze([
 /**
  * Settings in four pages (一般、操作、音訊、畫面) under one TabStrip. Every control writes its
  * setting at once and follows the setting when it changes elsewhere. Used by the main menu and
- * by the pause screen.
+ * by the pause screen. Given a PlayerProfile, the 一般 page also renames the player.
  */
 export class SettingsScreen extends MenuScreen {
-  constructor(doc, back, settings, qualityOverride = null, { i18n = I18n.default } = {}) {
+  constructor(doc, back, settings, qualityOverride = null, { i18n = I18n.default, profile = null } = {}) {
     super(doc, i18n.t('settings.title'));
     this.i18n = i18n;
     this.settings = settings;
@@ -59,6 +60,8 @@ export class SettingsScreen extends MenuScreen {
         output.textContent = format(value);
       });
     };
+
+    this.nameRow = profile ? new NameRow(doc, profile, { i18n }).mount(page) : null;
 
     // Language setting
     const language = row('settings.language', 'select');
@@ -118,6 +121,7 @@ export class SettingsScreen extends MenuScreen {
     this.setTitle(this.i18n.t('settings.title'));
     this.tabs.retranslate();
     this.controlsSheet.retranslate();
+    this.nameRow?.retranslate();
     for (const { span, key } of this._labels) {
       span.textContent = this.i18n.t(key);
     }
@@ -138,6 +142,7 @@ export class SettingsScreen extends MenuScreen {
   dispose() {
     this.tabs.dispose();
     this.controlsSheet.dispose();
+    this.nameRow?.dispose();
     super.dispose();
   }
 }

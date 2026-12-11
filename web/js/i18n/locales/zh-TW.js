@@ -83,6 +83,7 @@ export const zhTW = Object.freeze({
   'settings.tab.controls': '操作',
   'settings.tab.audio': '音訊',
   'settings.tab.video': '畫面',
+  'settings.name': '名字',
   'settings.language': '語言',
   'settings.language.zh-TW': '繁體中文',
   'settings.language.en': 'English',
