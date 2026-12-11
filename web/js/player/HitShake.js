@@ -9,9 +9,8 @@ const DEGREES = Math.PI / 180;
  * has a `shake`, the view dips and rings back to rest like a damped spring, starting only after the hit
  * stop (`freeze`), so the weapon stops first and the screen answers a moment later. Weapons whose
  * reaction has no shake (most guns) do nothing here.
- * Whoever owns the camera applies `update`'s result (radians to add this
- * frame; over a whole shake they add up to zero, so the aim ends where it began). Client only: nothing
- * about it touches the simulation, so single player and online feel the same.
+ * The camera uses the current spring offsets for rendering, so pitch limits and a second blow
+ * cannot leave a change to the player's aim.
  */
 export class HitShake {
   /**
@@ -42,7 +41,7 @@ export class HitShake {
     return true;
   }
 
-  /** @returns {{pitch: number, yaw: number}} radians to add to the view this frame (reused object) */
+  /** @returns {{pitch: number, yaw: number}} current view offsets in radians (reused object) */
   update(dt) {
     this.clock += dt;
     for (let index = this.waiting.length - 1; index >= 0; index--) {
@@ -59,7 +58,7 @@ export class HitShake {
     return out;
   }
 
-  /** Steps one damped spring exactly (stable for any dt) and returns how far it moved. */
+  /** Steps one damped spring exactly (stable for any dt) and returns its current offset. */
   _advance(spring, dt) {
     if (spring.x === 0 && spring.v === 0) return 0;
     const w = this.omega;
@@ -68,7 +67,6 @@ export class HitShake {
     const decay = Math.exp(-z * w * dt);
     const cos = Math.cos(wd * dt);
     const sin = Math.sin(wd * dt);
-    const before = spring.x;
     const x = decay * (spring.x * cos + ((spring.v + z * w * spring.x) / wd) * sin);
     const v = decay * (spring.v * cos - ((w * w * spring.x + z * w * spring.v) / wd) * sin);
     spring.x = x;
@@ -76,9 +74,9 @@ export class HitShake {
     if (Math.abs(x) < 1e-6 && Math.abs(v) < 1e-4) {
       spring.x = 0;
       spring.v = 0;
-      return -before;
+      return 0;
     }
-    return x - before;
+    return x;
   }
 
   dispose() {

@@ -65,6 +65,8 @@ export class PlayerController {
     this.lookScale = 1;
     /** Something that changes the shown view after the usual one is set (DownedCamera); null shows it as is. */
     this.viewPose = null;
+    this._shakePitch = 0;
+    this._shakeYaw = 0;
     /** Called once each time the stamina runs dry (the gasp sound hangs on this). */
     this.onExhausted = null;
 
@@ -223,9 +225,20 @@ export class PlayerController {
     this.viewPose?.limitLook(this);
   }
 
+  setViewShake(pitch, yaw) {
+    if (pitch === this._shakePitch && yaw === this._shakeYaw) return;
+    this._shakePitch = pitch;
+    this._shakeYaw = yaw;
+    this._syncCamera();
+  }
+
   _syncCamera() {
     this.camera.position.set(this.x, this.options.eyeHeight + this.footing.y + this.footing.eyeLag, this.z);
-    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    const rotation = this.camera.rotation;
+    rotation.set(this.pitch, this.yaw, 0);
     this.viewPose?.apply(this.camera, this);
+    if (this._shakePitch || this._shakeYaw) {
+      rotation.set(clampPlayerPitch(rotation.x + this._shakePitch), rotation.y + this._shakeYaw, rotation.z);
+    }
   }
 }

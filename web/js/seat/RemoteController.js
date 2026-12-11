@@ -1,5 +1,6 @@
 /** Shared by the server (SessionRoomGame) and single-player AI seats (G70). */
 import { PLAYER_BODY } from '../player/PlayerBody.js';
+import { writeAimDirection } from '../player/AimDirection.js';
 import { clampPlayerPitch } from '../player/PlayerPitch.js';
 import { PLAYER_SPEED } from '../player/PlayerSpeed.js';
 import { Stamina, STAMINA } from '../player/Stamina.js';
@@ -206,13 +207,10 @@ export class RemoteController {
 
   /** Writes this player's view ray into `aim` ({origin, direction}), from the eyes along yaw/pitch. */
   aimInto(aim) {
-    const cosPitch = Math.cos(this.pitch);
     aim.origin.x = this.x;
     aim.origin.y = this.y + this.body.eyeHeight;
     aim.origin.z = this.z;
-    aim.direction.x = -Math.sin(this.yaw) * cosPitch;
-    aim.direction.y = Math.sin(this.pitch);
-    aim.direction.z = -Math.cos(this.yaw) * cosPitch;
+    writeAimDirection(aim.direction, this.yaw, this.pitch);
     return aim;
   }
 }

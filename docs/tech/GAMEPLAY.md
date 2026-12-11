@@ -186,7 +186,7 @@ classDiagram
 | Strategy／Registry（受擊反應） | `HitReactions` 依武器 id（沒有就依傷害種類）查出一個 `HitReaction`：停頓、推開、身體後仰、頭往後甩、停格、鏡頭晃動各多少。和 `SlashStyles` 一樣，加武器只多一行 `register`，武器類別裡沒有 `if` |
 | Observer（G31） | `HitReactionSystem` 聽 `ENTITY_DAMAGED` 啟動殭屍的 `Stagger`；`BloodOnHit` 聽同一個事件噴血；`HitShake`、`HitStop` 聽自己這位玩家打出去的傷害 |
 | Observer（G46） | `AutoReload` 聽 `WEAPON_FIRED`，彈匣打空且備彈未盡就送 `RELOAD_REQUESTED`；`GameSession` 建立並在 `dispose()` 取消，所以單機和 server 都有，client 預測的槍聲（`predicted`）不算 |
-| Composite（視角） | `ViewKicks` 把 `RecoilKick`、`HitShake` 疊成一個 `update(dt)` 給 `PlayerCombat`，之後再加一種晃動不用改 PlayerCombat |
+| Composite（視角） | `ViewKicks` 把暫時的鏡頭偏移（如 `HitShake`）疊成一個 `update(dt)` 給 `PlayerCombat`。`RecoilKick` 直接改變玩家的瞄準角度 |
 | Object Pool（血） | `BloodSpray` 的粒子和血跡用固定大小的池，滿了就重用最舊的，上限固定 |
 
 ## 事件清單

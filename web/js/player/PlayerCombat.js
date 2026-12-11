@@ -1,5 +1,5 @@
-import * as THREE from 'three';
 import { EVENTS } from '../game/events.js';
+import { writeAimDirection } from './AimDirection.js';
 import { WeaponTrigger } from '../weapons/WeaponTrigger.js';
 import { RecoilKick } from './RecoilKick.js';
 
@@ -19,7 +19,6 @@ export class PlayerCombat {
     this.camera = camera;
     this.context = ctx;
     this.ownerId = ownerId;
-    this._direction = new THREE.Vector3();
     this._ownerRequest = Object.freeze({ ownerId });
     this.trigger = new WeaponTrigger(ctx, ownerId);
     this._onMouseDown = event => {
@@ -82,22 +81,16 @@ export class PlayerCombat {
   updateAim() {
     const aim = this.context.aim;
     const position = this.camera.position;
-    this.camera.getWorldDirection(this._direction);
     aim.origin.x = position.x;
     aim.origin.y = position.y;
     aim.origin.z = position.z;
-    aim.direction.x = this._direction.x;
-    aim.direction.y = this._direction.y;
-    aim.direction.z = this._direction.z;
+    writeAimDirection(aim.direction, this.controller.yaw, this.controller.pitch);
   }
 
   update(dt = 0) {
     if (this.viewKicks) {
-      const turn = this.viewKicks.update(dt);
-      if (turn.pitch !== 0 || turn.yaw !== 0) {
-        this.controller.nudge(turn.pitch, turn.yaw);
-        this.controller._syncCamera();
-      }
+      const shake = this.viewKicks.update(dt);
+      this.controller.setViewShake(shake.pitch, shake.yaw);
     }
     this.scopeView?.update(dt);
     this.updateAim();
@@ -110,6 +103,7 @@ export class PlayerCombat {
     window.removeEventListener('wheel', this._onWheel);
     this.recoil.dispose();
     this.viewKicks?.dispose();
+    this.controller.setViewShake(0, 0);
     window.removeEventListener('mousedown', this._onMouseDown);
     window.removeEventListener('contextmenu', this._onContextMenu);
     window.removeEventListener('mouseup', this._onMouseUp);

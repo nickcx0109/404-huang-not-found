@@ -1,5 +1,5 @@
 /**
- * Combines recovering camera shakes so PlayerCombat can apply their per-frame turns together.
+ * Combines the current offsets of recovering camera shakes.
  */
 export class ViewKicks {
   /** @param {...{update(dt: number): {pitch: number, yaw: number}, dispose(): void}} kicks */
