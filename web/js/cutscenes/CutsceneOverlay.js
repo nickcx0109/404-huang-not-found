@@ -71,6 +71,11 @@ export class CutsceneOverlay {
     this.skipHint.show();
   }
 
+  /** Other words for the hint, and a line above it (a team: who has asked to skip). */
+  setSkipText(text, note = '') {
+    this.skipHint.setText(text, note);
+  }
+
   /**
    * Shows the "click to play" prompt. Browsers only start sound from a click or
    * key press, so `onGesture` runs synchronously inside that event.

@@ -12,6 +12,8 @@ export const CLIENT_MESSAGES = Object.freeze({
   PICK: 'pick',
   HOVER: 'hover',
   UNPICK: 'unpick',
+  SKIP: 'skip',
+  WATCHED: 'watched',
   REGROUP: 'regroup',
   READY: 'ready',
   ADD_BOT: 'add-bot',
@@ -57,13 +59,15 @@ const allFinite = (record, keys) => keys.every((key) => isFiniteNumber(record[ke
  * `room.players` entry: `{ id, name, displayId?, hero?, want?, ready?, bot? }`; `want` is the hero the player
  * is looking at while the team chooses; `hero` is the hero the player picked
  * ('A', 'B', 'C'); `ready: true` while the team regroups after a lost game and this player is ready;
- * `bot: true` for an AI teammate's seat (G51).
+ * `bot: true` for an AI teammate's seat (G51); `skipped` / `watched` only while the team watches the opening.
  */
 const isRosterEntry = (p) => isString(p.id) && isString(p.name)
   && (p.displayId === undefined || p.displayId === null || isString(p.displayId))
   && (p.hero === undefined || p.hero === null || isString(p.hero))
   && (p.want === undefined || p.want === null || isString(p.want))
   && (p.ready === undefined || isBoolean(p.ready))
+  && (p.skipped === undefined || isBoolean(p.skipped))
+  && (p.watched === undefined || isBoolean(p.watched))
   && (p.bot === undefined || isBoolean(p.bot));
 
 /**
@@ -119,7 +123,8 @@ const SERVER_SHAPES = Object.freeze({
     && m.players.some((player) => player.id === m.you) && isString(m.level) && isString(m.state)
     && (m.host === undefined || m.host === null || isString(m.host))
     && (m.token === undefined || m.token === null || isString(m.token))
-    && (m.botSkill === undefined || isString(m.botSkill)),
+    && (m.botSkill === undefined || isString(m.botSkill))
+    && (m.cutscene === undefined || isString(m.cutscene)),
   [SERVER_MESSAGES.ERROR]: (m) => isString(m.code),
   [SERVER_MESSAGES.PONG]: (m) => isFiniteNumber(m.c) && isFiniteNumber(m.s),
   [SERVER_MESSAGES.SNAPSHOT]: (m) => isFiniteNumber(m.tick) && isFiniteNumber(m.time) && isFiniteNumber(m.ack)

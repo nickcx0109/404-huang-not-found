@@ -218,6 +218,16 @@ export class NetClient {
     return this._send({ t: CLIENT_MESSAGES.UNPICK });
   }
 
+  /** Ask to skip the opening the team is watching. */
+  skipCutscene() {
+    return this._send({ t: CLIENT_MESSAGES.SKIP });
+  }
+
+  /** This page has finished showing the opening. */
+  watched() {
+    return this._send({ t: CLIENT_MESSAGES.WATCHED });
+  }
+
   /** 「重新開始」 after a lost game: the team goes back to its room; the answer is a `room` in state `regroup`. */
   regroup() {
     return this._send({ t: CLIENT_MESSAGES.REGROUP });

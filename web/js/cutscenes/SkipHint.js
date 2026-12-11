@@ -32,6 +32,8 @@ export class SkipHint {
     this.element = document.createElement('div');
     this.element.className = 'cs-skip';
     this.element.hidden = true;
+    this.note = document.createElement('span');
+    this.note.className = 'cs-skip-note';
     this.label = document.createElement('span');
     this.label.textContent = text;
     const track = document.createElement('span');
@@ -39,12 +41,17 @@ export class SkipHint {
     this.fill = document.createElement('span');
     this.fill.className = 'cs-skip-fill';
     track.append(this.fill);
-    this.element.append(this.label, track);
+    this.element.append(this.note, this.label, track);
   }
 
   /** Appears, and from now on the key can be held. */
   show() {
     this.element.hidden = false;
+  }
+
+  setText(text, note = '') {
+    this.label.textContent = text;
+    this.note.textContent = note;
   }
 
   press() {

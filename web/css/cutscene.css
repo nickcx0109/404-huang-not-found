@@ -205,6 +205,9 @@
 }
 .cs-skip[hidden] { display: none; }
 .cs-skip.cs-charging { opacity: 0.85; }
+/* a teammate has asked to skip: that is news, so the corner is no longer faint */
+.cs-skip:has(.cs-skip-note:not(:empty)) { opacity: 0.9; }
+.cs-skip-note:empty { display: none; }
 .cs-skip-track {
   height: 2px;
   overflow: hidden;

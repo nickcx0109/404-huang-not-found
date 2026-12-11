@@ -375,6 +375,9 @@ export const en = Object.freeze({
 
   // Cutscenes
   'cutscene.skip': 'Hold Space to skip',
+  'cutscene.voted': 'You asked to skip',
+  'cutscene.skipped': '{names} skipped',
+  'cutscene.waiting': 'Waiting for {names}',
   'cutscene.clickToPlay': 'Click to play',
   'cutscene.gateHint': 'Hold Space to skip once it plays',
   'cutscene.videoFailed': 'Video cannot be played',

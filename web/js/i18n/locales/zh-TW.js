@@ -375,6 +375,9 @@ export const zhTW = Object.freeze({
 
   // Cutscenes
   'cutscene.skip': '長按空白鍵跳過',
+  'cutscene.voted': '已投跳過，等隊友',
+  'cutscene.skipped': '{names} 已跳過',
+  'cutscene.waiting': '等 {names} 看完',
   'cutscene.clickToPlay': '點一下播放',
   'cutscene.gateHint': '播放中長按空白鍵可跳過',
   'cutscene.videoFailed': '影片無法播放',

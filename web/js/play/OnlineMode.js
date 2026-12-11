@@ -53,6 +53,7 @@ import { installAudio } from '../audio/installAudio.js';
 import { NeverPausePolicy } from '../audio/NeverPausePolicy.js';
 import { RemoteEnemyViews } from './RemoteEnemyViews.js';
 import { RemotePlayerViews } from './RemotePlayerViews.js';
+import { OnlineScreening } from './OnlineScreening.js';
 
 /** Error codes after which the team room is back to waiting for start (NETWORK.md). */
 const START_REFUSALS = new Set(['start-failed', 'not-host']);
@@ -109,6 +110,8 @@ export class OnlineMode extends GameMode {
     const now = () => performance.now() / 1000;
     this.now = now;
     this.view = new NetworkedSession({ you: id, room });
+    /** The chapter's opening, while the room watches it. */
+    this.screening = new OnlineScreening({ client, i18n: app.i18n });
     this.buffer = new SnapshotBuffer({ delay: 100 });
     this.reconciler = new PoseReconciler({ threshold: 1 });
     this.cadence = new FireCadence();
@@ -195,7 +198,7 @@ export class OnlineMode extends GameMode {
         && this.view.room?.players.some(p => p.id === ownerId && !p.away)
         ? this.view.sampled?.players.find(p => p.id === ownerId) ?? null : null,
       teammates: () => this.view.connection === 'open' ? this.view.sampled?.players ?? [] : [],
-      music: { level: app.level.name, state: () => this.view.state,
+      music: { level: app.level.name, state: () => this.view.state, cutscene: () => this.screening.running,
         down: () => { const me = this.view.local; return Boolean(me && (me.downed || !me.alive)); } } });
     app.gameViews = [];
     this.staminaCues = new StaminaCues(player, events, id);
@@ -266,6 +269,8 @@ export class OnlineMode extends GameMode {
       events.on(EVENTS.MENU_REQUESTED, () => this.leave()),
     ];
     if (app.options.debug) this._installDebug();
+    // A page that comes back to a team in the middle of the opening watches it too.
+    this.screening.sync(room);
   }
 
   get canMove() {
@@ -410,7 +415,7 @@ export class OnlineMode extends GameMode {
       return;
     }
     // The game began (maybe started by a teammate): offer the click that takes the mouse.
-    this.hud.setStartVisible(!app.player.locked);
+    this.hud.setStartVisible(state !== 'cutscene' && !app.player.locked);
   }
 
   /**
@@ -475,6 +480,7 @@ export class OnlineMode extends GameMode {
       return;
     }
     const renamed = this.view.applyRoom(room);
+    this.screening.sync(room);
     if (!this.view.latest) this.playerViews.setRoster(room.players);
     if (this.view.connection === 'reconnecting') {
       // Back in the seat after a dropped connection: the server restarted our input acks and
@@ -503,6 +509,7 @@ export class OnlineMode extends GameMode {
       // The automatic rejoin was refused (the room is gone or the game went on without us).
       this.view.connection = 'lost';
       this.view.notice = code;
+      this.screening.stop();
       this.client.disconnect();
       return;
     }
@@ -518,6 +525,7 @@ export class OnlineMode extends GameMode {
     } else if (state === 'closed' && this.view.connection !== 'lost') {
       this.view.connection = 'lost';
       this.view.notice = this.view.notice ?? 'connection-lost';
+      this.screening.stop();
     }
     if (this.view.connection !== 'open' && document.pointerLockElement) document.exitPointerLock();
   }
@@ -580,6 +588,7 @@ export class OnlineMode extends GameMode {
       else this.client.leave();
     }
     this.ctx.session.disposed = true;
+    this.screening.stop();
     for (const unsubscribe of this._unsubscribe) unsubscribe();
     this.flowMirror?.dispose();
     this.app.events.emit(EVENTS.PROMPT_CHANGED, { id: 'online-level-flow', text: null });

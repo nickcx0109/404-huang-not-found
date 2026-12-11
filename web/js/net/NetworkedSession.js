@@ -5,7 +5,7 @@ const MOVING_STATES = new Set(['playing', 'wave-break']);
 /** States whose result screen offers RESTART (online: the team regroups) and the main menu. */
 const RESULT_STATES = new Set(['game-over', 'victory']);
 /** The page's state, before any snapshot of the game, for each room state the server names. */
-const ROOM_STATES = new Map([['picking', 'hero-select'], ['playing', 'starting'], ['regroup', 'team-regroup']]);
+const ROOM_STATES = new Map([['picking', 'hero-select'], ['watching', 'cutscene'], ['playing', 'starting'], ['regroup', 'team-regroup']]);
 
 /**
  * What an online client knows about the game, in the shape the HUD and the views read instead
@@ -13,7 +13,8 @@ const ROOM_STATES = new Map([['picking', 'hero-select'], ['playing', 'starting']
  * player's own numbers) and the delayed, interpolated one (for drawing everyone else).
  *
  * `state` is the server's game state once snapshots arrive; before that it is 'team-lobby'
- * (waiting in the team room), 'hero-select' (start pressed, everyone picks a hero), 'team-regroup'
+ * (waiting in the team room), 'hero-select' (start pressed, everyone picks a hero), 'cutscene'
+ * (the team watches the chapter's opening), 'team-regroup'
  * (the team lost, came back to its room and says ready to play the level again) or 'starting'
  * (the game is about to begin, no snapshot yet).
  * A view-model only: it changes nothing on the server and holds no DOM.
