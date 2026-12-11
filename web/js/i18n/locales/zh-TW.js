@@ -69,13 +69,11 @@ export const zhTW = Object.freeze({
   'corner.ch3': '目標：收集油桶到貨梯',
   'corner.ch3_2f': '目標：找到權限卡搭電梯上樓',
   'corner.ch3_roof': '目標：解決巨大殭屍',
-  'menu.profileId': '玩家 ID：{id}',
 
   // Profile Setup
   'profile.title': '建立玩家檔案',
   'profile.prompt': '第一次進入遊戲，請輸入你的名字',
   'profile.namePlaceholder': '輸入你的名字',
-  'profile.preview': '你的遊戲 ID：{id}',
   'profile.confirm': '進入主選單',
   'profile.emptyName': '請輸入有效的名字。',
 
@@ -156,13 +154,9 @@ export const zhTW = Object.freeze({
 
   // Multiplayer Lobby
   'online.title': '多人模式',
-  'online.heading': '多人連線（最多 3 人）',
-  'online.namePlaceholder': '你的名字',
   'online.createTeam': '建立隊伍',
   'online.codePlaceholder': '隊伍編號',
   'online.joinTeam': '加入隊伍',
-  'online.nameLabel': '你的名字',
-  'online.nameNote': '隊友會看到這個名字，沒填就顯示 {fallback}。',
   'online.create.title': '我要開隊',
   'online.create.note': '你當房主，拿到四碼編號再傳給隊友。',
   'online.or': '或',

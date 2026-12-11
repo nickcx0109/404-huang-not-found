@@ -99,10 +99,9 @@ export class TeamRoomScreen extends ScreenWidget {
     };
   }
 
-  /** One player as a sentence (read by screen readers): the game ID or name, then who hosts and who you are. */
+  /** One player as a sentence (read by screen readers): the name, then who hosts and who you are. */
   static label(player, i18n = I18n.default) {
-    const display = player.displayId || player.name;
-    return display + (player.bot ? i18n.t('team.botSuffix') : '') + (player.host ? i18n.t('team.hostSuffix') : '')
+    return player.name + (player.bot ? i18n.t('team.botSuffix') : '') + (player.host ? i18n.t('team.hostSuffix') : '')
       + (player.you ? i18n.t('team.youSuffix') : '');
   }
 

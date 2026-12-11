@@ -10,11 +10,11 @@ export class MainMenuScreen extends MenuScreen {
   /**
    * @param {Document} doc
    * @param {Array<object>} actions  one MenuEntry each
-   * @param {{i18n?: I18n, profile?: PlayerProfile|null,
+   * @param {{i18n?: I18n,
    *   shortcuts?: Array<{sequence: {press(event): boolean, reset(): void}, activate: () => void}>}} [options]
    *   shortcuts: hidden key sequences (SecretKeySequence) and what they open; nothing on screen shows them
    */
-  constructor(doc, actions, { i18n = I18n.default, profile = null, shortcuts = [] } = {}) {
+  constructor(doc, actions, { i18n = I18n.default, shortcuts = [] } = {}) {
     super(doc, i18n.t('menu.title'));
     this.i18n = i18n;
     this.el.classList.add('hud-main-menu');
@@ -23,7 +23,6 @@ export class MainMenuScreen extends MenuScreen {
     this.titleCode = this.part('span', 'hud-title-code', this.titleEl);
     this.titleName = this.part('span', 'hud-title-name', this.titleEl);
     this.setTitle(i18n.t('menu.title'));
-    this.profile = profile;
     this.shortcuts = shortcuts;
     // The menu stands for the whole game: the level behind it does not put its objective here.
     this.tagline = this.part('p', 'hud-screen-summary');
@@ -53,7 +52,6 @@ export class MainMenuScreen extends MenuScreen {
   }
 
   enter() {
-    this._updateProfile();
     for (const shortcut of this.shortcuts) shortcut.sequence.reset();
     super.enter();
   }
@@ -75,20 +73,11 @@ export class MainMenuScreen extends MenuScreen {
   retranslate() {
     this.setTitle(this.i18n.t('menu.title'));
     this.tagline.textContent = this.i18n.t('menu.summary');
-    this._updateProfile();
     for (const entry of this.entries) entry.retranslate(this.i18n);
   }
 
   dispose() {
     for (const entry of this.entries) entry.dispose();
     super.dispose();
-  }
-
-  _updateProfile() {
-    if (!this.profileEl || !this.profile) return;
-    const id = this.profile.displayId;
-    this.profileEl.hidden = !id;
-    const text = id ? this.i18n.t('menu.profileId', { id }) : '';
-    if (this.profileEl.textContent !== text) this.profileEl.textContent = text;
   }
 }

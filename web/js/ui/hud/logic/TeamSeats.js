@@ -24,7 +24,7 @@ export class TeamSeats {
       seats.push({
         slot: index + 1,
         state: !player ? 'empty' : player.you ? 'you' : 'mate',
-        name: player ? String(player.displayId || player.name || '') : '',
+        name: player ? String(player.name || '') : '',
         host: Boolean(player?.host),
         ready: Boolean(player?.ready),
         id: player?.id ?? null,

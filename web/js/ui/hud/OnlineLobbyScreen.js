@@ -6,8 +6,8 @@ import { ChapterChoice } from './logic/ChapterChoice.js';
 import { ChapterPicker } from './menu/ChapterPicker.js';
 
 /**
- * The multiplayer entry. On top it shows who you will be in the room (the name and, with a
- * PlayerProfile, the #1234 tag of the game ID); under it the two ways in stand side by side: 「我要開隊」 with 「建立隊伍」, and
+ * The multiplayer entry. You go in under your profile's name (nothing to type here); the two ways
+ * in stand side by side: 「我要開隊」 with 「建立隊伍」, and
  * 「我有編號」 with a 4-character code field and 「加入隊伍」. One status line under both says what
  * the server is doing or why it said no. What the buttons do is set with `onTeam`.
  */
@@ -24,22 +24,6 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.names = names;
     this.profile = profile;
     const team = this.part('div', 'hud-net');
-    this.heading = this.part('p', 'hud-net-label', team);
-    this.heading.textContent = i18n.t('online.heading');
-    const row = this.part('div', 'hud-net-row hud-net-identity', team);
-    this.nameLabel = this.part('span', 'hud-net-field-label', row);
-    this.nameInput = this._input(row, 'hud-net-name', i18n.t('online.namePlaceholder'), 24);
-    this.nameInput.value = profile ? profile.name : (names?.load() ?? '');
-    this.tagEl = null;
-    if (profile) {
-      this.tagEl = this.part('span', 'hud-net-tag', row);
-      this.tagEl.textContent = '#' + profile.tag;
-      this._unsubscribe.push(profile.onChange(() => {
-        this.nameInput.value = profile.name;
-        this.tagEl.textContent = '#' + profile.tag;
-      }));
-    }
-    this.nameNote = this.part('p', 'hud-net-note', team);
     const choices = this.part('div', 'hud-net-choices', team);
     this.createChoice = this._choice(choices);
     this.chapter = new ChapterChoice(chapters, level);
@@ -74,9 +58,7 @@ export class OnlineLobbyScreen extends MenuScreen {
 
   retranslate() {
     this.setTitle(this.i18n.t('online.title'));
-    this.heading.textContent = this.i18n.t('online.heading');
     this.picker.retranslate();
-    this.nameInput.setAttribute('aria-label', this.i18n.t('online.namePlaceholder'));
     this.createButton.textContent = this.i18n.t('online.createTeam');
     this.codeInput.placeholder = this.i18n.t('online.codePlaceholder');
     this.codeInput.setAttribute('aria-label', this.i18n.t('online.codePlaceholder'));
@@ -86,14 +68,9 @@ export class OnlineLobbyScreen extends MenuScreen {
     this._describe();
   }
 
-  /** The words that explain the screen: who you are in the room and what each way in does. */
+  /** The words that explain what each way in does. */
   _describe() {
     const t = key => this.i18n.t(key);
-    const fallback = this.profile?.fallback ?? this.names?.fallback ?? 'PLAYER';
-    this.nameLabel.textContent = t('online.nameLabel');
-    // The empty field shows the name you get without typing one.
-    this.nameInput.placeholder = fallback;
-    this.nameNote.textContent = this.i18n.t('online.nameNote', { fallback });
     this.createChoice.title.textContent = t('online.create.title');
     this.createChoice.note.textContent = t('online.create.note');
     this.or.textContent = t('online.or');
@@ -131,23 +108,14 @@ export class OnlineLobbyScreen extends MenuScreen {
     this.picker.setDisabled(busy);
   }
 
-  enter() {
-    if (this.profile) {
-      this.nameInput.value = this.profile.name;
-      if (this.tagEl) this.tagEl.textContent = '#' + this.profile.tag;
-    }
-    super.enter();
-  }
-
   _create() {
     if (!this._handlers) return;
     if (this.profile) {
-      const { name, displayId } = this.profile.resolve(this.nameInput.value);
-      this.nameInput.value = name;
+      const { name, displayId } = this.profile.resolve(this.profile.name);
       this._handlers.create(name, displayId, this.chapter.level);
       return;
     }
-    this._handlers.create(this.names.use(this.nameInput.value), undefined, this.chapter.level);
+    this._handlers.create(this.names.use(this.names.load()), undefined, this.chapter.level);
   }
 
   _join() {
@@ -159,12 +127,11 @@ export class OnlineLobbyScreen extends MenuScreen {
       return;
     }
     if (this.profile) {
-      const { name, displayId } = this.profile.resolve(this.nameInput.value);
-      this.nameInput.value = name;
+      const { name, displayId } = this.profile.resolve(this.profile.name);
       this._handlers.join(name, code, displayId);
       return;
     }
-    this._handlers.join(this.names.use(this.nameInput.value), code);
+    this._handlers.join(this.names.use(this.names.load()), code);
   }
 
   _input(parent, className, placeholder, maxLength) {

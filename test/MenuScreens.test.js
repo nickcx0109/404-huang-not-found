@@ -56,7 +56,7 @@ test('TeamSeats gives every place of the room a seat: you, a teammate, or empty'
   ]);
   assert.equal(TeamSeats.free(seats), 1);
   assert.equal(TeamSeats.free(TeamSeats.arrange(null)), 3, 'no roster yet: every seat is free');
-  assert.equal(TeamSeats.arrange([{ name: 'Ann', displayId: 'ANN#0042' }])[0].name, 'ANN#0042', 'a game ID is shown instead of the name');
+  assert.equal(TeamSeats.arrange([{ name: 'Ann', displayId: 'ANN#0042' }])[0].name, 'Ann', 'the serial number of the game ID is never shown');
   assert.equal(TeamSeats.arrange([{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }]).length, 3, 'a fourth player has no seat');
   assert.equal(TeamSeats.arrange([], 2).length, 2);
 });

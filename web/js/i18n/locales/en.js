@@ -69,13 +69,11 @@ export const en = Object.freeze({
   'corner.ch3': 'OBJECTIVE: BRING THE FUEL BARRELS TO THE FREIGHT LIFT',
   'corner.ch3_2f': 'OBJECTIVE: FIND THE KEYCARD AND TAKE THE ELEVATOR UP',
   'corner.ch3_roof': 'OBJECTIVE: TAKE DOWN THE GIANT ZOMBIE',
-  'menu.profileId': 'Player ID: {id}',
 
   // Profile Setup
   'profile.title': 'PLAYER PROFILE',
   'profile.prompt': 'First visit — enter your name to create your player ID',
   'profile.namePlaceholder': 'Enter your name',
-  'profile.preview': 'Your Player ID: {id}',
   'profile.confirm': 'Continue',
   'profile.emptyName': 'Please enter a valid name.',
 
@@ -156,13 +154,9 @@ export const en = Object.freeze({
 
   // Multiplayer Lobby
   'online.title': 'MULTIPLAYER',
-  'online.heading': 'Co-op (Up to 3 Players)',
-  'online.namePlaceholder': 'Your name',
   'online.createTeam': 'Create Team',
   'online.codePlaceholder': 'Team code',
   'online.joinTeam': 'Join Team',
-  'online.nameLabel': 'Your name',
-  'online.nameNote': 'Teammates see this name. Left empty, you show as {fallback}.',
   'online.create.title': 'Start a team',
   'online.create.note': 'You host. You get a 4-character code to send to your teammates.',
   'online.or': 'or',
