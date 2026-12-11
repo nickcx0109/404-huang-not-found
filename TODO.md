@@ -55,6 +55,7 @@
   - 腳本寫成 `web/assets/cutscenes/<名字>.json`，照 `chapter2.json`：每鏡 `{ "type": "image", "image": ..., "duration": 秒數, "move": { "from": { "scale": 1 }, "to": { "scale": 1.08 } } }`（緩推 1.08、固定 1.03），字幕用 `captions`（`delaySeconds`、`charSeconds`、`lines`）跑打字機效果，最後一鏡用 `title` 標題卡。字幕只能改寫劇本裡寫好的字幕或每鏡標題，不要自己編劇情；沒有分鏡圖的鏡頭先跳過。
   - 換章時播放：在 `web/js/level/chapters.js` 下一章的 `opening` 寫腳本名字，`ChapterAdvance` 過關後會用 `ChapterIntermission`（`playCutscene`）在同一頁播完再換章；從選單選章節則走 `cutscene.html`。不在換章時播的過場（Boss 登場、結局）要在觸發的地方呼叫 `playCutscene(名字)`。
   - 檢查：`npm test`；無頭瀏覽器播一次截 2–3 張圖；Esc 可以跳過。詳細見 `docs/tech/GAMEPLAY.md`「章節串接」。
+- [~] **C10 選單與選角調整**（使用者 12/12 要求）：字幕不用 `//`，廣告詞與訊號錯誤改成畫面上的字；畫面上不顯示玩家序號與多餘的名字列；AI 身手介紹改幽默版；選角只放三張角色圖，多人時各人的名字標籤即時指向想選的角色，選定後框線換成代表色、可取消改選。（進行中：@nickcx0109，分支 feat/menu-hero-select-polish）
 - [~] **C9 過場字幕中文化與長按跳過**（使用者 12/11 要求）：所有過場的英文字幕改中文、第一章標題改「第一章　逃離森林」；跳過改成長按空白鍵 2 秒蓄力、提示做得不顯眼（取代 Esc 和跳過鈕）。（進行中：@nickcx0109，分支 feat/cutscene-zh-hold-skip）
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
