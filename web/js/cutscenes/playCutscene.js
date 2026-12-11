@@ -17,7 +17,7 @@ let playing = false;
  * can always carry on afterwards. The result says how it ended:
  *
  *   'ended'    played to the end
- *   'skipped'  the player pressed Esc or the skip button
+ *   'skipped'  the player held Space until the skip bar was full
  *   'missing'  there is no cutscene with this id (nothing is shown)
  *   'error'    the script or a picture is broken (logged to the console)
  *   'busy'     another cutscene is already playing
@@ -93,7 +93,7 @@ export async function playCutscene(id, options = {}) {
     } else {
       keyClick.unlock();
     }
-    overlay.showSkipButton();
+    overlay.showSkipHint();
     // sound the browser refused (no click yet) starts at the first click or key press
     const resume = () => player.resumeAudio();
     gesture = new AbortController();

@@ -385,9 +385,9 @@ export const en = Object.freeze({
   'card.bossPhase': 'IT\'S ENRAGED',
 
   // Cutscenes
-  'cutscene.skip': 'Skip  Esc',
+  'cutscene.skip': 'Hold Space to skip',
   'cutscene.clickToPlay': 'Click to play',
-  'cutscene.escToSkip': 'Esc: skip',
+  'cutscene.gateHint': 'Hold Space to skip once it plays',
   'cutscene.videoFailed': 'Video cannot be played',
 
   // Survival HUD instructions

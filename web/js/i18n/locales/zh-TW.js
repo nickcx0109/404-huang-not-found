@@ -385,9 +385,9 @@ export const zhTW = Object.freeze({
   'card.bossPhase': '巨型殭屍暴怒了',
 
   // Cutscenes
-  'cutscene.skip': '跳過 Esc',
+  'cutscene.skip': '長按空白鍵跳過',
   'cutscene.clickToPlay': '點一下播放',
-  'cutscene.escToSkip': 'Esc：跳過',
+  'cutscene.gateHint': '播放中長按空白鍵可跳過',
   'cutscene.videoFailed': '影片無法播放',
 
   // Survival HUD instructions

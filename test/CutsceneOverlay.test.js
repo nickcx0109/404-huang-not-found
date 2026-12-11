@@ -29,7 +29,7 @@ function fakePage(context) {
     };
   };
   const node = () => ({
-    ...target(), className: '', hidden: false, innerHTML: '', children: [],
+    ...target(), className: '', hidden: false, innerHTML: '', children: [], style: {},
     append(...nodes) { this.children.push(...nodes); },
     remove() { this.removed = true; },
   });
@@ -39,9 +39,9 @@ function fakePage(context) {
   globalThis.window = win;
   globalThis.document = doc;
   context.after(() => Object.assign(globalThis, saved));
-  const key = (type, name) => {
+  const key = (type, name, repeat = false) => {
     const event = {
-      key: name, defaultPrevented: false, stopped: false,
+      key: name, repeat, defaultPrevented: false, stopped: false,
       preventDefault() { this.defaultPrevented = true; },
       stopPropagation() { this.stopped = true; },
     };
@@ -78,21 +78,91 @@ test('a key let go during the cutscene still reaches the game, so no movement ke
   overlay.close();
 });
 
-test('Esc still skips and Enter still starts a cutscene that waits for a click', async t => {
+/** A clock and animation frames the test moves by hand. */
+function fakeHold() {
+  let time = 0;
+  let step = null;
+  return {
+    hold: { now: () => time, requestFrame: next => { step = next; return 1; }, cancelFrame: () => { step = null; } },
+    wait(seconds) {
+      time += seconds;
+      const next = step;
+      step = null;
+      next?.();
+    },
+  };
+}
+
+function skippable(t) {
   const page = fakePage(t);
-  const overlay = new CutsceneOverlay(page.host);
+  const clock = fakeHold();
+  const overlay = new CutsceneOverlay(page.host, { hold: clock.hold });
+  const skips = { count: 0 };
+  overlay.onSkip = () => skips.count++;
+  overlay.showSkipHint();
+  return { page, clock, overlay, skips };
+}
+
+test('only holding Space for two seconds skips, and only once', t => {
+  const { page, clock, overlay, skips } = skippable(t);
+  page.key('keydown', 'Escape');
+  page.key('keydown', ' ');
+  clock.wait(1.5);
+  page.key('keyup', ' ');
+  clock.wait(1);
+  assert.equal(skips.count, 0, 'letting go early empties the bar');
+  page.key('keydown', ' ');
+  clock.wait(1);
+  page.key('keydown', ' ', true);
+  assert.equal(overlay.skipHint.fill.style.transform, 'scaleX(0.5)');
+  clock.wait(1);
+  assert.equal(skips.count, 1);
+  page.key('keydown', ' ', true);
+  clock.wait(5);
+  assert.equal(skips.count, 1, 'keeping it down does not skip again');
+  overlay.close();
+});
+
+test('losing the focus empties the bar, and a key already held when the cutscene starts does not count', t => {
+  const { page, clock, overlay, skips } = skippable(t);
+  page.key('keydown', ' ', true);
+  clock.wait(3);
+  page.key('keydown', ' ');
+  clock.wait(1);
+  page.win.fire('blur', {}, false);
+  clock.wait(3);
+  assert.equal(skips.count, 0);
+  overlay.close();
+});
+
+test('Space still down after the skip does not reach the page until it is let go', t => {
+  const { page, overlay } = skippable(t);
+  const seen = [];
+  page.doc.addEventListener('keydown', event => seen.push(event.key), true);
+  page.key('keydown', ' ');
+  overlay.close();
+  assert.equal(page.key('keydown', ' ', true).defaultPrevented, true);
+  page.key('keyup', ' ');
+  assert.deepEqual(seen, []);
+  page.key('keydown', ' ');
+  assert.deepEqual(seen, [' ']);
+});
+
+test('Space starts a cutscene that waits for a click, without counting towards a skip', async t => {
+  const page = fakePage(t);
+  const clock = fakeHold();
+  const overlay = new CutsceneOverlay(page.host, { hold: clock.hold });
   let skips = 0;
   overlay.onSkip = () => skips++;
-  page.key('keydown', 'Escape');
-  assert.equal(skips, 1);
   let gestures = 0;
   const started = overlay.waitForStart(() => gestures++);
   page.key('keydown', 'Shift'); // another key first must not use up the wait
-  page.key('keydown', 'Enter');
+  page.key('keydown', ' ');
   await started;
-  assert.equal(gestures, 1);
-  page.key('keydown', 'Enter');
-  assert.equal(gestures, 1, 'it starts once');
+  overlay.showSkipHint();
+  page.key('keydown', ' ', true);
+  clock.wait(3);
+  assert.deepEqual([gestures, skips], [1, 0]);
   overlay.close();
 });
 
@@ -101,15 +171,15 @@ test('the overlay words follow the chosen language', async t => {
   const page = fakePage(t);
   const i18n = new I18n({ locale: 'en' });
   const overlay = new CutsceneOverlay(page.host, { i18n });
-  assert.equal(overlay.skipButton.textContent, 'Skip  Esc');
+  assert.equal(overlay.skipHint.label.textContent, 'Hold Space to skip');
   overlay.waitForStart();
   const prompt = overlay.root.children.at(-1);
   const [title, hint] = prompt.children[0].children;
-  assert.deepEqual([title.textContent, hint.textContent], ['Click to play', 'Esc: skip']);
+  assert.deepEqual([title.textContent, hint.textContent], ['Click to play', 'Hold Space to skip once it plays']);
   overlay.cancelStart();
   overlay.close();
   const zh = new CutsceneOverlay(fakePage(t).host, { i18n: new I18n({ locale: 'zh-TW' }) });
-  assert.equal(zh.skipButton.textContent, '跳過 Esc');
+  assert.equal(zh.skipHint.label.textContent, '長按空白鍵跳過');
   zh.close();
 });
 

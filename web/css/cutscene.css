@@ -105,7 +105,7 @@
   transform: translateX(-50%);
   max-width: 88%;
   padding: 0.35em 0.7em;
-  font-family: 'Share Tech Mono', ui-monospace, Consolas, monospace;
+  font-family: 'Share Tech Mono', ui-monospace, Consolas, 'Noto Sans TC', 'Microsoft JhengHei', monospace;
   font-size: 3.6cqh;
   letter-spacing: 0.08em;
   white-space: pre;
@@ -187,19 +187,38 @@
   100% { transform: translate(calc(-50% - 2px), calc(-50% + 1px)) skewX(3deg); }
 }
 
+/* "hold Space to skip": faint until the key is held, so it does not compete with the picture */
 .cs-skip {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  right: 18px;
+  bottom: 14px;
   z-index: 20;
-  padding: 6px 12px;
-  font: 13px ui-monospace, Consolas, monospace;
-  color: rgba(255, 255, 255, 0.7);
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 12px ui-monospace, Consolas, 'Noto Sans TC', 'Microsoft JhengHei', monospace;
+  color: #fff;
+  text-shadow: 0 0 3px #000;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+  pointer-events: none;
 }
-.cs-skip:hover { color: #fff; }
+.cs-skip[hidden] { display: none; }
+.cs-skip.cs-charging { opacity: 0.85; }
+.cs-skip-track {
+  height: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.2);
+  visibility: hidden;
+}
+.cs-skip.cs-charging .cs-skip-track { visibility: visible; }
+.cs-skip-fill {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
 
 /* "click to play" prompt, centred over the black layer */
 .cs-start {
