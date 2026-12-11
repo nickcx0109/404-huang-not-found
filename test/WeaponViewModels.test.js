@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WeaponView } from '../web/js/views/weapons/WeaponView.js';
+import { BatView } from '../web/js/views/weapons/views/BatView.js';
 import { standardViewModels, VIEWS } from '../web/js/views/weapons/views/standardViewModels.js';
 import { KatanaView } from '../web/js/views/weapons/views/KatanaView.js';
 import { ClipKit } from '../web/js/views/weapons/views/ClipKit.js';
@@ -63,6 +64,20 @@ test('only guns light the muzzle flash; blades swing without one', () => {
     const gun = ['pistol', 'revolver', 'rifle', 'smg', 'shotgun', 'sniper'].includes(id);
     assert.equal(shot, gun, id);
   }
+});
+
+test('BatView draws back with wind-up progress and follows through from the contact pose', () => {
+  const view = new BatView(noModel());
+  view.showProgress(0.75);
+  const drawn = view.update(0, 0);
+  assert.ok(drawn['gun.pos.z'] > 0.08);
+  assert.ok(drawn['gun.rot.y'] < -0.15);
+  assert.deepEqual(BatView.clips.use.sample(1), BatView.clips.fire.sample(0));
+  view.showProgress(null);
+  const ready = view.update(0, 0);
+  assert.equal(ready['gun.pos.z'], undefined, 'cancelling returns the bat to its held pose');
+  view.fire(true);
+  assert.ok(view.update(0.09, 0)['gun.rot.y'] > 1);
 });
 
 test('KatanaView takes the side and sweep timing from the four alternating cuts', () => {
