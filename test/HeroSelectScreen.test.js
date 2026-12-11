@@ -53,7 +53,7 @@ test('HeroCard shows the figure, the code name, the look, the weapon and whose h
   assert.equal(HeroCard.describe(hero, i18n, { state: 'taken', owner: 'Ann#0001' }).state, 'Ann#0001 選了');
   const picked = [];
   const card = new HeroCard(fakeDoc(), hero, HERO_APPEARANCES[1], { i18n, onPick: id => picked.push(id) });
-  assert.match(card.portrait.innerHTML, /^<svg /, 'the figure is drawn from the model');
+  assert.match(card.portrait.innerHTML, /^<img src=\"assets\/ui\/hero-b\.png\"/, 'the portrait uses the hero comic art');
   card.el.onclick();
   assert.deepEqual(picked, ['B']);
   card.show({ hero: 'B', state: 'taken', owner: 'Ann' }, i18n);

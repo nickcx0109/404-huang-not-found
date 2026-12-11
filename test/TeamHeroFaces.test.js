@@ -30,7 +30,7 @@ test('the team HUD shows the face of the hero a teammate picked, else their init
   assert.equal(widget.rows[0].avatar.classList.contains('has-hero'), false);
   widget.sync({ mates: [{ ...mate, hero: 'C' }] });
   assert.equal(widget.rows[0].avatar.classList.contains('has-hero'), true);
-  assert.match(widget.rows[0].avatar.innerHTML, /viewBox="-0.26 0 0.52 0.52"/, 'the head of the figure');
+  assert.match(widget.rows[0].avatar.innerHTML, /<img src="assets\/ui\/hero-c\.png"/, 'the portrait of the hero picked');
   widget.sync({ mates: [{ ...mate, hero: 'no-such-hero' }] });
   assert.equal(widget.rows[0].avatar.classList.contains('has-hero'), false, 'an unknown hero falls back to initials');
 });

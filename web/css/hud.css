@@ -269,7 +269,8 @@
   background: rgba(8, 6, 5, 0.7);
 }
 .hud-health__face[hidden] { display: none; }
-.hud-health__face svg { display: block; width: 100%; height: 100%; }
+.hud-health__face svg,
+.hud-health__face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .hud-health.is-low .hud-health__face,
 .hud-health.is-down .hud-health__face { border-color: var(--fresh); }
 /* The line makes your own block taller, so the teammates move up by as much. */
@@ -1321,7 +1322,8 @@
 }
 /* The face of the hero a teammate picked (HeroPortrait), in place of their initials. */
 .hud-team__avatar.has-hero { overflow: hidden; }
-.hud-team__avatar.has-hero svg { display: block; width: 100%; height: 100%; }
+.hud-team__avatar.has-hero svg,
+.hud-team__avatar.has-hero img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .hud-team__healing { margin-left: 0.6em; color: var(--bone); font-weight: bold; }
 .hud-team__row.is-down .hud-team__avatar { color: var(--fresh); border-color: var(--fresh); }
 

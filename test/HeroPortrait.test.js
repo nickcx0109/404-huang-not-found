@@ -38,7 +38,12 @@ test('markup is one svg; the head crop frames the face for the team HUD', () => 
   assert.match(HeroPortrait.markup(look, { crop: 'no-such-crop' }), /viewBox="-0.6 0 1.2 1.92"/);
   const node = { innerHTML: 'old' };
   assert.equal(HeroPortrait.draw(node, look), node);
-  assert.equal(node.innerHTML, full);
+  assert.equal(HeroPortrait.imageUrl(look), 'assets/ui/hero-a.png');
+  assert.match(node.innerHTML, /^<img src="assets\/ui\/hero-a\.png" alt="" draggable="false" aria-hidden="true">$/);
+  const custom = { ...look, id: 'custom' };
+  assert.equal(HeroPortrait.imageUrl(custom), null);
+  HeroPortrait.draw(node, custom);
+  assert.equal(node.innerHTML, HeroPortrait.markup(custom));
   HeroPortrait.draw(node, null);
   assert.equal(node.innerHTML, '', 'no look, no picture');
 });

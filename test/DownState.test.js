@@ -63,7 +63,7 @@ test('online, your own health carries the face of the hero you picked', () => {
   assert.equal(health.face.hidden, true, 'single player: no face');
   health.sync({ health: 80, maxHealth: 100, down: false, hero: 'B' });
   assert.equal(health.face.hidden, false);
-  assert.match(health.face.innerHTML, /viewBox="-0.26 0 0.52 0.52"/, 'the head of the figure, as for teammates');
+  assert.match(health.face.innerHTML, /<img src="assets\/ui\/hero-b\.png"/, 'the portrait of the hero picked, as for teammates');
   assert.equal(health.el.classList.contains('has-hero'), true);
   health.sync({ health: 80, maxHealth: 100, down: false, hero: 'no-such-hero' });
   assert.equal(health.face.hidden, true);

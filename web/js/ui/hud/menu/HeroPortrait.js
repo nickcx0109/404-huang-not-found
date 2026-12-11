@@ -9,12 +9,24 @@ const CROPS = Object.freeze({
 const round = value => Math.round(value * 1000) / 1000;
 const hex = colour => '#' + colour.toString(16).padStart(6, '0');
 
+/** Drawn comic portraits (512x512 RGBA PNGs in web/assets/ui/) keyed by hero id. */
+const PORTRAIT_IMAGES = Object.freeze({
+  A: 'assets/ui/hero-a.png',
+  B: 'assets/ui/hero-b.png',
+  C: 'assets/ui/hero-c.png',
+});
+
 /**
- * A hero drawn from the front as flat shapes, from the same parts as the 3D model (heroParts.js),
- * so a card shows the figure the team will see in the game. It stands in until the comic portraits
- * are drawn (MODEL_WISHLIST.md); only this class has to change then.
+ * Renders a hero portrait for the hero-select cards and the combat HUD.
+ * Uses the drawn comic portraits in web/assets/ui/ when available, falling back to a flat SVG
+ * derived from heroParts.js for any hero without a portrait image.
  */
 export class HeroPortrait {
+  /** @returns {string|null} relative image URL for `look`, or null if no comic portrait exists */
+  static imageUrl(look) {
+    return (look && PORTRAIT_IMAGES[look.id]) || null;
+  }
+
   /**
    * The parts as front-view polygons, far ones first. Each is { fill, points: [[x, y], ...], depth }
    * in metres with y up; x is mirrored, because the hero faces the viewer.
@@ -45,7 +57,11 @@ export class HeroPortrait {
 
   /** Puts the portrait into `node` (any element). */
   static draw(node, look, options) {
-    node.innerHTML = look ? HeroPortrait.markup(look, options) : '';
+    if (!look) { node.innerHTML = ''; return node; }
+    const src = HeroPortrait.imageUrl(look);
+    node.innerHTML = src
+      ? '<img src="' + src + '" alt="" draggable="false" aria-hidden="true">'
+      : HeroPortrait.markup(look, options);
     return node;
   }
 }
