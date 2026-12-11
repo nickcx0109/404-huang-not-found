@@ -21,7 +21,8 @@
 
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
-- [ ] **C3b 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播 `opening`。要讓全隊一起看過場（誰先看完、要不要等大家）再做。
+- [~] **C3b 多人模式開場過場**（使用者 12/12 要求）：選完角色後全隊先看該章開場過場，全部看完才開打；長按空白鍵是「投票跳過」，全部真人都投了才真的跳過，提示旁顯示誰已跳過。（進行中：@nickcx0109，分支 feat/online-opening）
+- [ ] **C3c 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播下一章的過場；可沿用 C3b 的等待與投票跳過。
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
@@ -55,8 +56,8 @@
   - 腳本寫成 `web/assets/cutscenes/<名字>.json`，照 `chapter2.json`：每鏡 `{ "type": "image", "image": ..., "duration": 秒數, "move": { "from": { "scale": 1 }, "to": { "scale": 1.08 } } }`（緩推 1.08、固定 1.03），字幕用 `captions`（`delaySeconds`、`charSeconds`、`lines`）跑打字機效果，最後一鏡用 `title` 標題卡。字幕只能改寫劇本裡寫好的字幕或每鏡標題，不要自己編劇情；沒有分鏡圖的鏡頭先跳過。
   - 換章時播放：在 `web/js/level/chapters.js` 下一章的 `opening` 寫腳本名字，`ChapterAdvance` 過關後會用 `ChapterIntermission`（`playCutscene`）在同一頁播完再換章；從選單選章節則走 `cutscene.html`。不在換章時播的過場（Boss 登場、結局）要在觸發的地方呼叫 `playCutscene(名字)`。
   - 檢查：`npm test`；無頭瀏覽器播一次截 2–3 張圖；Esc 可以跳過。詳細見 `docs/tech/GAMEPLAY.md`「章節串接」。
-- [~] **C10 選單與選角調整**（使用者 12/12 要求）：字幕不用 `//`，廣告詞與訊號錯誤改成畫面上的字；畫面上不顯示玩家序號與多餘的名字列；AI 身手介紹改幽默版；選角只放三張角色圖，多人時各人的名字標籤即時指向想選的角色，選定後框線換成代表色、可取消改選。（進行中：@nickcx0109，分支 feat/menu-hero-select-polish）
-- [~] **C9 過場字幕中文化與長按跳過**（使用者 12/11 要求）：所有過場的英文字幕改中文、第一章標題改「第一章　逃離森林」；跳過改成長按空白鍵 2 秒蓄力、提示做得不顯眼（取代 Esc 和跳過鈕）。（進行中：@nickcx0109，分支 feat/cutscene-zh-hold-skip）
+- [~] **C10 選單與選角調整**（使用者 12/12 要求）：字幕不用 `//`，廣告詞與訊號錯誤改成畫面上的字；畫面上不顯示玩家序號與多餘的名字列；AI 身手介紹改幽默版；選角只放三張角色圖，多人時各人的名字標籤即時指向想選的角色，選定後框線換成代表色、可取消改選；同一角色上的名字標籤左右並排；「設定 › 一般」可以改名字。（進行中：@nickcx0109，分支 feat/menu-hero-select-polish）
+- [~] **C9 過場字幕中文化與長按跳過**（使用者 12/11 要求）：所有過場的英文字幕改中文、第一章標題改「第一章　逃離森林」；跳過改成長按空白鍵 2 秒蓄力、提示做得不顯眼（取代 Esc 和跳過鈕）；角色講話的字幕寫成「名字：台詞」。（進行中：@nickcx0109，分支 feat/cutscene-zh-hold-skip）
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
 - [ ] **G109 換遊戲背景音樂**（使用者 12/9 回報：現在的 BGM 很難聽）：現在四首在 `web/assets/music/`（主選單 Tragic ambient、第一章 Zombies march、第二章 EmptyCity、第三章 Bio-Hazard）。使用者記得之前有找到不錯的曲子，但 repo 和 CREDITS 裡只有這四首的紀錄，**先問使用者是哪幾首、在哪裡找到的**，再照 `web/assets/music/CREDITS.md` 的規則換：只能用 CC0 或 CC-BY 4.0（不能用 NC／ND、Pixabay、YouTube Audio Library、AI 生成），`node tools/audio/make_music.mjs --one` 轉檔、改 `tracks.json` 一行、補來源。每章找 2～3 首候選給使用者試聽再決定。
