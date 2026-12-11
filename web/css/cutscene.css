@@ -449,3 +449,43 @@
   color: #cfd9cc;
   border-left: 0.6cqh solid var(--caption-magenta);
 }
+
+/* words that are part of the picture (ScreenText), not captions */
+.cs-screen-text {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+}
+/* The warning jumps up, shakes, and floods the rest of the picture red while it flashes. */
+.cs-screen-text--alert {
+  top: 34%;
+  padding: 0.55em 1.2em;
+  color: #fff;
+  background:
+    repeating-linear-gradient(-45deg, #ffd23c 0 1.6cqh, #1a0505 1.6cqh 3.2cqh) top / 100% 1.6cqh no-repeat,
+    repeating-linear-gradient(-45deg, #ffd23c 0 1.6cqh, #1a0505 1.6cqh 3.2cqh) bottom / 100% 1.6cqh no-repeat,
+    rgba(168, 12, 12, 0.94);
+  border: 0.45cqh solid #ff5a48;
+  box-shadow: 0 0 6cqh #ff2a1a, 0 0 0 200cqmax rgba(190, 0, 0, 0.2);
+  font-family: 'Share Tech Mono', 'Noto Sans TC', 'Microsoft JhengHei', monospace;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  animation:
+    cs-alert-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) 0.2s both,
+    cs-alert-shake 0.12s steps(2, jump-none) 0.55s 10,
+    cs-alert-flash 0.4s steps(2, jump-none) 0.55s infinite alternate;
+}
+.cs-screen-text--alert span:first-child { font-size: 9cqh; text-shadow: 0.5cqh 0 #00e5ff, -0.5cqh 0 #ff2bd6; }
+.cs-screen-text--alert span:first-child::before { content: "\26A0"; margin-right: 0.35em; color: #ffd23c; text-shadow: none; }
+.cs-screen-text--alert span + span { font-size: 4.5cqh; letter-spacing: 0.6em; }
+.cs-immediate .cs-screen-text { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cs-screen-text { animation: none; } }
+@keyframes cs-alert-pop { from { opacity: 0; scale: 2.4; } to { opacity: 1; scale: 1; } }
+@keyframes cs-alert-shake { from { translate: -0.9cqh 0.3cqh; } to { translate: 0.9cqh -0.3cqh; } }
+@keyframes cs-alert-flash { from { filter: brightness(0.75); } to { filter: brightness(1.35); } }
