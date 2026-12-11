@@ -12,6 +12,10 @@ export class MeleeTargets {
     yield* this._hits(shot, ctx, standingTeammates(ctx.players, ownerId));
   }
 
+  teammateInArc(shot, ctx, ownerId) {
+    return !this._hits(shot, ctx, standingTeammates(ctx.players, ownerId)).next().done;
+  }
+
   *_hits(shot, ctx, bodies) {
     const { origin, direction } = ctx.aim;
     const facing = Math.hypot(direction.x, direction.z);
@@ -22,8 +26,9 @@ export class MeleeTargets {
     for (const target of bodies) {
       if (!target.damageable.alive) continue;
       const radius = target.radius ?? target.body?.radius ?? PLAYER_BODY.radius;
-      const dx = target.position.x - origin.x;
-      const dz = target.position.z - origin.z;
+      const position = target.controller ?? target.position;
+      const dx = position.x - origin.x;
+      const dz = position.z - origin.z;
       const centre = Math.hypot(dx, dz);
       const reach = centre - radius;
       if (reach > shot.range) continue;

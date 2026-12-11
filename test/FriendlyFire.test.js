@@ -15,13 +15,19 @@ import { Shotgun } from '../web/js/weapons/Shotgun.js';
 import { Sniper } from '../web/js/weapons/Sniper.js';
 import { Bat } from '../web/js/weapons/Bat.js';
 import { Chainsaw } from '../web/js/weapons/Chainsaw.js';
+import { Bandage } from '../web/js/weapons/Bandage.js';
+import { BotSquad } from '../web/js/bots/BotSquad.js';
+import { LocalSeatLink } from '../web/js/bots/LocalSeatLink.js';
+import { RemoteController } from '../web/js/seat/RemoteController.js';
+import { ThrownGrenade } from '../web/js/effects/ThrownGrenade.js';
+import { SessionRoomGame } from '../server/game/SessionRoomGame.js';
 
 function arena(t, weapon, { x = 0, z = -3 } = {}) {
   const collision = new CollisionWorld();
   collision.bounds = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 };
   const ctx = new GameContext({ collision, pathFinder: new PathFinder(collision), events: new EventBus(), rng: () => 0 });
-  const player = new CombatPlayer('shooter', { x: 0, z: 0 }, ctx.events);
-  const mate = new CombatPlayer('mate', { x, z }, ctx.events);
+  const player = new CombatPlayer('shooter', new RemoteController({ x: 0, z: 0 }), ctx.events);
+  const mate = new CombatPlayer('mate', new RemoteController({ x, z }), ctx.events);
   ctx.players.push(player, mate);
   player.weapons.add(weapon);
   player.aimInto(ctx.aim);
@@ -112,4 +118,106 @@ test('a charged bat checks the current pose and sweeps living teammates with the
   assert.equal(enemy.damageable.health, 0);
   assert.equal(session.kills, 1);
   assert.equal(hits[0].targetId, mate.id);
+});
+
+function localBots(t, session, ids) {
+  const controllers = new Map(session.context.players.map(player => [player.id, player.controller]));
+  const squad = new BotSquad({ session, controllers, botIds: ids, createBrain: () => ({}) });
+  t.after(() => squad.dispose());
+  const link = new LocalSeatLink({ session, controllers, now: () => session.context.time * 1000 });
+  return id => link.action(id, { kind: 'fire', at: link.now() });
+}
+
+test('solo AI waits for human and AI teammates to clear the shotgun spread', t => {
+  const gun = new Shotgun();
+  const { ctx, player, mate, session, hits } = arena(t, gun, { x: 0.45, z: -3 });
+  const botMate = new CombatPlayer('bot-mate', { x: 3, z: -3 }, ctx.events);
+  ctx.players.push(botMate);
+  const fire = localBots(t, session, [player.id, botMate.id]);
+  fire(player.id);
+  assert.equal(gun.ammo, 6, 'the central ray misses the person, but a pellet could hit them');
+  mate.controller.x = 3;
+  botMate.controller.x = 0;
+  fire(player.id);
+  assert.equal(gun.ammo, 6);
+  assert.deepEqual(hits, []);
+  botMate.controller.x = 3;
+  fire(player.id);
+  assert.equal(gun.ammo, 5);
+  assert.equal(hits.length, 1);
+  assert.equal(mate.damageable.health, 100);
+  assert.equal(botMate.damageable.health, 100);
+});
+
+test('an AI bat stays idle for a blocked swing and cancels if a teammate enters during the wind-up', t => {
+  const bat = new Bat();
+  const { ctx, player, mate, session, hits } = arena(t, bat, { x: 1, z: -1 });
+  const fire = localBots(t, session, [player.id]);
+  fire(player.id);
+  assert.equal(bat.windupEndsAt, null);
+  mate.controller.x = 3;
+  fire(player.id);
+  assert.equal(bat.windupEndsAt, 0.7);
+  mate.controller.x = 1;
+  ctx.time += 0.7;
+  player.update(0, ctx);
+  assert.equal(bat.windupEndsAt, null);
+  assert.equal(bat.nextFireAt, 0);
+  assert.deepEqual(hits, []);
+  assert.equal(mate.damageable.health, 100);
+});
+
+test('an AI grenade applies half damage to its human and AI teammates', t => {
+  const { ctx, player, mate, session } = arena(t, new Revolver(), { x: 6, z: -1 });
+  const ai = new CombatPlayer('bot-mate', { x: 6, z: 1 }, ctx.events);
+  ctx.players.push(ai);
+  localBots(t, session, [player.id, ai.id]);
+  const grenade = new ThrownGrenade({
+    ownerId: player.id, position: { x: 6, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, thrownAt: 0,
+  }, { fuseSeconds: 0, centreDamage: 40, edgeDamage: 40 });
+  grenade.afterMove(ctx);
+  assert.equal(mate.damageable.health, 80);
+  assert.equal(ai.damageable.health, 80);
+  assert.equal(session.kills, 0);
+});
+
+test('the same teammate can be bandaged after taking friendly damage', t => {
+  const { ctx, player, mate, fire } = arena(t, new Revolver(), { z: -2 });
+  fire();
+  const bandage = new Bandage();
+  player.weapons.add(bandage);
+  player.weapons.switchTo(1);
+  ctx.events.emit(EVENTS.SECONDARY_REQUESTED, { ownerId: player.id });
+  assert.equal(bandage.task?.targetId, mate.id);
+  ctx.time += 3;
+  player.update(0, ctx);
+  assert.equal(mate.damageable.health, 95);
+  assert.equal(player.damageable.health, 100);
+});
+
+test('server fire actions publish human-to-human and human-to-AI damage and block an AI shot', t => {
+  const level = { name: 'friendly-fire-test', bounds: { w: 50, d: 50 },
+    spawns: { players: [{ x: 0, z: 0 }, { x: 0, z: -3 }, { x: 0, z: -6, yaw: 180 }],
+      zombies: [{ x: 15, z: 15, r: 1 }] }, colliders: [], markers: [], props: [], bookmarks: [] };
+  const game = new SessionRoomGame({ loadLevel: () => level, now: () => 1000, startGraceSeconds: 20,
+    sessionOptions: { rng: () => 0 } });
+  const messages = [];
+  const room = { level: level.name, players: [{ id: 'p1' }, { id: 'p2' }, { id: 'p3', bot: true }],
+    broadcast: message => messages.push(message), announce() {}, sendTo() {} };
+  t.after(() => game.end(room));
+  game.start(room);
+  game.session.update(0);
+  const fire = id => game.action(room, id, { kind: 'fire', at: 1000 });
+  const damage = () => messages.filter(message => message.name === EVENTS.ENTITY_DAMAGED).map(({ detail }) => detail);
+  fire('p1');
+  assert.deepEqual(damage().map(event => [event.sourceId, event.targetId, event.hitPart, event.amount]),
+    [['p1', 'p2', 'body', 11]]);
+  fire('p3');
+  assert.equal(damage().length, 1);
+  assert.equal(game.session.playerById('p3').weapons.current.ammo, 12);
+  game.controllers.get('p2').x = 4;
+  game.session.context.time += 1;
+  fire('p1');
+  assert.deepEqual(damage().map(event => [event.sourceId, event.targetId]), [['p1', 'p2'], ['p1', 'p3']]);
+  assert.equal(game.session.kills, 0);
 });

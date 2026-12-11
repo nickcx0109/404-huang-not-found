@@ -22,7 +22,10 @@ export class RoundByRoundWeapon extends Weapon {
 
   fire(ctx) {
     this.update(0, ctx);
-    if (this.reloading && this.ammo > 0 && ctx.time + 1e-9 >= this.nextFireAt) this._endReload(ctx, true);
+    if (this.reloading && this.ammo > 0 && ctx.time + 1e-9 >= this.nextFireAt) {
+      if (this.friendlyFireBlocked(ctx, this.createShot(ctx))) return false;
+      this._endReload(ctx, true);
+    }
     return super.fire(ctx);
   }
 

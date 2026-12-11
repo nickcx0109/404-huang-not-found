@@ -38,8 +38,14 @@ export class BloomFire {
   }
 
   _drain(time) {
+    this.bloom = this.spreadAt(time);
+  }
+
+  /** The next shot's spread at this time, without changing the bloom clock. */
+  spreadAt(time) {
     if (this._lastShotAt !== null && Number.isFinite(time)) {
-      this.bloom = Math.max(0, this.bloom - this.drainPerSecond * Math.max(0, time - this._lastShotAt));
+      return Math.max(0, this.bloom - this.drainPerSecond * Math.max(0, time - this._lastShotAt));
     }
+    return this.bloom;
   }
 }

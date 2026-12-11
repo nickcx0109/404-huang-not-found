@@ -59,6 +59,8 @@ export class BotSquad {
       random: randomFor(index), slot: index, budget: this.budget, maxSightChecks,
     });
     const view = new SessionSeatView(session, id, controller, seat, { isBot: other => this.has(other) });
+    const player = session.playerById(id);
+    if (player) player.avoidFriendlyFire = true;
     return { id, slot: index, seat, brain, view };
   }
 
@@ -114,11 +116,19 @@ export class BotSquad {
   }
 
   remove(id) {
+    if (!this.has(id)) return;
     this._bots = this._bots.filter(bot => bot.id !== id);
+    this._allowFriendlyFire(id);
+  }
+
+  _allowFriendlyFire(id) {
+    const player = this.session.playerById(id);
+    if (player) player.avoidFriendlyFire = false;
   }
 
   dispose() {
     this._link = null;
+    for (const { id } of this._bots) this._allowFriendlyFire(id);
     this._bots = [];
   }
 }

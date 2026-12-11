@@ -14,6 +14,7 @@ export class CombatPlayer extends Entity {
     this.body = PLAYER_BODY;
     this.effects = new TimedEffects();
     this.downed = false;
+    this.avoidFriendlyFire = false;
     /** The PinnedState holding this player to the ground, or null. */
     this.pin = null;
     this.pinGraceUntil = -Infinity;

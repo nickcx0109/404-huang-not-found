@@ -11,6 +11,7 @@ export class WindupMeleeWeapon extends MeleeWeapon {
 
   fire(ctx) {
     if (this.windupEndsAt !== null || ctx.time + 1e-9 < this.nextFireAt) return false;
+    if (this.friendlyFireBlocked(ctx, this.createShot(ctx))) return false;
     this.windupEndsAt = ctx.time + this.windupSeconds;
     return true;
   }

@@ -48,12 +48,23 @@ export class Weapon {
     this.update(0, ctx);
     if (this.reloading || (this.usesAmmo && this.ammo === 0) || ctx.time + 1e-9 < this.nextFireAt) return false;
     const shot = this.createShot(ctx);
+    if (this.friendlyFireBlocked(ctx, shot)) return false;
     if (this.usesAmmo) this.ammo--;
     this.nextFireAt = ctx.time + this.cooldownSeconds;
     const hit = this.fireMode.fire(shot, ctx, this.ownerId, this.id);
     this.onFired(ctx, hit);
     ctx.events.emit(EVENTS.WEAPON_FIRED, { ownerId: this.ownerId, weaponId: this.id, ...this.ammoSnapshot(), hit });
     return true;
+  }
+
+  friendlyFireBlocked(ctx, shot) {
+    const owner = ctx.session?.playerById?.(this.ownerId);
+    return owner?.avoidFriendlyFire === true && this.teammateInPath(ctx, shot);
+  }
+
+  teammateInPath(ctx, shot) {
+    return this.usesAmmo && (ctx.teammateTargets?.blocks(shot, ctx, this.ownerId,
+      this.fireMode.spreadAt?.(ctx.time) ?? shot.spread) ?? false);
   }
 
   createShot(ctx) {
