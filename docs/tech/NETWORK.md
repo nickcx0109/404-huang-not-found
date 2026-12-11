@@ -45,6 +45,8 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `pick` | `hero`（`A`、`B`、`C`） | 選角：只有房間在 `picking` 時有效。成功時所有人收到新的 `room`；角色已被別人選走時，只有送的人收到 `hero-taken`；不在選角階段收到 `not-picking` |
 | `hover` | `hero`（`A`、`B`、`C`） | 選角時「我正在看這位」：還沒選角的人才算，有變化時所有人收到新的 `room`（`players[].want`）；其他情況直接忽略，不回錯誤 |
 | `unpick` | | 選角時把自己的角色還回去，所有人收到新的 `room`；不在選角階段收到 `not-picking` |
+| `skip` | | 看開場過場時「我要跳過」：全部真人都送了 `skip` 或 `watched` 才開打。其他時候直接忽略，不回錯誤 |
+| `watched` | | 這個頁面的過場播完了（或播不出來）。同上，不回錯誤 |
 | `regroup` | | 結算畫面按「重新開始」：遊戲已經結束（全滅或過關）時，整隊回到房間（`regroup`），每個人收到新的 `room`；房間已經在 `regroup` 時只回送的人一則 `room`。遊戲還在進行收到 `not-over`（見「全滅後重來」） |
 | `ready` | `ready`（布林） | 在 `regroup` 時說自己準備好了（`true`）或取消（`false`）；所有人收到新的 `room`，全員準備好遊戲就重新開始。不在 `regroup` 收到 `not-regrouping` |
 | `add-bot` | | 房主在 lobby 加一個 AI 隊友；所有人收到新的 `room`。錯誤：`no-room`、`not-host`、`full`、`started` |
@@ -58,7 +60,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 | `t` | 欄位 | 說明 |
 |---|---|---|
-| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,want?,ready?,bot?}]`, `level`, `state`, `botSkill`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`bot: true` 表示那個座位是 AI 隊友（G51；快照和事件沒有變，AI 在快照裡就是一般玩家，舊瀏覽器會忽略 `bot`、把它畫成一般隊友）；`picking` 時另有 `pickSeconds`（選角最多等幾秒）；`botSkill` 是房主選的 AI 身手（G80，`novice`／`normal`／`expert`，沒選過是 `normal`），每則都帶，所以後來加入或重連的人也看得到；`protocol.js` 把它當可有可無，舊 server 沒帶時瀏覽器當 `normal` |
+| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,want?,ready?,bot?,skipped?,watched?}]`, `level`, `state`, `botSkill`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`watching`（隊伍在看開場過場，另帶 `cutscene` 名稱；`players[].skipped`／`watched` 只在這時出現）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`bot: true` 表示那個座位是 AI 隊友（G51；快照和事件沒有變，AI 在快照裡就是一般玩家，舊瀏覽器會忽略 `bot`、把它畫成一般隊友）；`picking` 時另有 `pickSeconds`（選角最多等幾秒）；`botSkill` 是房主選的 AI 身手（G80，`novice`／`normal`／`expert`，沒選過是 `normal`），每則都帶，所以後來加入或重連的人也看得到；`protocol.js` 把它當可有可無，舊 server 沒帶時瀏覽器當 `normal` |
 | `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`server-busy`、`not-host`、`hero-taken`、`not-picking`、`not-over`、`not-regrouping`、`regrouping`、`not-bot`、`start-failed`、`server-error` | 被拒絕的原因；`not-bot` 是 `remove-bot` 指到不是 AI 的座位；`regrouping` 是房主在 `regroup` 時按了開始（要大家按準備，不能替大家開始）；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`server-busy` 是 `create` 時房間數已到 `RoomServer` 的 `maxRooms`（預設 100），不會開新房，人留在原本的房間；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
 | `pong` | `c`, `s`（server 時間 ms） | 對時 |
 | `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`, `fuel?`, `access?`, `huang?`, `focus?`，以及 HUD 用的 `goal`, `objective`, `line`, `tally`, `gauge`, `finale`, `breakSeconds` | 每秒 20 次 |
@@ -104,6 +106,16 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張只有人像的 `HeroCard`，只回報玩家的動作，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。
 - **相容。** 沒有 `HeroSelectGate` 的 server 不會送 `picking`，瀏覽器端就照舊：按開始直接進遊戲，隊友模型照座位順序分配。
 - **滑鼠。** 按開始不再鎖滑鼠（要留著點角色卡）。遊戲開始時滑鼠還沒鎖的人會看到「遊戲開始／進入遊戲」，點一下就進去。
+
+## 開場過場（C3b）
+
+選角結束到遊戲開始之間，全隊一起看該章的開場過場。
+
+- **播哪一段。** `Room` 向 `Programme`（Strategy，`server/rooms/Screening.js`）問這一關要看什麼：預設的 `Programme` 沒有東西可看（測試和舊用法都是直接開打）；`server/main.mjs` 給 `ChapterProgramme`，章節第一關（`ch1`、`ch2`、`ch3`）播 `web/js/level/chapters.js` 的 `opening`。有東西可看時房間進 `watching`，`Screening` 記誰要跳過、誰看完了。
+- **什麼時候開打。** 每個連著線的真人都「要跳過」或「看完」之後。所以一個人跳不掉別人的過場；AI 不用等。離開或斷線的人不等。最多 150 秒（`SCREENING_LIMIT_MS`），時間到 `Room.settle` 直接開打。`watching` 時房主再按 `start` 不算數。
+- **瀏覽器端。** `OnlineScreening`（`web/js/play/`）照 `room` 訊息開關過場；`playCutscene` 的 `audience`（Strategy）決定長按空白鍵的意思：單人是直接跳過（`Audience`），多人是送 `skip`（`PartyAudience`），提示上方顯示「XXX 已跳過」。自己先播完就停在最後一格，顯示在等誰。
+- **不播的情況。** 全滅後重來、遊戲中換章（見 TODO C3c）。
+- **部署。** 瀏覽器和 server 要一起更新：舊 server 不認得 `skip`／`watched`，舊瀏覽器不會回報，要等到時間上限。
 
 ## 開局安全期（G8r）
 

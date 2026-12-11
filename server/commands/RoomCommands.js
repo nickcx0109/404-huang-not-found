@@ -94,6 +94,27 @@ export class HoverCommand extends Command {
   }
 }
 
+/**
+ * `skip`: ask to skip the opening the team is watching. It is skipped once everyone has asked or watched it,
+ * and the message is never answered with an error (it may arrive just as the game begins).
+ */
+export class SkipCutsceneCommand extends Command {
+  constructor() { super('skip'); }
+
+  execute(server, client) {
+    if (client.inRoom) client.room.skipCutscene(client.playerId);
+  }
+}
+
+/** `watched`: the sender's page has finished showing the opening. Never answered with an error either. */
+export class WatchedCommand extends Command {
+  constructor() { super('watched'); }
+
+  execute(server, client) {
+    if (client.inRoom) client.room.watchedCutscene(client.playerId);
+  }
+}
+
 /** `unpick`: give the hero back while the room chooses. `not-picking` outside hero select. */
 export class UnpickCommand extends Command {
   constructor() { super('unpick'); }

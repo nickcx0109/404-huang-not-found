@@ -4,6 +4,7 @@ import { RoomGame } from './rooms/RoomGame.js';
 import { StartGate } from './rooms/StartGate.js';
 import { RoomCodes } from './rooms/RoomCodes.js';
 import { RejoinTokens } from './rooms/RejoinTokens.js';
+import { Programme } from './rooms/Screening.js';
 import { LevelCatalog } from './rooms/LevelCatalog.js';
 import { MessageParser } from './protocol/ClientMessages.js';
 import { ErrorCode } from './protocol/ErrorCodes.js';
@@ -26,6 +27,7 @@ export class RoomServer {
    *   codes?: RoomCodes,
    *   createGame?: (info: { code: string, level: string }) => RoomGame,
    *   createGate?: () => StartGate,  what a room does between start and the game; default: nothing (no hero select)
+   *   createProgramme?: () => Programme,  what a team watches before the game; default: nothing
    *   parser?: MessageParser,
    *   commands?: import('./commands/Command.js').Command[],
    *   now?: () => number,
@@ -40,6 +42,7 @@ export class RoomServer {
     codes = new RoomCodes(),
     createGame = () => new RoomGame(),
     createGate = () => new StartGate(),
+    createProgramme = () => new Programme(),
     parser = new MessageParser(),
     commands = defaultCommands(),
     now = () => Date.now(),
@@ -58,6 +61,7 @@ export class RoomServer {
     this.codes = codes;
     this.createGame = createGame;
     this.createGate = createGate;
+    this.createProgramme = createProgramme;
     this.parser = parser;
     this.commands = new Map(commands.map(command => [command.type, command]));
     this.now = now;
@@ -123,7 +127,7 @@ export class RoomServer {
 
   openRoom(level) {
     const code = this.codes.next(candidate => this.rooms.has(candidate));
-    const room = new Room(code, level, this.createGame({ code, level }), { logger: this.logger, tokens: this.tokens, gate: this.createGate() });
+    const room = new Room(code, level, this.createGame({ code, level }), { logger: this.logger, tokens: this.tokens, gate: this.createGate(), programme: this.createProgramme() });
     this.rooms.set(code, room);
     return room;
   }

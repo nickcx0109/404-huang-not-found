@@ -4,13 +4,15 @@ import { RejoinTokens } from './RejoinTokens.js';
 import { StartGate, GateResult } from './StartGate.js';
 import { ReadyCheck } from './ReadyCheck.js';
 import { BotMember } from './BotMember.js';
+import { Programme, Screening } from './Screening.js';
 import { SkillProfile } from '../../web/js/bots/SkillProfile.js';
 
 /**
  * `picking`: the host pressed start and the room's StartGate holds the game until everyone has a hero.
+ * `watching`: the team is set and watches the chapter's opening (Programme, Screening) before the game.
  * `regroup`: the team lost and someone pressed 「重新開始」; the level starts over once every member is ready.
  */
-export const RoomState = Object.freeze({ LOBBY: 'lobby', PICKING: 'picking', PLAYING: 'playing', REGROUP: 'regroup' });
+export const RoomState = Object.freeze({ LOBBY: 'lobby', PICKING: 'picking', WATCHING: 'watching', PLAYING: 'playing', REGROUP: 'regroup' });
 
 /** Why a room refuses a new member; the values are the protocol's error codes. */
 export const AdmitRefusal = Object.freeze({ FULL: 'full', STARTED: 'started' });
@@ -49,11 +51,15 @@ export const BotResult = Object.freeze({ OK: 'ok', FULL: 'full', STARTED: 'start
 export class Room {
   static CAPACITY = 3;
 
-  constructor(code, level, game = new RoomGame(), { logger = console, tokens = new RejoinTokens(), gate = new StartGate() } = {}) {
+  constructor(code, level, game = new RoomGame(), { logger = console, tokens = new RejoinTokens(), gate = new StartGate(), programme = new Programme() } = {}) {
     this.logger = logger;
     this.tokens = tokens;
     /** Decides what happens between start and the game (nothing by default; hero select on the real server). */
     this.gate = gate;
+    /** What the team watches before the game (nothing by default; the chapter openings on the real server). */
+    this.programme = programme;
+    /** The cutscene being watched, only while `watching`. */
+    this.screening = null;
     this.code = code;
     this.level = level;
     this.game = game;
@@ -107,6 +113,8 @@ export class Room {
       if (hero) entry.hero = hero;
       const want = this.gate.wantOf(id);
       if (want) entry.want = want;
+      if (this.screening?.hasSkipped(id)) entry.skipped = true;
+      if (this.screening?.hasWatched(id)) entry.watched = true;
       if (this.readiness.isReady(id) || (bot && this.state === RoomState.REGROUP)) entry.ready = true;
       return entry;
     });
@@ -158,6 +166,7 @@ export class Room {
     if (!this.members.delete(playerId)) return false;
     this.gate.memberLeft(this, playerId);
     this.readiness.remove(playerId);
+    this.screening?.remove(playerId);
     this.game.memberLeft(this, playerId);
     return true;
   }
@@ -166,7 +175,7 @@ export class Room {
   remove(playerId) {
     if (!this.detach(playerId)) return false;
     if (this.isEmpty) this.game.end(this);
-    else if (!this.beginWhenReady() && !this.restartWhenReady()) this.announce();
+    else if (!this.beginWhenReady() && !this.beginWhenWatched() && !this.restartWhenReady()) this.announce();
     return true;
   }
 
@@ -188,7 +197,8 @@ export class Room {
     // Nobody can see the team's room from a dropped connection; they say ready again once back.
     this.readiness.remove(playerId);
     this.game.memberAway(this, playerId);
-    this.announce();
+    // A lost connection is not waited for: the others may have been done already.
+    if (!this.beginWhenWatched()) this.announce();
     return true;
   }
 
@@ -287,6 +297,8 @@ export class Room {
     if (this.isPlaying) return StartResult.ALREADY_PLAYING;
     // After a lost game everyone says ready; the host cannot start for them.
     if (this.state === RoomState.REGROUP) return StartResult.REGROUPING;
+    // Pressed again while the opening plays: skipping it takes everyone (`skipCutscene`).
+    if (this.state === RoomState.WATCHING) return StartResult.HELD;
     if (this.state === RoomState.LOBBY && !this.gate.open(this, now)) {
       this.state = RoomState.PICKING;
       this.announce();
@@ -297,14 +309,32 @@ export class Room {
       if (!this.gate.canForce(this, now)) return StartResult.HELD;
       this.gate.force(this);
     }
-    return this.begin();
+    return this.proceed();
   }
 
-  /** Called every server tick: a room held past its gate's limit begins without waiting. Returns true when it did. */
+  /**
+   * The team is set: it watches the level's opening first where the programme has one, otherwise the game begins.
+   * @returns {string} a StartResult value
+   */
+  proceed() {
+    const cutscene = this.programme.cutsceneFor(this.level);
+    if (!cutscene) return this.begin();
+    this.state = RoomState.WATCHING;
+    this.screening = new Screening(cutscene);
+    this.announce();
+    return StartResult.HELD;
+  }
+
+  /** Called every server tick: a room held past its gate's or its screening's limit stops waiting. Returns true when it did. */
   settle(now) {
+    if (this.state === RoomState.WATCHING) {
+      if (this.isEmpty || !this.screening.overdue(now)) return false;
+      this.begin();
+      return true;
+    }
     if (this.state !== RoomState.PICKING || this.isEmpty || !this.gate.overdue(this, now)) return false;
     this.gate.force(this);
-    this.begin();
+    this.proceed();
     return true;
   }
 
@@ -344,6 +374,28 @@ export class Room {
     if (this.state !== RoomState.PICKING || this.isEmpty || !this.gate.ready(this)) return false;
     // The people have chosen: the AI seats get the heroes that are left (a plain gate does nothing here).
     this.gate.force(this);
+    this.proceed();
+    return true;
+  }
+
+  /** A member asks to skip the opening; it is skipped once everyone has asked or watched it. Ignored otherwise. */
+  skipCutscene(playerId) {
+    if (this.state !== RoomState.WATCHING || !this.members.has(playerId) || !this.screening.skip(playerId)) return false;
+    if (!this.beginWhenWatched()) this.announce();
+    return true;
+  }
+
+  /** A member's page has finished showing the opening. Ignored otherwise. */
+  watchedCutscene(playerId) {
+    if (this.state !== RoomState.WATCHING || !this.members.has(playerId) || !this.screening.watched(playerId)) return false;
+    if (!this.beginWhenWatched()) this.announce();
+    return true;
+  }
+
+  /** Begins the game when every connected person has skipped or watched the opening. Returns true when it tried. */
+  beginWhenWatched() {
+    if (this.state !== RoomState.WATCHING || this.isEmpty) return false;
+    if (!this.screening.complete(this.humanIds.filter(id => !this.isAway(id)))) return false;
     this.begin();
     return true;
   }
@@ -393,6 +445,7 @@ export class Room {
    * that was starting from the lobby goes back to it, a team that regrouped stays and is asked again.
    */
   begin() {
+    this.screening = null;
     let started;
     try {
       started = this.game.start(this) !== false;
@@ -448,6 +501,7 @@ export class Room {
     // While the room is held, how long the hold lasts at most, so the screen can say so.
     const hold = this.state === RoomState.PICKING ? this.gate.holdSeconds : null;
     if (hold) message.pickSeconds = hold;
+    if (this.screening) message.cutscene = this.screening.cutscene;
     return message;
   }
 
