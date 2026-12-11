@@ -281,12 +281,12 @@ export class GameSession {
     const targetPlayer = this.playerById(info.targetId);
     const sourceEnemy = ctx.enemies.find(enemy => enemy.id === info.sourceId && enemy.active);
     const targetEnemy = ctx.enemies.find(enemy => enemy.id === info.targetId && enemy.active);
+    const source = sourcePlayer || sourceEnemy;
+    const target = targetPlayer || targetEnemy;
+    if (!source || !target?.damageable.alive) return 0;
     // Area effects can outlive their source, and are the only player attacks that can hit their owner.
-    const target = sourcePlayer && (sourcePlayer.damageable.alive || info.friendlyFire) ?
-      (targetPlayer === sourcePlayer && !info.friendlyFire ? null : targetPlayer || targetEnemy) :
-      sourceEnemy && info.friendlyFire ? (targetPlayer || targetEnemy) :
-      sourceEnemy?.damageable.alive && (targetPlayer || (targetEnemy === sourceEnemy && targetEnemy));
-    if (!target?.damageable.alive) return 0;
+    if (!info.friendlyFire && (!source.damageable.alive || sourcePlayer === target ||
+        (sourceEnemy && targetEnemy && sourceEnemy !== targetEnemy))) return 0;
     const damage = sourcePlayer && targetPlayer && sourcePlayer !== targetPlayer ? friendlyFire.handle(info) : info;
     return target.damageable.takeDamage(this.damagePipeline.apply(damage));
   }
