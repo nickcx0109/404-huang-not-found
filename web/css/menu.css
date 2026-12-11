@@ -697,46 +697,58 @@
 .hud-hero__portrait { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .hud-hero__portrait svg,
 .hud-hero__portrait img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: 50% 100%; }
-.hud-hero__words { display: grid; gap: 0.25em; align-content: start; padding: 0.8em 1em 1em; }
-.hud-hero__name { font: 700 2.2em/1 var(--num); letter-spacing: 0.06em; }
-.hud-hero__look { font: 0.95em/1.5 var(--type); color: rgba(216, 210, 196, 0.85); }
-.hud-hero__weapon { font: 0.9em/1.5 var(--type); color: rgba(216, 210, 196, 0.65); }
-.hud-hero__state {
-  justify-self: start;
-  margin-top: 0.5em;
-  padding: 0.14em 0.6em 0.04em;
-  border: 1px solid rgba(216, 210, 196, 0.55);
-  font: 0.85em/1.5 var(--type);
-  letter-spacing: 0.08em;
-}
 .hud-hero:not(:disabled):hover,
 .hud-hero:not(:disabled):focus {
-  outline: 2px solid var(--amber);
+  /* Neutral: amber is seat 2's colour, and the frame colour has to keep meaning "who picked". */
+  outline: 2px solid var(--bone);
   outline-offset: 3px;
-  border-color: var(--amber);
 }
-.hud-hero:not(:disabled):hover .hud-hero__name,
-.hud-hero:not(:disabled):focus .hud-hero__name { color: var(--amber); }
-/* Yours: the tag is filled in, like 「你」 on a seat. */
-.hud-hero.is-mine { border-color: var(--bone); }
-.hud-hero.is-mine .hud-hero__state { color: rgb(var(--ink)); background: var(--bone); border-color: var(--bone); }
-/* Someone else's: the figure goes dark, the words stay readable. */
-.hud-hero.is-taken { cursor: default; border-style: dashed; }
-.hud-hero.is-taken .hud-hero__portrait svg,
-.hud-hero.is-taken .hud-hero__portrait img { filter: grayscale(1) brightness(0.45); }
-.hud-hero.is-taken .hud-hero__name,
-.hud-hero.is-taken .hud-hero__look,
-.hud-hero.is-taken .hud-hero__weapon { opacity: 0.55; }
+/* Taken: the frame is the owner's seat colour. */
+.hud-hero.is-slot-1, .hud-hero-cursor.is-slot-1 { --seat: #4fa3ff; }
+.hud-hero.is-slot-2, .hud-hero-cursor.is-slot-2 { --seat: #ffb03a; }
+.hud-hero.is-slot-3, .hud-hero-cursor.is-slot-3 { --seat: #7dff6a; }
+.hud-hero.is-mine,
+.hud-hero.is-taken { border: 3px solid var(--seat); box-shadow: 0 0 1.1em -0.2em var(--seat); }
+.hud-hero.is-taken { cursor: default; }
 .hud-hero:disabled { color: var(--bone); }
+/* Name tags over the cards: outlined and bobbing while looking, filled once the hero is theirs. */
+.hud-hero-stage { margin: 1.4em 0 0; }
+.hud-hero-stage > .hud-heroes { margin: 0; }
+.hud-hero-cursors { position: relative; height: 2.8em; }
+.hud-hero-cursor {
+  position: absolute;
+  box-sizing: border-box;
+  bottom: 0;
+  width: 5.6em;
+  text-align: center;
+  margin-bottom: 0.7em;
+  transform: translateX(-50%);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0.1em 0.3em;
+  font: 700 0.95em/1.5 var(--type);
+  color: var(--seat);
+  background: rgba(var(--ink), 0.95);
+  border: 2px solid var(--seat);
+  transition: left 0.22s ease-out;
+  animation: hud-hero-cursor-bob 0.9s ease-in-out infinite alternate;
+}
+.hud-hero-cursor.is-locked { color: rgb(var(--ink)); background: var(--seat); animation: none; }
+/* A bar along the foot of the tag, pointing at the card under it. */
+.hud-hero-cursor::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: var(--seat);
+}
+@keyframes hud-hero-cursor-bob { from { translate: 0 0; } to { translate: 0 -0.3em; } }
+@media (prefers-reduced-motion: reduce) { .hud-hero-cursor { transition: none; animation: none; } }
 /* The solo setup screen's 「你的角色」 row (G73): the same cards, smaller, with a label above and a note below. */
 .hud-heroes.is-compact { gap: 0.5em; margin: 0.4em 0 0.8em; }
 .hud-heroes.is-compact > .hud-heroes__wide { grid-column: 1 / -1; margin: 0; text-align: center; }
-.hud-heroes.is-compact .hud-hero__portrait { height: 5.5em; padding-top: 0.3em; }
-.hud-heroes.is-compact .hud-hero__words { gap: 0.1em; padding: 0.4em 0.6em 0.6em; }
-.hud-heroes.is-compact .hud-hero__name { font-size: 1.5em; }
-.hud-heroes.is-compact .hud-hero__look { display: none; }
-.hud-heroes.is-compact .hud-hero__weapon { font-size: 0.8em; }
-.hud-heroes.is-compact .hud-hero__state { margin-top: 0.2em; }
+.hud-heroes.is-compact .hud-hero__portrait { height: 7.5em; padding-top: 0.3em; }
 /* Solo setup: three rows that share one left edge — the row's name, then its choices, then a note under them. */
 .hud-solo-setup .hud-heroes.is-compact { margin: 1.2em 0 0; }
 .hud-solo-setup .hud-heroes.is-compact > .hud-heroes__wide { text-align: left; }
@@ -828,8 +840,6 @@
   .hud-key-hints { display: none; }
   .hud-net-choices { grid-template-columns: minmax(0, 1fr); }
   .hud-hero-screen { place-items: start stretch; padding: 1.6em 1.25em; }
-  .hud-heroes { grid-template-columns: minmax(0, 1fr); }
-  .hud-hero { grid-template-rows: auto; grid-template-columns: 6.5em minmax(0, 1fr); }
   .hud-hero__portrait { height: 9em; padding-top: 0.5em; }
   .hud-chapters { grid-template-columns: minmax(0, 1fr); }
   .hud-chapter { flex-direction: row; align-items: stretch; }

@@ -13,8 +13,6 @@ test('there are three heroes, each with a look in the game and words in both lan
   for (const hero of HEROES) {
     for (const table of [zhTW, en]) {
       assert.ok(table['hero.' + hero.id + '.name'], hero.id + ' has a name');
-      assert.ok(table['hero.' + hero.id + '.look'], hero.id + ' has a description');
-      assert.ok(table['hero.weapon.' + hero.weapon], hero.weapon + ' has a name');
     }
   }
 });

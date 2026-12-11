@@ -1,5 +1,6 @@
 import { ScreenWidget } from './ScreenWidget.js';
 import { HeroCard } from './menu/HeroCard.js';
+import { HeroCursors } from './menu/HeroCursors.js';
 import { HeroLineup } from './logic/HeroLineup.js';
 import { HEROES, HERO_IDS } from '../../game/heroes/heroes.js';
 import { HERO_APPEARANCES } from '../../play/heroAppearances.js';
@@ -7,11 +8,14 @@ import { teamErrorText } from '../../net/teamErrors.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
- * Hero select (online only), shown after the host pressed start: three HeroCards, one per hero.
- * Each player picks one; the server decides who gets a hero two players want (the loser reads
- * 「這個角色剛被選走了」). When everyone has picked the game begins by itself. The host also gets
- * a button to begin at once, giving the undecided the heroes that are left.
- * The screen only reports clicks (`onPick`, `onForce`, `onLeave`); it never talks to the server.
+ * Hero select (online only), shown after the host pressed start: three HeroCards, one per hero,
+ * with each player's name tag (HeroCursors) over the one they are looking at.
+ * Each player picks one and may press it again to give it back; the server decides who gets a hero
+ * two players want (the loser reads 「這個角色剛被選走了」). A moment after everyone has picked the
+ * game begins by itself. The host also gets a button to begin at once, giving the undecided the
+ * heroes that are left.
+ * The screen only reports what the player does (`onPick`, `onUnpick`, `onWant`, `onForce`,
+ * `onLeave`); it never talks to the server.
  */
 export class HeroSelectScreen extends ScreenWidget {
   /**
@@ -25,10 +29,17 @@ export class HeroSelectScreen extends ScreenWidget {
     this._now = now;
     this._settleMs = settleMs;
     this._shownAt = -Infinity;
-    this.list = this.part('div', 'hud-heroes', this.panel);
+    this._mineAt = -Infinity;
+    this._wanted = null;
+    this._choosing = false;
+    this._autoFocus = false;
+    this.stage = this.part('div', 'hud-hero-stage', this.panel);
+    this.cursors = new HeroCursors(doc, HERO_IDS);
+    this.stage.appendChild(this.cursors.el);
+    this.list = this.part('div', 'hud-heroes', this.stage);
     this.cards = HEROES.map(hero => {
       const look = HERO_APPEARANCES.find(candidate => candidate.id === hero.id) ?? null;
-      const card = new HeroCard(doc, hero, look, { i18n: this.i18n, onPick: id => this.choose(id) });
+      const card = new HeroCard(doc, hero, look, { i18n: this.i18n, onPick: id => this.choose(id), onWant: id => this.look(id) });
       this.list.appendChild(card.el);
       return card;
     });
@@ -40,7 +51,7 @@ export class HeroSelectScreen extends ScreenWidget {
     this.forceNote = this.part('p', 'hud-net-note', this.panel);
     // ScreenWidget made the title, the summary, the hint and the button; put everything in reading order.
     actions.insertBefore?.(this.button, this.leaveButton);
-    for (const node of [this.title, this.summary, this.list, this.error, this.hint, actions, this.forceNote]) {
+    for (const node of [this.title, this.summary, this.stage, this.error, this.hint, actions, this.forceNote]) {
       this.panel.appendChild(node);
     }
     this.button.classList.add('hud-net-leave');
@@ -56,7 +67,7 @@ export class HeroSelectScreen extends ScreenWidget {
 
   /** What the line under the cards says: choose, wait for someone, or all set. */
   static waiting(roster, i18n = I18n.default) {
-    if (HeroLineup.complete(roster)) return i18n.t('heroes.allSet');
+    if (HeroLineup.complete(roster)) return i18n.t('heroes.confirming');
     if (!HeroLineup.mine(roster)) return i18n.t('heroes.pickOne');
     return i18n.t('heroes.waiting', { names: HeroLineup.waitingFor(roster).join(i18n.t('heroes.and')) });
   }
@@ -82,18 +93,44 @@ export class HeroSelectScreen extends ScreenWidget {
   focusFirst() {
     const card = this.cards.find(candidate => !candidate.el.disabled && candidate.state !== 'mine')
       ?? this.cards.find(candidate => !candidate.el.disabled);
+    // The screen putting the focus somewhere is not the player looking at that hero.
+    this._autoFocus = true;
     card?.el.focus?.({ preventScroll: true });
+    this._autoFocus = false;
   }
 
-  /** A card was pressed: reported, unless the screen has only just appeared under the player's finger. */
+  /** The pointer or the focus is on a hero: reported once, while this player has none. */
+  look(heroId) {
+    if (this._autoFocus || !this._choosing || HeroLineup.mine(this._roster) || heroId === this._wanted) return false;
+    this._wanted = heroId;
+    this._want?.(heroId);
+    return true;
+  }
+
+  /**
+   * A card was pressed: reported, unless the screen has only just appeared under the player's finger.
+   * Pressing your own hero gives it back, but not with the second half of a double click.
+   */
   choose(heroId) {
     if (this._now() - this._shownAt < this._settleMs) return false;
+    this._wanted = null;
+    if (HeroLineup.mine(this._roster) === heroId) {
+      if (this._now() - this._mineAt < this._settleMs) return false;
+      this._unpick?.();
+      return true;
+    }
     this._pick?.(heroId);
     return true;
   }
 
   /** @param {(heroId: string) => void} handler */
   onPick(handler) { this._pick = handler; }
+
+  /** @param {() => void} handler  the player gives their hero back */
+  onUnpick(handler) { this._unpick = handler; }
+
+  /** @param {(heroId: string) => void} handler  the hero the player is looking at */
+  onWant(handler) { this._want = handler; }
 
   /** @param {() => void} handler  the host's 「不等了，直接開始」 */
   onForce(handler) { this.button.onclick = handler; }
@@ -104,8 +141,14 @@ export class HeroSelectScreen extends ScreenWidget {
     const wasHidden = this.el.hidden;
     super.sync(status);
     if (this.el.hidden) return;
-    if (wasHidden) this._shownAt = this._now();
+    if (wasHidden) {
+      this._shownAt = this._now();
+      this._wanted = null;
+    }
     const choosing = status.state === 'hero-select';
+    this._choosing = choosing;
+    if (HeroLineup.mine(status.roster) !== HeroLineup.mine(this._roster)) this._mineAt = this._now();
+    this._roster = status.roster;
     // Only the host may hurry the team, and only while someone is still choosing.
     const canForce = choosing && status.isHost !== false && !HeroLineup.complete(status.roster);
     this.button.hidden = !canForce;
@@ -115,6 +158,7 @@ export class HeroSelectScreen extends ScreenWidget {
     if (lineup !== this._lineup) {
       this._lineup = lineup;
       const cards = HeroLineup.cards(status.roster, HERO_IDS);
+      this.cursors.show(HeroLineup.cursors(status.roster));
       for (let index = 0; index < this.cards.length; index++) {
         this.cards[index].show(cards[index], this.i18n);
         // Once the game is being set up nothing can change any more.
@@ -139,6 +183,8 @@ export class HeroSelectScreen extends ScreenWidget {
     for (const card of this.cards) card.dispose();
     this.leaveButton.onclick = null;
     this._pick = null;
+    this._unpick = null;
+    this._want = null;
     super.dispose();
   }
 }

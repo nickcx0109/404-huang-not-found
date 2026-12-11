@@ -5,6 +5,7 @@ import { I18n } from '../../../i18n/I18n.js';
 
 /**
  * The solo setup screen's 「你的角色」 row (G73): the online hero cards, small, writing Settings.soloHero. Looks only.
+ * Pressing the chosen card again gives it up.
  * Under the cards one more toggle button, 「不選角色」 (G81), goes back to "not chosen" (null, as single player always
  * looked); it is the selected one until a card is pressed.
  */
@@ -20,7 +21,7 @@ export class SoloHeroPicker {
     this.label.className = 'hud-net-field-label';
     this.cards = HEROES.map(hero => {
       const look = HERO_APPEARANCES.find(candidate => candidate.id === hero.id) ?? null;
-      return new HeroCard(doc, hero, look, { i18n, onPick: id => this.choose(id) });
+      return new HeroCard(doc, hero, look, { i18n, onPick: id => this.choose(this.settings.get('soloHero') === id ? null : id) });
     });
     this.clearButton = doc.createElement('button');
     this.clearButton.type = 'button';
@@ -54,7 +55,11 @@ export class SoloHeroPicker {
 
   refresh() {
     const chosen = this.settings.get('soloHero');
-    for (const card of this.cards) card.show({ state: card.hero.id === chosen ? 'mine' : 'free', owner: '' }, this.i18n);
+    for (const card of this.cards) {
+      const mine = card.hero.id === chosen;
+      // Alone you are the first seat, so your frame is that seat's colour.
+      card.show({ state: mine ? 'mine' : 'free', owner: '', slot: mine ? 1 : null }, this.i18n);
+    }
     const none = chosen === null;
     this.clearButton.setAttribute('aria-pressed', String(none));
     this.clearButton.classList.toggle('is-selected', none);

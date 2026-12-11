@@ -232,6 +232,8 @@ export class OnlineMode extends GameMode {
     this.teamScreen.onRemoveBot(id => this.removeBot(id));
     this.teamScreen.onSkill(skill => this.setBotSkill(skill));
     this.heroScreen.onPick(hero => this.pickHero(hero));
+    this.heroScreen.onUnpick(() => this.unpickHero());
+    this.heroScreen.onWant(hero => this.client.hover(hero));
     this.heroScreen.onForce(() => this.startGame());
     this.heroScreen.onLeave(() => this.leave());
     this.readyScreen.onReady(ready => this.setReady(ready));
@@ -311,6 +313,12 @@ export class OnlineMode extends GameMode {
   pickHero(hero) {
     this.view.notice = null;
     this.client.pick(hero);
+  }
+
+  /** The player pressed their own hero again: give it back. */
+  unpickHero() {
+    this.view.notice = null;
+    this.client.unpick();
   }
 
   /**

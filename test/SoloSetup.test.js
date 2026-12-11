@@ -142,7 +142,8 @@ test('SoloHeroPicker shows three cards, none chosen at first, and saves the pres
   assert.deepEqual(picker.buttons.map(card => card.attributes['aria-pressed']), ['false', 'true', 'false']);
   assert.equal(picker.buttons[1].classList.contains('is-mine'), true);
   picker.buttons[1].onclick();
-  assert.equal(settings.get('soloHero'), 'B', 'pressing the chosen card again keeps it');
+  assert.equal(settings.get('soloHero'), null, 'pressing the chosen card again gives it up');
+  assert.equal(picker.buttons[1].classList.contains('is-mine'), false);
   assert.equal(picker.label.textContent, '你的角色');
   i18n.setLocale?.('en');
   picker.retranslate();

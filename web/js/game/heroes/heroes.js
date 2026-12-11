@@ -1,8 +1,8 @@
 /**
  * The three heroes a team is made of (docs/story/cutscenes/characters.md). One record each:
  *   id      'A', 'B', 'C': the same ids as HERO_APPEARANCES (how they look in the game)
- *   weapon  the weapon the story gives them; shown as an introduction only, it changes nothing in play
- * Names and one-line descriptions are in the string tables as `hero.<id>.name` and `hero.<id>.look`.
+ *   weapon  the weapon the story gives them; not shown at the moment and it changes nothing in play
+ * Code names are in the string tables as `hero.<id>.name`.
  * Shared by the browser and the server, so it imports nothing.
  */
 export const HEROES = Object.freeze([
