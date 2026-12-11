@@ -55,6 +55,7 @@ export class ActionForwarder {
     if (!weapon || !this.view.canAct) return false;
     const now = this.now();
     if (!this.cadence.tryFire(now, weapon, { ammo: this.view.ammo, reloading: weapon.reloading })) return false;
+    // Send the aim for this shot before the predicted shot event kicks the aim for the next one.
     this.beforeAction('fire');
     if (!this.client.action('fire')) {
       this.cadence.pending.pop();

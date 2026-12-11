@@ -113,17 +113,22 @@ test('HitStop only follows this player\'s blows on zombies with a freeze', () =>
   assert.equal(stop.remaining, 0);
 });
 
-test('ViewKicks adds its kicks up and disposes them all', () => {
+test('combined hit shakes settle back to the recoil-shifted aim', t => {
   const events = new EventBus();
-  const recoil = RecoilKick.standard(events, 'p1', { rng: () => 0.5 });
-  const shake = new HitShake(events, 'p1', { rng: () => 0.5 });
-  const kicks = new ViewKicks(recoil, shake);
+  let aim;
+  const recoil = RecoilKick.standard(events, 'p1', (pitch, yaw) => { aim = { pitch, yaw }; }, { rng: () => 0.8 });
+  t.after(() => recoil.dispose());
+  const kicks = new ViewKicks(new HitShake(events, 'p1', { rng: () => 0.5 }), new HitShake(events, 'p2', { rng: () => 0.8 }));
   events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'pistol' });
-  const turn = kicks.update(0.02);
-  assert.ok(turn.pitch > 0, 'the gun kicks up');
+  hit(events, 'bat');
+  hit(events, 'katana', { sourceId: 'p2' });
+  const { pitches, total } = run(kicks, 1.5);
+  assert.ok(aim.pitch > 0 && aim.yaw > 0);
+  assert.ok(pitches.some(pitch => pitch < 0) && pitches.some(pitch => pitch > 0));
+  assert.ok(Math.abs(total.pitch) < 1e-10 && Math.abs(total.yaw) < 1e-10);
   kicks.dispose();
-  const settling = recoil.pending.pitch;
-  events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'pistol' });
-  assert.equal(recoil.pending.pitch, settling, 'no longer listening');
+  hit(events, 'bat');
+  hit(events, 'katana', { sourceId: 'p2' });
+  assert.ok(run(kicks, 0.5).pitches.every(pitch => pitch === 0));
   assert.deepEqual(Object.values(new ViewKicks().update(0.02)), [0, 0]);
 });

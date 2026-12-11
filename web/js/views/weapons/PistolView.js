@@ -20,8 +20,7 @@ const fire = new Clip('fire', 0.28, {
   'slide.pos.z': [[0, 0], [0.035, SLIDE_TRAVEL, 'out'], [0.1, 0, 'in']],
   'hammer.rot.x': [[0, -0.6], [0.035, 0, 'out']],
   'trigger.rot.x': [[0, -0.35], [0.09, -0.35], [0.19, 0, 'out']],
-  // recoil: the pistol jerks back into the hand and the muzzle flips up (about 11 degrees), then settles; it
-  // matches the smaller, mostly self-correcting kick RecoilKick gives the view
+  // The pistol jerks back into the hand, flips its muzzle up (about 11 degrees), then settles into its hold.
   'gun.pos.z': [[0, 0], [0.04, 0.045, 'out'], [0.26, 0, 'inOut']],
   'gun.pos.y': [[0, 0], [0.05, 0.014, 'out'], [0.28, 0, 'inOut']],
   'gun.rot.x': [[0, 0], [0.05, 0.19, 'out'], [0.28, 0, 'inOut']],

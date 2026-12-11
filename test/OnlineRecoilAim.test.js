@@ -7,12 +7,15 @@ import { ActionForwarder } from '../web/js/net/ActionForwarder.js';
 import { FireCadence } from '../web/js/net/FireCadence.js';
 import { WeaponSpecs } from '../web/js/net/WeaponSpecs.js';
 import { RemoteLoadout } from '../web/js/net/RemoteLoadout.js';
+import { NetEventTranslator } from '../web/js/net/NetEventTranslator.js';
+import { roundAngle } from '../web/js/net/protocol.js';
 import { RecoilKick } from '../web/js/player/RecoilKick.js';
+import { RemoteController } from '../web/js/seat/RemoteController.js';
 
 const room = { t: 'room', code: 'AB2C', you: 'p2', level: 'ch2', state: 'lobby',
   players: [{ id: 'p1', name: 'Ann' }, { id: 'p2', name: 'Bo' }] };
 
-test('online, the view pose sent with each pistol shot already carries the recoil of the shots before it', () => {
+test('online, the server aims from the pose before this shot and after previous kicks', t => {
   const events = new EventBus();
   const view = new NetworkedSession({ you: 'p2', room });
   view.applySnapshot({ t: 'snapshot', tick: 100, time: 100, ack: 3, state: 'playing', wave: 1, kills: 0, players: [
@@ -22,22 +25,41 @@ test('online, the view pose sent with each pistol shot already carries the recoi
       slot: 1, healing: false, offer: null, action: null }], enemies: [], pickups: [] });
   const loadout = new RemoteLoadout(WeaponSpecs.standard());
   loadout.apply(view.local, 0);
-  let pitch = 0; // what PlayerController.pitch would be: RecoilKick's turns are added to it every frame
+  const spawn = { x: 1, y: 0, z: 2 };
+  const aim = { pitch: 0, yaw: 0 };
+  const remote = new RemoteController(spawn);
+  const ray = { origin: {}, direction: {} };
+  const shots = [];
   let now = 0;
-  const sentPitch = [];
-  const client = { action: kind => kind === 'fire' };
-  new ActionForwarder({ events, client, ownerId: 'p2', loadout, cadence: new FireCadence(), view, now: () => now,
-    beforeAction: () => sentPitch.push(pitch * 180 / Math.PI) });
-  const recoil = RecoilKick.standard(events, 'p2', { rng: () => 0.5 });
-  for (let frame = 0; frame < 120; frame++) {
-    pitch += recoil.update(1 / 60).pitch;
-    now += 1 / 60;
-    events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2' }); // a click on every frame: the cadence lets about two and a half a second through
-  }
-  recoil.dispose();
-  assert.ok(sentPitch.length >= 4 && sentPitch.length <= 6, 'about 2.5 shots a second: ' + sentPitch.length);
-  assert.equal(sentPitch[0], 0, 'the first shot is aimed where the player looked');
-  for (let index = 1; index < 5; index++) {
-    assert.ok(sentPitch[index] > sentPitch[index - 1] + 0.1, `shot ${index + 1} is sent aimed higher: ${sentPitch}`);
-  }
+  let seq = 0;
+  const client = { action: kind => {
+    assert.equal(kind, 'fire');
+    shots.push({ ...remote.aimInto(ray).direction });
+    return true;
+  } };
+  const forwarder = new ActionForwarder({ events, client, ownerId: 'p2', loadout, cadence: new FireCadence(), view,
+    now: () => now, beforeAction: () => remote.accept({ seq: ++seq, ...spawn,
+      pitch: roundAngle(aim.pitch), yaw: roundAngle(aim.yaw) }, now * 1000) });
+  const recoil = RecoilKick.standard(events, 'p2', (pitch, yaw) => { aim.pitch += pitch; aim.yaw += yaw; }, { rng: () => 1 });
+  t.after(() => { forwarder.dispose(); recoil.dispose(); });
+
+  assert.equal(forwarder.fire(), true);
+  assert.deepEqual(shots[0], { x: -0, y: 0, z: -1 });
+  const kickedAim = { ...aim };
+  new NetEventTranslator(events, null, 'p2').translate(EVENTS.WEAPON_FIRED, { ownerId: 'p2', weaponId: 'pistol' });
+  assert.equal(forwarder.fire(), false, 'the weapon is still on cooldown');
+  assert.deepEqual(aim, kickedAim, 'neither confirmation nor a refused shot adds a kick');
+
+  now = 5;
+  assert.equal(forwarder.fire(), true);
+  const pitch = roundAngle(kickedAim.pitch);
+  const yaw = roundAngle(kickedAim.yaw);
+  assert.equal(shots[1].y, Math.sin(pitch));
+  assert.equal(shots[1].x, -Math.sin(yaw) * Math.cos(pitch));
+
+  now = 10;
+  aim.pitch -= 2 * kickedAim.pitch;
+  aim.yaw -= 2 * kickedAim.yaw;
+  assert.equal(forwarder.fire(), true);
+  assert.deepEqual(shots[2], shots[0], 'correcting pitch and yaw restores the original ray');
 });

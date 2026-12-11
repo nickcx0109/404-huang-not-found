@@ -30,7 +30,6 @@ import { Objectives } from '../game/objectives/Objectives.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
 import { ScopeState } from '../weapons/ScopeState.js';
 import { ScopeView } from '../views/ScopeView.js';
-import { RecoilKick } from '../player/RecoilKick.js';
 import { StaminaCues } from '../player/StaminaCues.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
@@ -151,10 +150,10 @@ export class OnlineMode extends GameMode {
     this.swingHits = new OnlineSwingHits(events, id);
     this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
       view: this.view, now, beforeAction: () => this._sendPose(true) });
-    const recoil = new ViewKicks(RecoilKick.standard(events, id), new HitShake(events, id));
+    const viewKicks = new ViewKicks(new HitShake(events, id));
     const scope = new ScopeState({ events, ownerId: id, loadout: this.loadout, canAct: () => this.view.canAct });
     const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: player, weaponView: () => app.overlay });
-    this.combat = new PlayerCombat(player, app.camera, this.ctx, id, recoil, scopeView);
+    this.combat = new PlayerCombat(player, app.camera, this.ctx, id, viewKicks, scopeView);
     app.combat = this.combat;
 
     // Views.
@@ -451,6 +450,7 @@ export class OnlineMode extends GameMode {
       player.z += offset.z;
       player.velocityX = 0;
       player.velocityZ = 0;
+      // The spawn sets the initial aim. Later corrections preserve mouse look and recoil.
       if (offset.first) {
         player.yaw = me.yaw;
         player.pitch = me.pitch;

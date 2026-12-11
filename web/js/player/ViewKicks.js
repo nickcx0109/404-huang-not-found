@@ -1,6 +1,5 @@
 /**
- * Several things that push the view (gun recoil, hit shake, ...) as one: PlayerCombat applies a single
- * `update(dt)`, and a new kind of kick is one more constructor argument rather than a change there.
+ * Combines recovering camera shakes so PlayerCombat can apply their per-frame turns together.
  */
 export class ViewKicks {
   /** @param {...{update(dt: number): {pitch: number, yaw: number}, dispose(): void}} kicks */

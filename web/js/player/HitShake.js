@@ -9,7 +9,7 @@ const DEGREES = Math.PI / 180;
  * has a `shake`, the view dips and rings back to rest like a damped spring, starting only after the hit
  * stop (`freeze`), so the weapon stops first and the screen answers a moment later. Weapons whose
  * reaction has no shake (most guns) do nothing here.
- * Pure numbers like RecoilKick: whoever owns the camera applies `update`'s result (radians to add this
+ * Whoever owns the camera applies `update`'s result (radians to add this
  * frame; over a whole shake they add up to zero, so the aim ends where it began). Client only: nothing
  * about it touches the simulation, so single player and online feel the same.
  */

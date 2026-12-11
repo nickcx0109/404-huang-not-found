@@ -1,13 +1,18 @@
 import * as THREE from 'three';
 import { EVENTS } from '../game/events.js';
 import { WeaponTrigger } from '../weapons/WeaponTrigger.js';
+import { RecoilKick } from './RecoilKick.js';
 
 const WHEEL_NOTCH = 50;
 
 export class PlayerCombat {
-  /** @param {RecoilKick|null} recoil  kicks the view when this player's gun fires */
-  constructor(controller, camera, ctx, ownerId, recoil = null, scopeView = null) {
-    this.recoil = recoil;
+  /** @param {ViewKicks|null} viewKicks  recovering camera shakes */
+  constructor(controller, camera, ctx, ownerId, viewKicks = null, scopeView = null) {
+    this.viewKicks = viewKicks;
+    this.recoil = RecoilKick.standard(ctx.events, ownerId, (pitch, yaw) => {
+      controller.nudge(pitch, yaw);
+      controller._syncCamera();
+    }, { rng: ctx.rng });
     /** Looking down a scope (ScopeView); right click toggles it through ScopeState, the weapon decides if it has one. */
     this.scopeView = scopeView;
     this.controller = controller;
@@ -20,6 +25,8 @@ export class PlayerCombat {
     this._onMouseDown = event => {
       if (!this.controller.locked) return;
       if (event.button === 0) {
+        // Mouse input may have turned the player since the last rendered frame.
+        this.controller._syncCamera();
         this.updateAim();
         this.trigger.press();
       } else if (event.button === 2) {
@@ -85,8 +92,8 @@ export class PlayerCombat {
   }
 
   update(dt = 0) {
-    if (this.recoil) {
-      const turn = this.recoil.update(dt);
+    if (this.viewKicks) {
+      const turn = this.viewKicks.update(dt);
       if (turn.pitch !== 0 || turn.yaw !== 0) {
         this.controller.nudge(turn.pitch, turn.yaw);
         this.controller._syncCamera();
@@ -101,7 +108,8 @@ export class PlayerCombat {
   dispose() {
     this.trigger.release();
     window.removeEventListener('wheel', this._onWheel);
-    this.recoil?.dispose();
+    this.recoil.dispose();
+    this.viewKicks?.dispose();
     window.removeEventListener('mousedown', this._onMouseDown);
     window.removeEventListener('contextmenu', this._onContextMenu);
     window.removeEventListener('mouseup', this._onMouseUp);

@@ -40,7 +40,6 @@ import { Bandage } from '../weapons/Bandage.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
-import { RecoilKick } from '../player/RecoilKick.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { DownedCamera } from '../player/DownedCamera.js';
@@ -226,12 +225,12 @@ export function createGameplayRun(app, {
   }
   const { weaponPickups, ammoCrates } = app.game.pickups;
   const pickupViews = new WeaponPickupViews(app.scene, weaponPickups, ctx.events);
-  const recoil = new ViewKicks(RecoilKick.standard(ctx.events, player.id, { rng: ctx.rng }), new HitShake(ctx.events, player.id, { rng: ctx.rng }));
+  const viewKicks = new ViewKicks(new HitShake(ctx.events, player.id, { rng: ctx.rng }));
   // Right click on a weapon with a scope (the sniper) zooms the view in; the weapon in hand decides.
   const scope = new ScopeState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
     canAct: () => app.game.canMove && player.damageable.alive && !player.downed && !player.pinned });
   const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
-  app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil, scopeView);
+  app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, viewKicks, scopeView);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
   const session = app.game;
