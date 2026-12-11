@@ -1,3 +1,5 @@
+import { clampPlayerPitch } from '../player/PlayerPitch.js';
+
 /** Smallest signed difference a − b between two angles, in (−π, π]. */
 export function angleDelta(a, b) {
   let delta = (a - b) % (2 * Math.PI);
@@ -16,7 +18,7 @@ export function pitchToward(eyeY, y, distance) {
   return Math.atan2(y - eyeY, Math.max(distance, 1e-6));
 }
 
-export const MAX_PITCH = 85 * Math.PI / 180;
+export { PLAYER_MAX_PITCH as MAX_PITCH } from '../player/PlayerPitch.js';
 
 /**
  * The bot's hand on the mouse (G50): the view turns toward where the bot wants to look, but never faster
@@ -35,7 +37,7 @@ export class AimMotor {
   /** Where the bot wants the crosshair. */
   lookAt(yaw, pitch = 0) {
     this.wantYaw = yaw;
-    this.wantPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch));
+    this.wantPitch = clampPlayerPitch(pitch);
   }
 
   /** Turns for `dt` seconds toward the wanted view. */

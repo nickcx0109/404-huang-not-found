@@ -414,8 +414,8 @@ function installDebug(app, modes) {
       if (!enemy) return false;
       const dx = enemy.position.x - app.player.x;
       const dz = enemy.position.z - app.player.z;
-      app.player.yaw = Math.atan2(-dx, -dz);
-      app.player.pitch = Math.atan2(enemy.position.y + enemy.headHeight + 0.2 - app.player.options.eyeHeight, Math.hypot(dx, dz));
+      const pitch = Math.atan2(enemy.position.y + enemy.headHeight + 0.2 - app.player.options.eyeHeight, Math.hypot(dx, dz));
+      app.player.setLook(Math.atan2(-dx, -dz), pitch);
       app.player._syncCamera();
       app.combat.updateAim();
       return true;

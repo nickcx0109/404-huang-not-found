@@ -23,13 +23,16 @@ export class DownedCamera {
 
   update(dt) {
     const wasActive = this.view.active;
-    this.view.update(dt, this.isDowned());
+    this.view.update(dt, this.isDowned(), this.controller);
     if (wasActive || this.view.active) this.controller._syncCamera();
+  }
+
+  limitLook(look) {
+    this.view.limitLook(look);
   }
 
   /** Called by the controller right after it set the standing view on the camera. */
   apply(camera, controller) {
-    this.view.limitLook(controller);
     if (!this.view.active) return;
     const pose = this.view.pose(controller);
     camera.position.y -= pose.drop;

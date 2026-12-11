@@ -1,9 +1,11 @@
-import * as THREE from 'three';
 import { PLAYER_BODY } from './player/PlayerBody.js';
+import { clampPlayerPitch, PLAYER_MAX_PITCH_DEGREES } from './player/PlayerPitch.js';
 import { Footing } from './player/Footing.js';
 import { Stamina } from './player/Stamina.js';
 import { SETTINGS_DEFAULTS } from './core/Settings.js';
 import { PLAYER_SPEED, SPRINT_MIN_SPEED_SHARE } from './player/PlayerSpeed.js';
+
+const DEGREES = Math.PI / 180;
 
 // PlayerController: first-person walking. Pointer-lock mouse look + WASD,
 // eye height 1.7 m, AABB collision against the level's CollisionWorld. Low boxes are stepped or
@@ -14,7 +16,7 @@ const DEFAULTS = Object.freeze({
   sprintSpeed: PLAYER_SPEED.sprint, // m/s, hold Shift
   acceleration: 14, // how quickly velocity follows the keys (1/s)
   sensitivity: SETTINGS_DEFAULTS.sensitivity, // radians per pixel of mouse movement
-  maxPitch: 85,     // degrees
+  maxPitch: PLAYER_MAX_PITCH_DEGREES,
 });
 
 const KEY_BINDINGS = Object.freeze({
@@ -106,7 +108,7 @@ export class PlayerController {
   spawnAt(spawn) {
     this.x = spawn.x;
     this.z = spawn.z;
-    this.yaw = THREE.MathUtils.degToRad(spawn.yaw || 0);
+    this.yaw = (spawn.yaw || 0) * DEGREES;
     this.pitch = 0;
     this.velocityX = 0;
     this.velocityZ = 0;
@@ -162,8 +164,8 @@ export class PlayerController {
     return {
       name: name || 'bookmark',
       pos: [round(this.x), this.options.eyeHeight, round(this.z)],
-      yaw: Math.round(THREE.MathUtils.radToDeg(this.yaw) * 10) / 10,
-      pitch: Math.round(THREE.MathUtils.radToDeg(this.pitch) * 10) / 10,
+      yaw: Math.round(this.yaw / DEGREES * 10) / 10,
+      pitch: Math.round(this.pitch / DEGREES * 10) / 10,
     };
   }
 
@@ -206,18 +208,19 @@ export class PlayerController {
 
   _look(dx, dy) {
     if (!this.locked) return;
-    const o = this.options;
-    const limit = THREE.MathUtils.degToRad(o.maxPitch);
-    const turn = o.sensitivity * this.lookScale;
-    this.yaw -= dx * turn;
-    this.pitch = Math.min(limit, Math.max(-limit, this.pitch - dy * turn * (this.invertY ? -1 : 1)));
+    const turn = this.options.sensitivity * this.lookScale;
+    this.nudge(-dy * turn * (this.invertY ? -1 : 1), -dx * turn);
   }
 
-  /** Turns the view by a small amount (recoil); pitch stays within the usual limit. */
+  /** Turns the player's aim (mouse look or weapon recoil). */
   nudge(pitch, yaw) {
-    const limit = THREE.MathUtils.degToRad(this.options.maxPitch);
-    this.pitch = Math.min(limit, Math.max(-limit, this.pitch + pitch));
-    this.yaw += yaw;
+    this.setLook(this.yaw + yaw, this.pitch + pitch);
+  }
+
+  setLook(yaw, pitch) {
+    this.yaw = yaw;
+    this.pitch = clampPlayerPitch(pitch, this.options.maxPitch * DEGREES);
+    this.viewPose?.limitLook(this);
   }
 
   _syncCamera() {

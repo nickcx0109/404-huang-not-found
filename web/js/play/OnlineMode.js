@@ -452,8 +452,7 @@ export class OnlineMode extends GameMode {
       player.velocityZ = 0;
       // The spawn sets the initial aim. Later corrections preserve mouse look and recoil.
       if (offset.first) {
-        player.yaw = me.yaw;
-        player.pitch = me.pitch;
+        player.setLook(me.yaw, me.pitch);
       }
       player._syncCamera();
       this.inputs.reset();
@@ -562,8 +561,7 @@ export class OnlineMode extends GameMode {
         const player = this.app.player;
         const dx = x - player.x;
         const dz = z - player.z;
-        player.yaw = Math.atan2(-dx, -dz);
-        player.pitch = Math.atan2(y - player.options.eyeHeight, Math.hypot(dx, dz));
+        player.setLook(Math.atan2(-dx, -dz), Math.atan2(y - player.options.eyeHeight, Math.hypot(dx, dz)));
         player._syncCamera();
         this.combat.updateAim();
       },

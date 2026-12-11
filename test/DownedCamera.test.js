@@ -43,9 +43,10 @@ test('down, the camera lies near the floor looking up, and the mouse barely turn
   frames(downed, controller, 1);
   const camera = controller.camera;
   assert.ok(camera.position.y < 0.5, 'eye near the floor');
-  assert.ok(camera.rotation.x > 70 * DEGREES && camera.rotation.x < 90 * DEGREES, 'looking up at the ceiling');
+  assert.ok(Math.abs(camera.rotation.x - 57 * DEGREES) < 1e-9, 'looking up at the ceiling');
   assert.ok(camera.rotation.z !== 0, 'head tilted a little');
   controller.yaw += 2; // a big mouse turn while down
+  downed.limitLook(controller);
   frames(downed, controller, 0.1);
   assert.ok(controller.yaw < 0.4 + 25 * DEGREES);
 

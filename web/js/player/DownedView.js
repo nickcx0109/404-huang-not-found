@@ -1,3 +1,5 @@
+import { clampPlayerPitch, PLAYER_MAX_PITCH_DEGREES } from './PlayerPitch.js';
+
 const DEGREES = Math.PI / 180;
 
 /**
@@ -14,7 +16,8 @@ export class DownedView {
    *   eyeHeight: standing eye above the feet (m); lyingEye: eye above the feet when down (m);
    *   lookUp, roll, yawRange, pitchRange: degrees; fall, rise: seconds to go down and to get back up
    */
-  constructor({ eyeHeight = 1.7, lyingEye = 0.3, lookUp = 78, roll = 9, yawRange = 20, pitchRange = 8,
+  constructor({ eyeHeight = 1.7, lyingEye = 0.3, roll = 9, yawRange = 20, pitchRange = 8,
+    lookUp = PLAYER_MAX_PITCH_DEGREES - pitchRange,
     fall = 0.6, rise = 0.8 } = {}) {
     if (!(fall > 0) || !(rise > 0)) throw new RangeError('Invalid downed view timing');
     if (!(lyingEye >= 0) || !(eyeHeight >= lyingEye)) throw new RangeError('Invalid downed eye height');
@@ -44,9 +47,9 @@ export class DownedView {
     return this.progress > 0;
   }
 
-  update(dt, downed) {
+  update(dt, downed, look) {
     // A new fall (even one while still getting up from the last) is held around where the player looks now.
-    if (downed && !this.downed) this.anchor = null;
+    if (downed && !this.downed) this.anchor = { pitch: look.pitch, yaw: look.yaw };
     this.downed = Boolean(downed);
     if (this.downed) this.progress = Math.min(1, this.progress + dt / this.fall);
     else this.progress = Math.max(0, this.progress - dt / this.rise);
@@ -59,7 +62,6 @@ export class DownedView {
    */
   limitLook(look) {
     if (!this.downed) return look;
-    if (!this.anchor) this.anchor = { pitch: look.pitch, yaw: look.yaw };
     look.yaw = clamp(look.yaw, this.anchor.yaw - this.yawRange, this.anchor.yaw + this.yawRange);
     look.pitch = clamp(look.pitch, this.anchor.pitch - this.pitchRange, this.anchor.pitch + this.pitchRange);
     return look;
@@ -75,7 +77,7 @@ export class DownedView {
     const base = this.anchor ? this.anchor.pitch : look.pitch;
     const pose = this._pose;
     pose.drop = a * this.drop;
-    pose.pitch = look.pitch + a * (this.lookUp - base);
+    pose.pitch = clampPlayerPitch(look.pitch + a * (this.lookUp - base));
     pose.yaw = look.yaw;
     pose.roll = a * this.roll;
     return pose;

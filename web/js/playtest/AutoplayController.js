@@ -13,8 +13,7 @@ export class AutoplayController extends PlayerController {
   }
 
   drive({ yaw, pitch, forward, back, left, right }) {
-    if (Number.isFinite(yaw)) this.yaw = yaw;
-    if (Number.isFinite(pitch)) this.nudge(pitch - this.pitch, 0);
+    this.setLook(Number.isFinite(yaw) ? yaw : this.yaw, Number.isFinite(pitch) ? pitch : this.pitch);
     Object.assign(this._keys, { forward, back, left, right });
     this._syncCamera();
   }
