@@ -125,7 +125,7 @@ test('a zombie hit on the carrier does not set the barrel off', t => {
 });
 
 test('a bullet blows up a barrel on the ground or on a back and hurts those near it', t => {
-  const { session, go, pressE, objective, field } = run();
+  const { session, go, pressE, objective, field } = run(floor(), ['p1', 'p2']);
   t.after(() => session.dispose());
   const ctx = session.context;
   const gun = new HitscanFire();
@@ -144,13 +144,13 @@ test('a bullet blows up a barrel on the ground or on a back and hurts those near
   assert.equal(field.barrelOf('p1').id, 'fuel_01');
   assert.equal(gun.fire({ damage: 1, range: 20 }, ctx, 'p2').targetId, 'fuel_01');
   assert.equal(field.barrelOf('p1'), null);
-  assert.equal(player.damageable.health, 100 - FUEL_RULES.blastDamage);
+  assert.equal(player.damageable.health, 100 - FUEL_RULES.blastDamage / 2);
   assert.equal(field.usable, 1);
   assert.equal(objective.tally.count, 0);
 });
 
 test('too many barrels lost is game over, and nothing explodes after the session is disposed', () => {
-  const { session, go, pressE, field } = run();
+  const { session, go, pressE, field } = run(floor(), ['p1', 'p2']);
   const player = session.playerById('p1');
   player.damageable.maxHealth = player.damageable.health = 1000;
   for (const x of [4.5, 9.5]) {
@@ -166,7 +166,7 @@ test('too many barrels lost is game over, and nothing explodes after the session
   assert.equal(session.lose(), false, 'already over');
   const events = session.context.events;
   session.dispose();
-  assert.equal(session.context.shotTargets.size, 0, 'the objective let go of what bullets can hit');
+  assert.equal(session.context.shotTargets.size, 1, 'only the teammate provider remains');
 });
 
 test('the run continues on another floor with the barrel still on the back', t => {

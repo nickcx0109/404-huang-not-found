@@ -3,10 +3,9 @@ import { BarrelHazard } from './BarrelHazard.js';
 
 /**
  * Lets bullets hit the fuel barrels of a FuelField (a ShotTargets provider). A barrel on the ground
- * is a post of its own; one on someone's back is a smaller box at their position. Anyone's bullet
- * sets a barrel off, a teammate's included (a barrel is a thing in the world, not a player, so the
- * no-friendly-fire rule for bullets does not cover it; the blast then hurts whoever stands near),
- * except the carrier's own: a barrel on your own back is behind you and your shots start inside it.
+ * is a post of its own; one on someone's back is a smaller box at their position. The bullet
+ * sets a barrel off if it reaches the barrel at or before the carrier's body. The carrier cannot shoot
+ * their own barrel: a barrel on your own back is behind you and your shots start inside it.
  * A bullet stops at the first barrel it reaches, so a shotgun's pellets blow up each barrel once:
  * the next pellet finds it destroyed.
  * Zombies hitting the carrier do not come through here; they do not set anything off.
