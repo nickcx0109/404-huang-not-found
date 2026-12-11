@@ -1,6 +1,6 @@
 {
   "name": "chapter3",
-  "note": "Cutscene 3, chapter 2 to chapter 3: shots c3_01-c3_04, c3_06 and c3_08 are Wan 2.2 image-to-video clips made from the storyboard frames (docs/story/cutscenes/storyboard/ch3), upscaled to 1280x720 at 32 fps and cut to the shot length; c3_05 and c3_07 stay storyboard stills (resized to 1600x900 webp) with slow push-ins because every generated take added people who are not in the script. Typewriter captions only restate the shot headings of docs/story/cutscenes/script.md (過場 3), ending on the chapter title card. Shot c3_07b has no frame yet and is left out; durations follow the script.",
+  "note": "Cutscene 3, chapter 2 to chapter 3: shots c3_01-c3_04, c3_06 and c3_08 are Wan 2.2 image-to-video clips made from the storyboard frames (docs/story/cutscenes/storyboard/ch3), upscaled to 1280x720 at 32 fps and cut to the shot length; c3_05 and c3_07 are Veo image-to-video clips from the same frames (every Wan take added people who are not in the script). Typewriter captions only restate the shot headings of docs/story/cutscenes/script.md (過場 3), ending on the chapter title card. Shot c3_07b has no frame yet and is left out; durations follow the script.",
   "next": "index.html?level=ch3&play=1",
   "shots": [
     {
@@ -32,10 +32,9 @@
     },
     {
       "id": "c3_05",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c3_05.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
+      "video": "c3_05.mp4",
       "captions": { "delaySeconds": 0.3, "charSeconds": 0.05, "holdSeconds": 0.8, "lines": ["THE FUEL IS HERE"] }
     },
     {
@@ -47,10 +46,9 @@
     },
     {
       "id": "c3_07",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c3_07.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
+      "video": "c3_07.mp4",
       "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["THE STAIRS ARE BLOCKED"] }
     },
     {

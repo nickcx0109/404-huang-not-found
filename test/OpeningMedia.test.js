@@ -33,7 +33,6 @@ async function openingMedia() {
 test('every picture and clip the opening names is in the repository', async () => {
   const media = await openingMedia();
   assert.ok(media.some(m => m.kind === 'video'), 'the opening plays clips');
-  assert.ok(media.some(m => m.kind === 'image'), 'at least one shot stays a still picture');
   for (const { id, file } of media) {
     assert.doesNotMatch(file, /^[a-z]+:|\.\./i, `${id} uses a relative path inside the cutscene folder`);
     const bytes = await readFile(new URL(file, base)).catch(() => null);

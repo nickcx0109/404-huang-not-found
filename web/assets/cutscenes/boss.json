@@ -1,6 +1,6 @@
 {
   "name": "boss",
-  "note": "Cutscene 4, rooftop boss appears: shots c4_01 and c4_03-c4_10 are Wan 2.2 image-to-video clips made from the storyboard frames in docs/story/cutscenes/storyboard/ch4 (named after the script shots they show), upscaled to 1280x720 at 32 fps and cut to the shot length; c4_02, the empty helipad panorama, stays a storyboard still (resized to 1600x900 webp) with its left-to-right pan because every generated take added people who are not in the script. Typewriter captions only restate the shot headings of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. No `next`: the roof's StoryCues play it when the boss appears.",
+  "note": "Cutscene 4, rooftop boss appears: shots c4_01 and c4_03-c4_10 are Wan 2.2 image-to-video clips made from the storyboard frames in docs/story/cutscenes/storyboard/ch4 (named after the script shots they show), upscaled to 1280x720 at 32 fps and cut to the shot length; c4_02, the empty helipad panorama, is a Veo clip from its frame (every Wan take added people who are not in the script). Typewriter captions are short Chinese narration and spoken lines for the shots of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. No `next`: the roof's StoryCues play it when the boss appears.",
   "shots": [
     {
       "id": "c4_01",
@@ -18,19 +18,9 @@
     },
     {
       "id": "c4_02",
-      "type": "image",
+      "type": "video",
       "duration": 5,
-      "image": "c4_02.webp",
-      "move": {
-        "from": {
-          "scale": 1.12,
-          "x": 4
-        },
-        "to": {
-          "scale": 1.12,
-          "x": -4
-        }
-      },
+      "video": "c4_02.mp4",
       "captions": {
         "delaySeconds": 0.4,
         "charSeconds": 0.045,

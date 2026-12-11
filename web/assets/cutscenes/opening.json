@@ -56,10 +56,9 @@
     },
     {
       "id": "c1_city",
-      "type": "image",
+      "type": "video",
       "duration": 5,
-      "image": "c1_city.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.12 } }
+      "video": "c1_city.mp4"
     },
     {
       "id": "c1_rooftop",
