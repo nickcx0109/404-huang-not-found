@@ -23,7 +23,7 @@ function setup(t) {
     delete globalThis.document;
     delete globalThis.window;
   });
-  return { player, doc, camera };
+  return { player, doc, dom, camera };
 }
 
 test('mouse look and permanent recoil share a ±65° pitch limit', t => {
@@ -63,4 +63,40 @@ test('camera shake clipped at either pitch limit never changes the stored aim', 
     assert.equal(camera.rotation.y, player.yaw);
   }
   combat.dispose();
+});
+
+test('mouse input keeps its sensitivity, scope and inversion, and resets its filter at relock', t => {
+  const { player, doc, dom } = setup(t);
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const move = (movementX, movementY) => {
+    doc.dispatchEvent(Object.assign(new Event('mousemove'), { movementX, movementY }));
+  };
+  player.lookScale = 0.5;
+  player.invertY = true;
+  const turn = player.options.sensitivity * player.lookScale;
+
+  doc.dispatchEvent(new Event('pointerlockchange'));
+  move(0, -700);
+  assert.deepEqual([player.yaw, player.pitch], [0, 0]);
+  move(200, -150);
+  assert.deepEqual([player.yaw, player.pitch], [-200 * turn, -150 * turn]);
+  now += 7;
+  move(500, -400);
+  const afterFlick = [-200 * turn - 500 * turn, -150 * turn - 400 * turn];
+  assert.deepEqual([player.yaw, player.pitch], afterFlick);
+
+  doc.pointerLockElement = null;
+  doc.dispatchEvent(new Event('pointerlockchange'));
+  move(30, 10);
+  doc.pointerLockElement = dom;
+  doc.dispatchEvent(new Event('pointerlockchange'));
+  move(500, -400);
+  assert.deepEqual([player.yaw, player.pitch], afterFlick);
+
+  move(200, -150);
+  const beforeHitch = [player.yaw, player.pitch];
+  now += 75;
+  move(500, -400);
+  assert.deepEqual([player.yaw, player.pitch], beforeHitch);
 });

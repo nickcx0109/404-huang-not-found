@@ -2,6 +2,8 @@ import { PLAYER_BODY } from './player/PlayerBody.js';
 import { clampPlayerPitch, PLAYER_MAX_PITCH_DEGREES } from './player/PlayerPitch.js';
 import { Footing } from './player/Footing.js';
 import { Stamina } from './player/Stamina.js';
+import { MouseSpikeFilter } from './player/MouseSpikeFilter.js';
+import { PointerLockRequest } from './player/PointerLockRequest.js';
 import { SETTINGS_DEFAULTS } from './core/Settings.js';
 import { PLAYER_SPEED, SPRINT_MIN_SPEED_SHARE } from './player/PlayerSpeed.js';
 
@@ -37,7 +39,8 @@ export class PlayerController {
    */
   constructor(camera, domElement, collision, options) {
     this.camera = camera;
-    this.dom = domElement;
+    this.pointerLock = new PointerLockRequest(domElement, document);
+    this.mouseSpikes = new MouseSpikeFilter();
     this.collision = collision;
     this.options = Object.assign({}, DEFAULTS, options);
 
@@ -75,13 +78,17 @@ export class PlayerController {
 
     this._onKeyDown = (e) => this._setKey(e, true);
     this._onKeyUp = (e) => this._setKey(e, false);
-    this._onMouseMove = (e) => this._look(e.movementX || 0, e.movementY || 0);
+    this._onMouseMove = (e) => this._look(e.movementX ?? 0, e.movementY ?? 0);
     this._onLockChange = () => {
+      this.mouseSpikes.reset();
       this.enabled = this.locked;
       if (!this.enabled) this._releaseKeys();
       if (this.onLockChange) this.onLockChange(this.enabled);
     };
-    this._onBlur = () => this._releaseKeys();
+    this._onBlur = () => {
+      this.mouseSpikes.reset();
+      this._releaseKeys();
+    };
 
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
@@ -96,14 +103,11 @@ export class PlayerController {
   }
 
   get locked() {
-    return document.pointerLockElement === this.dom;
+    return this.pointerLock.locked;
   }
 
   requestLock() {
-    if (this.locked || !this.dom.requestPointerLock) return;
-    // A browser may refuse (too soon after the lock was left, no user gesture); the start screen
-    // then stays up and the next click asks again, so a refusal is not an error.
-    Promise.resolve(this.dom.requestPointerLock()).catch(() => {});
+    if (!this.locked) return this.pointerLock.request();
   }
 
   /** Puts the player on a spawn point ({x, z, yaw in degrees}). */
@@ -181,6 +185,7 @@ export class PlayerController {
   }
 
   dispose() {
+    this.pointerLock.dispose();
     for (const unsubscribe of this._settingsSubscriptions ?? []) unsubscribe();
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
@@ -209,7 +214,7 @@ export class PlayerController {
   }
 
   _look(dx, dy) {
-    if (!this.locked) return;
+    if (!this.locked || !this.mouseSpikes.accept(dx, dy, performance.now())) return;
     const turn = this.options.sensitivity * this.lookScale;
     this.nudge(-dy * turn * (this.invertY ? -1 : 1), -dx * turn);
   }
