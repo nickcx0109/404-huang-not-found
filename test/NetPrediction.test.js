@@ -5,6 +5,10 @@ import { PoseReconciler } from '../web/js/net/PoseReconciler.js';
 import { WeaponSpecs } from '../web/js/net/WeaponSpecs.js';
 import { RemoteLoadout } from '../web/js/net/RemoteLoadout.js';
 import { LightBudget } from '../web/js/net/LightBudget.js';
+import { ActionForwarder } from '../web/js/net/ActionForwarder.js';
+import { NetEventTranslator } from '../web/js/net/NetEventTranslator.js';
+import { EventBus } from '../web/js/core/EventBus.js';
+import { EVENTS } from '../web/js/game/events.js';
 
 const rifle = { cooldownSeconds: 0.095, usesAmmo: true };
 const smgLike = { cooldownSeconds: 0.01, usesAmmo: true };
@@ -76,7 +80,7 @@ test('WeaponSpecs knows every weapon a player can hold; RemoteLoadout follows th
   assert.equal(specs.get('pistol').automatic, false);
   assert.equal(specs.get('chainsaw').automatic, true);
   assert.equal(specs.get('bat').usesAmmo, false);
-  assert.equal(specs.get('bat').predicted, true);
+  assert.equal(specs.get('bat').predicted, false);
   assert.equal(specs.get('grenade').predicted, false, 'thrown items wait for the server');
   assert.equal(specs.get('bandage').predicted, false);
   assert.equal(specs.get('mystery').predicted, false);
@@ -103,6 +107,42 @@ test('WeaponSpecs knows every weapon a player can hold; RemoteLoadout follows th
   assert.equal(loadout.current.automatic, true);
   assert.equal(loadout.apply({ weapon: '', slot: -1 }, 5), true);
   assert.equal(loadout.current, null);
+});
+
+test('online bat displays the snapshot wind-up and plays the confirmed swing once', () => {
+  const specs = WeaponSpecs.standard();
+  const loadout = new RemoteLoadout(specs);
+  const events = new EventBus();
+  const sent = [];
+  const fired = [];
+  let now = 0;
+  const forwarder = new ActionForwarder({ events, client: { action: kind => sent.push(kind) > 0 },
+    ownerId: 'p1', loadout, cadence: new FireCadence(), view: { canAct: true }, now: () => now });
+  const translator = new NetEventTranslator(events, null, 'p1', {
+    isPredicted: id => specs.get(id).predicted,
+    onOwnEvent: (name, detail) => loadout.finishWindup(detail.weaponId),
+  });
+  events.on(EVENTS.WEAPON_FIRED, detail => fired.push(detail));
+
+  loadout.apply({ weapon: 'bat', slot: 2 }, now);
+  assert.equal(forwarder.fire(), true);
+  assert.deepEqual(sent, ['fire']);
+  assert.deepEqual(fired, []);
+  now = 0.2;
+  loadout.apply({ weapon: 'bat', slot: 2, windupLeft: 0.5 }, now);
+  assert.ok(Math.abs(loadout.current.windupSecondsLeft(0.45) - 0.25) < 1e-9);
+  assert.equal(forwarder.fire(), true, 'extra clicks go to the authority without predicting a swing');
+  assert.deepEqual(fired, []);
+  now = 0.7;
+  translator.translate(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'bat', hit: { targetId: 'z' } });
+  assert.equal(loadout.current.windupSecondsLeft(now), null);
+  assert.deepEqual(fired, [{ ownerId: 'p1', weaponId: 'bat', hit: { targetId: 'z' } }]);
+  loadout.apply({ weapon: 'bat', slot: 2, windupLeft: 0.5 }, 1.5);
+  loadout.apply({ weapon: 'bat', slot: 2, pinned: true }, 1.6);
+  assert.equal(loadout.current.windupSecondsLeft(1.6), null);
+  now = 1.65;
+  assert.equal(forwarder.fire(), true, 'a fresh click is forwarded after an interrupted charge');
+  forwarder.dispose();
 });
 
 test('LightBudget keeps one alarm light online', () => {

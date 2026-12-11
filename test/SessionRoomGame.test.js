@@ -12,6 +12,8 @@ import { FakeMember } from './support/FakeMember.js';
 import { ChapterProgression } from '../web/js/level/ChapterProgression.js';
 import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { BotSeat } from '../web/js/bots/BotSeat.js';
+import { BotCommand } from '../web/js/bots/BotCommand.js';
 
 const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const STEP_MS = STEP_SECONDS * 1000;
@@ -164,6 +166,69 @@ test('zombies appear near the players, a fire action shoots, and every message p
   assert.deepEqual(Object.keys(fired[0].detail), ['ownerId', 'weaponId', 'ammo', 'reserve', 'hit']);
   assert.equal(fired[0].detail.ownerId, 'p1');
   assert.equal(host.me.ammo, 11);
+  assertEveryMessageParses(host.connection, guest.connection);
+});
+
+test('an online player can cancel a wind-up by switching and start a fresh one', t => {
+  const { host, guest, run, clock, games } = startTwoPlayerGame(t);
+  run(2);
+  const game = games.at(-1);
+  const { controller } = game.session.playerById(guest.id);
+  const enemy = game.session.spawnEnemy('walker', { x: controller.x, z: controller.z - 2 });
+  enemy.brain.update = () => {};
+  enemy.damageable.health = 200;
+  const fired = () => host.connection.ofType('event').filter(event => event.name === EVENTS.WEAPON_FIRED);
+
+  guest.action('switch', clock.ms, { index: 2 });
+  guest.action('fire', clock.ms);
+  run(5);
+  assert.ok(guest.me.windupLeft > 0);
+  guest.action('switch', clock.ms, { index: 1 });
+  guest.action('switch', clock.ms, { index: 2 });
+  guest.action('fire', clock.ms);
+  run(20, step => {
+    if (step === 6) guest.action('fire', clock.ms);
+  });
+  assert.equal(enemy.damageable.health, 200);
+  assert.equal(fired().length, 0);
+  run(1);
+  assert.equal(enemy.damageable.health, 90);
+  assert.equal(fired().length, 1);
+  run(25);
+  assert.equal(fired().length, 1);
+});
+
+test('a bot can charge and land a bat strike through the online seat actions', t => {
+  const { host, guest, run, clock, games, room } = startTwoPlayerGame(t);
+  run(2);
+  const game = games.at(-1);
+  const player = game.session.playerById(guest.id);
+  const { controller } = player;
+  const enemy = game.session.spawnEnemy('walker', { x: controller.x, z: controller.z - 2 });
+  enemy.brain.update = () => {};
+  enemy.damageable.health = 200;
+  const fired = () => host.connection.ofType('event').filter(event => event.name === EVENTS.WEAPON_FIRED);
+  const bot = new BotSeat(controller, {
+    now: () => clock.ms,
+    input: message => game.input(room, guest.id, message),
+    action: message => game.action(room, guest.id, message),
+  });
+  const command = new BotCommand();
+  command.switchTo = 2;
+  command.fire = true;
+  bot.send(command, STEP_SECONDS);
+  run(20);
+  assert.equal(enemy.damageable.health, 200);
+  assert.equal(fired().length, 0);
+  assert.ok(guest.me.windupLeft > 0 && guest.me.windupLeft < 0.1);
+  run(1);
+  assert.equal(enemy.damageable.health, 90);
+  assert.equal(fired().length, 1, 'the other player receives just the actual swing');
+  assert.deepEqual(fired()[0].detail, {
+    ownerId: guest.id, weaponId: 'bat', ammo: null, reserve: null, hit: { targetId: enemy.id, hitPart: 'body' },
+  });
+  run(2);
+  assert.equal(guest.me.windupLeft, undefined);
   assertEveryMessageParses(host.connection, guest.connection);
 });
 

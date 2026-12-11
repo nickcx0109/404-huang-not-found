@@ -4,7 +4,7 @@ import { EVENTS } from '../game/events.js';
  * Online, the player's requests (PlayerCombat emits *_REQUESTED on the bus, as in single
  * player) become `action` messages instead of reaching a local GameSession.
  *
- * Firing is paced by FireCadence. A shot of a predicted weapon (guns, melee) is also played at
+ * Instant attacks are paced by FireCadence. A shot of a predicted weapon is also played at
  * once: a local weapon.fired with `hit: null` drives the gun sound, muzzle flash, recoil and the
  * first-person animation without waiting for the server. Damage and kills still come only from
  * the server's events.
@@ -53,6 +53,8 @@ export class ActionForwarder {
   fire() {
     const weapon = this.loadout.current;
     if (!weapon || !this.view.canAct) return false;
+    // The server decides whether a new wind-up is allowed, including after a cancellation.
+    if (weapon.windupSeconds > 0) return this._send('fire');
     const now = this.now();
     if (!this.cadence.tryFire(now, weapon, { ammo: this.view.ammo, reloading: weapon.reloading })) return false;
     // Send the aim for this shot before the predicted shot event kicks the aim for the next one.

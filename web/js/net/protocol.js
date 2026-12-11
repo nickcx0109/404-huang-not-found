@@ -79,7 +79,8 @@ const isRosterEntry = (p) => isString(p.id) && isString(p.name)
  */
 const isSnapshotPlayer = (p) => isString(p.id) && allFinite(p, ['x', 'y', 'z', 'yaw', 'pitch', 'health'])
   && isBoolean(p.downed) && isBoolean(p.alive) && isString(p.weapon)
-  && isNumberOrNull(p.ammo) && isNumberOrNull(p.reserve);
+  && isNumberOrNull(p.ammo) && isNumberOrNull(p.reserve)
+  && (p.windupLeft === undefined || (isFiniteNumber(p.windupLeft) && p.windupLeft >= 0));
 
 /**
  * An attack winding up (a boss's warning on the ground): `{ kind, x, z, radius, progress, toX?, toZ? }`;

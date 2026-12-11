@@ -145,7 +145,10 @@ export class OnlineMode extends GameMode {
 
     /** What the server's events about our own weapon change in the prediction, by event name. */
     this._ownHandlers = new Map([
-      [EVENTS.WEAPON_FIRED, (detail, time) => this.cadence.confirm(time)],
+      [EVENTS.WEAPON_FIRED, (detail, time) => {
+        if (this.specs.get(detail.weaponId).windupSeconds > 0) this.loadout.finishWindup(detail.weaponId);
+        else this.cadence.confirm(time);
+      }],
       [EVENTS.WEAPON_RELOAD_STARTED, (detail, time) => this.loadout.startReload(detail.weaponId, detail.duration, time)],
       [EVENTS.WEAPON_RELOADED, detail => this.loadout.finishReload(detail.weaponId)],
     ]);
