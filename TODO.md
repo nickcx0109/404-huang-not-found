@@ -51,6 +51,7 @@
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
   - 12/7 G87 順手改了：倒地的隊友不再因為快照 `alive: false` 被藏起來，改成躺著畫並加紅框；還沒用兩個瀏覽器實測線上。
+- [~] **G116 多人（含 AI）移動回溯**（使用者 12/12 要求）：多人配 AI 時玩家會卡住、被拉回原位，查出原因並修好。（進行中：@nickcx0109，分支 fix/rubber-band）
 
 ## 其他
 
