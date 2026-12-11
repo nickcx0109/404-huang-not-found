@@ -57,7 +57,7 @@ export const en = Object.freeze({
   'chapters.withOpening': 'Opens with a cutscene',
   'chapters.playCurrent': 'Play the level that is loaded ({level})',
   'chapter.number': 'CHAPTER {n}',
-  'chapter.ch1.title': 'Find the Car',
+  'chapter.ch1.title': 'Escape the Forest',
   'chapter.ch1.goal': 'Cross the foggy mountain road and find a car that still runs.',
   'chapter.ch2.title': 'Hold the Gate',
   'chapter.ch2.goal': 'Hold the gate of headquarters until the lock opens.',

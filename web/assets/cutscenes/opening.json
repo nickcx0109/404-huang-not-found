@@ -8,10 +8,7 @@
       "type": "video",
       "video": "c1_01.mp4",
       "duration": 5,
-      "captions": {
-        "delaySeconds": 1.2,
-        "lines": ["MVIDIA NEURO-CHIP // THE FUTURE IS INSIDE YOU"]
-      }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["MVIDIA 神經晶片，未來就在你體內"] }
     },
     {
       "id": "c1_02",
@@ -30,10 +27,9 @@
       "type": "video",
       "video": "c1_04.mp4",
       "duration": 3,
-      "captions": {
-        "delaySeconds": 0.8,
-        "charSeconds": 0.06,
-        "lines": ["// SIGNAL ERROR //"]
+      "onScreen": {
+        "style": "alert",
+        "lines": ["SIGNAL ERROR", "訊號錯誤"]
       }
     },
     {
@@ -57,8 +53,8 @@
     {
       "id": "c1_city",
       "type": "video",
-      "duration": 5,
-      "video": "c1_city.mp4"
+      "video": "c1_city.mp4",
+      "duration": 5
     },
     {
       "id": "c1_rooftop",
@@ -83,16 +79,16 @@
       "type": "video",
       "video": "c1_08.mp4",
       "loop": true,
-      "duration": 9.8,
+      "duration": 11.7,
       "captions": {
-        "delaySeconds": 0.6,
-        "charSeconds": 0.045,
-        "holdSeconds": 1.1,
+        "delaySeconds": 0.2,
+        "charSeconds": 0.18,
+        "holdSeconds": 1,
         "gapSeconds": 0.3,
         "lines": [
-          "MY ARMORED JEEP // DEEP IN THE CAMP",
-          "ROCKET ON MY ROOF. 4 SEATS.",
-          { "text": "COME. NOW.", "charSeconds": 0.12, "holdSeconds": 1.6 }
+          "老黃：我的裝甲吉普車停在營地深處。",
+          "老黃：我頂樓有火箭，四個座位。",
+          "老黃：快來。現在。"
         ]
       }
     },
@@ -119,10 +115,12 @@
       "type": "title",
       "captions": {
         "delaySeconds": 0.5,
-        "charSeconds": 0.18,
+        "charSeconds": 0.28,
         "holdSeconds": 1.6,
         "position": "center",
-        "lines": ["第一章　找車"]
+        "lines": [
+          "第一章　逃離森林"
+        ]
       }
     }
   ]

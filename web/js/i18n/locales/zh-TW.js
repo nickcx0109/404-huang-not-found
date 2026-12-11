@@ -57,7 +57,7 @@ export const zhTW = Object.freeze({
   'chapters.withOpening': '先播開場過場',
   'chapters.playCurrent': '直接玩目前載入的關卡（{level}）',
   'chapter.number': '第 {n} 章',
-  'chapter.ch1.title': '找車',
+  'chapter.ch1.title': '逃離森林',
   'chapter.ch1.goal': '穿過起霧的山路，找到可以離開的車。',
   'chapter.ch2.title': '堅守陣地',
   'chapter.ch2.goal': '守住公司總部的大門，撐到開鎖完成。',

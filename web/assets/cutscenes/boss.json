@@ -8,11 +8,11 @@
       "duration": 3,
       "video": "c4_01.mp4",
       "captions": {
-        "delaySeconds": 0.4,
-        "charSeconds": 0.045,
-        "holdSeconds": 0.8,
+        "delaySeconds": 0.3,
+        "charSeconds": 0.18,
+        "holdSeconds": 1.1,
         "lines": [
-          "ARRIVED AT THE ROOFTOP"
+          "頂樓到了。"
         ]
       }
     },
@@ -22,11 +22,11 @@
       "duration": 5,
       "video": "c4_02.mp4",
       "captions": {
-        "delaySeconds": 0.4,
-        "charSeconds": 0.045,
-        "holdSeconds": 0.8,
+        "delaySeconds": 0.3,
+        "charSeconds": 0.18,
+        "holdSeconds": 1.1,
         "lines": [
-          "THE ROCKET IS RIGHT THERE"
+          "燃料加滿了。火箭，隨時能飛。"
         ]
       }
     },
@@ -36,11 +36,11 @@
       "duration": 3,
       "video": "c4_03.mp4",
       "captions": {
-        "delaySeconds": 0.4,
-        "charSeconds": 0.045,
-        "holdSeconds": 0.8,
+        "delaySeconds": 0.2,
+        "charSeconds": 0.18,
+        "holdSeconds": 0.7,
         "lines": [
-          "AT LAST"
+          "老黃：你們總算來了！"
         ]
       }
     },
@@ -53,8 +53,16 @@
     {
       "id": "c4_05",
       "type": "video",
-      "duration": 3,
-      "video": "c4_05.mp4"
+      "duration": 3.1,
+      "video": "c4_05.mp4",
+      "captions": {
+        "delaySeconds": 0.2,
+        "charSeconds": 0.18,
+        "holdSeconds": 0.7,
+        "lines": [
+          "老黃：掃完掌紋，我們就走。"
+        ]
+      }
     },
     {
       "id": "c4_06",
@@ -62,11 +70,11 @@
       "duration": 3,
       "video": "c4_06.mp4",
       "captions": {
-        "delaySeconds": 0.4,
-        "charSeconds": 0.045,
-        "holdSeconds": 0.8,
+        "delaySeconds": 0.2,
+        "charSeconds": 0.18,
+        "holdSeconds": 0.7,
         "lines": [
-          "SOMETHING'S COMING"
+          "有什麼東西，從牆外爬上來了。"
         ]
       }
     },
@@ -76,11 +84,11 @@
       "duration": 4,
       "video": "c4_07.mp4",
       "captions": {
-        "delaySeconds": 0.4,
-        "charSeconds": 0.045,
-        "holdSeconds": 0.8,
+        "delaySeconds": 0.2,
+        "charSeconds": 0.18,
+        "holdSeconds": 0.7,
         "lines": [
-          "THE BOSS APPEARS"
+          "數不清的晶片，長成了一頭怪物。"
         ]
       }
     },
@@ -90,11 +98,11 @@
       "duration": 3,
       "video": "c4_08.mp4",
       "captions": {
-        "delaySeconds": 0.4,
-        "charSeconds": 0.045,
-        "holdSeconds": 0.8,
+        "delaySeconds": 0.3,
+        "charSeconds": 0.18,
+        "holdSeconds": 1.1,
         "lines": [
-          "HUANG IS GRABBED"
+          "老黃：快跑——！"
         ]
       }
     },
@@ -104,26 +112,34 @@
       "duration": 3,
       "video": "c4_09.mp4",
       "captions": {
-        "delaySeconds": 0.4,
-        "charSeconds": 0.045,
-        "holdSeconds": 0.8,
+        "delaySeconds": 0.2,
+        "charSeconds": 0.18,
+        "holdSeconds": 0.7,
         "lines": [
-          "ABOUT TO BE EATEN"
+          "老黃：放開我！放開——"
         ]
       }
     },
     {
       "id": "c4_10",
       "type": "video",
-      "duration": 2,
-      "video": "c4_10.mp4"
+      "duration": 2.5,
+      "video": "c4_10.mp4",
+      "captions": {
+        "delaySeconds": 0.2,
+        "charSeconds": 0.177,
+        "holdSeconds": 0.7,
+        "lines": [
+          "三人：把老黃吐出來！"
+        ]
+      }
     },
     {
       "id": "title",
       "type": "title",
       "captions": {
         "delaySeconds": 0.5,
-        "charSeconds": 0.18,
+        "charSeconds": 0.28,
         "holdSeconds": 1.4,
         "position": "center",
         "lines": [

@@ -1,6 +1,6 @@
 {
   "name": "chapter2",
-  "note": "Cutscene 2, chapter 1 to chapter 2: every shot is a Wan 2.2 image-to-video clip made from its storyboard frame (docs/story/cutscenes/storyboard/ch2), upscaled to 1280x720 at 32 fps and cut to the shot length, with typewriter captions that only restate the shot headings of docs/story/cutscenes/script.md (過場 2), ending on the chapter title card. Shots c2_05 and c2_10 to c2_13 have no frame yet and are left out; durations follow the script.",
+  "note": "Cutscene 2, chapter 1 to chapter 2: every shot is a Wan 2.2 image-to-video clip made from its storyboard frame (docs/story/cutscenes/storyboard/ch2), upscaled to 1280x720 at 32 fps and cut to the shot length, with typewriter captions that restate the shot headings of docs/story/cutscenes/script.md (過場 2); the frames named c2_06 to c2_09 draw the script shots c2_08 to c2_11, so those captions follow the picture, ending on the chapter title card. Shots c2_05 and c2_10 to c2_13 have no frame yet and are left out; durations follow the script.",
   "next": "index.html?level=ch2&play=1",
   "shots": [
     {
@@ -8,7 +8,7 @@
       "type": "video",
       "duration": 4,
       "video": "c2_01.mp4",
-      "captions": { "delaySeconds": 0.5, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["FOUND THE JEEP"] }
+      "captions": { "delaySeconds": 0.5, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["找到吉普車了"] }
     },
     {
       "id": "c2_02",
@@ -27,44 +27,47 @@
       "type": "video",
       "duration": 3,
       "video": "c2_04.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["BREAK THROUGH"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["衝出去"] }
     },
     {
       "id": "c2_06",
       "type": "video",
       "duration": 3,
       "video": "c2_06.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["THEY'RE STILL BEHIND US"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["抵達目的地"] }
     },
     {
       "id": "c2_07",
       "type": "video",
       "duration": 4,
       "video": "c2_07.mp4",
-      "captions": { "delaySeconds": 0.5, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["DESTINATION REACHED"] }
+      "captions": { "delaySeconds": 0.5, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["鎖住了，破解需要時間"] }
     },
     {
       "id": "c2_08",
       "type": "video",
       "duration": 3,
-      "video": "c2_08.mp4"
+      "video": "c2_08.mp4",
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["牠們從三面圍過來了"] }
     },
     {
       "id": "c2_09",
       "type": "video",
       "duration": 3,
       "video": "c2_09.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["LOCKED. IT NEEDS TIME TO CRACK."] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["守住這裡"] }
     },
     {
       "id": "title",
       "type": "title",
       "captions": {
         "delaySeconds": 0.5,
-        "charSeconds": 0.18,
+        "charSeconds": 0.28,
         "holdSeconds": 1.6,
         "position": "center",
-        "lines": ["第二章　堅守陣地"]
+        "lines": [
+          "第二章　堅守陣地"
+        ]
       }
     }
   ]
