@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NetClient, CONNECTION_STATES } from '../web/js/net/NetClient.js';
 import { ServerClock } from '../web/js/net/ServerClock.js';
-import { parseServerMessage } from '../web/js/net/protocol.js';
+import { parseServerMessage, roundCoord } from '../web/js/net/protocol.js';
+import { PoseReconciler } from '../web/js/net/PoseReconciler.js';
+import { Aabb, CollisionWorld } from '../web/js/CollisionWorld.js';
+import { Footing } from '../web/js/player/Footing.js';
+import { RemoteController } from '../server/game/RemoteController.js';
+import { MessageParser } from '../server/protocol/ClientMessages.js';
 import { FakeTime, socketFactory } from './helpers/netFakes.js';
 
 const URL = 'ws://localhost:8787';
@@ -72,16 +77,44 @@ test('NetClient refuses to send before the socket is open', () => {
   assert.equal(factory.last.sent.length, 0);
 });
 
-test('NetClient numbers input with an incrementing seq and rounds per protocol', () => {
+test('NetClient numbers input, preserves x and z, and rounds height and angles', () => {
   const { client, factory } = connected();
-  client.sendInput({ x: 1.23456, y: 0.5, z: -2.98765, yaw: 1.234567, pitch: -0.0123456 });
+  client.sendInput({ x: 1.23456, y: 0.501, z: -2.98765, yaw: 1.234567, pitch: -0.0123456 });
   client.sendInput({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 });
   assert.deepEqual(factory.last.messages, [
-    { t: 'input', seq: 1, x: 1.23, z: -2.99, y: 0.5, yaw: 1.235, pitch: -0.012, sprint: false },
+    { t: 'input', seq: 1, x: 1.23456, z: -2.98765, y: 0.5, yaw: 1.235, pitch: -0.012, sprint: false },
     { t: 'input', seq: 2, x: 0, z: 0, y: 0, yaw: 0, pitch: 0, sprint: false },
   ]);
   assert.equal(client.inputSeq, 2);
   assert.throws(() => client.sendInput({ x: Number.NaN, y: 0, z: 0, yaw: 0, pitch: 0 }), TypeError);
+});
+
+test('a pose just clear of the ch1 barrier stays clear on the server', () => {
+  const { client, factory, time } = connected();
+  const collision = new CollisionWorld();
+  // The eastern edge of ch1's barrier_13 is at x = 3.3. The player radius is 0.35 m.
+  collision.add(Aabb.fromCollider({ x: 2.2, y: 0, z: -92.5, w: 2.2, h: 0.9, d: 0.5 }));
+  const feet = new Footing(collision);
+  const spawn = { x: 3.651, y: 0, z: -93.2 };
+  const server = new RemoteController(spawn, { now: time.now() }).attach({
+    canMove: true, isRooted: () => false, context: { collision },
+  }, 'p1');
+  const parser = new MessageParser();
+  const reconciler = new PoseReconciler();
+  reconciler.reconcile(spawn, -1, spawn, 0);
+  let z = spawn.z;
+
+  for (let frame = 0; frame < 20; frame++) {
+    time.advance(1000 / 30);
+    z = feet.move(spawn.x, z, 0, 0.15).z;
+    const pose = { x: spawn.x, y: feet.y, z, yaw: 0, pitch: 0 };
+    client.sendInput(pose);
+    reconciler.record(client.inputSeq, pose);
+    server.accept(parser.parse(factory.last.sent.at(-1)), time.now());
+    const snapshot = { x: roundCoord(server.x), y: roundCoord(server.y), z: roundCoord(server.z) };
+    assert.equal(reconciler.reconcile(snapshot, server.ack, pose, client.inputSeq), null);
+  }
+  assert.ok(z > -91 && Math.abs(server.z - z) < 0.01, 'both players walked past the barrier');
 });
 
 test('NetClient stamps actions with the estimated server time', () => {

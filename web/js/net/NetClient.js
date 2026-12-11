@@ -246,8 +246,10 @@ export class NetClient {
     const sent = this._send({
       t: CLIENT_MESSAGES.INPUT,
       seq,
-      x: roundCoord(x),
-      z: roundCoord(z),
+      // Preserve the clearance left by collision resolution. Centimetre rounding
+      // can put a pose on the other side of a collider's contact boundary.
+      x,
+      z,
       y: roundCoord(y),
       yaw: roundAngle(yaw),
       pitch: roundAngle(pitch),

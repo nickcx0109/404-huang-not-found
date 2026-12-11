@@ -1,6 +1,7 @@
 /**
  * Wire-format helpers shared by the browser network classes (docs/tech/NETWORK.md, 協定).
- * Coordinates are rounded to 2 decimals, angles to 3 decimals.
+ * Snapshots use 2 decimals for coordinates. Inputs keep x/z precision for collision.
+ * Angles use 3 decimals.
  */
 
 /** Client → server message types. */
