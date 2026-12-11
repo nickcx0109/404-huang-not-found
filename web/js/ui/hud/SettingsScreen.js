@@ -61,19 +61,24 @@ export class SettingsScreen extends MenuScreen {
       });
     };
 
+    this._options = [];
+    const select = (key, values) => {
+      const titleKey = `settings.${key}`;
+      const input = row(titleKey, 'select');
+      for (const value of values) {
+        const optionKey = `${titleKey}.${value}`;
+        const option = this.part('option', '', input);
+        option.value = value;
+        option.textContent = i18n.t(optionKey);
+        this._options.push({ option, key: optionKey });
+      }
+      bind(key, input, 'change', control => control.value,
+        (control, value) => { control.value = value; });
+    };
+
     this.nameRow = profile ? new NameRow(doc, profile, { i18n }).mount(page) : null;
 
-    // Language setting
-    const language = row('settings.language', 'select');
-    this._langOptions = [];
-    for (const [value, key] of [['zh-TW', 'settings.language.zh-TW'], ['en', 'settings.language.en']]) {
-      const option = this.part('option', '', language);
-      option.value = value;
-      option.textContent = i18n.t(key);
-      this._langOptions.push({ option, key });
-    }
-    bind('language', language, 'change', control => control.value,
-      (control, value) => { control.value = value; });
+    select('language', ['zh-TW', 'en']);
 
     page = this.tabs.panel('controls');
     // Shown as a multiple of the default (1.00×); the stored value stays the raw one.
@@ -84,6 +89,7 @@ export class SettingsScreen extends MenuScreen {
     invert.type = 'checkbox';
     bind('invertY', invert, 'change', control => control.checked,
       (control, value) => { control.checked = value; });
+    select('aimMode', ['toggle', 'hold']);
     this.controlsSheet = new ControlsSheet(doc, undefined, { i18n });
     page.appendChild(this.controlsSheet.el);
 
@@ -95,16 +101,7 @@ export class SettingsScreen extends MenuScreen {
     range('musicVolume', 'settings.musicVolume', volume, percent);
 
     page = this.tabs.panel('video');
-    const quality = row('settings.quality', 'select');
-    this._qualityOptions = [];
-    for (const [value, key] of [['auto', 'settings.quality.auto'], ['high', 'settings.quality.high'], ['low', 'settings.quality.low']]) {
-      const option = this.part('option', '', quality);
-      option.value = value;
-      option.textContent = i18n.t(key);
-      this._qualityOptions.push({ option, key });
-    }
-    bind('quality', quality, 'change', control => control.value,
-      (control, value) => { control.value = value; });
+    select('quality', ['auto', 'high', 'low']);
 
     this.noteEl = null;
     if (qualityOverride !== null) {
@@ -125,10 +122,7 @@ export class SettingsScreen extends MenuScreen {
     for (const { span, key } of this._labels) {
       span.textContent = this.i18n.t(key);
     }
-    for (const { option, key } of this._langOptions) {
-      option.textContent = this.i18n.t(key);
-    }
-    for (const { option, key } of this._qualityOptions) {
+    for (const { option, key } of this._options) {
       option.textContent = this.i18n.t(key);
     }
     if (this.noteEl) {

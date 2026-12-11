@@ -1,9 +1,10 @@
 import { EVENTS } from '../game/events.js';
+import { aimInput } from './AimInput.js';
 
 /**
  * Whether the local player is looking down a scope. Pure state, no camera or DOM: ScopeView reads it.
  *
- * Right click (SECONDARY_REQUESTED) toggles it when the weapon in hand has a `scopeZoom` (Weapon, null by
+ * Right click (SECONDARY_REQUESTED) aims when the weapon in hand has a `scopeZoom` (Weapon, null by
  * default; the sniper has one). Weapons without a scope are left alone, so the click goes on to whatever
  * that weapon does with it (the bandage heals the teammate in front). The scope drops by itself when the
  * hand changes weapon, a reload starts, or the player can no longer act.
@@ -19,14 +20,17 @@ export class ScopeState {
    * @param {{current: object|null}} options.loadout
    * @param {() => boolean} [options.canAct]  false while dead, downed or between rounds
    */
-  constructor({ events, ownerId, loadout, canAct = () => true }) {
+  constructor({ events, ownerId, loadout, canAct = () => true, aimMode = () => 'toggle' }) {
     this.ownerId = ownerId;
     this.loadout = loadout;
     this.canAct = canAct;
     this._weapon = null;
     this._unsubscribe = [
       events.on(EVENTS.SECONDARY_REQUESTED, request => {
-        if (request?.ownerId === ownerId) this.toggle();
+        if (request?.ownerId === ownerId) aimInput(aimMode()).press(this);
+      }),
+      events.on(EVENTS.SECONDARY_RELEASED, request => {
+        if (request?.ownerId === ownerId) aimInput(aimMode()).release(this);
       }),
       events.on(EVENTS.WEAPON_CHANGED, detail => {
         if (detail?.ownerId === ownerId) this.update();
@@ -38,6 +42,10 @@ export class ScopeState {
   }
 
   get scoped() {
+    return this.active;
+  }
+
+  get active() {
     return this._weapon !== null;
   }
 
@@ -46,12 +54,7 @@ export class ScopeState {
     return this._weapon?.scopeZoom ?? 1;
   }
 
-  /** Raises or lowers the scope. @returns {boolean} whether the player is scoped afterwards */
-  toggle() {
-    if (this.scoped) {
-      this.cancel();
-      return false;
-    }
+  raise() {
     const weapon = this.loadout.current;
     if (!(weapon?.scopeZoom > 0) || weapon.reloading || !this.canAct()) return false;
     this._weapon = weapon;

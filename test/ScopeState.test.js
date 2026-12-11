@@ -11,32 +11,53 @@ import { StarterPistol } from '../web/js/weapons/StarterPistol.js';
 
 const dryFire = { fire: () => null };
 
-function setup({ canAct = () => true } = {}) {
+function setup({ canAct = () => true, aimMode } = {}) {
   const events = new EventBus();
   const holder = new LoadoutHolder('p1', events);
   const sniper = holder.add(new Sniper(dryFire));
   holder.add(new StarterPistol(dryFire));
   holder.add(new Bat(dryFire));
   const state = { canAct };
-  const scope = new ScopeState({ events, ownerId: 'p1', loadout: holder, canAct: () => state.canAct() });
+  const scope = new ScopeState({ events, ownerId: 'p1', loadout: holder, canAct: () => state.canAct(), aimMode });
   const ctx = { events, time: 0, players: [] };
   const click = ownerId => events.emit(EVENTS.SECONDARY_REQUESTED, { ownerId });
   return { events, holder, sniper, scope, ctx, click, state };
 }
 
 test('right click with the sniper toggles the scope and its zoom', () => {
-  const { holder, sniper, scope, click } = setup();
+  const { events, holder, sniper, scope, click } = setup();
   holder.switchTo(0);
   assert.equal(holder.current, sniper);
   assert.equal(scope.scoped, false);
   assert.equal(scope.zoom, 1);
   click('p1');
   assert.equal(scope.scoped, true);
+  events.emit(EVENTS.SECONDARY_RELEASED, { ownerId: 'p1' });
+  assert.equal(scope.scoped, true);
   assert.equal(scope.zoom, sniper.scopeZoom);
   assert.ok(scope.zoom > 1);
   click('p1');
   assert.equal(scope.scoped, false);
   assert.equal(scope.zoom, 1);
+});
+
+test('hold mode stays up until the owner releases, and a canceled hold does not resume', () => {
+  const { events, holder, scope, click } = setup({ aimMode: () => 'hold' });
+  const release = ownerId => events.emit(EVENTS.SECONDARY_RELEASED, { ownerId });
+  click('p1');
+  click('p1');
+  release('p2');
+  assert.equal(scope.scoped, true);
+  release('p1');
+  assert.equal(scope.scoped, false);
+  click('p1');
+  holder.switchTo(1);
+  holder.switchTo(0);
+  scope.update();
+  assert.equal(scope.scoped, false);
+  release('p1');
+  click('p1');
+  assert.equal(scope.scoped, true);
 });
 
 test('another player\'s right click does nothing', () => {

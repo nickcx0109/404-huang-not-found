@@ -228,6 +228,7 @@ export function createGameplayRun(app, {
   const viewKicks = new ViewKicks(new HitShake(ctx.events, player.id, { rng: ctx.rng }));
   // Right click on a weapon with a scope (the sniper) zooms the view in; the weapon in hand decides.
   const scope = new ScopeState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
+    aimMode: () => app.settings?.get('aimMode'),
     canAct: () => app.game.canMove && player.damageable.alive && !player.downed && !player.pinned });
   const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, viewKicks, scopeView);

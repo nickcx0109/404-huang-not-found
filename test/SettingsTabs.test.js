@@ -32,7 +32,7 @@ test('the settings are split over four pages and the sensitivity shows a multipl
   assert.deepEqual(screen.tabs.ids, ['general', 'controls', 'audio', 'video']);
   const labels = id => screen.tabs.panel(id).children.filter(node => node.tag === 'label').map(row => row.children[0].textContent);
   assert.deepEqual(labels('general'), ['語言']);
-  assert.deepEqual(labels('controls'), ['滑鼠靈敏度', '反轉 Y 軸']);
+  assert.deepEqual(labels('controls'), ['滑鼠靈敏度', '反轉 Y 軸', '右鍵瞄準']);
   assert.deepEqual(labels('audio'), ['主音量', '音效', '音樂']);
   assert.deepEqual(labels('video'), ['畫質']);
   const sensitivity = screen.tabs.panel('controls').children[0];
@@ -42,9 +42,17 @@ test('the settings are split over four pages and the sensitivity shows a multipl
   settings.set('sensitivity', 0.0044);
   assert.equal(value.textContent, '2.00×');
   assert.equal(settings.get('sensitivity'), 0.0044, 'what is saved is still the raw value the controller uses');
+  const [, aimMode] = screen.tabs.panel('controls').children[2].children;
+  assert.equal(aimMode.value, 'toggle');
+  assert.deepEqual(aimMode.children.map(option => option.textContent), ['點按切換', '按住瞄準']);
+  aimMode.value = 'hold';
+  aimMode.dispatch('change');
+  assert.equal(settings.get('aimMode'), 'hold');
   i18n.setLocale('en');
   assert.deepEqual(screen.tabs.ids.map(id => screen.tabs.button(id).textContent), ['General', 'Controls', 'Audio', 'Video']);
   assert.deepEqual(labels('audio'), ['Master Volume', 'Sound Effects', 'Music']);
+  assert.deepEqual(labels('controls'), ['Mouse Sensitivity', 'Invert Y-Axis', 'Right-Click Aim']);
+  assert.deepEqual(aimMode.children.map(option => option.textContent), ['Toggle', 'Hold']);
 
   const overridden = new SettingsScreen(fakeDoc(), () => {}, settings, 'low', { i18n });
   assert.equal(overridden.tabs.panel('video').children.at(-1), overridden.noteEl, 'the note about ?quality= sits with the quality setting');

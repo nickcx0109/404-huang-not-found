@@ -160,7 +160,8 @@ export class OnlineMode extends GameMode {
     this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
       view: this.view, now, beforeAction: () => this._sendPose(true) });
     const viewKicks = new ViewKicks(new HitShake(events, id));
-    const scope = new ScopeState({ events, ownerId: id, loadout: this.loadout, canAct: () => this.view.canAct });
+    const scope = new ScopeState({ events, ownerId: id, loadout: this.loadout,
+      canAct: () => this.view.canAct, aimMode: () => app.settings?.get('aimMode') });
     const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: player, weaponView: () => app.overlay });
     this.combat = new PlayerCombat(player, app.camera, this.ctx, id, viewKicks, scopeView);
     app.combat = this.combat;

@@ -4,6 +4,8 @@ import { PlayerController } from '../web/js/PlayerController.js';
 import { CollisionWorld } from '../web/js/CollisionWorld.js';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { PlayerCombat } from '../web/js/player/PlayerCombat.js';
+import { EVENTS } from '../web/js/game/events.js';
+import { ScopeState } from '../web/js/weapons/ScopeState.js';
 
 const DEGREES = Math.PI / 180;
 
@@ -18,12 +20,14 @@ function setup(t) {
   });
   const camera = { position: vector(), rotation: vector() };
   const player = new PlayerController(camera, dom, new CollisionWorld());
+  const cleanup = [];
   t.after(() => {
+    for (const dispose of cleanup) dispose();
     player.dispose();
     delete globalThis.document;
     delete globalThis.window;
   });
-  return { player, doc, dom, camera };
+  return { player, doc, dom, camera, cleanup };
 }
 
 test('mouse look and permanent recoil share a ±65° pitch limit', t => {
@@ -63,6 +67,41 @@ test('camera shake clipped at either pitch limit never changes the stored aim', 
     assert.equal(camera.rotation.y, player.yaw);
   }
   combat.dispose();
+});
+
+test('secondary release, lost mouseup, pause and blur all lower a held scope', t => {
+  const { player, camera, doc, dom, cleanup } = setup(t);
+  const events = new EventBus();
+  const scope = new ScopeState({ events, ownerId: 'p1', loadout: { current: { scopeZoom: 3.5 } }, aimMode: () => 'hold' });
+  const scopeView = { scope, drop: () => scope.cancel(), dispose() {} };
+  const combat = new PlayerCombat(player, camera, { aim: { origin: {}, direction: {} }, events }, 'p1', null, scopeView);
+  cleanup.push(() => combat.dispose());
+  const mouse = (type, props) => window.dispatchEvent(Object.assign(new Event(type), props));
+  let secondaryUses = 0;
+  events.on(EVENTS.SECONDARY_REQUESTED, () => secondaryUses++);
+  const hold = () => {
+    mouse('mousedown', { button: 2 });
+    mouse('mousemove', { buttons: 2 });
+    assert.equal(scope.scoped, true);
+  };
+
+  hold();
+  mouse('mouseup', { button: 2 });
+  assert.equal(scope.scoped, false);
+  hold();
+  mouse('mousemove', { buttons: 0 });
+  assert.equal(scope.scoped, false);
+  hold();
+  doc.pointerLockElement = null;
+  doc.dispatchEvent(new Event('pointerlockchange'));
+  assert.equal(scope.scoped, false);
+  doc.pointerLockElement = dom;
+  doc.dispatchEvent(new Event('pointerlockchange'));
+  assert.equal(scope.scoped, false);
+  hold();
+  window.dispatchEvent(new Event('blur'));
+  assert.equal(scope.scoped, false);
+  assert.equal(secondaryUses, 4, 'only presses call the weapon secondary');
 });
 
 test('mouse input keeps its sensitivity, scope and inversion, and resets its filter at relock', t => {
