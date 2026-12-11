@@ -4,6 +4,7 @@ import { EventBus } from '../web/js/core/EventBus.js';
 import { CollisionWorld } from '../web/js/CollisionWorld.js';
 import { PathFinder } from '../web/js/PathFinder.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { damageInRadius } from '../web/js/effects/AreaDamage.js';
 import { GameContext } from '../web/js/game/GameContext.js';
 import { GameSession } from '../web/js/game/GameSession.js';
 import { ExampleWaveDirector, WaveDirector } from '../web/js/game/WaveDirector.js';
@@ -59,7 +60,7 @@ test('GameSession transitions Lobby -> Playing -> WaveBreak -> Playing and recor
   assert.equal(ctx.pools.size, 0);
 });
 
-test('GameSession owns game over, rejects friendly or unknown damage and disables commands after death', () => {
+test('GameSession owns game over, rejects direct self-hits and unknown damage and disables commands after death', () => {
   const { ctx, player, session } = fixture();
   let gameOvers = 0;
   ctx.events.on(EVENTS.GAME_OVER, () => gameOvers++);
@@ -95,17 +96,42 @@ test('WaveDirector defines an extension contract and empty spawn areas fail expl
   assert.throws(() => new ExampleWaveDirector().start(1, ctx), /spawn areas/);
 });
 
-test('A player\'s grenade or fire can hurt players; a player\'s bullet cannot', () => {
+test('Area damage deals half to a teammate and full damage to its owner and enemies', () => {
   const { ctx, player, session } = fixture();
   const mate = new CombatPlayer('mate', { x: 1, z: 0 }, ctx.events);
   ctx.players.push(mate);
   session.start();
   session.update(0.05);
-  assert.equal(session.resolveDamage(new DamageInfo({ amount: 10, sourceId: player.id, targetId: mate.id })), 0);
-  assert.equal(session.resolveDamage(new DamageInfo({ amount: 30, sourceId: player.id, targetId: mate.id,
-    kind: 'explosion', friendlyFire: true })), 30);
-  assert.equal(session.resolveDamage(new DamageInfo({ amount: 25, sourceId: player.id, targetId: player.id,
-    kind: 'fire', friendlyFire: true })), 25, 'your own fire burns you');
-  assert.equal(mate.damageable.health, 70);
-  assert.equal(player.damageable.health, 75);
+  const enemy = ctx.enemies[0];
+  const previousHealth = enemy.damageable.health;
+  const count = damageInRadius(ctx, { centre: player.position, radius: 20, sourceId: player.id,
+    kind: 'explosion', damageAt: () => 30 });
+  assert.equal(count, 3);
+  assert.equal(enemy.damageable.health, previousHealth - 30);
+  assert.equal(mate.damageable.health, 85);
+  assert.equal(player.damageable.health, 70);
+  session.dispose();
+});
+
+test('Friendly fire uses body damage, can down once, and awards no kills', () => {
+  const { ctx, player, session } = fixture();
+  const mate = new CombatPlayer('mate', { x: 1, z: 0 }, ctx.events);
+  ctx.players.push(mate);
+  session.start();
+  session.update(0.05);
+  const damaged = [];
+  const downs = [];
+  ctx.events.on(EVENTS.ENTITY_DAMAGED, detail => damaged.push(detail));
+  ctx.events.on(EVENTS.PLAYER_DOWNED, detail => downs.push(detail.ownerId));
+  const hit = new DamageInfo({ amount: 120, sourceId: player.id, targetId: mate.id, hitPart: 'head' });
+  assert.equal(session.resolveDamage(hit), 60);
+  assert.equal(session.resolveDamage(new DamageInfo({ ...hit, fixed: true })), 40);
+  assert.equal(session.resolveDamage(hit), 0);
+  assert.deepEqual(damaged.map(({ amount, info }) => [amount, info.hitPart, info.sourceId]),
+    [[60, 'body', player.id], [40, 'body', player.id]]);
+  assert.deepEqual(downs, [mate.id]);
+  assert.equal(mate.downed, true);
+  assert.equal(session.kills, 0);
+  assert.equal(session.results.find(row => row.id === player.id).kills, 0);
+  session.dispose();
 });

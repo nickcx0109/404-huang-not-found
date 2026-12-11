@@ -3,6 +3,7 @@ import { LineOfSight } from '../pickups/LineOfSight.js';
 import { StateMachine } from '../core/StateMachine.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { DamagePipeline, HeadshotRule } from '../entities/DamagePipeline.js';
+import { FriendlyFireRule } from '../entities/FriendlyFireRule.js';
 import { LobbyState } from './states/LobbyState.js';
 import { PlayingState } from './states/PlayingState.js';
 import { WaveBreakState } from './states/WaveBreakState.js';
@@ -13,6 +14,8 @@ import { EndlessObjective } from './objectives/EndlessObjective.js';
 import { HitReactionSystem } from '../enemies/HitReactionSystem.js';
 import { AutoReload } from '../weapons/AutoReload.js';
 import { MatchStats } from './stats/MatchStats.js';
+
+const friendlyFire = new FriendlyFireRule();
 
 export class GameSession {
   constructor(ctx, { factory, director, breakSeconds = 8,
@@ -278,14 +281,14 @@ export class GameSession {
     const targetPlayer = this.playerById(info.targetId);
     const sourceEnemy = ctx.enemies.find(enemy => enemy.id === info.sourceId && enemy.active);
     const targetEnemy = ctx.enemies.find(enemy => enemy.id === info.targetId && enemy.active);
-    // Area effects marked friendlyFire can hit either team, including a blast triggered by the source's death
-    // and a grenade or fire whose thrower has gone down since.
-    const target = sourcePlayer && (sourcePlayer.damageable.alive || info.friendlyFire) && targetEnemy ? targetEnemy :
-      sourcePlayer && info.friendlyFire && targetPlayer ? targetPlayer :
+    // Area effects can outlive their source, and are the only player attacks that can hit their owner.
+    const target = sourcePlayer && (sourcePlayer.damageable.alive || info.friendlyFire) ?
+      (targetPlayer === sourcePlayer && !info.friendlyFire ? null : targetPlayer || targetEnemy) :
       sourceEnemy && info.friendlyFire ? (targetPlayer || targetEnemy) :
       sourceEnemy?.damageable.alive && (targetPlayer || (targetEnemy === sourceEnemy && targetEnemy));
-    if (!target) return 0;
-    return target.damageable.takeDamage(this.damagePipeline.apply(info));
+    if (!target?.damageable.alive) return 0;
+    const damage = sourcePlayer && targetPlayer && sourcePlayer !== targetPlayer ? friendlyFire.handle(info) : info;
+    return target.damageable.takeDamage(this.damagePipeline.apply(damage));
   }
 
   recordDeath({ entity, info }) {

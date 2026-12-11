@@ -9,7 +9,7 @@ import { Walker } from '../web/js/enemies/Walker.js';
 
 const pathFinder = { radius: 0.35, height: 1.8, createRoute: () => ({ points: new Float32Array(8), length: 0 }) };
 
-// A grenade still in the air, or a fire still burning, when its thrower goes down keeps hurting both teams alike.
+// A grenade still in the air, or a fire still burning, when its thrower goes down keeps hurting both teams.
 test('area damage from a player who has gone down still reaches zombies, as it reaches teammates', () => {
   const events = new EventBus();
   const ctx = new GameContext({ events, pathFinder });
@@ -26,7 +26,7 @@ test('area damage from a player who has gone down still reaches zombies, as it r
   thrower.damageable.takeDamage(new DamageInfo({ sourceId: 'test', targetId: 'a', amount: 100 }));
   assert.equal(thrower.downed, true);
   const blast = targetId => new DamageInfo({ amount: 30, sourceId: 'a', targetId, kind: 'explosion', friendlyFire: true });
-  assert.equal(session.resolveDamage(blast('b')), 30, 'the teammate is hurt');
+  assert.equal(session.resolveDamage(blast('b')), 15, 'the teammate takes half damage');
   assert.equal(session.resolveDamage(blast('enemy-1')), 30, 'and so is the zombie');
   assert.equal(session.resolveDamage(new DamageInfo({ amount: 10, sourceId: 'a', targetId: 'enemy-1' })), 0,
     'a downed player\'s own shot still does nothing');
