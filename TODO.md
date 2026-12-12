@@ -74,6 +74,8 @@
 - [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
+- [~] **G129 背景音樂調大聲**（使用者 12/12 要求：預設要是槍聲的 80%）：`tracks.json` 加整體 `gain`，讓音樂最大聲的片段約等於手槍槍聲最大聲的 80%（振幅，約 -1.9 dB）。起點：`web/js/audio/music/logic/MusicPlaylist.js`、`web/assets/music/tracks.json`。（進行中：@big0527，分支 feat/music-louder）
+
 
 
 ---
