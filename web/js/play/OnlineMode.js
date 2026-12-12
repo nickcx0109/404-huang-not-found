@@ -43,6 +43,7 @@ import { OnlineCrosshair } from '../ui/hud/OnlineCrosshair.js';
 import { TeamRoomScreen } from '../ui/hud/TeamRoomScreen.js';
 import { ReadyRoomScreen } from '../ui/hud/ReadyRoomScreen.js';
 import { HeroSelectScreen } from '../ui/hud/HeroSelectScreen.js';
+import { OnlineEntry } from './OnlineEntry.js';
 import { PauseHud } from '../ui/hud/PauseHud.js';
 import { SquadOrderWidget } from '../ui/hud/SquadOrderWidget.js';
 import { SquadOrderKey } from '../player/SquadOrderKey.js';
@@ -73,6 +74,8 @@ const START_REFUSALS = new Set(['start-failed', 'not-host']);
  * room in state `regroup`, `onRegroup` hands the client to a fresh OnlineMode, which shows the
  * team room with everyone's 「準備」 button; the server starts the level over when all are ready.
  * 「回到主畫面」 leaves the team and `onLeave` puts the single-player menu back.
+ *
+ * No level shows a start screen: the first key or click (not Esc) takes the mouse (OnlineEntry, G121).
  */
 export class OnlineMode extends GameMode {
   /**
@@ -226,6 +229,8 @@ export class OnlineMode extends GameMode {
     this.orderKey = new SquadOrderKey(window, player, events, id);
     app.hud = this.hud;
     this.hud.onStartClick(() => player.requestLock());
+    // No start screen on any level: the first key or click takes the mouse (G121).
+    this.entry = new OnlineEntry(window, { canEnter: () => this.view.canMove && this.view.connection === 'open', lock: () => player.requestLock() });
     this.teamScreen.onStart(() => this.startGame());
     this.teamScreen.onLeave(() => this.leave());
     this.teamScreen.onAddBot(() => this.addBot());
@@ -391,6 +396,11 @@ export class OnlineMode extends GameMode {
     return true;
   }
 
+  /** App calls this each time the mouse gets locked: the player is in. */
+  start() {
+    this.entry.enter();
+  }
+
   _stateChanged(before, state) {
     this._state = state;
     const app = this.app;
@@ -401,8 +411,9 @@ export class OnlineMode extends GameMode {
       this.hud.setStartVisible(false);
       return;
     }
-    // The game began (maybe started by a teammate): offer the click that takes the mouse.
-    this.hud.setStartVisible(!app.player.locked);
+    // The game began (maybe started by a teammate). Before the player's first key or click no panel is shown
+    // (OnlineEntry takes the mouse); after it, a released mouse opens the pause menu.
+    this.hud.setStartVisible(this.entry.entered && !app.player.locked);
   }
 
   /**
@@ -577,6 +588,7 @@ export class OnlineMode extends GameMode {
     this.app.events.emit(EVENTS.PROMPT_CHANGED, { id: 'online-level-flow', text: null });
     this.combat.dispose();
     this.orderKey.dispose();
+    this.entry.dispose();
     this.staminaCues.dispose();
     this.downedCamera.dispose();
     this.downedHolster.dispose();
