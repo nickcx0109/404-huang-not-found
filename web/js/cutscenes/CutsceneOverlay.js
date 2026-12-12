@@ -71,6 +71,10 @@ export class CutsceneOverlay {
     this.skipHint.show();
   }
 
+  hideSkipHint() {
+    this.skipHint.hide();
+  }
+
   /** Other words for the hint, and a line above it (a team: who has asked to skip). */
   setSkipText(text, note = '') {
     this.skipHint.setText(text, note);

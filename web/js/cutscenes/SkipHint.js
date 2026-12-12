@@ -49,6 +49,12 @@ export class SkipHint {
     this.element.hidden = false;
   }
 
+  /** Disappears again, and a hold in progress is dropped. */
+  hide() {
+    this.release();
+    this.element.hidden = true;
+  }
+
   setText(text, note = '') {
     this.label.textContent = text;
     this.note.textContent = note;

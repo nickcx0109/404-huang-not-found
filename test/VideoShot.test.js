@@ -58,7 +58,7 @@ test('registered video and split shots resolve the timeline from simulated media
   }));
   const { timeline } = await loadCutscene('fixture');
   const types = createShotTypes();
-  const shots = timeline.entries.map(({ spec }) => types.create(spec, { assetUrl: file => file }));
+  const shots = timeline.entries.map(({ spec }) => types.create(spec, { assetUrl: file => file, retry: { attempts: 1 } }));
   assert.deepEqual(shots[3].pictures, ['still.webp']);
   globalThis.document = document;
   t.after(() => { delete globalThis.document; });
