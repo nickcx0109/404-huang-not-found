@@ -105,7 +105,11 @@ export function installLevelFlow(app) {
   if (flow.exits.length === 0) return null;
 
   flow.remembered.forEach((box) => hideVisuals(app.built.root, box));
-  flow.onCleared = (box) => hideVisuals(app.built.root, box);
+  flow.onCleared = (box) => {
+    hideVisuals(app.built.root, box);
+    // The zombies' path grid still holds the box as a wall: forget it so the cleared way is used.
+    app.game?.context.pathFinder?.invalidate();
+  };
   app.mode?.levelFlowReady?.();
 
   const from = new URLSearchParams(window.location.search).get('from');
