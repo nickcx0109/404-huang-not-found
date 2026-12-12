@@ -220,8 +220,9 @@ export class PlayerController {
 
   _look(dx, dy) {
     if (!this.locked || !this.mouseSpikes.accept(dx, dy, performance.now())) return;
+    const { released } = this.mouseSpikes;
     const turn = this.options.sensitivity * this.lookScale;
-    this.nudge(-dy * turn * (this.invertY ? -1 : 1), -dx * turn);
+    this.nudge(-(dy + released.dy) * turn * (this.invertY ? -1 : 1), -(dx + released.dx) * turn);
   }
 
   /** Turns the player's aim (mouse look or weapon recoil). */
