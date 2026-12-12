@@ -184,12 +184,12 @@ export class OnlineHost {
   }
 
   /** Plays online with this client; a new player id after a rejoin builds the mode again. */
-  _play(client, room, initialLook = null) {
+  _play(client, room, initialLook = null, keepMouse = false) {
     this.modes.use(() => new OnlineMode(this.app, {
-      client, room, initialLook,
+      client, room, initialLook, keepMouse,
       onLeave: notice => this._leave(notice),
       onRoom: next => this.tickets.save(next),
-      onRenamed: (next, look) => this._play(client, next, look),
+      onRenamed: (next, look) => this._play(client, next, look, true),
       // The team lost and regrouped: the same client, a fresh mode in the team room.
       onRegroup: next => this._play(client, next),
       onLevel: next => {

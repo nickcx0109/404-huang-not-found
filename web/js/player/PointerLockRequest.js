@@ -19,10 +19,11 @@ export class PointerLockRequest {
    * @param {number} [options.retryWindowMs] how long to keep retrying after the first refusal
    * @param {number} [options.attemptTimeoutMs] longest wait for one request to settle
    * @param {() => void} [options.onGiveUp]  called when the lock could not be taken
+   * @param {(info: {name: string, message: string, variant: 'raw'|'plain'}) => void} [options.onRefused]  called for each refused attempt (debug log)
    */
   constructor(element, doc, {
     clock = { setTimeout: (...a) => globalThis.setTimeout(...a), clearTimeout: id => globalThis.clearTimeout(id), now: () => Date.now() },
-    raw = false, retryMs = 150, retryWindowMs = 2000, attemptTimeoutMs = 1500, onGiveUp = null,
+    raw = false, retryMs = 150, retryWindowMs = 2000, attemptTimeoutMs = 1500, onGiveUp = null, onRefused = null,
   } = {}) {
     this.element = element;
     this.doc = doc;
@@ -34,6 +35,7 @@ export class PointerLockRequest {
     this.retryWindowMs = retryWindowMs;
     this.attemptTimeoutMs = attemptTimeoutMs;
     this.onGiveUp = onGiveUp;
+    this.onRefused = onRefused;
     this.pending = null;
     this.disposed = false;
     /** Set once the browser said it cannot do raw input (a gesture or cooldown refusal does not count). */
@@ -84,6 +86,7 @@ export class PointerLockRequest {
         return true;
       } catch (error) {
         if (this._stopped()) return true;
+        this._refused(error, 'raw');
         if (CAPABILITY_ERRORS.has(error?.name)) this.rawRefused = true;
       }
     }
@@ -91,9 +94,18 @@ export class PointerLockRequest {
       await this._attempt();
       this.variant = 'plain';
       return true;
-    } catch {
-      return this._stopped();
+    } catch (error) {
+      if (this._stopped()) return true;
+      this._refused(error, 'plain');
+      return false;
     }
+  }
+
+  /** Reports a refusal to the debug log; a logging bug must never break locking. */
+  _refused(error, variant) {
+    try {
+      this.onRefused?.({ name: String(error?.name ?? 'Error'), message: String(error?.message ?? error), variant });
+    } catch { /* ignore */ }
   }
 
   _attempt(options) {
