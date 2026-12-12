@@ -261,7 +261,7 @@ export class NetClient {
 
   /**
    * Sends an action stamped with the estimated server time `at`.
-   * `extra` carries kind-specific fields: `index` for switch, `step` for cycle, `holding` for revive.
+   * `extra` carries kind-specific fields, e.g. `aiming` for fire or `index` for switch.
    */
   action(kind, extra = {}) {
     if (!ACTION_KINDS.includes(kind)) throw new RangeError(`Unknown action kind: ${kind}`);

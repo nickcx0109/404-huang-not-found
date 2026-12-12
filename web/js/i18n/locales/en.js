@@ -127,7 +127,7 @@ export const en = Object.freeze({
   'controls.sprint': 'Sprint (hold, uses stamina)',
   'controls.jump': 'Jump',
   'controls.fire': 'Fire, swing, throw or use the item in hand (hold for automatic fire)',
-  'controls.secondary': 'With a bandage in hand: heal the teammate in front of you',
+  'controls.secondary': 'Aim with a supported gun, or heal the teammate in front of you with a bandage',
   'controls.reload': 'Reload',
   'controls.interact': 'Pick up weapons or ammo, use the objective (e.g. get in the car)',
   'controls.holdInteract': 'Revive a downed teammate, clear an obstacle, go on to the next area',

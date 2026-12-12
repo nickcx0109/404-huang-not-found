@@ -2,23 +2,22 @@ import { EVENTS } from '../game/events.js';
 import { aimInput } from './AimInput.js';
 
 /**
- * Whether the local player is looking down a scope. Pure state, no camera or DOM: ScopeView reads it.
+ * The local player's scope or aim down sights. Pure state, no camera or DOM.
  *
- * Right click (SECONDARY_REQUESTED) aims when the weapon in hand has a `scopeZoom` (Weapon, null by
- * default; the sniper has one). Weapons without a scope are left alone, so the click goes on to whatever
- * that weapon does with it (the bandage heals the teammate in front). The scope drops by itself when the
- * hand changes weapon, a reload starts, or the player can no longer act.
+ * The weapon in hand supplies `scopeZoom` or `adsZoom`. The same request can also reach the weapon's
+ * own secondary action (healing with a bandage). Reloading, switching and losing control drop aim.
  *
  * It follows `loadout.current` (a LoadoutHolder single player, a RemoteLoadout online): the weapon object
- * is remembered when the scope goes up, and any other object there means the player switched.
+ * is remembered when aim starts, and any other object there means the player switched.
  */
-export class ScopeState {
+export class AimState {
   /**
    * @param {object} options
    * @param {EventBus} options.events
    * @param {string} options.ownerId  only this player's clicks count
    * @param {{current: object|null}} options.loadout
    * @param {() => boolean} [options.canAct]  false while dead, downed or between rounds
+   * @param {() => string} [options.aimMode]  the player's toggle or hold setting
    */
   constructor({ events, ownerId, loadout, canAct = () => true, aimMode = () => 'toggle' }) {
     this.ownerId = ownerId;
@@ -35,6 +34,11 @@ export class ScopeState {
       events.on(EVENTS.WEAPON_CHANGED, detail => {
         if (detail?.ownerId === ownerId) this.update();
       }),
+      events.on(EVENTS.WEAPON_PICKED_UP, detail => {
+        // An online mirror may keep the same weapon object when a pickup replaces it with the same model.
+        const weapon = this.aimedWeapon;
+        if (weapon && detail?.ownerId === ownerId && detail.droppedId === weapon.id) this.cancel();
+      }),
       events.on(EVENTS.WEAPON_RELOAD_STARTED, detail => {
         if (detail?.ownerId === ownerId) this.cancel();
       }),
@@ -42,7 +46,7 @@ export class ScopeState {
   }
 
   get scoped() {
-    return this.active;
+    return this._weapon?.scopeZoom > 0;
   }
 
   get active() {
@@ -54,18 +58,26 @@ export class ScopeState {
     return this._weapon?.scopeZoom ?? 1;
   }
 
+  get aimedWeapon() {
+    return this._weapon?.adsZoom > 0 ? this._weapon : null;
+  }
+
   raise() {
     const weapon = this.loadout.current;
-    if (!(weapon?.scopeZoom > 0) || weapon.reloading || !this.canAct()) return false;
+    if (!this._canAim(weapon)) return false;
     this._weapon = weapon;
     return true;
   }
 
-  /** Lowers the scope if the situation no longer allows it. Call once a frame. */
+  /** Lowers aim if the situation no longer allows it. Call once a frame. */
   update() {
-    if (!this.scoped) return;
+    if (!this.active) return;
     const weapon = this._weapon;
-    if (this.loadout.current !== weapon || weapon.reloading || !this.canAct()) this.cancel();
+    if (this.loadout.current !== weapon || !this._canAim(weapon)) this.cancel();
+  }
+
+  _canAim(weapon) {
+    return weapon != null && !weapon.reloading && this.canAct() && (weapon.scopeZoom > 0 || weapon.adsZoom > 0);
   }
 
   cancel() {

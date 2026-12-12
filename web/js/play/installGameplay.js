@@ -33,7 +33,7 @@ import { PlayerCombat } from '../player/PlayerCombat.js';
 import { MovementLock } from '../player/MovementLock.js';
 import { StaminaCues } from '../player/StaminaCues.js';
 import { Sniper } from '../weapons/Sniper.js';
-import { ScopeState } from '../weapons/ScopeState.js';
+import { AimState } from '../weapons/AimState.js';
 import { ScopeView } from '../views/ScopeView.js';
 import { Adrenaline } from '../weapons/Adrenaline.js';
 import { Bandage } from '../weapons/Bandage.js';
@@ -226,11 +226,10 @@ export function createGameplayRun(app, {
   const { weaponPickups, ammoCrates } = app.game.pickups;
   const pickupViews = new WeaponPickupViews(app.scene, weaponPickups, ctx.events);
   const viewKicks = new ViewKicks(new HitShake(ctx.events, player.id, { rng: ctx.rng }));
-  // Right click on a weapon with a scope (the sniper) zooms the view in; the weapon in hand decides.
-  const scope = new ScopeState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
+  const aim = new AimState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
     aimMode: () => app.settings?.get('aimMode'),
     canAct: () => app.game.canMove && player.damageable.alive && !player.downed && !player.pinned });
-  const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
+  const scopeView = new ScopeView({ scope: aim, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, viewKicks, scopeView);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);

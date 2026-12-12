@@ -127,7 +127,7 @@ export const zhTW = Object.freeze({
   'controls.sprint': '衝刺（按住，消耗體力）',
   'controls.jump': '跳',
   'controls.fire': '開火、揮砍、投擲、使用手上的物品（按住連發）',
-  'controls.secondary': '拿著繃帶時治療前方的隊友',
+  'controls.secondary': '用支援的槍械瞄準，或拿繃帶治療前方的隊友',
   'controls.reload': '換彈',
   'controls.interact': '撿起武器或彈藥、執行任務目標（例如上車）',
   'controls.holdInteract': '扶起倒地的隊友、搬開障礙物、前往下一區',

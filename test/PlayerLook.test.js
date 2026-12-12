@@ -5,7 +5,8 @@ import { CollisionWorld } from '../web/js/CollisionWorld.js';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { PlayerCombat } from '../web/js/player/PlayerCombat.js';
 import { EVENTS } from '../web/js/game/events.js';
-import { ScopeState } from '../web/js/weapons/ScopeState.js';
+import { AimState } from '../web/js/weapons/AimState.js';
+import { Rifle } from '../web/js/weapons/Rifle.js';
 
 const DEGREES = Math.PI / 180;
 
@@ -72,7 +73,7 @@ test('camera shake clipped at either pitch limit never changes the stored aim', 
 test('secondary release, lost mouseup, pause and blur all lower a held scope', t => {
   const { player, camera, doc, dom, cleanup } = setup(t);
   const events = new EventBus();
-  const scope = new ScopeState({ events, ownerId: 'p1', loadout: { current: { scopeZoom: 3.5 } }, aimMode: () => 'hold' });
+  const scope = new AimState({ events, ownerId: 'p1', loadout: { current: { scopeZoom: 3.5 } }, aimMode: () => 'hold' });
   const scopeView = { scope, drop: () => scope.cancel(), dispose() {} };
   const combat = new PlayerCombat(player, camera, { aim: { origin: {}, direction: {} }, events }, 'p1', null, scopeView);
   cleanup.push(() => combat.dispose());
@@ -102,6 +103,29 @@ test('secondary release, lost mouseup, pause and blur all lower a held scope', t
   window.dispatchEvent(new Event('blur'));
   assert.equal(scope.scoped, false);
   assert.equal(secondaryUses, 4, 'only presses call the weapon secondary');
+});
+
+test('a held trigger sends the current ADS state with each automatic shot', t => {
+  const { player, camera, cleanup } = setup(t);
+  const events = new EventBus();
+  const loadout = { current: new Rifle() };
+  const scope = new AimState({ events, ownerId: 'p1', loadout, aimMode: () => 'hold' });
+  const scopeView = { scope, drop: () => scope.cancel(), update: () => scope.update(), dispose() {} };
+  const ctx = { aim: { origin: {}, direction: {} }, events, players: [{ id: 'p1', weapons: loadout }] };
+  const combat = new PlayerCombat(player, camera, ctx, 'p1', null, scopeView);
+  cleanup.push(() => combat.dispose());
+  const mouse = (type, button) => window.dispatchEvent(Object.assign(new Event(type), { button }));
+  const shots = [];
+  events.on(EVENTS.FIRE_REQUESTED, request => shots.push(request.aiming === true));
+
+  mouse('mousedown', 0);
+  mouse('mousedown', 2);
+  combat.update();
+  mouse('mouseup', 2);
+  combat.update();
+  mouse('mouseup', 0);
+  combat.update();
+  assert.deepEqual(shots, [false, true, false]);
 });
 
 test('mouse input keeps its sensitivity, scope and inversion, and resets its filter at relock', t => {

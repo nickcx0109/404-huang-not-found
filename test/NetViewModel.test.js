@@ -259,7 +259,9 @@ test('ActionForwarder turns requests into actions and plays predicted shots at o
   const loadout = new RemoteLoadout(WeaponSpecs.standard());
   loadout.apply(view.local, 0);
   let now = 0;
-  const forwarder = new ActionForwarder({ events, client, ownerId: 'p2', loadout, cadence: new FireCadence(), view, now: () => now });
+  let switches = 0;
+  const forwarder = new ActionForwarder({ events, client, ownerId: 'p2', loadout, cadence: new FireCadence(), view,
+    now: () => now, onSwitch: () => switches++ });
   const fired = [];
   events.on(EVENTS.WEAPON_FIRED, detail => fired.push(detail));
 
@@ -268,20 +270,23 @@ test('ActionForwarder turns requests into actions and plays predicted shots at o
   assert.deepEqual(sent, [['fire', undefined]], 'the pistol cooldown holds the second pull back');
   assert.deepEqual(fired, [{ ownerId: 'p2', weaponId: 'pistol', ammo: 8, reserve: null, hit: null, predicted: true }]);
   now = 0.5;
-  events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2' });
+  events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2', aiming: true });
   events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p1' });
-  assert.equal(sent.length, 2, 'only our own requests');
+  assert.deepEqual(sent, [['fire', undefined], ['fire', { aiming: true }]], 'only our own requests, with ADS on the second shot');
 
   sent.length = 0;
   events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: 'p2' });
+  events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: loadout.index });
+  assert.equal(switches, 0, 'selecting the current slot keeps aim');
   events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: 4 });
   events.emit(EVENTS.CYCLE_REQUESTED, { ownerId: 'p2', step: -1 });
+  assert.equal(switches, 2, 'slot changes can lower ADS before the next snapshot');
   events.emit(EVENTS.SECONDARY_REQUESTED, { ownerId: 'p2' });
   events.emit(EVENTS.PICKUP_REQUESTED, { ownerId: 'p2' });
   forwarder.revive(true);
   forwarder.revive(true);
   forwarder.revive(false);
-  assert.deepEqual(sent, [['reload', undefined], ['switch', { index: 4 }], ['cycle', { step: -1 }], ['secondary', undefined],
+  assert.deepEqual(sent, [['reload', undefined], ['switch', { index: 1 }], ['switch', { index: 4 }], ['cycle', { step: -1 }], ['secondary', undefined],
     ['pickup', undefined], ['revive', { holding: true }], ['revive', { holding: false }]]);
 
   sent.length = 0;

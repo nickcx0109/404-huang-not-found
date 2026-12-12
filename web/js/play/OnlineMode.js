@@ -28,7 +28,7 @@ import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
 import { BoardingStand } from './BoardingStand.js';
 import { Objectives } from '../game/objectives/Objectives.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
-import { ScopeState } from '../weapons/ScopeState.js';
+import { AimState } from '../weapons/AimState.js';
 import { ScopeView } from '../views/ScopeView.js';
 import { StaminaCues } from '../player/StaminaCues.js';
 import { HitShake } from '../player/HitShake.js';
@@ -157,12 +157,13 @@ export class OnlineMode extends GameMode {
       onOwnEvent: (name, detail) => this._ownEvent(name, detail),
     });
     this.swingHits = new OnlineSwingHits(events, id);
-    this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
-      view: this.view, now, beforeAction: () => this._sendPose(true) });
-    const viewKicks = new ViewKicks(new HitShake(events, id));
-    const scope = new ScopeState({ events, ownerId: id, loadout: this.loadout,
+    const aim = new AimState({ events, ownerId: id, loadout: this.loadout,
       canAct: () => this.view.canAct, aimMode: () => app.settings?.get('aimMode') });
-    const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: player, weaponView: () => app.overlay });
+    this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
+      view: this.view, now, beforeAction: () => this._sendPose(true),
+      onSwitch: () => { if (aim.aimedWeapon) aim.cancel(); } });
+    const viewKicks = new ViewKicks(new HitShake(events, id));
+    const scopeView = new ScopeView({ scope: aim, camera: app.camera, doc: document, controller: player, weaponView: () => app.overlay });
     this.combat = new PlayerCombat(player, app.camera, this.ctx, id, viewKicks, scopeView);
     app.combat = this.combat;
 

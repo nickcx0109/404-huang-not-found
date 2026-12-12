@@ -14,14 +14,18 @@ export class PlayerCombat {
       controller.nudge(pitch, yaw);
       controller._syncCamera();
     }, { rng: ctx.rng });
-    /** Looking down a scope (ScopeView); right click aims through ScopeState. */
+    /** Right click aims through AimState; ScopeView presents the aim state. */
     this.scopeView = scopeView;
     this.controller = controller;
     this.camera = camera;
     this.context = ctx;
     this.ownerId = ownerId;
     this._ownerRequest = Object.freeze({ ownerId });
-    this.trigger = new WeaponTrigger(ctx, ownerId);
+    this.trigger = new WeaponTrigger(ctx, ownerId, () => {
+      const aim = this.scopeView?.scope;
+      aim?.update();
+      return Boolean(aim?.aimedWeapon);
+    });
     this._secondaryHeld = false;
     this._onMouseDown = event => {
       if (!this.controller.locked) return;
@@ -31,7 +35,7 @@ export class PlayerCombat {
         this.updateAim();
         this.trigger.press();
       } else if (event.button === 2) {
-        // Right button: the item's second use, e.g. bandaging the teammate in front.
+        // Right button: aim with a gun or use an item's secondary action.
         this._secondaryHeld = true;
         this.updateAim();
         ctx.events.emit(EVENTS.SECONDARY_REQUESTED, this._ownerRequest);
