@@ -106,8 +106,8 @@ test('a session keeps a row per player and the rows add up to the kill total', (
   session.revives.hold('a', true);
   session.revives.update(3);
   assert.deepEqual(session.results, [
-    { id: 'a', kills: 0, revives: 1, downs: 0, weapon: 'pistol' },
-    { id: 'b', kills: 1, revives: 0, downs: 1, weapon: null },
+    { id: 'a', kills: 0, revives: 1, downs: 0, weapon: 'pistol', shots: 1, hits: 0, friendlyDamage: 0, rescued: 0 },
+    { id: 'b', kills: 1, revives: 0, downs: 1, weapon: null, shots: 0, hits: 0, friendlyDamage: 0, rescued: 1 },
   ]);
   assert.equal(session.results.reduce((sum, row) => sum + row.kills, 0), session.kills);
   assert.equal(a.downed, false);
