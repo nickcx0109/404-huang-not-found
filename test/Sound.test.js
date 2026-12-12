@@ -8,6 +8,7 @@ import { SoundRule } from '../web/js/audio/SoundRule.js';
 import { WeaponSounds } from '../web/js/audio/WeaponSounds.js';
 import { HitSounds } from '../web/js/audio/HitSounds.js';
 import { PlayerSounds } from '../web/js/audio/PlayerSounds.js';
+import { DownedHelpSounds } from '../web/js/audio/DownedHelpSounds.js';
 import { PickupSounds } from '../web/js/audio/PickupSounds.js';
 import { ZombieSounds } from '../web/js/audio/ZombieSounds.js';
 import { WorldSounds } from '../web/js/audio/WorldSounds.js';
@@ -87,6 +88,23 @@ test('SoundBoard.play keeps its own range unless one sound asks for another', ()
   assert.equal(board.play('explosion', { position: { x: 40, z: 0 } }), false);
   assert.equal(board.play('shot_pistol', { position: { x: 40, z: 0 }, range: 80 }), true);
   assert.equal(output.played[0].gain, 0.5);
+});
+
+test('a help shout centers for its caller and pans and fades for teammates', () => {
+  const { events, output, board } = setup();
+  board.install(new DownedHelpSounds(events, 'p1'));
+  const shout = (ownerId, x) => events.emit(EVENTS.PLAYER_SHOUTED_HELP, { ownerId, x, z: 0 });
+  shout('p1', 100);
+  shout('p2', -22.5);
+  shout('p3', 36);
+  shout('p3', 45);
+  assert.deepEqual(output.cues, ['help_shout', 'help_shout', 'help_shout']);
+  const [own, left, right] = output.played;
+  assert.deepEqual(own, { cue: 'help_shout', pan: 0, gain: 1 });
+  assert.equal(left.pan, -0.85);
+  assert.equal(left.gain, 0.5);
+  assert.equal(right.pan, 0.85);
+  assert.ok(Math.abs(right.gain - 0.2) < 1e-9);
 });
 
 test('SoundBoard.hold keeps a loop going while renewed, then falls back or stops', () => {

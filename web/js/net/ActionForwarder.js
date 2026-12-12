@@ -39,6 +39,7 @@ export class ActionForwarder {
     const simple = kind => mine(() => this._send(kind));
     this._unsubscribe = [
       events.on(EVENTS.FIRE_REQUESTED, mine(({ aiming }) => this.fire(aiming))),
+      events.on(EVENTS.HELP_REQUESTED, mine(() => this.client.action('help'))),
       events.on(EVENTS.RELOAD_REQUESTED, simple('reload')),
       events.on(EVENTS.SECONDARY_REQUESTED, simple('secondary')),
       events.on(EVENTS.PICKUP_REQUESTED, simple('pickup')),

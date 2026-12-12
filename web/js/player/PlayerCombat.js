@@ -2,6 +2,7 @@ import { EVENTS } from '../game/events.js';
 import { writeAimDirection } from './AimDirection.js';
 import { WeaponTrigger } from '../weapons/WeaponTrigger.js';
 import { RecoilKick } from './RecoilKick.js';
+import { DownedHelpInput } from './DownedHelpInput.js';
 
 const WHEEL_NOTCH = 50;
 const SECONDARY_BUTTON_MASK = 2;
@@ -21,6 +22,7 @@ export class PlayerCombat {
     this.context = ctx;
     this.ownerId = ownerId;
     this._ownerRequest = Object.freeze({ ownerId });
+    this.downedHelp = new DownedHelpInput(ctx, ownerId);
     this.trigger = new WeaponTrigger(ctx, ownerId, () => {
       const aim = this.scopeView?.scope;
       aim?.update();
@@ -30,6 +32,10 @@ export class PlayerCombat {
     this._onMouseDown = event => {
       if (!this.controller.locked) return;
       if (event.button === 0) {
+        if (this.downedHelp.press()) {
+          this.trigger.release();
+          return;
+        }
         // Mouse input may have turned the player since the last rendered frame.
         this.controller._syncCamera();
         this.updateAim();
@@ -120,7 +126,7 @@ export class PlayerCombat {
     }
     this.scopeView?.update(dt);
     this.updateAim();
-    if (this.controller.locked) this.trigger.update();
+    if (this.controller.locked && !this.downedHelp.active) this.trigger.update();
     else this.trigger.release();
   }
 

@@ -138,7 +138,7 @@ export class OnlineMode extends GameMode {
     this.ctx = {
       events,
       aim: { origin: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: -1 } },
-      players: [{ id, weapons: this.loadout }],
+      players: [{ id, weapons: this.loadout, get downed() { return mode.view.local?.downed; } }],
       session: { disposed: false, revives: { hold: (ownerId, holding) => mode.forwarder?.revive(holding) } },
       get time() { return now(); },
     };

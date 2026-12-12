@@ -128,6 +128,36 @@ test('a held trigger sends the current ADS state with each automatic shot', t =>
   assert.deepEqual(shots, [false, true, false]);
 });
 
+test('the downed primary button shouts once and cannot leave the gun firing after a revive', t => {
+  const { player, camera, doc, dom, cleanup } = setup(t);
+  const events = new EventBus();
+  const me = { id: 'p1', downed: false, weapons: { current: new Rifle() } };
+  const ctx = { aim: { origin: {}, direction: {} }, events, players: [me] };
+  const combat = new PlayerCombat(player, camera, ctx, me.id);
+  cleanup.push(() => combat.dispose());
+  const click = () => window.dispatchEvent(Object.assign(new Event('mousedown'), { button: 0 }));
+  const requests = [];
+  for (const name of [EVENTS.FIRE_REQUESTED, EVENTS.HELP_REQUESTED, EVENTS.PICKUP_REQUESTED, EVENTS.OBJECTIVE_REQUESTED]) {
+    events.on(name, detail => requests.push([name, detail.ownerId]));
+  }
+
+  click();
+  me.downed = true;
+  combat.update();
+  click();
+  combat.update();
+  doc.pointerLockElement = null;
+  click();
+  doc.pointerLockElement = dom;
+  me.downed = false;
+  combat.update();
+  click();
+
+  assert.deepEqual(requests, [
+    [EVENTS.FIRE_REQUESTED, me.id], [EVENTS.HELP_REQUESTED, me.id], [EVENTS.FIRE_REQUESTED, me.id],
+  ]);
+});
+
 test('mouse input keeps its sensitivity, scope and inversion, and resets its filter at relock', t => {
   const { player, doc, dom } = setup(t);
   let now = 0;

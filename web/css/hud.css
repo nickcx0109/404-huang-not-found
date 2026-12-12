@@ -243,6 +243,13 @@
   text-shadow: var(--edge);
 }
 .hud-health__down[hidden] { display: none; }
+.hud-health__help {
+  margin-bottom: 0.5em;
+  font: 1em var(--type);
+  color: var(--bone);
+  text-shadow: var(--edge);
+}
+.hud-health__help[hidden] { display: none; }
 /* Pinned under a zombie: the same line as being down, in the warning colour. */
 .hud-health__pin {
   margin-bottom: 0.5em;
@@ -276,6 +283,7 @@
 /* The line makes your own block taller, so the teammates move up by as much. */
 .hud:has(> .hud-health.is-down) > .hud-team,
 .hud:has(> .hud-health.is-pinned) > .hud-team { bottom: 10.6em; }
+.hud:has(> .hud-health > .hud-health__help:not([hidden])) > .hud-team { bottom: 12.3em; }
 
 .hud-health__num {
   transition: transform 0.3s ease-out;
