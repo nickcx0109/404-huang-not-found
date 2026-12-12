@@ -54,6 +54,8 @@ export class AppOptions {
     this.palette = params.get('palette') || null;
     this.preset = params.get('preset') || null;
     this.debug = flag('debug');
+    // ?raw=1 asks for raw (unadjusted) mouse input when taking the pointer lock; off by default.
+    this.raw = flag('raw');
     this.perf = flag('perf');
     this.flashlight = params.get('flashlight') !== '0';
     this.dummies = flag('dummies');
@@ -170,7 +172,7 @@ export class App {
       ? (await import('./playtest/AutoplayController.js')).AutoplayController
       : PlayerController;
     this.player = new Controller(
-      this.camera, this.renderer.domElement, this.built.collision
+      this.camera, this.renderer.domElement, this.built.collision, { rawInput: options.raw }
     );
     if (this.settings) this.player.observeSettings(this.settings);
     this.player.spawnAt(level.spawns.players[Math.min(options.spawn, level.spawns.players.length - 1)]);
@@ -286,7 +288,8 @@ export class App {
       window.__lockLog = new PointerLockLog(document, window, () => {
         const view = this.mode?.view;
         return { state: view?.state ?? this.game?.state ?? null, downed: Boolean(this.player.viewPose?.view?.downed),
-          alive: view?.local?.alive ?? null, enabled: this.player.enabled, startLayer: this.hud.start ? !this.hud.start.hidden : null, resumeLayer: this.hud.resumeLayerShown ?? null };
+          alive: view?.local?.alive ?? null, enabled: this.player.enabled, startLayer: this.hud.start ? !this.hud.start.hidden : null, resumeLayer: this.hud.resumeLayerShown ?? null,
+          lockVariant: this.player.pointerLock?.variant ?? null };
       });
     }
     this.hud.onStartClick(() => this.player.requestLock());

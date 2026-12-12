@@ -1,7 +1,9 @@
 const CAPABILITY_ERRORS = new Set(['NotSupportedError', 'TypeError']);
 
 /**
- * Requests raw mouse movement, with an ordinary pointer lock as a fallback.
+ * Requests the pointer lock: a plain `requestPointerLock()` by default. With `raw: true` (`?raw=1`) it first asks for
+ * raw mouse movement (`unadjustedMovement`) and falls back to the ordinary lock when the browser says it cannot.
+ * Raw input is opt-in because the lock was suspected of being released by the browser or OS after it was added.
  *
  * Chrome refuses a new lock for a moment after the player pressed Esc (and while the page has no focus),
  * so a refusal is retried with a short backoff instead of being swallowed. Every attempt is bounded by a
@@ -12,6 +14,7 @@ export class PointerLockRequest {
   /**
    * @param {object} [options]
    * @param {{setTimeout: Function, clearTimeout: Function, now: Function}} [options.clock]  injectable timers
+   * @param {boolean} [options.raw]          try raw (unadjusted) movement first; default false
    * @param {number} [options.retryMs]       pause between rounds
    * @param {number} [options.retryWindowMs] how long to keep retrying after the first refusal
    * @param {number} [options.attemptTimeoutMs] longest wait for one request to settle
@@ -19,11 +22,14 @@ export class PointerLockRequest {
    */
   constructor(element, doc, {
     clock = { setTimeout: (...a) => globalThis.setTimeout(...a), clearTimeout: id => globalThis.clearTimeout(id), now: () => Date.now() },
-    retryMs = 150, retryWindowMs = 2000, attemptTimeoutMs = 1500, onGiveUp = null,
+    raw = false, retryMs = 150, retryWindowMs = 2000, attemptTimeoutMs = 1500, onGiveUp = null,
   } = {}) {
     this.element = element;
     this.doc = doc;
     this.clock = clock;
+    this.raw = raw;
+    /** Which request made the current lock: 'raw', 'plain' or null (none yet), for the debug log. */
+    this.variant = null;
     this.retryMs = retryMs;
     this.retryWindowMs = retryWindowMs;
     this.attemptTimeoutMs = attemptTimeoutMs;
@@ -71,9 +77,10 @@ export class PointerLockRequest {
 
   /** One raw try, then one plain try. True when the lock was taken (or is no longer wanted). */
   async _round() {
-    if (!this.rawRefused) {
+    if (this.raw && !this.rawRefused) {
       try {
         await this._attempt({ unadjustedMovement: true });
+        this.variant = 'raw';
         return true;
       } catch (error) {
         if (this._stopped()) return true;
@@ -82,6 +89,7 @@ export class PointerLockRequest {
     }
     try {
       await this._attempt();
+      this.variant = 'plain';
       return true;
     } catch {
       return this._stopped();

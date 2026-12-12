@@ -13,6 +13,7 @@ const DEGREES = Math.PI / 180;
 // eye height 1.7 m, AABB collision against the level's CollisionWorld. Low boxes are stepped or
 // jumped onto (Footing); sprinting costs Stamina and is refused while it is run dry.
 const DEFAULTS = Object.freeze({
+  rawInput: false, // ?raw=1: ask the browser for unadjusted mouse movement (see PointerLockRequest)
   ...PLAYER_BODY,
   walkSpeed: PLAYER_SPEED.walk,     // m/s
   sprintSpeed: PLAYER_SPEED.sprint, // m/s, hold Shift
@@ -40,6 +41,7 @@ export class PlayerController {
   constructor(camera, domElement, collision, options) {
     this.camera = camera;
     this.pointerLock = new PointerLockRequest(domElement, document, {
+      raw: Boolean(options?.rawInput),
       // Retries ran out: tell the owner the mouse is free so it shows the click-to-resume layer.
       onGiveUp: () => { if (!this.locked) this.onLockChange?.(false); },
     });

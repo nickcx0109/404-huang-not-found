@@ -46,7 +46,7 @@ function fixture(request, options = {}) {
   }
   const clock = fakeClock();
   let gaveUp = 0;
-  const pointer = new PointerLockRequest(element, doc, { clock, onGiveUp: () => gaveUp++, ...options });
+  const pointer = new PointerLockRequest(element, doc, { raw: true, clock, onGiveUp: () => gaveUp++, ...options });
   return { pointer, calls, doc, clock, gaveUp: () => gaveUp };
 }
 
@@ -197,4 +197,38 @@ test('retries stop when the document has lost focus', async () => {
   await pointer.request();
   assert.equal(calls.length, 2);
   assert.equal(gaveUp(), 1);
+});
+
+test('by default the request is a plain requestPointerLock() with no options', async () => {
+  const { pointer, calls } = fixture(async (rawWanted, lock) => lock(), { raw: false });
+  assert.equal(pointer.variant, null);
+  await pointer.request();
+  assert.deepEqual(calls, [[]]);
+  assert.equal(pointer.variant, 'plain');
+});
+
+test('a plain-mode refusal never asks for raw input while retrying', async () => {
+  const { pointer, calls, clock } = fixture(async (rawWanted, lock, n) => {
+    if (n < 3) throw new DOMException('cooldown', 'SecurityError');
+    lock();
+  }, { raw: false });
+  const done = pointer.request();
+  await clock.advance(1000);
+  await done;
+  assert.deepEqual(calls, [[], [], []]);
+});
+
+test('with raw on, the lock made by the raw request is reported as raw', async () => {
+  const { pointer } = fixture(async (rawWanted, lock) => lock());
+  await pointer.request();
+  assert.equal(pointer.variant, 'raw');
+});
+
+test('with raw on, a refused raw request falls back and reports plain', async () => {
+  const { pointer } = fixture(async (rawWanted, lock) => {
+    if (rawWanted) throw new DOMException('no raw', 'NotSupportedError');
+    lock();
+  });
+  await pointer.request();
+  assert.equal(pointer.variant, 'plain');
 });
