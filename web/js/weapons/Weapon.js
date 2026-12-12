@@ -35,6 +35,11 @@ export class Weapon {
     return true;
   }
 
+  /** True when pulling the trigger mid-reload stops the reload and fires (a gun loaded one round at a time). */
+  get firesDuringReload() {
+    return false;
+  }
+
   get canRefill() {
     return this.usesAmmo && (this.ammo < this.magazine || this.reserve < this.maxReserve);
   }

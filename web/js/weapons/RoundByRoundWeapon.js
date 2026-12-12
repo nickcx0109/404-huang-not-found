@@ -20,6 +20,10 @@ export class RoundByRoundWeapon extends Weapon {
     this.roundSeconds = roundSeconds;
   }
 
+  get firesDuringReload() {
+    return true;
+  }
+
   fire(ctx) {
     this.update(0, ctx);
     if (this.reloading && this.ammo > 0 && ctx.time + 1e-9 >= this.nextFireAt) {
