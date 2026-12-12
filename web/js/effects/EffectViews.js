@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { EVENTS } from '../game/events.js';
+import { ThrownModels } from './ThrownModels.js';
 
 const FLASH_SECONDS = 0.45;
 
 /**
- * Greybox look of the effects in `ctx.effects`: one mesh per effect, made by the factory registered for
+ * Look of the effects in `ctx.effects`: one object per effect, made by the factory registered for
  * its `kind`, moved to the effect's position every frame and removed when the effect is gone.
  * Explosions get a short expanding flash. No lights are added. A new kind only needs `register`.
  */
@@ -31,22 +32,19 @@ export class EffectViews {
 
   /** The standard looks: grenade, fire bottle, burning ground, the boss's acid glob and acid pool. */
   static standard(scene, ctx, events) {
-    const grenade = new THREE.MeshStandardMaterial({ color: '#3d4a33', roughness: 0.6, metalness: 0.4 });
-    const bottle = new THREE.MeshStandardMaterial({ color: '#7a5a2a', roughness: 0.3, emissive: '#ff6a00',
-      emissiveIntensity: 0.6 });
+    // A grenade and a fire bottle in the air are the models the hand held (ThrownModels).
+    const thrown = new ThrownModels().preload(['grenade', 'molotov']);
     // Deep, saturated colours outside tone mapping, so the fire stays orange in the graded dark picture.
     const glow = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity,
       depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false });
     const fire = glow('#b52200', 0.5);
     const flames = glow('#ff4d00', 0.85);
-    const sphere = new THREE.SphereGeometry(0.07, 10, 8);
-    const cylinder = new THREE.CylinderGeometry(0.045, 0.05, 0.24, 8);
     const disc = new THREE.CircleGeometry(1, 28);
     // A flame tongue: a thin upright cone shape, flat, wider at the bottom.
     const tongue = new THREE.ConeGeometry(0.22, 1, 3, 1, true);
     const views = new EffectViews(scene, ctx, events)
-      .register('grenade', () => new THREE.Mesh(sphere, grenade))
-      .register('molotov', () => new THREE.Mesh(cylinder, bottle))
+      .register('grenade', thrown.factory('grenade'))
+      .register('molotov', thrown.factory('molotov'))
       .register('fire', effect => {
         const group = new THREE.Group();
         const ground = new THREE.Mesh(disc, fire);
@@ -93,7 +91,7 @@ export class EffectViews {
         group.userData.flicker = true;
         return group;
       });
-    views._owned = [grenade, bottle, fire, flames, sphere, cylinder, disc, tongue, acid, acidPool, acidFoam, glob, bubble];
+    views._owned = [thrown, fire, flames, disc, tongue, acid, acidPool, acidFoam, glob, bubble];
     return views;
   }
 
