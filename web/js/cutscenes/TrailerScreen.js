@@ -13,11 +13,7 @@ export class TrailerScreen {
 
   async play() {
     await ensureCutsceneStyles();
-    const overlay = new CutsceneOverlay(this.host, {
-      i18n: this.i18n,
-      // The media clock can keep running while the browser delays animation frames.
-      hold: { requestFrame: step => setTimeout(step, 16), cancelFrame: id => clearTimeout(id) },
-    });
+    const overlay = new CutsceneOverlay(this.host, { i18n: this.i18n });
     overlay.root.classList.add('cs-trailer');
     const video = document.createElement('video');
     video.className = 'cs-video';
