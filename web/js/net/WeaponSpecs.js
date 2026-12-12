@@ -34,6 +34,7 @@ export class WeaponSpecs {
       usesAmmo: weapon.usesAmmo !== false,
       magazine: weapon.magazine,
       reloadSeconds: weapon.reloadSeconds,
+      firesDuringReload: weapon.firesDuringReload === true,
       scopeZoom: weapon.scopeZoom,
       adsZoom: weapon.adsZoom,
       predicted: !windupSeconds && !(weapon instanceof CarriedItem),
