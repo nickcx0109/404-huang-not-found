@@ -54,7 +54,8 @@ export class PositionedAction extends RequestAction {
 /** A command that needs the player's view: the shared aim gets this player's last accepted pose first. */
 export class AimedAction extends PositionedAction {
   handle(seat) {
-    seat.controller.aimInto(seat.session.context.aim);
+    const player = seat.session.playerById(seat.playerId);
+    seat.controller.aimInto(seat.session.context.aim, player?.eyeHeight);
     super.handle(seat);
   }
 }

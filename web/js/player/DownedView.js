@@ -1,3 +1,4 @@
+import { PLAYER_BODY } from './PlayerBody.js';
 import { clampPlayerPitch, PLAYER_MAX_PITCH_DEGREES } from './PlayerPitch.js';
 
 const DEGREES = Math.PI / 180;
@@ -23,7 +24,7 @@ export class DownedView {
    *   eyeHeight: standing eye above the feet (m); lyingEye: eye above the feet when down (m);
    *   lookUp, roll, yawRange, pitchRange: degrees; fall, rise: seconds to go down and to get back up
    */
-  constructor({ eyeHeight = 1.7, lyingEye = 0.3, roll = 9, yawRange = DOWNED_YAW_RANGE, pitchRange = DOWNED_PITCH_RANGE,
+  constructor({ eyeHeight = 1.7, lyingEye = PLAYER_BODY.lyingEyeHeight, roll = 9, yawRange = DOWNED_YAW_RANGE, pitchRange = DOWNED_PITCH_RANGE,
     lookUp = DOWNED_LOOK_UP,
     fall = 0.6, rise = 0.8 } = {}) {
     if (!(fall > 0) || !(rise > 0)) throw new RangeError('Invalid downed view timing');

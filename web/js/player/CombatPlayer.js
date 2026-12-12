@@ -28,10 +28,13 @@ export class CombatPlayer extends Entity {
 
   get pinned() { return this.pin !== null; }
 
+  /** Eye above the feet (m): near the floor while down or held to it, else standing. */
+  get eyeHeight() { return this.downed || this.pinned ? this.body.lyingEyeHeight : this.body.eyeHeight; }
+
   /** The current simulation pose, shared by local players, remote players and bots. */
   aimInto(aim) {
     const { x, y = 0, z, yaw = 0, pitch = 0 } = this.controller;
-    Object.assign(aim.origin, { x, y: y + this.body.eyeHeight, z });
+    Object.assign(aim.origin, { x, y: y + this.eyeHeight, z });
     writeAimDirection(aim.direction, yaw, pitch);
   }
 

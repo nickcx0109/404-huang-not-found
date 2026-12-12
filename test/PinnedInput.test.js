@@ -6,6 +6,7 @@ import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { GameContext } from '../web/js/game/GameContext.js';
 import { GameSession } from '../web/js/game/GameSession.js';
 import { EVENTS } from '../web/js/game/events.js';
+import { PLAYER_BODY } from '../web/js/player/PlayerBody.js';
 
 function fixture() {
   const events = new EventBus();
@@ -71,4 +72,16 @@ test('being pinned ends when the player is downed: the holder is let go of', () 
   a.damageable.takeDamage(new DamageInfo({ amount: 100, sourceId: 'x', targetId: 'a' }));
   assert.equal(a.pinned, false);
   assert.equal(session.isRooted('a'), true, 'still rooted: downed');
+});
+
+test('the eye is 1.7 m up standing, 0.3 m up pinned or downed, and back to 1.7 m once freed', () => {
+  const { a, b } = fixture();
+  assert.equal(a.eyeHeight, PLAYER_BODY.eyeHeight);
+  a.pinBy(holder(), 0, 4);
+  assert.equal(a.eyeHeight, PLAYER_BODY.lyingEyeHeight);
+  assert.equal(a.eyeHeight, 0.3);
+  a.releasePin(1);
+  assert.equal(a.eyeHeight, 1.7);
+  b.damageable.takeDamage(new DamageInfo({ amount: 100, sourceId: 'x', targetId: 'b' }));
+  assert.equal(b.eyeHeight, 0.3);
 });
