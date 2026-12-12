@@ -45,6 +45,7 @@
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 **分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
 
+- [~] **S19 投擲物模型重做（手榴彈、燃燒彈）**（使用者 12/12 要求，隊友覺得現在的太陽春）：手榴彈要看得出是破片手榴彈（握把、保險插銷、拉環、彈體格紋）；燃燒彈要有玻璃瓶、裡面的液體、瓶口布條，拿在手上時布條有火。手上、地上、飛行中三個地方都換（現在飛行中只是一顆球和一根圓柱），單機和線上要一樣。風格跟現有武器一致；不改投擲距離、傷害、爆炸範圍；沒有 `play=1` 時畫面不變；做完量繪製次數和三角形數跟改之前比。起點：`web/js/views/weapons/models/itemModels.js`（手上和地上共用）、`web/js/effects/EffectViews.js`（飛行中）、`web/js/views/pickups/standardPickupModels.js`。（進行中：@kyle614，分支 feat/throwable-models）
 - [ ] **S18 第二章調回陰森**（使用者 12/9 回報：第二章太亮、不夠陰森，要像第一章或第三章的風格）：S17 重做公司門口時把霧調薄、環境光調亮，整體偏藍灰又亮。照第一章（濃霧、暗、手電筒為主）或第三章的打光，調 `ch2` 的霧、環境光／半球光、天空色和工作燈、警示燈的強度與顏色，讓畫面暗下來、靠點光源照亮；動態光維持 4 盞以內。完成前後各拍一組 `tools/art/shots.mjs --level ch2` 給使用者比較，並確認玩起來還看得到殭屍和三個崗位。
 
 
