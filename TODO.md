@@ -27,6 +27,7 @@
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
 - [~] **G124 結算畫面的個人評級**（使用者 12/12 要求）：遊戲結束或過關的結算畫面，每個人旁邊顯示 S／A／B／C／D。滿分 100：擊殺（和隊伍平均比）30、槍的命中率 20、生存（倒地次數）25、團隊（救人、誤傷隊友扣分）15、過關 10；S ≥ 90、A ≥ 75、B ≥ 60、C ≥ 45。單機、AI 隊友、線上都算。（進行中：@kyle614，分支 feat/result-grade）
+- [~] **G127 第三章上到二樓後不能再下一樓**（使用者 12/12 要求）：二樓樓梯口的 `to_ch3` 出口一踩到就整頁重新載入回一樓，很卡；燃料在一樓就要送滿才上得來（G105），回去沒有用。把它改成只是「從一樓上來的落腳點」，不再是出口。起點：`web/levels/ch3_2f.json`、`web/js/level/LevelFlow.js` 的 `arriveFrom`、`server/game/RoomLevelFlow.js`。（進行中：@kyle614，分支 feat/ch3-no-way-down）
 - [ ] **G125 隊友看到被撲倒的人也要躺著**：G123 只改了自己的視角；隊友眼中被撲倒的人還是站著（`RemotePlayerViews`、`LocalTeammateViews` 只有倒地才躺下）。起點：`web/js/play/RemotePlayerViews.js`、`web/js/play/LocalTeammateViews.js`、快照裡的 `pinned`。
 - [ ] **G126 被撲倒的 AI 隊友自己開槍打撲擊者**：G123 之後真人被撲倒可以開槍，AI 被撲倒還是什麼都不做（`PlayerBrain` 把 `pinned` 當倒地）。要不要讓 AI 也打身上的撲擊者，先決定再做。起點：`web/js/bots/PlayerBrain.js`、`web/js/bots/SessionSeatView.js`。
 - [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
