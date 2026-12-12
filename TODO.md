@@ -83,6 +83,7 @@
 
 ## 已完成
 
+- G133 多人模式左輪、霰彈槍裝彈途中開槍：`Weapon.firesDuringReload`（`RoundByRoundWeapon` 為 true）經 `WeaponSpecs`／`RemoteLoadout` 帶到線上，`FireCadence` 在已有子彈時照送 `fire`，由 server 中斷裝彈再開槍。PR #187
 - B55 HTTP gzip 壓縮與條件快取：`StaticFiles` 依 `Accept-Encoding` 回 gzip 文字檔（`Vary`、記憶體快取一次）、全部檔案加 `ETag`／`Last-Modified` 並回 `304`，影片 `Range`、`HEAD`、`/health`、動態頁、`no-store` 開發伺服器不變。實測 web／art 文字檔 4.29 MB → 1.27 MB，回訪 1,240 個檔案全部 `304`。PR #183
 - G132 音效預設 60%：`SETTINGS_DEFAULTS.effectsVolume` 從 1 改成 0.6，主音量和音樂維持 100%，是使用者搭配 G129 的音樂音量試出來的比例；已經存過設定的玩家不受影響。PR #182
 - B51 進章節後還在放主選單曲：`RunStart#menuMusic`（主選單 true，`ChapterStart`／`RetryStart` false）傳到 `installGameplay` 的 `menuInLobby`，選章、開場後、換樓層、重新開始時，畫面一出現就放關卡曲，不再等第一次點擊。瀏覽器實測重新開始後放 stage-1；從選單經開場進章節那條路沒有在瀏覽器走完。PR #181
