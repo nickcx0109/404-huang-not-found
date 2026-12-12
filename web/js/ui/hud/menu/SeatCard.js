@@ -30,7 +30,9 @@ export class SeatCard {
     this._seat = null;
     this._onRemove = null;
     this.removeButton.onclick = () => {
-      if (this._onRemove && this._seat?.id) this._onRemove(this._seat.id);
+      if (!this.removeButton.hidden && !this.removeButton.disabled && this._seat?.id) {
+        this._onRemove?.(this._seat.id);
+      }
     };
   }
 
@@ -59,9 +61,9 @@ export class SeatCard {
   /**
    * @param {{slot: number, state: string, name: string, host: boolean, ready?: boolean, id?: string|null, bot?: boolean}} seat
    * @param {string} label  read by screen readers
-   * @param {{removable?: boolean}} [options]  removable: show 「移除」 (the host, on an AI seat, in the lobby)
+   * @param {{showRemove?: boolean, removeDisabled?: boolean}} [options]  whether to show and disable 「移除」
    */
-  show(seat, i18n, label, { removable = false } = {}) {
+  show(seat, i18n, label, { showRemove = false, removeDisabled = false } = {}) {
     this._seat = seat;
     const text = SeatCard.describe(seat, i18n);
     this.name.textContent = text.name;
@@ -73,7 +75,8 @@ export class SeatCard {
     this.ready.hidden = !text.ready;
     this.bot.textContent = text.bot;
     this.bot.hidden = !text.bot;
-    this.removeButton.hidden = !removable;
+    this.removeButton.hidden = !showRemove;
+    this.removeButton.disabled = removeDisabled;
     this.removeButton.textContent = i18n.t('team.removeBot');
     this.removeButton.setAttribute('aria-label', i18n.t('team.removeBotLabel', { name: seat.name }));
     this.el.classList.toggle('is-empty', seat.state === 'empty');

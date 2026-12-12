@@ -82,12 +82,19 @@ test('the host sees the AI skill row once the room has an AI seat, and pressing 
 
 test('a guest sees the chosen level under disabled buttons and 「由房主選擇」', () => {
   const screen = new TeamRoomScreen({ createElement: fakeNode });
+  const asked = [];
+  screen.onSkill(level => asked.push(level));
+  screen.sync(room('p2', { players: withBot.slice(0, 2) }));
+  assert.equal(screen.skill.el.hidden, true, 'the host also needs an AI seat to see the skill row');
   screen.sync(room('p2', { botSkill: 'novice' }));
   assert.equal(screen.skill.el.hidden, false);
   assert.deepEqual(pressed(screen), ['novice']);
   assert.deepEqual([...screen.skill.buttons.values()].map(button => button.disabled), [true, true, true]);
   assert.equal(screen.skillHostNote.hidden, false);
   assert.equal(screen.skillHostNote.textContent, '由房主選擇。');
+  screen.skill.buttons.get('expert').onclick();
+  assert.deepEqual(asked, []);
+  assert.deepEqual(pressed(screen), ['novice']);
 });
 
 test('a starting room locks the row; the regroup room has none', () => {
