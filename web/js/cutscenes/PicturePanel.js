@@ -1,4 +1,5 @@
 import { CameraMove } from './logic/CameraMove.js';
+import { pictureFailed } from './MediaLoader.js';
 
 /**
  * A picture filling its box, slowly panned and zoomed by a CameraMove.
@@ -22,7 +23,8 @@ export class PicturePanel {
     this.element = document.createElement('div');
     this.element.className = 'cs-panel';
     this.img = document.createElement('img');
-    this.img.src = this.src;
+    if (pictureFailed(this.src)) this.img.hidden = true; // the preload gave up on it: do not ask a fourth time
+    else this.img.src = this.src;
     this.img.alt = '';
     this.img.draggable = false;
     this.img.addEventListener('error', () => { this.img.hidden = true; }, { once: true }); // a broken picture shows nothing, not an error icon

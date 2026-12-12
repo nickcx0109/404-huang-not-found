@@ -1,5 +1,17 @@
 import { retryLoad } from './logic/LoadRetry.js';
 
+/** Pictures whose every try failed in this showing, so a shot that mounts later does not ask for them again. */
+const failedPictures = new Set();
+
+export function pictureFailed(src) {
+  return failedPictures.has(src);
+}
+
+/** A new showing starts without memory of what failed in the last one. */
+export function forgetFailedPictures() {
+  failedPictures.clear();
+}
+
 /**
  * Loads one picture, retrying when it fails or stalls.
  * Resolves the decoded image, or `null` when every try failed or `signal` aborted;
@@ -18,6 +30,7 @@ export async function loadPicture(src, { signal, retry, createImage = () => new 
     await img.decode();
     loaded = img;
   }, retry, signal);
+  if (!result.ok && !result.aborted) failedPictures.add(src);
   if (!result.ok && !result.aborted) console.warn(`Cutscene picture skipped after ${result.attempts} tries: ${src}`);
   return result.ok ? loaded : null;
 }

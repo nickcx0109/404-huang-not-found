@@ -1,6 +1,6 @@
 import { CaptionView } from './CaptionView.js';
 import { MusicTrack } from './MusicTrack.js';
-import { loadPicture } from './MediaLoader.js';
+import { forgetFailedPictures, loadPicture } from './MediaLoader.js';
 
 /** Longest step the clock may advance in one frame, so a hidden tab does not skip shots on return. */
 const MAX_FRAME_SECONDS = 0.1;
@@ -39,6 +39,7 @@ export class CutscenePlayer {
 
   /** Prepares media before playback and resolves timing from loaded clips. */
   async preload() {
+    forgetFailedPictures();
     const files = new Set(this.shots.flatMap(shot => shot.pictures));
     // a picture that never loads is skipped (its shot shows no picture); the cutscene goes on
     const pictures = Promise.all([...files].map(src => loadPicture(src, { signal: this.preloadAbort.signal, retry: this.retry })));
@@ -116,6 +117,7 @@ export class CutscenePlayer {
     }
     this.music?.dispose();
     this.loaded = [];
+    forgetFailedPictures();
   }
 
   /** Draws time `t`; returns false once the cutscene is over. */

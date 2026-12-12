@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { retryLoad, retryOptions, DEFAULT_RETRY } from '../web/js/cutscenes/logic/LoadRetry.js';
-import { loadPicture, loadStylesheet } from '../web/js/cutscenes/MediaLoader.js';
+import { loadPicture, loadStylesheet, pictureFailed, forgetFailedPictures } from '../web/js/cutscenes/MediaLoader.js';
+import { PicturePanel } from '../web/js/cutscenes/PicturePanel.js';
 import { VideoPanel } from '../web/js/cutscenes/VideoPanel.js';
 import { CutscenePlayer } from '../web/js/cutscenes/CutscenePlayer.js';
 
@@ -189,4 +190,36 @@ test('the player carries on when a picture never loads', async t => {
   const player = new CutscenePlayer({}, timeline, shotTypes, { assetUrl: f => f, retry: { attempts: 2, timeoutMs: 20, delayMs: 1 } });
   await player.preload();
   assert.deepEqual(player.loaded, []);
+});
+
+function fakeElement() {
+  return { style: {}, className: '', hidden: false, append() {}, addEventListener() {}, set src(v) { this.requested = v; } };
+}
+
+test('a picture that failed every try is not requested again when its shot mounts', async t => {
+  t.mock.method(console, 'warn', () => {});
+  globalThis.document = { createElement: fakeElement };
+  t.after(() => { delete globalThis.document; forgetFailedPictures(); });
+  const createImage = () => new FakeImage();
+  FakeImage.plan = ['fail', 'fail', 'fail'];
+  assert.equal(await loadPicture('gone.webp', { retry: fast, createImage }), null);
+  assert.equal(pictureFailed('gone.webp'), true);
+  const panel = new PicturePanel({ image: 'gone.webp' }, file => file);
+  panel.build();
+  assert.equal(panel.img.requested, undefined, 'no fourth request');
+  assert.equal(panel.img.hidden, true);
+
+  const fine = new PicturePanel({ image: 'ok.webp' }, file => file);
+  fine.build();
+  assert.equal(fine.img.requested, 'ok.webp', 'a picture that loaded is still drawn');
+
+  // leaving is not a failure, and a new showing starts clean
+  const leaving = new AbortController();
+  FakeImage.plan = ['stall'];
+  const pending = loadPicture('later.webp', { retry: { ...fast, timeoutMs: 10000 }, signal: leaving.signal, createImage });
+  leaving.abort();
+  await pending;
+  assert.equal(pictureFailed('later.webp'), false);
+  forgetFailedPictures();
+  assert.equal(pictureFailed('gone.webp'), false);
 });

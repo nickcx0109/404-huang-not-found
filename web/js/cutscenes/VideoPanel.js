@@ -60,7 +60,10 @@ export class VideoPanel {
     }), retry, signal).then(result => {
       loading = false;
       if (result.aborted) return;
-      if (!result.ok) this.#fail();
+      if (!result.ok) {
+        console.warn(`Cutscene video skipped after ${result.attempts} tries: ${this.src}`);
+        this.#fail();
+      }
     });
     return this.load;
   }
