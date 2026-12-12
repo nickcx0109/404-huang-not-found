@@ -39,7 +39,7 @@ function run(game, until, seconds = 90) {
   return until();
 }
 
-test('in the shared session a Pouncer stalks a standing player, pins them, and shooting is blocked meanwhile', t => {
+test('in the shared session a Pouncer stalks a standing player, pins them, and shooting still works, rooted', t => {
   const game = session(t);
   const player = game.playerById('p1');
   assert.ok(run(game, () => player.pinned), 'a Pouncer pinned the player');
@@ -49,7 +49,8 @@ test('in the shared session a Pouncer stalks a standing player, pins them, and s
   const shots = [];
   game.context.events.on(EVENTS.WEAPON_FIRED, shot => shots.push(shot));
   game.context.events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p1' });
-  assert.equal(shots.length, 0, 'a pinned player cannot fire');
+  assert.equal(shots.length, 1, 'a pinned player can fire');
+  assert.equal(game.isRooted('p1'), true, 'but still cannot walk');
   const status = new PlayerStatus().read(game, 'p1');
   assert.equal(status.pinned, true);
   assert.ok(player.damageable.health < 100 || run(game, () => player.damageable.health < 100, 2), 'the claws hurt');

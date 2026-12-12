@@ -24,7 +24,7 @@ export class WindupMeleeWeapon extends MeleeWeapon {
     if (this.windupEndsAt === null || ctx.time + 1e-9 < this.windupEndsAt) return;
     this.cancelWindup();
     const owner = ctx.session.playerById(this.ownerId);
-    if (!ctx.session.canAct(owner) || owner.weapons.current !== this) return;
+    if (!ctx.session.canUseWeapon(owner, this) || owner.weapons.current !== this) return;
     // Local human and AI seats share ctx.aim with immediate actions. The delayed strike
     // samples its own player's current pose without changing anyone else's aim.
     const aim = { origin: {}, direction: {} };
