@@ -141,6 +141,8 @@ node tools/serve.mjs
 
 一個 marker 的 `type` 是 `exit`、`id` 是 `to_<關卡名稱>` 時，玩家走進它的範圍（`r`）就會載入那一關，例如第三章一樓的 `to_ch3_2f`。到了另一關，玩家會站在指回來的那個出口（`to_<原本的關卡>`）上，面向它的 `yaw`；剛到的出口要先走出去再走回來才會再觸發。
 
+只能來、不能回去的路（例如第三章二樓，上來之後不能再下一樓）用 `type` 是 `arrival`、`id` 是 `from_<來的那一關>` 的 marker：從那一關過來的玩家站在這裡、面向它的 `yaw`，但站在上面不會換關。
+
 出口前面可以先擋住：放一個 `id` 是 `block_<出口的 id>` 的 collider（例如 `block_to_ch3_2f`），並讓一個道具綁在它上面。這個 collider 還在的時候出口不會動；玩家站在旁邊按住 `E` 約 2.5 秒，collider 會被移除、綁在上面的道具會隱藏。清掉的障礙物在同一個瀏覽器分頁裡會被記住，回到這一關時不會再出現。
 
 程式在 `web/js/level/`：`LevelFlow` 是規則（不依賴 DOM，測試在 `test/LevelFlow.test.js`），`installLevelFlow` 接上按鍵、提示和換關。沒有出口的關卡不受影響。

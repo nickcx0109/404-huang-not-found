@@ -102,7 +102,12 @@ export function installLevelFlow(app) {
     // Only a running game has an objective that can lock a block; the scene viewer has none.
     lock: (exitId) => app.game?.objective?.exitLock?.(exitId) ?? null,
   });
-  if (flow.exits.length === 0) return null;
+  const from = new URLSearchParams(window.location.search).get('from');
+  // A floor with only a one-way arrival still puts the player there; it needs nothing else.
+  if (flow.exits.length === 0) {
+    if (from) flow.arriveFrom(from);
+    return null;
+  }
 
   flow.remembered.forEach((box) => hideVisuals(app.built.root, box));
   flow.onCleared = (box) => {
@@ -112,7 +117,6 @@ export function installLevelFlow(app) {
   };
   app.mode?.levelFlowReady?.();
 
-  const from = new URLSearchParams(window.location.search).get('from');
   if (from) flow.arriveFrom(from);
 
   let holding = false;

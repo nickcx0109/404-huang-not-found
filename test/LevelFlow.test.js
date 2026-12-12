@@ -59,6 +59,21 @@ test('LevelFlow.arriveFrom puts the player on the exit that leads back, facing i
   assert.equal(flow.arriveFrom('basement'), false);
 });
 
+test('LevelFlow: a one-way arrival places the player and never leaves the level (G127)', () => {
+  const markers = [{ id: 'from_floor1', type: 'arrival', x: -3, z: 4, r: 0.8, yaw: 90 }, exit('to_roof', 6, 4)];
+  const { flow, calls, body } = setup({ markers, name: 'floor2' });
+  assert.deepEqual(flow.exits.map(e => e.marker.id), ['to_roof']);
+  assert.equal(flow.arriveFrom('floor1'), true);
+  assert.deepEqual([body.x, body.z, body.yaw], [-3, 4, 90]);
+  body.x = 3;
+  flow.update(0.1, false);
+  body.x = -3;
+  flow.update(0.1, false);
+  assert.deepEqual(calls, [], 'walking back onto it goes nowhere');
+  assert.equal(flow.waitingExit(), false);
+  assert.equal(flow.arrivalFrom('basement'), null);
+});
+
 test('LevelFlow keeps a blocked exit shut and clears the block after the key is held long enough', () => {
   const box = new Aabb(4, 0, -1, 6, 1.5, 1, 'block_to_floor2');
   const { flow, collision, calls, body, store } = setup({ markers: [exit('to_floor2', 3.4, 0)], blocks: [box] });

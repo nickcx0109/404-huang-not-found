@@ -2,7 +2,8 @@
 //
 // A level marks its ways out with markers of type "exit" whose id is "to_<level name>".
 // Standing in one loads that level, and the player arrives at the other level's exit that
-// points back ("to_<this level>").
+// points back ("to_<this level>"). A way that only leads here (stairs nobody goes back down) is a
+// marker of type "arrival" with id "from_<level name>": the place to arrive at, and nothing else.
 //
 // A way out can start blocked. While the collision world holds a box whose id is
 // "block_<marker id>", that exit does nothing; the player clears the block by holding the
@@ -13,6 +14,8 @@
 export class LevelFlow {
   static EXIT_TYPE = 'exit';
   static EXIT_PREFIX = 'to_';
+  static ARRIVAL_TYPE = 'arrival';
+  static ARRIVAL_PREFIX = 'from_';
   static BLOCK_PREFIX = 'block_';
 
   /**
@@ -46,6 +49,11 @@ export class LevelFlow {
       .markersOfType(LevelFlow.EXIT_TYPE)
       .filter((marker) => marker.id.startsWith(LevelFlow.EXIT_PREFIX))
       .map((marker) => ({ marker, target: marker.id.slice(LevelFlow.EXIT_PREFIX.length), armed: true }));
+    /** One-way ways in: where someone from `from` arrives; standing there never leaves the level. */
+    this.arrivals = level
+      .markersOfType(LevelFlow.ARRIVAL_TYPE)
+      .filter((marker) => marker.id.startsWith(LevelFlow.ARRIVAL_PREFIX))
+      .map((marker) => ({ marker, from: marker.id.slice(LevelFlow.ARRIVAL_PREFIX.length) }));
     /** Exit marker id -> the box that blocks it. */
     this.blocks = new Map();
     /** Boxes that were already cleared on an earlier visit; their visuals still need hiding. */
@@ -67,14 +75,20 @@ export class LevelFlow {
     this._disarmWherePlayerStands();
   }
 
+  /** The marker someone coming from `fromLevel` arrives at: the exit that leads back there, else a one-way arrival; null when neither. */
+  arrivalFrom(fromLevel) {
+    return (this.exits.find((candidate) => candidate.target === fromLevel)
+      ?? this.arrivals.find((candidate) => candidate.from === fromLevel))?.marker ?? null;
+  }
+
   /**
-   * Puts the player where someone coming from `fromLevel` arrives: at the exit that leads
-   * back there, facing the marker's yaw. Returns false when this level has no such exit.
+   * Puts the player where someone coming from `fromLevel` arrives (arrivalFrom), facing the marker's yaw.
+   * Returns false when this level has no such place.
    */
   arriveFrom(fromLevel) {
-    const exit = this.exits.find((candidate) => candidate.target === fromLevel);
-    if (!exit) return false;
-    this.player.spawnAt({ x: exit.marker.x, z: exit.marker.z, yaw: exit.marker.yaw });
+    const marker = this.arrivalFrom(fromLevel);
+    if (!marker) return false;
+    this.player.spawnAt({ x: marker.x, z: marker.z, yaw: marker.yaw });
     this._disarmWherePlayerStands();
     return true;
   }
