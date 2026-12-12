@@ -121,3 +121,47 @@ test('a pitch range wider than the camera cap leaves is cut back so it cannot ha
   const view = new DownedView({ lookUp: 57, pitchRange: 25 });
   assert.ok(Math.abs(view.pitchRange - 8 * DEGREES) < 1e-9);
 });
+
+test('with the pinned range the yaw turns all the way round, the pitch is still held', () => {
+  const view = new DownedView();
+  const look = { pitch: 0.1, yaw: 0 };
+  const range = { yawRange: Infinity, pitchRange: 25 };
+  for (let t = 0; t < 1; t += 0.05) view.update(0.05, true, look, range);
+  look.yaw = 200 * DEGREES;
+  look.pitch = 1;
+  view.limitLook(look);
+  assert.ok(Math.abs(look.yaw - 200 * DEGREES) < 1e-9, 'yaw not limited');
+  assert.ok(Math.abs(look.pitch - (0.1 + 25 * DEGREES)) < 1e-9, 'pitch still limited');
+});
+
+test('the range changing while lying (pinned, then downed) re-anchors the yaw so the view does not jump', () => {
+  const view = new DownedView();
+  const look = { pitch: 0, yaw: 0 };
+  for (let t = 0; t < 1; t += 0.05) view.update(0.05, true, look, { yawRange: Infinity, pitchRange: 25 });
+  look.yaw = 200 * DEGREES;
+  view.limitLook(look);
+  view.update(0.05, true, look, { yawRange: 90, pitchRange: 25 });
+  view.limitLook(look);
+  assert.ok(Math.abs(look.yaw - 200 * DEGREES) < 1e-9, 'no pull back to the old anchor');
+  look.yaw += 3;
+  view.limitLook(look);
+  assert.ok(Math.abs(look.yaw - (200 * DEGREES + 90 * DEGREES)) < 1e-9, 'now held a quarter turn from there');
+  assert.equal(view.anchor.pitch, 0, 'the pitch anchor stays');
+});
+
+test('shownLook is the look standing, and the pose yaw and pitch lying (no roll)', () => {
+  const view = new DownedView();
+  const look = { pitch: 0.2, yaw: 1.1 };
+  view.update(0.1, false, look);
+  assert.deepEqual({ ...view.shownLook(look) }, { yaw: 1.1, pitch: 0.2 });
+  for (let t = 0; t < 1; t += 0.05) view.update(0.05, true, look);
+  const shown = view.shownLook({ pitch: 0.2 + 0.1, yaw: 1.1 });
+  assert.ok(Math.abs(shown.pitch - (40 * DEGREES + 0.1)) < 1e-9);
+  assert.equal(shown.pitch, view.pose({ pitch: 0.3, yaw: 1.1 }).pitch);
+  assert.equal(shown.yaw, 1.1);
+  assert.equal('roll' in shown, false);
+});
+
+test('the default lying eye drops the view 1.4 m', () => {
+  assert.ok(Math.abs(new DownedView().drop - 1.4) < 1e-12);
+});
