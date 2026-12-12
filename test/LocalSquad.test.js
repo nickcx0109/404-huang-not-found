@@ -8,6 +8,7 @@ import { EVENTS } from '../web/js/game/events.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { Rifle } from '../web/js/weapons/Rifle.js';
 import { createWeaponCatalog } from '../web/js/game/createSession.js';
+import { REVIVE_HEALTH } from '../web/js/pickups/ReviveInteraction.js';
 import { CarryOverState } from '../web/js/game/CarryOverState.js';
 import { FetchOrder } from '../web/js/bots/orders/MateOrder.js';
 
@@ -354,12 +355,13 @@ test('carry and applyCarry take an AI\'s health and guns to a new session (G70b)
   assert.equal(bi1.weapons.current.ammo, 7);
 });
 
-test('the next chapter takes only the AI who stand; the fallen one is null', t => {
+test('the next chapter takes the fallen AI too, revived', t => {
   const { squad, ctx } = setup(t);
   squad.resize(2);
   ctx.players[1].damageable.takeDamage(new DamageInfo({ amount: 1000, sourceId: 'test', targetId: 'p2' }));
-  const states = squad.carry({ freshFallen: true });
-  assert.equal(states[0], null);
+  const states = squad.carry({ newChapter: true });
+  assert.ok(states[0] instanceof CarryOverState);
+  assert.equal(states[0].health, REVIVE_HEALTH);
   assert.ok(states[1] instanceof CarryOverState);
 });
 

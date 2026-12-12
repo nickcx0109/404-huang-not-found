@@ -231,7 +231,7 @@ export class SessionRoomGame extends RoomGame {
 
   /**
    * After a won chapter the team goes straight on to the next chapter's first level. Who is standing keeps
-   * what they carry; a player who was down or dead when the chapter was won starts the next one fresh.
+   * what they carry; a player who was down or dead when the chapter was won arrives as if revived, with REVIVE_HEALTH.
    * @returns {boolean} false unless the game was won and there is a next chapter that loaded
    */
   nextChapter(room) {
@@ -243,8 +243,8 @@ export class SessionRoomGame extends RoomGame {
 
   /**
    * Prepare the destination before replacing the live run; a failed load leaves this room intact.
-   * Moving between floors needs everyone alive (`freshFallen` false); moving on to the next chapter
-   * (`freshFallen` true) lets the fallen come along with a fresh start.
+   * Moving between floors needs everyone alive (`freshFallen` false); `freshFallen` true means a new
+   * chapter: the fallen come along and arrive as if revived, with REVIVE_HEALTH.
    */
   changeLevel(room, { target, from }, { freshFallen = false } = {}) {
     const players = this.session.context.players;
@@ -256,7 +256,7 @@ export class SessionRoomGame extends RoomGame {
     const grounds = freshFallen ? new GroundMemory() : GroundMemory.fromJSON(this.grounds.toJSON()).remember(this.session);
     try {
       const level = this.loadLevel(target);
-      const carry = TeamCarry.capture(players, { freshFallen });
+      const carry = TeamCarry.capture(players, { newChapter: freshFallen });
       next = new SessionRoomGame({ loadLevel: () => level, now: this.now, sessionOptions: this.sessionOptions, progression: this.progression, startGraceSeconds: this.startGraceSeconds, bots: this.botOptions });
       next.cleared = this.cleared;
       next.start({ level: target, players: room.players, botSkill: room.botSkill, broadcast: () => {} });

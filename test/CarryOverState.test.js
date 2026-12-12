@@ -149,3 +149,13 @@ test('CarryOverStore never throws when storage is missing or broken', () => {
     assert.equal(store.take('ch3'), null);
   }
 });
+
+test('capture can name the health a downed player arrives with; without it a downed player cannot be captured', () => {
+  const player = playedPlayer();
+  const plain = CarryOverState.capture(player).toJSON();
+  player.damageable.health = 0;
+  assert.throws(() => CarryOverState.capture(player), TypeError);
+  const revived = CarryOverState.capture(player, { health: 40 }).toJSON();
+  assert.equal(revived.health, 40);
+  assert.deepEqual({ ...revived, health: 0 }, { ...plain, health: 0 });
+});

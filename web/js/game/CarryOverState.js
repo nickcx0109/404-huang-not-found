@@ -39,11 +39,11 @@ export class CarryOverState {
     return Object.freeze({ id: entry.id, state: Object.freeze({ ...state }) });
   }
 
-  /** Reads a CombatPlayer (with a LoadoutHolder). */
-  static capture(player) {
+  /** Reads a CombatPlayer (with a LoadoutHolder); `health` overrides the player's own (a fallen player arriving revived). */
+  static capture(player, { health = player.damageable.health } = {}) {
     const holder = player.weapons;
     return new CarryOverState({
-      health: player.damageable.health,
+      health,
       slot: holder.index,
       slots: holder.weapons.map(weapon => weapon ? { id: weapon.id, state: weapon.carryState() } : null),
     });

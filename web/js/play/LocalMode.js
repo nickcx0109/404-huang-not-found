@@ -15,6 +15,7 @@ import { travelTo } from '../level/travelTo.js';
 import { PauseExits } from '../game/PauseExits.js';
 import { StoryCues } from '../game/story/StoryCues.js';
 import { TeamTravel } from '../game/TeamTravel.js';
+import { TeamCarry } from '../game/TeamCarry.js';
 import { SquadCommands } from './SquadCommands.js';
 import { ReviveFirstPrompt } from '../game/ReviveFirstPrompt.js';
 
@@ -85,10 +86,10 @@ export class LocalMode extends GameMode {
     this.advance = chapters ? new ChapterAdvance({
       events: app.events, level: app.level.name, progression: chapters.progression, launcher: chapters.launcher,
       intermission: chapters.intermission,
-      // The AIs standing at the end of the chapter come along; the fallen start the next chapter fresh.
+      // Everyone comes along; the fallen arrive in the next chapter revived (G120).
       store: new PartyCarryStore(new CarryOverStore(), new TeammateCarryStore(),
-        () => this.squad?.carry({ freshFallen: true }) ?? []),
-      capture: () => this.carryOver(),
+        () => this.squad?.carry({ newChapter: true }) ?? []),
+      capture: () => this.chapterCarry(),
       runStats: { save: level => new RunStatsStore().save(level, this.runStats()) },
     }) : null;
     // 「重新開始」 starts the story over (G106): from a later level the page loads the first chapter, with nothing kept.
@@ -196,13 +197,18 @@ export class LocalMode extends GameMode {
       || !TeamTravel.canLeave(game.context.players);
   }
 
+  /** The person for the next chapter: a downed one arrives revived (G120). */
+  chapterCarry() {
+    return TeamCarry.chapterArrival(this.app.game.context.players[0]);
+  }
+
   carryOver() {
     return CarryOverState.capture(this.app.game.context.players[0]);
   }
 
   /** The AI teammates' own state, for the level flow (G70b); null when there are none. Everyone is alive when this is asked. */
   teammateCarry() {
-    const states = this.squad?.carry({ freshFallen: false }) ?? [];
+    const states = this.squad?.carry({ newChapter: false }) ?? [];
     return states.length > 0 ? states : null;
   }
 
