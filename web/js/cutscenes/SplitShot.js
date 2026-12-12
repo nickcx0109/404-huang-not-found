@@ -27,7 +27,7 @@ export class SplitShot extends Shot {
   }
 
   preload(signal) {
-    return Promise.all(Object.values(this.panels).map(panel => panel.preload?.(signal)));
+    return Promise.all(Object.values(this.panels).map(panel => panel.preload?.(signal, this.retry)));
   }
 
   resolveDuration(fallback) {

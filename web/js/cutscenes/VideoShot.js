@@ -14,7 +14,7 @@ export class VideoShot extends Shot {
   }
 
   preload(signal) {
-    return this.panel.preload(signal);
+    return this.panel.preload(signal, this.retry);
   }
 
   resolveDuration(fallback) {

@@ -12,9 +12,11 @@ export class Shot {
    * @param {object} spec  this shot's entry in the cutscene JSON
    * @param {{ assetUrl: (file: string) => string }} options
    */
-  constructor(spec, { assetUrl }) {
+  constructor(spec, { assetUrl, retry }) {
     this.spec = spec;
     this.assetUrl = assetUrl;
+    /** `{ attempts, timeoutMs, delayMs }` for loading this shot's media; see `retryLoad`. */
+    this.retry = retry;
     /** Voice and sound effects from the shot's JSON; inert when it has none. */
     this.audio = new ShotAudio(spec, assetUrl);
     this.root = null;

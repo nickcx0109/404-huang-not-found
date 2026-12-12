@@ -1,5 +1,6 @@
 import { CaptionView } from './CaptionView.js';
 import { MusicTrack } from './MusicTrack.js';
+import { loadPicture } from './MediaLoader.js';
 
 /** Longest step the clock may advance in one frame, so a hidden tab does not skip shots on return. */
 const MAX_FRAME_SECONDS = 0.1;
@@ -16,13 +17,15 @@ export class CutscenePlayer {
    * @param {HTMLElement} stage
    * @param {import('./logic/CutsceneTimeline.js').CutsceneTimeline} timeline
    * @param {import('./ShotTypes.js').ShotTypes} shotTypes
-   * @param {{ assetUrl: (file: string) => string, keyClick?: { play(): void } }} options
+   * @param {{ assetUrl: (file: string) => string, keyClick?: { play(): void }, retry?: object }} options
+   *   `retry`: `{ attempts, timeoutMs, delayMs }` for pictures that fail to load
    */
-  constructor(stage, timeline, shotTypes, { assetUrl, keyClick = null }) {
+  constructor(stage, timeline, shotTypes, { assetUrl, keyClick = null, retry }) {
     this.stage = stage;
     this.timeline = timeline;
     this.keyClick = keyClick;
-    this.shots = timeline.entries.map(entry => shotTypes.create(entry.spec, { assetUrl }));
+    this.retry = retry;
+    this.shots = timeline.entries.map(entry => shotTypes.create(entry.spec, { assetUrl, retry }));
     this.music = timeline.music ? new MusicTrack(timeline.music, assetUrl) : null;
     this.current = null; // { entry, shot, caption, keys }
     this.raf = 0;
@@ -37,23 +40,15 @@ export class CutscenePlayer {
   /** Prepares media before playback and resolves timing from loaded clips. */
   async preload() {
     const files = new Set(this.shots.flatMap(shot => shot.pictures));
-    const pictures = Promise.all([...files].map(async src => {
-      const img = new Image();
-      img.src = src;
-      try {
-        await img.decode();
-      } catch {
-        throw new Error(`Could not load cutscene picture ${src}`);
-      }
-      return img;
-    }));
+    // a picture that never loads is skipped (its shot shows no picture); the cutscene goes on
+    const pictures = Promise.all([...files].map(src => loadPicture(src, { signal: this.preloadAbort.signal, retry: this.retry })));
     const [loaded] = await Promise.all([
       pictures,
       ...this.shots.map(shot => shot.preload(this.preloadAbort.signal)),
       ...this.shots.map(shot => shot.audio.preload(this.preloadAbort.signal)),
       this.music?.preload(this.preloadAbort.signal),
     ]);
-    this.loaded = loaded;
+    this.loaded = loaded.filter(Boolean);
     // a voice that loaded sets the shot's length and the pace of its captions; one that did not changes nothing
     for (const entry of this.timeline.entries) {
       const captions = this.shots[entry.index].audio.retimedCaptions(entry.spec.captions);

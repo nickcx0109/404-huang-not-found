@@ -25,6 +25,7 @@ export class PicturePanel {
     this.img.src = this.src;
     this.img.alt = '';
     this.img.draggable = false;
+    this.img.addEventListener('error', () => { this.img.hidden = true; }, { once: true }); // a broken picture shows nothing, not an error icon
     this.element.append(this.img);
     return this.element;
   }
