@@ -54,3 +54,30 @@ test('dispose removes the listeners', () => {
   assert.equal(doc.count('pointerlockchange'), 0);
   assert.equal(win.count('blur'), 0);
 });
+
+test('a lost lock notes the keys and mouse buttons seen just before it', () => {
+  const doc = Object.assign(fakeTarget(), { pointerLockElement: {}, hidden: false, hasFocus: () => true });
+  const win = fakeTarget();
+  let time = 1000;
+  const log = new PointerLockLog(doc, win, () => ({}), { now: () => time, print: () => {} });
+  time = 1100;
+  for (const [, type, handler] of log.handlers) if (type === 'keydown') handler({ code: 'Escape' });
+  for (const [, type, handler] of log.handlers) if (type === 'mousedown') handler({ buttons: 1 });
+  time = 1250;
+  doc.pointerLockElement = null;
+  doc.fire('pointerlockchange');
+  assert.deepEqual(log.entries[0].recentKeys, ['Escape']);
+  assert.equal(log.entries[0].recentButtons, 1);
+
+  time = 5000;
+  doc.fire('pointerlockchange');
+  assert.deepEqual(log.entries[1].recentKeys, [], 'old input is not blamed: the browser let go by itself');
+  assert.equal(log.entries[1].recentButtons, null);
+
+  doc.pointerLockElement = {};
+  doc.fire('pointerlockchange');
+  assert.equal('recentKeys' in log.entries[2], false, 'a gained lock carries no input note');
+  log.dispose();
+  assert.equal(win.count('keydown'), 0);
+  assert.equal(doc.count('mousedown'), 0);
+});

@@ -83,7 +83,7 @@ unsubscribe();
 
 繼承 `State`，只覆寫需要的 `enter(context, previous)`、`exit(context, next)`、`update(dt, context)`。`new StateMachine(context)` 起初沒有狀態，`change(state)` 先退出舊狀態再進入新狀態；同一實例不重進，`change(null)` 停止。`update(dt)` 只更新目前狀態，dt 單位為秒。
 
-可在 update 要求轉換，不可在 enter／exit 遞迴 change。生命週期錯誤會往外拋；exit 失敗保留舊狀態，enter 失敗則保留已切換的新狀態，轉換鎖都會解除。play 模式由 App → GameSession → StateMachine 更新；未鎖定滑鼠時暫停玩法時鐘。
+可在 update 要求轉換，不可在 enter／exit 遞迴 change。生命週期錯誤會往外拋；exit 失敗保留舊狀態，enter 失敗則保留已切換的新狀態，轉換鎖都會解除。play 模式由 App → GameSession → StateMachine 更新；未鎖定滑鼠時暫停玩法時鐘。 滑鼠鎖定用 `PointerLockRequest`：預設是一般的 `requestPointerLock()`，網址加 `?raw=1` 才先要未調整（raw）的滑鼠輸入（瀏覽器拒絕就退回一般鎖定）；被拒絕會短暫重試。`?debug=1` 時 `window.__lockLog`（`PointerLockLog`）記每次鎖定變化，包含 `lockVariant`（鎖是哪種請求拿到的）、`resumeLayer`（有沒有任何「點一下繼續」層）和失去鎖定前 300 ms 的按鍵與滑鼠按鈕（`recentKeys`、`recentButtons`）。
 
 ## 驗證與工具介面
 
