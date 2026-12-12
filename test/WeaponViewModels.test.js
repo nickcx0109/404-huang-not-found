@@ -66,6 +66,21 @@ test('only guns light the muzzle flash; blades swing without one', () => {
   }
 });
 
+test('ADS view poses quiet the handling sway and keep the shot animation', () => {
+  const motion = { yawRate: 3, pitchRate: -2, speed: 3, sprinting: false };
+  for (const [id, View] of Object.entries(VIEWS)) {
+    assert.equal(Boolean(View.ads), ['rifle', 'smg', 'pistol'].includes(id), id);
+    if (!View.ads) continue;
+    const view = new View(noModel());
+    const ready = view.update(0.14, 0.14, motion, 1);
+    assert.equal(ready['gun.pos.x'], 0, id);
+    assert.equal(ready['gun.rot.x'], 0, id);
+    view.fire(true);
+    const shot = view.update(0.03, 0.17, motion, 1);
+    assert.ok(shot['gun.pos.z'] > 0, id);
+  }
+});
+
 test('BatView draws back with wind-up progress and follows through from the contact pose', () => {
   const view = new BatView(noModel());
   view.showProgress(0.75);

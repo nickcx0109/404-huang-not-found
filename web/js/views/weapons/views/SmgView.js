@@ -5,6 +5,8 @@ import { ClipKit } from './ClipKit.js';
 export class SmgView extends WeaponView {
   static id = 'smg';
   static hold = { position: [0.12, -0.2, -0.42], rotation: [0.02, 0.04, 0] };
+  // Look through the rear notch and the centre of the front ring.
+  static ads = { position: [0, -0.067, -0.39], rotation: [0, 0, 0] };
   static clips = {
     equip: ClipKit.raise({ seconds: 0.45 }),
     fire: ClipKit.shot({ seconds: 0.07, kick: 0.012, rise: 0.022, roll: 0.01, parts: {

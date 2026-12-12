@@ -48,6 +48,8 @@ const reload = new Clip('reload', 2.0, {
 export class PistolView extends WeaponView {
   static id = 'pistol';
   static hold = { position: [0.105, -0.205, -0.36], rotation: [0.02, 0.05, 0] };
+  // Align the GLB's front dot with the centre of the rear pair.
+  static ads = { position: [0, -0.14796, -0.33], rotation: [0.00173, 0, 0] };
   static clips = { equip, fire, reload };
   static fireInterval = 0.13;
   static handling = 1;

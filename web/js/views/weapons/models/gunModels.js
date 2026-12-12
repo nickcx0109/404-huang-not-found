@@ -52,8 +52,9 @@ export function buildSmg(kit) {
   kit.marker('muzzle', [0, Y, -0.42]);
   // sights: ring at the front, notch at the back
   kit.torus(0.012, 0.0025, 'gun_steel_dark', [0, Y + 0.035, -0.23], { sides: 10 });
-  kit.box([0.004, 0.025, 0.006], 'gun_steel_dark', [0, Y + 0.018, -0.23]);
-  kit.box([0.026, 0.02, 0.014], 'gun_steel_dark', [0, Y + 0.032, 0.03]);
+  kit.box([0.004, 0.03, 0.006], 'gun_steel_dark', [0, Y + 0.02, -0.23]);
+  kit.box([0.026, 0.01, 0.014], 'gun_steel_dark', [0, Y + 0.027, 0.03]);
+  for (const x of [-0.009, 0.009]) kit.box([0.008, 0.01, 0.014], 'gun_steel_dark', [x, Y + 0.037, 0.03]);
   // grip, trigger guard, cocking tube handle on the left
   kit.box([0.03, 0.1, 0.04], 'gun_polymer', [0, -0.055, 0.03], { rot: [-0.25, 0, 0] });
   kit.box([0.008, 0.004, 0.06], 'gun_steel_dark', [0, -0.038, -0.03]);

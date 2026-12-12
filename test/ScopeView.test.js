@@ -13,11 +13,13 @@ function fakeDoc() {
 }
 
 function setup() {
-  const state = { scoped: false, zoom: 4, updates: 0 };
-  const scope = { get scoped() { return state.scoped; }, get zoom() { return state.zoom; }, update() { state.updates++; }, cancel() { state.scoped = false; } };
+  const state = { scoped: false, aimedWeapon: null, zoom: 4, updates: 0 };
+  const scope = { get scoped() { return state.scoped; }, get zoom() { return state.zoom; },
+    get aimedWeapon() { return state.aimedWeapon; }, update() { state.updates++; },
+    cancel() { state.scoped = false; state.aimedWeapon = null; } };
   const camera = { fov: 70, updates: 0, updateProjectionMatrix() { this.updates++; } };
   const controller = { lookScale: 1 };
-  const gun = { visible: true };
+  const gun = { visible: true, setAds(weapon, amount) { this.aimedWeapon = weapon; this.adsAmount = amount; } };
   const doc = fakeDoc();
   const view = new ScopeView({ scope, camera, doc, controller, weaponView: () => gun });
   return { state, camera, controller, gun, doc, view };
@@ -30,6 +32,35 @@ test('scope down: the camera is left alone', () => {
   assert.equal(camera.updates, 0);
   assert.equal(controller.lookScale, 1);
   assert.equal(gun.visible, true);
+});
+
+test('ADS eases the sights and field of view together while keeping the gun and crosshair visible', () => {
+  const { state, camera, gun, doc, view } = setup();
+  const weapon = { adsZoom: 1.13 };
+  state.aimedWeapon = weapon;
+  view.update(0.035);
+  assert.equal(gun.aimedWeapon, weapon);
+  assert.equal(gun.adsAmount, 0.15625);
+  const aimedFov = Math.atan(Math.tan(70 * Math.PI / 360) / weapon.adsZoom) * 360 / Math.PI;
+  assert.ok(camera.fov > aimedFov && camera.fov < 70);
+  view.update(0.11);
+  assert.equal(gun.adsAmount, 1);
+  assert.ok(Math.abs(camera.fov - aimedFov) < 1e-9);
+  assert.equal(gun.visible, true);
+  assert.equal(doc.body.classList.contains('is-scoped'), false);
+  state.aimedWeapon = null;
+  view.update(0.07);
+  assert.equal(gun.adsAmount, 0.5);
+  assert.equal(gun.aimedWeapon, weapon);
+  view.update(0.07);
+  assert.equal(camera.fov, 70);
+  assert.equal(gun.aimedWeapon, null);
+  state.aimedWeapon = weapon;
+  view.update(0.14);
+  view.drop();
+  assert.equal(camera.fov, 70);
+  assert.equal(gun.adsAmount, 0);
+  assert.equal(state.aimedWeapon, null);
 });
 
 test('scoping narrows the field of view to base / zoom, slows the mouse, hides the gun and shows the ring', () => {
