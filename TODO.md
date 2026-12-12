@@ -71,7 +71,7 @@
 - [~] **C9 過場字幕中文化與長按跳過**（使用者 12/11 要求）：所有過場的英文字幕改中文、第一章標題改「第一章　逃離森林」；跳過改成長按空白鍵 2 秒蓄力、提示做得不顯眼（取代 Esc 和跳過鈕）；角色講話的字幕寫成「名字：台詞」。（進行中：@nickcx0109，分支 feat/cutscene-zh-hold-skip）
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
-- [ ] **G127 補上關卡配樂的來源與授權**（G109 留下的）：`web/assets/music/` 的 `stage-1/2/3.ogg`、`stage-boss.ogg` 是使用者 12/12 直接給的 mp3，曲名、作者、授權都還不知道。問使用者在哪裡下載的，到原始頁面確認是 CC0 或 CC-BY 4.0（不能是 NC／ND、Pixabay、YouTube Audio Library、AI 生成），補進 `web/assets/music/CREDITS.md` 的表格；不符合就換曲。
+- [~] **G127 補上關卡配樂的來源與授權**（G109 留下的）：`web/assets/music/` 的 `stage-1/2/3.ogg`、`stage-boss.ogg` 是使用者 12/12 直接給的 mp3，曲名、作者、授權都還不知道。問使用者在哪裡下載的，到原始頁面確認是 CC0 或 CC-BY 4.0（不能是 NC／ND、Pixabay、YouTube Audio Library、AI 生成），補進 `web/assets/music/CREDITS.md` 的表格；不符合就換曲。（進行中：@big0527，分支 docs/stage-music-credits）
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 
