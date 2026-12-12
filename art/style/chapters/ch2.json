@@ -1,13 +1,16 @@
 {
   "_about": "Chapter 2, hold the gate. This file is the palette block \"ch2\" (levels pick it with \"palette\": \"ch2\"). It starts from the chosen mood (heavy) and changes only what a three-way defence needs; the differences are listed in STYLE_GUIDE.md.",
   "extends": "mood/heavy",
-  "fog": { "color": "#1b2129", "density": 0.028 },
-  "hemisphere": { "sky": "#8a95a4", "ground": "#2b2a2a", "intensity": 1.9 },
+  "fog": { "color": "#1f2b2d", "density": 0.04 },
+  "hemisphere": { "sky": "#6f858a", "ground": "#1a1f1e", "intensity": 0.9 },
   "moon": { "intensity": 0 },
   "flashlight": { "intensity": 2.8, "angle": 30, "penumbra": 0.55, "distance": 40 },
   "post": {
     "exposure": 0.8,
-    "vignette": { "strength": 0.6 }
+    "saturation": 0.62,
+    "vignette": { "strength": 0.8, "start": 0.22, "end": 0.98 },
+    "grain": 0.08,
+    "bloom": { "enabled": true, "threshold": 0.82, "knee": 0.5, "strength": 0.9, "levels": 3 }
   },
   "_assets": { "colors": { "sign_enamel": "#712c25", "ch2_canvas": "#5a5c3b", "ch2_crate_olive": "#4b4e34" } },
   "accent": {
@@ -23,8 +26,8 @@
   },
   "greybox": {
     "ch2Sodium": { "color": "#ffb061", "intensity": 3.2, "beam": 0.08, "pool": 0.16, "spread": 3.2 },
-    "ch2FarGlow": { "color": "#c2552a", "intensity": 0.42 },
-    "ch2Mist": "#566472",
+    "ch2FarGlow": { "color": "#c2552a", "intensity": 0.75 },
+    "ch2Mist": "#46565a",
     "ground": "#3a4149",
     "grid": "#333a42",
     "groundRoughness": 0.45,
@@ -48,7 +51,7 @@
     "metal": "#2f353b",
     "dummy": "#454c47",
     "ch2Window": { "color": "#ffbd70", "intensity": 1.5 },
-    "ch2WorkLight": { "color": "#ffe4bc", "intensity": 3.4, "beam": 0, "pool": 0.16, "spread": 2.2 },
+    "ch2WorkLight": { "color": "#ffe4bc", "intensity": 4.2, "beam": 0, "pool": 0.16, "spread": 2.2 },
     "ch2ChainLink": "#7d858c",
     "ch2Razor": "#9aa1a6",
     "ch2FencePost": "#4a5158",
