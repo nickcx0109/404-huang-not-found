@@ -26,6 +26,7 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
+- [~] **G131 貨梯整個範圍都能放燃料桶**（使用者 12/12 回報）：現在只有走廊上貨梯門口那個點（`lift` marker，半徑 1.6 m）才算「放進貨梯」；人走進貨梯裡面反而超出範圍，按 E 變成把桶子放在地上、不算數。改成門口加上整台貨梯裡面都算。起點：`web/js/game/fuel/FuelDepot.js`、`FuelField.fromLevel`、`web/levels/ch3.json` 的 `objective`。（進行中：@kyle614，分支 fix/lift-load-area）
 - [ ] **G125 隊友看到被撲倒的人也要躺著**：G123 只改了自己的視角；隊友眼中被撲倒的人還是站著（`RemotePlayerViews`、`LocalTeammateViews` 只有倒地才躺下）。起點：`web/js/play/RemotePlayerViews.js`、`web/js/play/LocalTeammateViews.js`、快照裡的 `pinned`。
 - [ ] **G126 被撲倒的 AI 隊友自己開槍打撲擊者**：G123 之後真人被撲倒可以開槍，AI 被撲倒還是什麼都不做（`PlayerBrain` 把 `pinned` 當倒地）。要不要讓 AI 也打身上的撲擊者，先決定再做。起點：`web/js/bots/PlayerBrain.js`、`web/js/bots/SessionSeatView.js`。
 - [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
@@ -57,6 +58,7 @@
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
   - 12/7 G87 順手改了：倒地的隊友不再因為快照 `alive: false` 被藏起來，改成躺著畫並加紅框；還沒用兩個瀏覽器實測線上。
 - [~] **G116 多人（含 AI）移動回溯**（使用者 12/12 要求）：多人配 AI 時玩家會卡住、被拉回原位，查出原因並修好。（進行中：@nickcx0109，分支 fix/rubber-band）
+- [~] **G130 誤擊隊友要記次數、扣更多分**（使用者 12/12 要求）：G124 的評級加一個「誤擊隊友」次數（同一人 1 秒內連續打到同一位隊友算一次，火焰和爆炸不會灌水），結算畫面多一列顯示；扣分改成從總分扣：超過 2 次後每次扣 1 分，另外每 20 點傷害扣 1 分，最多扣 30 分。（進行中：@kyle614，分支 feat/friendly-fire-grade）
 - [~] **B47 被救起後有時滑鼠鎖不回來**（使用者 12/12 回報）：倒地被救起來之後，有時點畫面也鎖不住滑鼠，視角不能轉。（進行中：@big0527，分支 fix/revive-pointer-lock）
 
 ## 其他
@@ -74,10 +76,12 @@
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 
 
+
 ---
 
 ## 已完成
 
+- G129 背景音樂調大聲：`tracks.json` 新增整體 `gain`（`MusicPlaylist` 乘到每首的音量上），設 1.74（+4.8 dB），音樂最大聲的片段約是手槍槍聲的 80%（振幅）；音量滑桿不變。瀏覽器確認增益有套上，沒有用耳朵聽。PR #180
 - G128 關卡配樂的來源與授權：四首 `stage-*` 補上 Pixabay 的曲名、作者和網址（用曲長對上檔案）；`CREDITS.md` 的規則改成背景音樂也可以用 Pixabay Content License（使用者 12/12 決定）。PR #179
 - G109 換遊戲背景音樂＋王出場音樂：第一、二、三章改放使用者給的 Stage_1／2／3，最終王出現後換 Stage_boss（`tracks.json` 新增 `boss`、`MusicDirector` 的 `boss` 狀態、新類別 `BossSighting` 從敵人清單看出王來了，單機和線上共用）；舊的三首關卡曲移除。瀏覽器實測 ch1、頂樓與生出王後換曲；沒有用耳朵聽、沒有實際開線上房間。來源待補（G128）。PR #177
 - G127 第三章上到二樓後不能再下一樓：二樓樓梯口的 `to_ch3` 出口（一踩到就整頁重新載入回一樓）改成 `arrival` marker `from_ch3`，只是從一樓上來的落腳點，站上去不會換關；`LevelFlow.arrivalFrom` 單機和伺服器（`RoomLevelFlow`）共用。單機在瀏覽器實測過；線上只有測試。直接合進 main
