@@ -9,11 +9,11 @@ const room = (state, players = {}) => ({ code: 'ABCD', you: 'p1', level: 'ch1', 
   players: [{ id: 'p1', name: '甲' }, { id: 'p2', name: '乙' }, { id: 'p3', name: 'AI 1', bot: true }]
     .map(player => ({ ...player, ...players[player.id] })) });
 
-function setup(result = new Promise(() => {})) {
+function setup(result = new Promise(() => {}), warnings = []) {
   const sent = [];
   const plays = [];
   const client = { skipCutscene: () => sent.push('skip'), watched: () => sent.push('watched') };
-  const screening = new OnlineScreening({ client, i18n: new I18n(), play: (id, options) => { plays.push({ id, ...options }); return result; } });
+  const screening = new OnlineScreening({ client, i18n: new I18n(), play: (id, options) => { plays.push({ id, ...options }); return result; }, warn: message => warnings.push(message) });
   const words = [];
   const overlay = { setSkipText: (hint, note) => words.push([hint, note]) };
   return { screening, sent, plays, words, overlay };
@@ -64,11 +64,14 @@ test('a page that finished waits on the last picture until the team moves on', a
   assert.equal(screening.running, false);
 });
 
-test('a cutscene that cannot be shown does not hold the team', async () => {
-  const { screening, sent } = setup(Promise.resolve('missing'));
+test('a cutscene that cannot be shown does not hold the team, and says so in the console', async () => {
+  const warnings = [];
+  const { screening, sent } = setup(Promise.resolve('missing'), warnings);
   screening.sync(room('watching'));
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(sent, ['watched']);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /opening.*missing/);
 });
 
 test('the page calls the state cutscene while the room watches', () => {

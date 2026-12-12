@@ -119,6 +119,7 @@ export class VideoPanel {
   }
 
   #fail() {
+    if (!this.failed) console.warn(`[cutscene] clip cannot be played: ${this.src}`);
     this.failed = true;
     this.media.pause();
     this.media.hidden = true;
