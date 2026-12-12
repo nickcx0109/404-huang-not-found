@@ -1,8 +1,11 @@
 import { EVENTS } from '../game/events.js';
 
+/** The health a downed player stands back up with; the next chapter's fallen arrive with it too (G120). */
+export const REVIVE_HEALTH = 40;
+
 /** DOM-free held interaction. Release, lost range, or incapacity resets all progress. */
 export class ReviveInteraction {
-  constructor(players, { radius = 2, seconds = 3, health = 40, canReach = () => true, events = null } = {}) {
+  constructor(players, { radius = 2, seconds = 3, health = REVIVE_HEALTH, canReach = () => true, events = null } = {}) {
     if (![radius, seconds, health].every(value => Number.isFinite(value) && value > 0)) throw new RangeError('Invalid revive tuning');
     this.players = players;
     this.radius = radius;
