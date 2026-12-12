@@ -144,7 +144,7 @@ test('the single-player hero, AI skill, squad line and pause-squad strings exist
   ]);
   const keys = ['solo.hero.label', 'solo.hero.note', 'solo.skill.label', 'solo.skill.novice', 'solo.skill.normal',
     'solo.skill.expert', 'solo.skill.note.novice', 'solo.skill.note.normal', 'solo.skill.note.expert', 'solo.squad.one',
-    'solo.squad.many', 'pause.squad.join', 'pause.squad.leave', 'pause.squad.blocked'];
+    'solo.squad.many'];
   for (const key of keys) {
     assert.ok(typeof zhTW[key] === 'string' && zhTW[key] !== '', 'zh-TW ' + key);
     assert.ok(typeof en[key] === 'string' && en[key] !== '', 'en ' + key);

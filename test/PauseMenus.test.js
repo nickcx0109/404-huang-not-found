@@ -6,8 +6,6 @@ import { I18n } from '../web/js/i18n/I18n.js';
 import { PauseEntry, EventPauseEntry } from '../web/js/ui/hud/pause/PauseEntry.js';
 import { RestartRunEntry } from '../web/js/ui/hud/pause/RestartRunEntry.js';
 import { MainMenuEntry } from '../web/js/ui/hud/pause/MainMenuEntry.js';
-import { SquadJoinEntry } from '../web/js/ui/hud/pause/SquadJoinEntry.js';
-import { SquadLeaveEntry } from '../web/js/ui/hud/pause/SquadLeaveEntry.js';
 import { LeaveTeamEntry } from '../web/js/ui/hud/pause/LeaveTeamEntry.js';
 import { PauseMenu } from '../web/js/ui/hud/pause/PauseMenu.js';
 import { LocalPauseMenu } from '../web/js/ui/hud/pause/LocalPauseMenu.js';
@@ -28,8 +26,6 @@ test('each entry has its id, label key and event', () => {
   const cases = [
     [new RestartRunEntry(), 'restart', 'pause.restart', EVENTS.PAUSE_RESTART_REQUESTED],
     [new MainMenuEntry(), 'main-menu', 'pause.mainMenu', EVENTS.PAUSE_MENU_REQUESTED],
-    [new SquadJoinEntry(), 'squad-join', 'pause.squad.join', EVENTS.SQUAD_JOIN_REQUESTED],
-    [new SquadLeaveEntry(), 'squad-leave', 'pause.squad.leave', EVENTS.SQUAD_LEAVE_REQUESTED],
     [new LeaveTeamEntry(), 'leave-team', 'pause.leaveTeam', EVENTS.MENU_REQUESTED],
   ];
   for (const [entry, id, labelKey, event] of cases) {
@@ -47,7 +43,7 @@ test('each entry has its id, label key and event', () => {
 test('the menus offer their entries', () => {
   assert.deepEqual(new PauseMenu().entries(), []);
   assert.equal(new PauseMenu().noteKey, null);
-  assert.deepEqual(new LocalPauseMenu().entries().map(e => e.id), ['squad-join', 'squad-leave', 'restart', 'main-menu']);
+  assert.deepEqual(new LocalPauseMenu().entries().map(e => e.id), ['restart', 'main-menu']);
   assert.equal(new LocalPauseMenu().noteKey, null);
   assert.deepEqual(new OnlinePauseMenu().entries().map(e => e.id), ['leave-team']);
   assert.equal(new OnlinePauseMenu().noteKey, 'pause.onlineNote');
@@ -67,29 +63,11 @@ test('words: a pause single player, a running menu online', () => {
 
 const status = (extra = {}) => ({ state: 'playing', down: false, pinned: false, mates: [{ down: false, pinned: false }], ...extra });
 
-test('the squad entries are enabled by SquadChangeRule; the old entries always are (G74)', () => {
-  const join = new SquadJoinEntry();
-  const leave = new SquadLeaveEntry();
-  assert.equal(join.enabled(status()), true);
-  assert.equal(leave.enabled(status()), true);
-  assert.equal(join.enabled(status({ mates: [{}, {}] })), false, 'two is the most');
-  assert.equal(leave.enabled(status({ mates: [] })), false, 'nobody to send away');
-  assert.equal(join.enabled(status({ mates: [] })), true, 'one can be called when playing alone');
-  for (const blocked of [{ down: true }, { pinned: true }, { mates: [{ down: true }] }, { mates: [{ pinned: true }] }]) {
-    assert.equal(join.enabled(status(blocked)), false, JSON.stringify(blocked));
-    assert.equal(leave.enabled(status(blocked)), false, JSON.stringify(blocked));
-  }
-  for (const state of ['lobby', 'game-over', 'victory']) assert.equal(join.enabled(status({ state })), false, state);
+test('the entries are always enabled; single player cannot change its AI teammates while playing (G122)', () => {
   for (const entry of [new RestartRunEntry(), new MainMenuEntry(), new LeaveTeamEntry()]) {
     assert.equal(entry.enabled(status({ down: true, state: 'lobby' })), true, entry.id);
   }
-});
-
-test('the single-player note says why the squad buttons are grey, only while someone is down (G74)', () => {
-  const menu = new LocalPauseMenu();
-  assert.equal(menu.noteFor(status({ down: true })), 'pause.squad.blocked');
-  assert.equal(menu.noteFor(status({ mates: [{ pinned: true }] })), 'pause.squad.blocked');
-  assert.equal(menu.noteFor(status()), null);
-  assert.equal(menu.noteFor(status({ state: 'victory', down: true })), null, 'not on a result screen');
+  assert.ok(new LocalPauseMenu().entries().every(entry => !entry.id.startsWith('squad')));
+  assert.equal(new LocalPauseMenu().noteFor(status({ down: true })), null);
   assert.equal(new OnlinePauseMenu().noteFor(status({ down: true })), 'pause.onlineNote');
 });

@@ -28,10 +28,6 @@ export const EVENTS = Object.freeze({
   PAUSE_RESTART_REQUESTED: 'game.pause-restart-requested',
   /** The pause menu's 「回到主畫面」 (single player): drop the running run for the main menu. */
   PAUSE_MENU_REQUESTED: 'game.pause-menu-requested',
-  /** The single-player pause menu's 「加入一位 AI 隊友」 (G74). */
-  SQUAD_JOIN_REQUESTED: 'game.squad-join-requested',
-  /** The single-player pause menu's 「請一位 AI 隊友離開」 (G74). */
-  SQUAD_LEAVE_REQUESTED: 'game.squad-leave-requested',
   /** G in single player: { ownerId } asks the AI teammates to switch between following and holding here (G74b). */
   SQUAD_ORDER_REQUESTED: 'game.squad-order-requested',
   /** T in single player: { ownerId } asks for the next order to go to the next AI teammate (all → AI 1 → AI 2 → all) (G81). */
