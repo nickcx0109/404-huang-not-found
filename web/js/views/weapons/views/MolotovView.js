@@ -4,7 +4,7 @@ import { ClipKit } from './ClipKit.js';
 // MolotovView: the fire bottle (MolotovModel). Parts: flame, which never stops licking.
 export class MolotovView extends ThrowableView {
   static id = 'molotov';
-  static hold = { position: [0.15, -0.21, -0.44], rotation: [0.15, -0.3, 0.12] };
+  static hold = { position: [0.16, -0.15, -0.46], rotation: [0.15, -0.3, 0.12] };
   static clips = {
     equip: ClipKit.raise({ seconds: 0.45 }),
     fire: ClipKit.toss({ seconds: 0.75 }),
