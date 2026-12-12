@@ -1,7 +1,7 @@
 import { parseVideo, videoTime } from './logic/VideoTiming.js';
 import { I18n } from '../i18n/I18n.js';
+import { retryLoad } from './logic/LoadRetry.js';
 
-const LOAD_TIMEOUT_MS = 4000;
 const SYNC_TOLERANCE_SECONDS = 0.25;
 
 /** A video filling one panel, driven by the same clock as the captions. */
@@ -21,7 +21,8 @@ export class VideoPanel {
     return this.failed ? undefined : this.media?.duration;
   }
 
-  preload(signal) {
+  /** @param {AbortSignal} [signal]  aborts the loading  @param {object} [retry]  see `retryLoad` */
+  preload(signal, retry) {
     if (signal?.aborted || this.load) return this.load;
     const media = document.createElement('video');
     this.media = media;
@@ -30,29 +31,39 @@ export class VideoPanel {
     media.playsInline = true;
     media.loop = this.spec.loop;
     media.muted = this.spec.muted;
+    // errors while the tries run are retried; one after a good load (or the last try) fails the clip
+    let loading = true;
     media.addEventListener('error', () => {
-      if (this.media === media) this.#fail();
+      if (!loading && this.media === media) this.#fail();
     });
-    this.load = new Promise(resolve => {
-      const done = () => {
-        clearTimeout(timeout);
+    this.load = retryLoad((attempt, n) => new Promise((resolve, reject) => {
+      const stop = () => {
         media.removeEventListener('loadeddata', ready);
-        media.removeEventListener('error', done);
-        signal?.removeEventListener('abort', done);
-        resolve();
+        media.removeEventListener('error', broken);
+        attempt.removeEventListener('abort', broken);
       };
       const ready = () => {
-        if (!(Number.isFinite(media.duration) && media.duration > 0)) this.#fail();
-        done();
+        stop();
+        if (Number.isFinite(media.duration) && media.duration > 0) resolve();
+        else reject(new Error('video has no length'));
       };
-      const timeout = setTimeout(() => {
-        this.#fail();
-        done();
-      }, LOAD_TIMEOUT_MS);
+      const broken = () => {
+        stop();
+        reject(new Error('video could not load'));
+      };
       media.addEventListener('loadeddata', ready);
-      media.addEventListener('error', done);
-      signal?.addEventListener('abort', done);
+      media.addEventListener('error', broken);
+      attempt.addEventListener('abort', broken);
+      if (n > 1) media.removeAttribute('src');
       media.src = this.src;
+      if (n > 1) media.load();
+    }), retry, signal).then(result => {
+      loading = false;
+      if (result.aborted) return;
+      if (!result.ok) {
+        console.warn(`Cutscene video skipped after ${result.attempts} tries: ${this.src}`);
+        this.#fail();
+      }
     });
     return this.load;
   }

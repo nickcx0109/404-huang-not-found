@@ -8,6 +8,7 @@ import { PostFX } from './PostFX.js';
 import { RenderQuality } from './RenderQuality.js';
 import { ModelLibrary } from './ModelLibrary.js';
 import { PropFactory } from './PropFactory.js';
+import { PropSetCatalog } from './props/PropSetCatalog.js';
 import { SceneBuilder } from './SceneBuilder.js';
 import { PlayerController } from './PlayerController.js';
 import { PointerLockLog } from './player/PointerLockLog.js';
@@ -147,7 +148,11 @@ export class App {
     this.models = options.models
       ? new ModelLibrary(CONFIG.manifestUrl, CONFIG.modelsUrl)
       : ModelLibrary.none();
-    await this.models.load(options.models ? level.manifests : [], level.props.map((p) => p.name));
+    // Only the prop sets this level lists are downloaded (see PropSetCatalog); a missing one stops here.
+    await Promise.all([
+      this.models.load(options.models ? level.manifests : [], level.props.map((p) => p.name)),
+      PropSetCatalog.standard().install(PropFactory, level.propSets, level.name),
+    ]);
     this.propFactory = new PropFactory(
       this.style,
       this.models,

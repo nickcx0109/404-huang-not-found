@@ -1,9 +1,10 @@
 // Read-only static files from the repository, shared by tools/serve.mjs and server/main.mjs.
 import { createReadStream, realpath } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { acceptsGzip, GzipCache, isCompressible, isNotModified, makeEtag } from './ContentCoding.js';
 
 /** The repository root (the page in web/ reads ../art/, so files are served from here). */
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -66,12 +67,17 @@ export class StaticFiles {
   /**
    * @param {{ root?: string, folders?: string[]|null, cacheControl?: string }} [options]
    *   `folders`: top-level folder names that may be served (null = the whole root).
+   *   Unless `cacheControl` is `no-store`, responses carry `ETag`/`Last-Modified` and answer a
+   *   matching `If-None-Match`/`If-Modified-Since` with 304, and text files are sent gzipped to
+   *   clients that accept it (`Vary: Accept-Encoding`). `no-store` keeps the plain old behaviour.
    */
   constructor({ root = REPO_ROOT, folders = null, cacheControl = 'no-store' } = {}) {
     this.root = resolve(root);
     this.folders = folders ? [...folders] : null;
     this.cacheControl = cacheControl;
     this._realRoot = null;
+    this.revalidate = cacheControl !== 'no-store';
+    this.gzipCache = new GzipCache();
   }
 
   /** True when a path relative to the root lies inside one of the allowed folders. */
@@ -140,6 +146,28 @@ export class StaticFiles {
         'X-Content-Type-Options': 'nosniff',
       };
       let range = null;
+      let packed = null;
+      if (this.revalidate) {
+        const compressible = isCompressible(type) && this.gzipCache.worthIt(info.size);
+        if (compressible) headers.Vary = 'Accept-Encoding';
+        headers['Last-Modified'] = new Date(info.mtimeMs).toUTCString();
+        if (compressible && acceptsGzip(req.headers['accept-encoding'])) {
+          const key = `${filePath}|${info.size}|${info.mtimeMs}`;
+          packed = await this.gzipCache.get(key, () => readFile(filePath));
+        }
+        headers.ETag = makeEtag(info.size, info.mtimeMs, packed !== null);
+        if (isNotModified(req.headers, headers.ETag, info.mtimeMs)) {
+          delete headers['Content-Type'];
+          delete headers['Content-Length'];
+          res.writeHead(304, headers);
+          res.end();
+          return 304;
+        }
+        if (packed) {
+          headers['Content-Encoding'] = 'gzip';
+          headers['Content-Length'] = packed.length;
+        }
+      }
       if (type.startsWith('video/')) {
         headers['Accept-Ranges'] = 'bytes';
         if (req.method === 'GET' && !req.headers['if-range']) range = videoRange(req.headers.range, info.size);
@@ -155,6 +183,7 @@ export class StaticFiles {
       const status = range ? 206 : 200;
       res.writeHead(status, headers);
       if (req.method === 'HEAD') res.end();
+      else if (packed) res.end(packed);
       else {
         const stream = createReadStream(filePath, range ?? undefined);
         res.on('close', () => stream.destroy());

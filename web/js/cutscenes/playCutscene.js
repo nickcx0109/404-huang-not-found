@@ -4,6 +4,7 @@ import { CutsceneOverlay } from './CutsceneOverlay.js';
 import { CutscenePlayer } from './CutscenePlayer.js';
 import { KeyClick } from './KeyClick.js';
 import { createShotTypes } from './createShotTypes.js';
+import { loadStylesheet } from './MediaLoader.js';
 
 export { createShotTypes };
 
@@ -39,6 +40,7 @@ let playing = false;
  * @param {(id: string) => Promise<object|null>} [options.loader]  how scripts are found; default `loadCutscene`
  * @param {object} [options.script]  an already loaded `loadCutscene(id)` result
  * @param {Audience} [options.audience]  who decides when it is over; default a viewer on their own
+ * @param {object} [options.retry]  `{ attempts, timeoutMs, delayMs }` for loading media and the stylesheet
  * @returns {Promise<'ended'|'skipped'|'missing'|'error'|'busy'>}
  */
 export async function playCutscene(id, options = {}) {
@@ -54,6 +56,7 @@ export async function playCutscene(id, options = {}) {
     loader = loadCutscene,
     script = null,
     audience = new Audience(),
+    retry,
   } = options;
 
   if (playing) return 'busy';
@@ -61,28 +64,43 @@ export async function playCutscene(id, options = {}) {
   let overlay = null;
   let player = null;
   let gesture = null;
+  const leaving = new AbortController(); // the viewer left or skipped: stop every load still waiting
+  const pageHide = () => leaving.abort();
+  globalThis.window?.addEventListener('pagehide', pageHide);
+  const audienceLeft = () => leaving.abort();
+  audience.signal?.addEventListener('abort', audienceLeft, { once: true });
   try {
     const loaded = script ?? await loader(id, { shotTypes });
     if (!loaded) return 'missing';
 
-    await ensureStyles();
+    if (leaving.signal.aborted || audience.signal?.aborted) return 'skipped';
+    if (!(await loadStylesheet(STYLE_URL, 'data-cutscene-css', { signal: leaving.signal, retry }))) {
+      return leaving.signal.aborted ? 'skipped' : 'error';
+    }
+    if (!document.head.querySelector('link[data-cutscene-font]')) document.head.append(fontLink());
     overlay = new CutsceneOverlay(host);
     player = new CutscenePlayer(overlay.stage, loaded.timeline, shotTypes, {
       assetUrl: file => new URL(file, loaded.scriptUrl).href,
       keyClick,
+      retry,
     });
     let skipped = false;
     const leave = () => {
       skipped = true;
+      leaving.abort();
       overlay.cancelStart();
       player.skip();
     };
+    leaving.signal.addEventListener('abort', () => { if (!skipped) leave(); }, { once: true });
     overlay.onSkip = () => audience.skipHeld(leave);
     if (audience.signal?.aborted) return 'skipped';
     audience.signal?.addEventListener('abort', leave, { once: true });
     audience.attach(overlay);
     overlay.onCaption = direction => player.navigateCaption(direction);
 
+    // the hint is up while the media loads, so a stalled load can be left with the usual hold
+    // (a team only votes); a frozen frame never shows it
+    if (!freeze) overlay.showSkipHint();
     await player.preload();
     if (skipped) return 'skipped';
     const start = at === null ? from : loaded.timeline.startOf(at) + from;
@@ -95,6 +113,7 @@ export async function playCutscene(id, options = {}) {
     onReady?.();
 
     if (clickToStart) {
+      overlay.hideSkipHint(); // a key that starts the cutscene must not also charge the skip
       await overlay.waitForStart(() => keyClick.unlock());
       if (skipped) return 'skipped';
     } else {
@@ -114,6 +133,9 @@ export async function playCutscene(id, options = {}) {
     console.error(error);
     return 'error';
   } finally {
+    globalThis.window?.removeEventListener('pagehide', pageHide);
+    audience.signal?.removeEventListener('abort', audienceLeft);
+    leaving.abort();
     gesture?.abort();
     player?.dispose();
     keyClick.close();
@@ -122,31 +144,11 @@ export async function playCutscene(id, options = {}) {
   }
 }
 
-/** Adds the cutscene stylesheet (and its caption font) to the page once. */
-function ensureStyles() {
-  const head = document.head;
-  if (!head.querySelector('link[data-cutscene-font]')) {
-    head.append(link(FONT_URL, 'data-cutscene-font'));
-  }
-  const existing = head.querySelector('link[data-cutscene-css]');
-  if (existing) return existing.sheet ? Promise.resolve() : loaded(existing);
-  const css = link(STYLE_URL, 'data-cutscene-css');
-  const ready = loaded(css);
-  head.append(css);
-  return ready;
-}
-
-function link(href, marker) {
+/** The caption font's stylesheet. The cutscene does not wait for it: text falls back to a system font. */
+function fontLink() {
   const element = document.createElement('link');
   element.rel = 'stylesheet';
-  element.href = href;
-  element.setAttribute(marker, '');
+  element.href = FONT_URL;
+  element.setAttribute('data-cutscene-font', '');
   return element;
-}
-
-function loaded(element) {
-  return new Promise(resolve => {
-    element.addEventListener('load', resolve, { once: true });
-    element.addEventListener('error', resolve, { once: true });
-  });
 }
