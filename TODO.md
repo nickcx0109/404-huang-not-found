@@ -52,7 +52,6 @@
 
 ## 修 bug 與效能
 
-- [~] **B51 進章節後還在放主選單曲**（使用者 12/12 回報「沒改音樂」）：從選單選章節、看完開場或換樓層時，畫面已經是遊戲，但第一次點擊抓到滑鼠前狀態還是 `lobby`，`MusicDirector` 放的是主選單曲，要等開打才換關卡曲。改成由 `RunStart` 決定開局放哪種：主選單照舊，`ChapterStart`（含重來）一出現就放關卡曲。起點：`web/js/play/RunStarts.js`、`installGameplay.js` 的 `menuInLobby`。（進行中：@big0527，分支 fix/chapter-start-music）
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
@@ -81,6 +80,7 @@
 
 ## 已完成
 
+- B51 進章節後還在放主選單曲：`RunStart#menuMusic`（主選單 true，`ChapterStart`／`RetryStart` false）傳到 `installGameplay` 的 `menuInLobby`，選章、開場後、換樓層、重新開始時，畫面一出現就放關卡曲，不再等第一次點擊。瀏覽器實測重新開始後放 stage-1；從選單經開場進章節那條路沒有在瀏覽器走完。PR #181
 - G129 背景音樂調大聲：`tracks.json` 新增整體 `gain`（`MusicPlaylist` 乘到每首的音量上），設 1.74（+4.8 dB），音樂最大聲的片段約是手槍槍聲的 80%（振幅）；音量滑桿不變。瀏覽器確認增益有套上，沒有用耳朵聽。PR #180
 - G128 關卡配樂的來源與授權：四首 `stage-*` 補上 Pixabay 的曲名、作者和網址（用曲長對上檔案）；`CREDITS.md` 的規則改成背景音樂也可以用 Pixabay Content License（使用者 12/12 決定）。PR #179
 - G109 換遊戲背景音樂＋王出場音樂：第一、二、三章改放使用者給的 Stage_1／2／3，最終王出現後換 Stage_boss（`tracks.json` 新增 `boss`、`MusicDirector` 的 `boss` 狀態、新類別 `BossSighting` 從敵人清單看出王來了，單機和線上共用）；舊的三首關卡曲移除。瀏覽器實測 ch1、頂樓與生出王後換曲；沒有用耳朵聽、沒有實際開線上房間。來源待補（G128）。PR #177

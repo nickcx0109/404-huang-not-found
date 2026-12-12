@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RunStart, RetryStart, RunStarts } from '../web/js/play/RunStarts.js';
+import { RunStart, ChapterStart, RetryStart, RunStarts } from '../web/js/play/RunStarts.js';
 import { RunEntrance } from '../web/js/game/GameplayLifecycle.js';
 
 const fakeApp = () => {
@@ -42,4 +42,10 @@ test('RunStarts picks the start by entrance; an unknown one gets the menu', () =
   const empty = new RunStarts().for(RunEntrance.RETRY);
   assert.ok(empty instanceof RunStart);
   assert.equal(empty.lobbyScreen({}), null, 'with nothing registered every run starts at the menu');
+});
+
+test('only a run that opens on the main menu plays the menu music; a chapter on screen plays its own (B51)', () => {
+  assert.equal(new RunStart().menuMusic, true);
+  assert.equal(new ChapterStart(null, { target: null }).menuMusic, false);
+  assert.equal(new RetryStart(null, { target: null }).menuMusic, false);
 });

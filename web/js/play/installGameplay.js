@@ -176,12 +176,13 @@ function runStarts(app, host, chosen, carried) {
  *   lobbyScreen: start screen supplied by OnlineHost to wire the multiplayer entry; carryOver: what the player brought from the previous level, put on the new player, with
  *   `continueScreen` (「點一下繼續」, or the chapter's own start screen after 「下一章」) instead of the start screen;
  *   objectiveCarry: what the previous level's objective carried, handed to this level's objective;
+ *   menuMusic: false when the run opens straight on the level (RunStart#menuMusic), so its music plays from the start;
  *   teammateCarry: what the AI teammates carried (one CarryOverState or null per AI), put on the seated AIs;
  *   grounds: what lay on the ground of the floors already left (a GroundMemory, B45), put back if this is one of them;
  *   leadsOn: whether winning goes straight on to the next chapter's cutscene, with no result screen (G84)
  */
 export function createGameplayRun(app, {
-  lobbyScreen = null, carryOver = null, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null, teammateCarry = null, runTally = null,
+  lobbyScreen = null, carryOver = null, menuMusic = true, continueScreen = doc => new ContinueScreen(doc), objectiveCarry = null, teammateCarry = null, runTally = null,
   grounds = null, leadsOn = () => false,
 } = {}) {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -237,7 +238,7 @@ export function createGameplayRun(app, {
   const session = app.game;
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings,
     teammatePosition: id => squad.poseOf(id), teammates: () => squad.poses(),
-    music: { level: app.level.name, menuInLobby: !carryOver, state: () => session.state,
+    music: { level: app.level.name, menuInLobby: menuMusic && !carryOver, state: () => session.state,
       down: () => player.downed || !player.damageable.alive, cutscene: () => Boolean(app.mode?.cutscenePlaying) } });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });

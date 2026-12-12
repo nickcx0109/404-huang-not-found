@@ -17,6 +17,11 @@ export class RunStart {
     return this.screen?.(doc) ?? null;
   }
 
+  /** True when the run opens on the main menu, so the menu's music plays until the game starts; false plays the level's at once. */
+  get menuMusic() {
+    return true;
+  }
+
   /** The screen of a run that begins with what the player carried in from the previous level: 「點一下繼續」. */
   continueScreen(doc) {
     return new ContinueScreen(doc);
@@ -46,6 +51,11 @@ export class ChapterStart extends RunStart {
 
   continueScreen(doc) {
     return this.lobbyScreen(doc);
+  }
+
+  /** The level is on screen from the start, so its music plays from the start too (B51). */
+  get menuMusic() {
+    return false;
   }
 
   opened(app) {

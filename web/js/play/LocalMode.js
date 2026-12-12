@@ -69,6 +69,7 @@ export class LocalMode extends GameMode {
       const run = createGameplayRun(app, {
         grounds: this.grounds,
         lobbyScreen: doc => start.lobbyScreen(doc), carryOver, continueScreen: doc => start.continueScreen(doc),
+        menuMusic: start.menuMusic,
         objectiveCarry: arrivedWith, teammateCarry: matesArrival, runTally: tallyArrival,
         // A win that leads on to the next chapter shows no result screen: its cutscene plays straight away (G84).
         leadsOn: () => this.advance?.leadsOn === true,
