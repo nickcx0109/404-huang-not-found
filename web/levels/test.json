@@ -4,6 +4,7 @@
   "title": "Skeleton test room",
   "palette": "default",
   "manifests": ["test"],
+  "propSets": ["common"],
 
   "bounds": { "x": 0, "z": 0, "w": 30, "d": 30 },
 
