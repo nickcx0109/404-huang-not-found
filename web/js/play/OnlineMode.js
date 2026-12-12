@@ -480,7 +480,8 @@ export class OnlineMode extends GameMode {
 
   _room(room) {
     this.onRoom?.(room);
-    if (room.level !== this.app.options.level && this.onLevel) {
+    if (room.level !== this.app.options.level && this.onLevel && !OnlineScreening.holds(room)) {
+      this.screening.stop();
       this.handedOff = true;
       this.onLevel(room);
       return;

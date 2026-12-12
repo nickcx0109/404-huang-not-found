@@ -18,12 +18,20 @@ export class OnlineScreening {
     this.audience = null;
   }
 
+  /**
+   * Is this `room` message a cutscene to watch? When it names another level than the page shows, the team has
+   * won a chapter: this page plays the next chapter's opening first and only then moves on to its level.
+   */
+  static holds(room) {
+    return room?.state === 'watching' && Boolean(room.cutscene);
+  }
+
   get running() {
     return this.audience !== null;
   }
 
   sync(room) {
-    if (room?.state !== 'watching' || !room.cutscene) return this.stop();
+    if (!OnlineScreening.holds(room)) return this.stop();
     if (this.audience) return this.audience.show(room);
     const audience = new PartyAudience({
       vote: () => this.client.skipCutscene(),
