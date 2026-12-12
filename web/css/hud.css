@@ -79,7 +79,7 @@
   --stamp: var(--ash);
   --wear: 0.5;
   position: absolute;
-  top: -0.5em;
+  top: -0.22em;
   right: 0;
   display: grid;
   place-items: center;
