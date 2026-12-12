@@ -13,6 +13,7 @@ import { StoryBeatSounds } from './StoryBeatSounds.js';
 import { STORY_BEAT_CUES } from './storyBeatCues.js';
 import { PausePolicy } from './PausePolicy.js';
 import { GameMusic } from './music/GameMusic.js';
+import { BossSighting } from './music/logic/BossSighting.js';
 
 const MANIFEST_URL = new URL('../../assets/sfx/manifest.json', import.meta.url).href;
 const TRACKS_URL = new URL('../../assets/music/tracks.json', import.meta.url).href;
@@ -47,7 +48,8 @@ const withWeaponCues = rule => {
  *
  * `music` ({ level, state, down?, cutscene?, menuInLobby? }) adds GameMusic: `state()` is the game state,
  * `down()` whether the local player is down or dead, `cutscene()` whether a cutscene plays over the game
- * (the music fades out under it). A timer, not `update`, drives it and the pause
+ * (the music fades out under it). Once the final boss shows up among `enemies` (BossSighting), the
+ * boss track from tracks.json replaces the level's. A timer, not `update`, drives it and the pause
  * rule, since single player stops calling `update` while the mouse is free.
  *
  * `pausePolicy` replaces the default PausePolicy (online passes NeverPausePolicy: Esc does not stop the game).
@@ -60,6 +62,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
   const output = new WebAudioOutput({ manifestUrl: MANIFEST_URL, settings });
   const pause = pausePolicy ?? new PausePolicy(music?.state ?? null);
   const gameMusic = music ? new GameMusic(output, { tracksUrl: TRACKS_URL, level: music.level, menuInLobby: music.menuInLobby }) : null;
+  const bossSighting = new BossSighting(enemies);
   const board = new SoundBoard(output, () => player)
     .cooldown('hurt', 0.35)
     .cooldown('hit', 0.04)
@@ -103,7 +106,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
     last = now;
     followLock();
     gameMusic.update(dt, { state: music.state(), locked: !pause.paused(player.locked), down: music.down?.() ?? false,
-      cutscene: music.cutscene?.() ?? false });
+      cutscene: music.cutscene?.() ?? false, boss: bossSighting.look() });
   }, TICK_MS) : null;
   return {
     board,
