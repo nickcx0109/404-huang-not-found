@@ -15,7 +15,7 @@ test('one column per player: the four labels and each player\'s four values, in 
   assert.deepEqual(table.labels, ['擊殺', '救起隊友', '倒地', '最常用武器']);
   assert.deepEqual(table.columns, [
     { title: 'ANN', grade: null, gradeLabel: '', values: ['12', '2', '1', '步槍'] },
-    { title: 'BO · B（你）', grade: null, gradeLabel: '', values: ['3', '0', '4', '球棒'] },
+    { title: 'BO（你）', grade: null, gradeLabel: '', values: ['3', '0', '4', '球棒'] },
   ]);
 });
 
@@ -39,8 +39,8 @@ test('a lone online player keeps their name and gets no (you) suffix', () => {
 });
 
 test('the single player\'s column says which hero they played, once they chose one (G73)', () => {
-  assert.equal(ResultColumns.title({ name: '', hero: 'B' }, false, new I18n()), '你 · B');
-  assert.equal(ResultColumns.title({ name: '', hero: 'B' }, false, new I18n({ locale: 'en' })), 'YOU · B');
+  assert.equal(ResultColumns.title({ name: '', hero: 'B' }, false, new I18n()), '你');
+  assert.equal(ResultColumns.title({ name: '', hero: 'B' }, false, new I18n({ locale: 'en' })), 'YOU');
   assert.equal(ResultColumns.title({ name: '', hero: null }, false, new I18n()), '你');
 });
 

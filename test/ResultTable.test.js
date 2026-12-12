@@ -57,14 +57,14 @@ test('a result screen shows one column per player and rewrites them in the other
   screen.sync(status());
   assert.equal(screen.table.hidden, false);
   assert.equal(screen.table.children.length, 3);
-  assert.deepEqual(textOf(screen.table.children[0]), ['ANN · A（你）', ['擊殺 12', '救起隊友 2', '倒地 1', '最常用武器 步槍']]);
-  assert.deepEqual(textOf(screen.table.children[1]), ['BO · B', ['擊殺 9', '救起隊友 0', '倒地 3', '最常用武器 球棒']]);
+  assert.deepEqual(textOf(screen.table.children[0]), ['ANN（你）', ['擊殺 12', '救起隊友 2', '倒地 1', '最常用武器 步槍']]);
+  assert.deepEqual(textOf(screen.table.children[1]), ['BO', ['擊殺 9', '救起隊友 0', '倒地 3', '最常用武器 球棒']]);
   assert.deepEqual(textOf(screen.table.children[2]).at(1).at(3), '最常用武器 -');
   const order = screen.panel.children;
   assert.ok(order.indexOf(screen.summary) < order.indexOf(screen.table) && order.indexOf(screen.table) < order.indexOf(screen.hint),
     'between the summary and the hint');
   i18n.setLocale('en');
-  assert.deepEqual(textOf(screen.table.children[0]), ['ANN · A (You)', ['KILLS 12', 'REVIVES 2', 'DOWNED 1', 'MAIN WEAPON RIFLE']]);
+  assert.deepEqual(textOf(screen.table.children[0]), ['ANN (You)', ['KILLS 12', 'REVIVES 2', 'DOWNED 1', 'MAIN WEAPON RIFLE']]);
   screen.dispose();
 });
 
@@ -103,7 +103,7 @@ test('the table follows the results: fewer players hide the spare columns, none 
   screen.sync(status());
   screen.sync(status({ results: team.slice(0, 2) }));
   assert.deepEqual(screen.table.children.map(column => column.hidden), [false, false, true]);
-  assert.equal(screen.table.children[0].children[0].textContent, 'ANN · A（你）');
+  assert.equal(screen.table.children[0].children[0].textContent, 'ANN（你）');
   screen.sync(status({ results: [] }));
   assert.equal(screen.table.hidden, true);
   assert.equal(screen.el.hidden, false, 'the screen itself still shows');

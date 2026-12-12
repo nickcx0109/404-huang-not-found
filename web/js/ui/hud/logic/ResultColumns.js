@@ -39,11 +39,10 @@ export class ResultColumns {
     };
   }
 
-  /** Name, then the hero when there is one, then 「（你）」 on the local player's column when there are several. */
+  /** The player's name, then 「（你）」 on the local player's column when there are several. The hero is not named: its letter read like a grade (G124). */
   static title(row, several, i18n = I18n.default) {
-    const hero = row.hero ? ' · ' + i18n.t('hero.' + row.hero + '.name') : '';
-    if (!row.name) return i18n.t('team.seat.you') + hero; // single player: the one column is you
-    return row.name + hero + (several && row.you ? i18n.t('team.youSuffix') : '');
+    if (!row.name) return i18n.t('team.seat.you'); // single player: the one column is you
+    return row.name + (several && row.you ? i18n.t('team.youSuffix') : '');
   }
 
   static value(field, row, i18n = I18n.default) {
