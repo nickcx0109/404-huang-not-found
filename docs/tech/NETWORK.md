@@ -119,6 +119,8 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
   - 瀏覽器：贏的那一頁還停在上一章，收到 `watching` 且 `level` 不同的 `room` 時（`OnlineScreening.holds`）不換頁，直接在這頁播過場（玩家剛按過鍵，聲音放得出來）；房間回到 `playing` 才換頁（reload 到新關並用 token 回座位）。過場中重新整理或斷線重連的人，會在新關那一頁看同一段（沒回報看完或跳過就繼續等），斷線中的人不用等。
   - 章名卡：過場最後一鏡就是章名（例如「第二章　堅守陣地」），換頁後的新關照舊直接開始。
 - **部署。** 瀏覽器和 server 要一起更新：舊 server 不認得 `skip`／`watched`，舊瀏覽器不會回報，要等到時間上限。C3c 另外要求兩邊同時更新：舊瀏覽器收到「新關 + `watching`」會直接換頁，看不到過場；新瀏覽器配舊 server 則照舊（換章不播）。
+- **影片怎麼載。** 過場的影片一次只抓 3 段（`LoadWindow`，`CutscenePlayer` 建立），照播放順序一段接一段，播放開始只等最前面幾段有第一張畫面（`VideoPanel` 最多等 8 秒）。慢的段落不會被放棄：晚到的影片到了就接著播，只有 `error` 或沒有長度才算播不出來（畫面改顯示「無法播放」，console 有 `[cutscene] clip cannot be played`）。過場整個播不出來時 `OnlineScreening` 在 console 寫 `[cutscene] "<名稱>" was not shown (<原因>)`，隊伍照舊不用等。以前所有影片同時抓、4 秒沒到就永久放棄，連線慢（例如 1.5 Mbit/s）時整段開場只剩字幕。
+- **用真的瀏覽器驗證。** Playwright 內建的 Chromium 解不了 H.264，所以 `npm test` 看不到影片。`node tools/playtest/onlineCutscene.mjs [--scenario menu|url|bots|ch2|rejoin|all] [--throttle <Mbit/s>[,<延遲 ms>]] [--trace] [--ws]` 用本機裝的 Chrome（`--channel msedge` 可換 Edge）走完整流程：主選單、多人、開隊、選角、開始，檢查 `watching`、`<video>` 的 `currentTime` 往前、沒有錯誤，再按住空白鍵跳過到 `playing`。它自己在 `--port`（預設 18460，不會碰 8787）開一個 server 並關掉；沒裝 Chrome 就印 `skipped` 後結束。不在 `npm test` 裡。
 
 ## 開局安全期（G8r）
 
