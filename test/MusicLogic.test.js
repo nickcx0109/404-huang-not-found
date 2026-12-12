@@ -75,6 +75,18 @@ test('arriving from the previous level, the start screen already plays the level
   assert.equal(director.decide({ state: 'lobby', locked: false }).track.src, 'hq.ogg');
 });
 
+test('once the boss is up its track replaces the level track, with the same turn-downs', () => {
+  const director = new MusicDirector(MusicPlaylist.parse({ menu: 'menu.ogg', levels: { ch3_roof: 'hq.ogg' }, boss: 'boss.ogg' }),
+    { level: 'ch3_roof' });
+  assert.equal(director.decide({ state: 'playing', locked: true }).track.src, 'hq.ogg');
+  assert.deepEqual(director.decide({ state: 'playing', locked: true, boss: true }), { track: { src: 'boss.ogg', volume: 1 }, level: 1 });
+  assert.equal(director.decide({ state: 'playing', locked: false, boss: true }).level, MUSIC_LEVELS.paused);
+  assert.equal(director.decide({ state: 'victory', locked: false, boss: true }).track.src, 'boss.ogg');
+  assert.deepEqual(director.decide({ state: 'playing', locked: true, boss: true, cutscene: true }), { track: null, level: 0 });
+  assert.equal(new MusicDirector(playlist(), { level: 'ch3' }).decide({ state: 'playing', locked: true, boss: true }).track.src, 'hq.ogg',
+    'no boss track: the level track keeps playing');
+});
+
 test('a level without music and without a fallback is silent', () => {
   const director = new MusicDirector(MusicPlaylist.parse({ menu: 'menu.ogg' }), { level: 'test' });
   assert.deepEqual(director.decide({ state: 'playing', locked: true }), { track: null, level: 0 });
