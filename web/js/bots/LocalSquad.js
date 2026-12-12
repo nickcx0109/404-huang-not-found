@@ -467,13 +467,13 @@ export class LocalSquad {
   }
 
   /**
-   * What each AI carries, in seat order (G70b): a CarryOverState, or null for one who may not come along
-   * (`freshFallen`: the next chapter takes those standing; the fallen start fresh).
+   * What each AI carries, in seat order (G70b): a CarryOverState, or null for a seat with no player
+   * (`newChapter`: the fallen arrive revived).
    * @returns {(CarryOverState|null)[]}
    */
-  carry({ freshFallen = false } = {}) {
+  carry({ newChapter = false } = {}) {
     const players = this._tracks.map(track => this.session.playerById(track.id)).filter(Boolean);
-    const carried = TeamCarry.capture(players, { freshFallen });
+    const carried = TeamCarry.capture(players, { newChapter });
     return this._tracks.map(track => carried.get(track.id) ?? null);
   }
 

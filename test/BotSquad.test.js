@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SessionRoomGame, STEP_SECONDS } from '../server/game/SessionRoomGame.js';
 import { BotSquad } from '../server/game/BotSquad.js';
+import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { REVIVE_HEALTH } from '../web/js/pickups/ReviveInteraction.js';
 
 const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const STEP_MS = STEP_SECONDS * 1000;
@@ -81,6 +83,19 @@ test('changeLevel takes the squad along and never holds an AI seat back', t => {
   const before = { x: bot.x, z: bot.z };
   run(60);
   assert.ok(Math.hypot(bot.x - before.x, bot.z - before.z) > 1, 'the AI moves on the new floor');
+});
+
+test('a fallen AI seat arrives in the next chapter with REVIVE_HEALTH', t => {
+  const { game, room, run } = startGame(t);
+  run(5);
+  const bot = game.session.playerById('p2');
+  bot.damageable.takeDamage(new DamageInfo({ amount: 10_000, sourceId: 'test', targetId: 'p2' }));
+  assert.equal(bot.downed, true);
+  game.session.win();
+  run(1);
+  assert.notEqual(game.session.playerById('p2'), bot, 'a new session for the next chapter');
+  assert.equal(game.session.playerById('p2').damageable.health, REVIVE_HEALTH);
+  assert.equal(game.session.playerById('p2').downed, false);
 });
 
 test('end drops the squad and a restart builds it again', t => {

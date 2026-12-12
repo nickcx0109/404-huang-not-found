@@ -12,6 +12,8 @@ import { FakeMember } from './support/FakeMember.js';
 import { ChapterProgression } from '../web/js/level/ChapterProgression.js';
 import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
+import { REVIVE_HEALTH } from '../web/js/pickups/ReviveInteraction.js';
+import { Rifle } from '../web/js/weapons/Rifle.js';
 
 const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const STEP_MS = STEP_SECONDS * 1000;
@@ -315,12 +317,16 @@ test('a team that dies in chapter 2 regroups on chapter 1: the pages reload ther
   assertEveryMessageParses(hostAgain.connection, guestAgain.connection);
 });
 
-test('a won chapter leads the team straight on to the next one; who stood keeps their health, the fallen start fresh', t => {
+test('a won chapter leads the team straight on to the next one; who stood keeps their health, the fallen arrive as if revived', t => {
   const { host, room, run, games } = startTwoPlayerGame(t);
   run(5);
   const [game] = games;
   const [p1, p2] = game.session.context.players;
   p1.damageable.health = 40;
+  const rifle = new Rifle();
+  rifle.ammo = 8;
+  rifle.reserve = 24;
+  p2.weapons.equip(rifle);
   p2.damageable.takeDamage(new DamageInfo({ amount: 10_000, sourceId: 'test', targetId: p2.id }));
   const first = game.session;
   assert.equal(first.win(), true);
@@ -330,7 +336,11 @@ test('a won chapter leads the team straight on to the next one; who stood keeps 
   assert.notEqual(game.session, first);
   const [q1, q2] = game.session.context.players;
   assert.equal(q1.damageable.health, 40, 'carried');
-  assert.equal(q2.damageable.health, q2.damageable.maxHealth, 'fresh start');
+  assert.equal(q2.damageable.health, REVIVE_HEALTH, 'revived');
+  assert.equal(q2.downed, false);
+  assert.equal(q2.weapons.current.id, 'rifle');
+  assert.equal(q2.weapons.current.ammo, 8);
+  assert.equal(q2.weapons.current.reserve, 24);
   assert.ok(host.connection.ofType('event').some(message => message.name === 'level.changed' && message.detail.level === 'ch3'));
   run(5);
   assert.equal(room.level, 'ch3', 'it moves on once');

@@ -52,7 +52,7 @@ export class ChapterAdvance {
     try {
       carried = this.capture();
     } catch (error) {
-      carried = null; // nothing worth keeping (e.g. no health left): the next chapter starts fresh
+      carried = null; // nothing worth keeping (e.g. a capture that broke): the next chapter starts fresh
     }
     // Saved even when the person carries nothing (down when the chapter was won): the AIs still standing keep theirs.
     this.store.save(next.level, carried ?? null);

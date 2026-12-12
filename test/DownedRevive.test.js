@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CombatPlayer } from '../web/js/player/CombatPlayer.js';
 import { EventBus } from '../web/js/core/EventBus.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
-import { ReviveInteraction } from '../web/js/pickups/ReviveInteraction.js';
+import { ReviveInteraction, REVIVE_HEALTH } from '../web/js/pickups/ReviveInteraction.js';
 import { GameContext } from '../web/js/game/GameContext.js';
 import { GameSession } from '../web/js/game/GameSession.js';
 import { ChaseBrain } from '../web/js/enemies/Brain.js';
@@ -90,4 +90,11 @@ test('revive consumes E before pickups and enemies target standing teammates onl
 
 test('revive tuning rejects invalid values', () => {
   assert.throws(() => new ReviveInteraction([], { seconds: 0 }), RangeError);
+});
+
+test('a rescue without a configured health stands the player up with REVIVE_HEALTH', () => {
+  const { a, b, revive } = fixture(); down(b);
+  assert.equal(REVIVE_HEALTH, 40);
+  revive.hold(a.id, true); revive.update(3.1);
+  assert.equal(b.damageable.health, REVIVE_HEALTH);
 });
