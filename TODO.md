@@ -62,7 +62,6 @@
 - [~] **B54 過場影片、圖片與 CSS 載入失敗時重試與取消**（使用者 12/12 要求）：過場用到的影片、圖片和 `cutscene.css` 載入失敗或卡住時，現在沒有重試也不能取消，玩家會停在黑畫面。改成逾時後自動重試幾次、仍失敗就跳過那一鏡（或整段過場）繼續進遊戲，播放中離開頁面或跳過時取消尚未完成的載入；不改過場內容與秒數。起點：`web/js/cutscenes/`、`web/cutscene.html`。（進行中：@nickcx0109，分支 fix/cutscene-load-recovery）
 - [~] **B55 HTTP gzip 壓縮與條件快取（ETag／304）**（使用者 12/12 要求；原 B53 的一部分）：從 B53 拆出（「載入」那一塊）。現況（origin/main `5f96285e` 核對）：`server/http/StaticFiles.js` 沒有 `ETag`／`Last-Modified`／`304`，也沒有 gzip／brotli；`gameHttp.js` 只送 `Cache-Control: no-cache`，所以每次載入每個 `.js`／`.css`／`.json`／`.glb` 都整個重傳。改成：文字類回應依 `Accept-Encoding` 壓縮（可預先壓好並快取，影片、圖片這類已壓縮檔不再壓）、全部檔案加 `ETag`／`Last-Modified` 並回應 `If-None-Match`／`If-Modified-Since` 的 `304`，部署後仍要在下次載入拿到新版（不可改成長效快取）。不改玩法、不加套件（用 Node 內建 `zlib`）、`/health` 與影片 Range 行為不變。起點：`server/http/`（`StaticFiles`、`gameHttp.js`）、`tools/serve.mjs`、`docs/tech/NETWORK.md`「HTTP」。純邏輯要有 `test/`。前後數字由 B57 量，結果寫進 `docs/tech/PERFORMANCE_PLAN.md`。（進行中：@nickcx0109，分支 feat/http-cache-gzip）
 - [~] **B56 依章節載入場景模組（Props）**（使用者 12/12 要求；原 B53 的一部分）：從 B53 拆出（「載入」那一塊）。現況：`web/js/main.js` 一開頭就 `import` 全部五組 Props（`CommonProps`、`Ch1Props`、`Ch2Props`、`Ch3Props`、`Ch3AccessProps`）並全部註冊到 `PropFactory`，不管這次玩哪一章。改成只載入該章用得到的場景模組（加新類別或註冊表，不在既有類別加 `switch`），其他章節的模組不下載；章節要用到的 Props 沒有註冊時要有清楚的錯誤。不改玩法、不升級 Three.js；無 `play=1` 時三章畫面要與改前相同（用 `tools/art/shots.mjs`／`compare.mjs` 比對，每張 `same` 或 `noise`）。起點：`web/js/main.js`、`web/js/PropFactory.js`、`web/js/props/`、`docs/art/CHAPTER_FILES.md`。純邏輯要有 `test/`。（進行中：@nickcx0109，分支 feat/chapter-prop-loading）
-- [~] **B57 首訪與回訪的載入量測**（使用者 12/12 要求；原 B53 的一部分）：從 B53 拆出（「載入」那一塊），量 B55、B56 的前後差。現況：只有 B11a 的 `tools/perf/bench.mjs`（幀時間），沒有任何量「載入多少」的工具。新增量測工具（例如 `tools/perf/load.mjs`）：用無頭瀏覽器各章節量首訪（清空快取）與回訪（有快取）的請求數、傳輸位元組與解壓後位元組、到 `window.__ready` 的時間，輸出可比對的 JSON／表格；回訪要能看出 `304` 比例。數字寫進 `docs/tech/PERFORMANCE_PLAN.md`（B55、B56 前後各一次）。不改遊戲程式碼。起點：`tools/perf/`、`docs/tech/PERFORMANCE_PLAN.md`。純邏輯（算表格、比對）要有 `test/`。（進行中：@nickcx0109，分支 test/load-metrics）
 - [~] **B47 被救起後有時滑鼠鎖不回來**（使用者 12/12 回報）：倒地被救起來之後，有時點畫面也鎖不住滑鼠，視角不能轉。（進行中：@big0527，分支 fix/revive-pointer-lock）
 
 ## 其他
@@ -345,3 +344,4 @@
 - G102 BOSS 血量砍半：`BossRules.health` 24000 → 12000（2 人 19200、3 人 26400）。PR #167
 - G103 狙擊槍打 BOSS 一發扣最大血量 3%（`lethalHitShare` 0.01 → 0.03）。PR #167
 - G104 頂樓殭屍只從樓梯口上來：`ch3_roof.json` 只剩一個出生區 `roof_stairs`（樓梯間裡），`summonNearShare` 0.5 → 0，召喚和第二階段補的殭屍都從樓梯間的門走出來。PR #168
+- B57 首訪與回訪的載入量測：`tools/perf/load.mjs`（章節的請求數、傳輸、解壓後、304 比例、到 ready 時間），基準與重跑命令在 `docs/tech/PERFORMANCE_PLAN.md`。PR #185
