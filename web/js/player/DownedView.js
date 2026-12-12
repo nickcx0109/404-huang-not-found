@@ -1,12 +1,17 @@
 import { clampPlayerPitch, PLAYER_MAX_PITCH_DEGREES } from './PlayerPitch.js';
 
 const DEGREES = Math.PI / 180;
+// Degrees the mouse may still turn the view while lying down. Tight ranges (20 / 8) felt like a lost mouse
+// capture, so the player can look around at least a quarter turn each way and a good way up and down.
+const DOWNED_YAW_RANGE = 90;
+const DOWNED_PITCH_RANGE = 25;
+const DOWNED_LOOK_UP = PLAYER_MAX_PITCH_DEGREES - 8;
 
 /**
  * How the local player's own view lies on the floor while downed: on going down the eye sinks to near
  * the ground and the view tips up towards the ceiling (with a slight roll, the head turned to one side);
- * on getting back up it glides back to the standing view. While down, looking around is held to a small
- * range around where the player fell, so the yaw they get up with is close to the one they went down with.
+ * on getting back up it glides back to the standing view. While down, looking around is held to a limited
+ * range around where the player fell (a quarter turn each way), so the yaw they get up with stays near the one they went down with.
  * Pure numbers, no DOM, no three.js: DownedCamera applies the result to the camera.
  */
 export class DownedView {
@@ -16,8 +21,8 @@ export class DownedView {
    *   eyeHeight: standing eye above the feet (m); lyingEye: eye above the feet when down (m);
    *   lookUp, roll, yawRange, pitchRange: degrees; fall, rise: seconds to go down and to get back up
    */
-  constructor({ eyeHeight = 1.7, lyingEye = 0.3, roll = 9, yawRange = 20, pitchRange = 8,
-    lookUp = PLAYER_MAX_PITCH_DEGREES - pitchRange,
+  constructor({ eyeHeight = 1.7, lyingEye = 0.3, roll = 9, yawRange = DOWNED_YAW_RANGE, pitchRange = DOWNED_PITCH_RANGE,
+    lookUp = DOWNED_LOOK_UP,
     fall = 0.6, rise = 0.8 } = {}) {
     if (!(fall > 0) || !(rise > 0)) throw new RangeError('Invalid downed view timing');
     if (!(lyingEye >= 0) || !(eyeHeight >= lyingEye)) throw new RangeError('Invalid downed eye height');

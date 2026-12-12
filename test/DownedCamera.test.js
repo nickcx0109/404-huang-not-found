@@ -36,7 +36,7 @@ test('standing, the camera is left exactly as the controller set it', () => {
   assert.deepEqual([controller.camera.rotation.x, controller.camera.rotation.y, controller.camera.rotation.z], [0, 0.4, 0]);
 });
 
-test('down, the camera lies near the floor looking up, and the mouse barely turns it', () => {
+test('down, the camera lies near the floor looking up, and the mouse turns it only within a quarter turn', () => {
   const controller = fakeController();
   const state = { down: true };
   const downed = new DownedCamera(controller, () => state.down);
@@ -48,7 +48,7 @@ test('down, the camera lies near the floor looking up, and the mouse barely turn
   controller.yaw += 2; // a big mouse turn while down
   downed.limitLook(controller);
   frames(downed, controller, 0.1);
-  assert.ok(controller.yaw < 0.4 + 25 * DEGREES);
+  assert.ok(Math.abs(controller.yaw - (0.4 + 90 * DEGREES)) < 1e-9, 'held to the quarter turn, not turned all the way');
 
   state.down = false;
   frames(downed, controller, 1.5);
@@ -56,7 +56,7 @@ test('down, the camera lies near the floor looking up, and the mouse barely turn
   assert.equal(camera.position.y, 1.7);
   assert.equal(camera.rotation.x, 0);
   assert.equal(camera.rotation.z, 0);
-  assert.ok(Math.abs(camera.rotation.y - 0.4) <= 20 * DEGREES + 1e-9, 'gets up facing about the way it fell');
+  assert.ok(Math.abs(camera.rotation.y - 0.4) <= 90 * DEGREES + 1e-9, 'gets up facing about the way it fell');
 });
 
 test('dispose takes the hook off the controller', () => {

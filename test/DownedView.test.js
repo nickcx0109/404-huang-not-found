@@ -47,6 +47,20 @@ test('while down the look stays within a small range of where the player fell', 
   assert.ok(Math.abs(pose.pitch - (57 - 8) * DEGREES) < 1e-9);
 });
 
+test('the default range still lets the player look around while down', () => {
+  const view = new DownedView();
+  const look = { pitch: 0, yaw: 0 };
+  run(view, 1, true, look);
+  look.yaw = 60 * DEGREES;
+  look.pitch = 20 * DEGREES;
+  view.limitLook(look);
+  assert.ok(Math.abs(look.yaw - 60 * DEGREES) < 1e-9, '60 degrees sideways is not held back');
+  assert.ok(Math.abs(look.pitch - 20 * DEGREES) < 1e-9, '20 degrees up is not held back');
+  look.yaw = 3;
+  view.limitLook(look);
+  assert.ok(Math.abs(look.yaw - 90 * DEGREES) < 1e-9);
+});
+
 test('getting up glides back to the standing view with the yaw the player had', () => {
   const view = new DownedView({ rise: 0.8 });
   const look = { pitch: 0.05, yaw: -1 };
