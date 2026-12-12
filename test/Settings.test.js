@@ -128,3 +128,10 @@ test('aiSkill is normal at first, takes the three SkillProfile names and nothing
   for (const name of SkillProfile.names()) assert.equal(new Settings().set('aiSkill', name) || name === 'normal', true, name);
   assert.deepEqual([...SkillProfile.names()].sort(), ['expert', 'normal', 'novice']);
 });
+
+test('a fresh player starts with the effects at 60% and the master and music full (G132)', () => {
+  const settings = new Settings(new MemoryStore(null));
+  assert.equal(settings.get('masterVolume'), 1);
+  assert.equal(settings.get('effectsVolume'), 0.6);
+  assert.equal(settings.get('musicVolume'), 1);
+});
