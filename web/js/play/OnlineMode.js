@@ -214,6 +214,7 @@ export class OnlineMode extends GameMode {
       get reloading() { return Boolean(mode.loadout.current?.reloading); },
       specOf: weaponId => this.specs.get(weaponId),
     }, guide.hintTarget(app.level), app.level);
+    status.cornerGoalKey = guide.cornerGoal;
     this.teamScreen = new TeamRoomScreen(document, { i18n: app.i18n });
     this.heroScreen = new HeroSelectScreen(document, { i18n: app.i18n });
     this.readyScreen = new ReadyRoomScreen(document, { i18n: app.i18n });

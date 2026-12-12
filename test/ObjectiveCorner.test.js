@@ -77,3 +77,18 @@ test('ObjectiveCornerWidget shows the level\'s line, follows the language, and h
   widget.sync({ cornerGoal: null });
   assert.equal(widget.el.hidden, true);
 });
+
+test('SnapshotStatus shows the level\'s corner goal only while the game is in play', async () => {
+  const { SnapshotStatus } = await import('../web/js/ui/hud/SnapshotStatus.js');
+  const { NetworkedSession } = await import('../web/js/net/NetworkedSession.js');
+  const { WeaponSpecs } = await import('../web/js/net/WeaponSpecs.js');
+  const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
+    specOf: id => WeaponSpecs.standard().get(id) });
+  status.cornerGoalKey = 'corner.ch2';
+  const view = new NetworkedSession({ you: 'p1', room: { t: 'room', code: 'AB2C', you: 'p1', level: 'ch2', state: 'lobby', players: [{ id: 'p1', name: 'Ann' }] } });
+  assert.equal(status.read(view).cornerGoal, null, 'the team room');
+  view.applySnapshot({ t: 'snapshot', tick: 1, time: 10, ack: -1, state: 'playing', wave: 1, kills: 0, players: [], enemies: [] });
+  assert.equal(status.read(view).cornerGoal, 'corner.ch2', 'in play');
+  view.applySnapshot({ t: 'snapshot', tick: 2, time: 20, ack: -1, state: 'victory', wave: 1, kills: 0, players: [], enemies: [] });
+  assert.equal(status.read(view).cornerGoal, null, 'the result screen');
+});
