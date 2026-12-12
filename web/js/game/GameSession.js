@@ -56,7 +56,11 @@ export class GameSession {
       ctx.events.on(EVENTS.START_REQUESTED, () => { if (this.state === 'lobby') this.startRequested = true; }),
       ctx.events.on(EVENTS.FIRE_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canAct(player)) player.weapons.current?.fire(ctx);
+        if (!this.canAct(player)) return;
+        const weapon = player.weapons.current;
+        if (!weapon) return;
+        const aiming = request.aiming === true && weapon.adsZoom > 0 && !weapon.reloading && !player.downed;
+        weapon.fire(ctx, { aiming });
       }),
       ctx.events.on(EVENTS.RELOAD_REQUESTED, request => {
         const player = this.playerById(request.ownerId);

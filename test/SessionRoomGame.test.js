@@ -14,6 +14,8 @@ import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { BotSeat } from '../web/js/bots/BotSeat.js';
 import { BotCommand } from '../web/js/bots/BotCommand.js';
+import { Rifle } from '../web/js/weapons/Rifle.js';
+import { Shotgun } from '../web/js/weapons/Shotgun.js';
 
 const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const STEP_MS = STEP_SECONDS * 1000;
@@ -101,6 +103,60 @@ function assertEveryMessageParses(...connections) {
     }
   }
 }
+
+test('the server grants aimed spread only to a standing player with a ready ADS weapon', t => {
+  const { host, guest, clock, games, room, run } = startTwoPlayerGame(t);
+  run(2);
+  const game = games[0];
+  const { session } = game;
+  const player = session.playerById(host.id);
+  const spreads = [];
+  const mode = { fire(shot) { spreads.push(shot.spread); return null; } };
+  const rifle = player.weapons.add(new Rifle(mode));
+  player.weapons.switchTo(0);
+
+  const fire = fields => {
+    run(3); // 0.1 seconds between shots, past the rifle cooldown
+    host.action('fire', clock.ms, fields);
+  };
+
+  fire({ aiming: true });
+  fire();
+  assert.deepEqual(spreads, [0.006, 0.012]);
+
+  const botPlayer = session.playerById(guest.id);
+  botPlayer.weapons.add(new Rifle(mode));
+  const bot = new BotSeat(botPlayer.controller, {
+    now: () => clock.ms,
+    input: message => game.input(room, guest.id, message),
+    action: message => game.action(room, guest.id, message),
+  });
+  const command = new BotCommand();
+  command.switchTo = 0;
+  command.secondary = true;
+  bot.send(command, STEP_SECONDS);
+  command.switchTo = null;
+  command.fire = true;
+  bot.send(command, STEP_SECONDS);
+  assert.deepEqual(spreads, [0.006, 0.012, 0.012], 'bots use hip spread even when using secondary');
+
+  player.downed = true;
+  fire({ aiming: true });
+  assert.equal(spreads.length, 4);
+  assert.equal(spreads.at(-1), 0.012, 'downed fire uses hip spread');
+  player.downed = false;
+  rifle.reload(session.context);
+  fire({ aiming: true });
+  assert.equal(spreads.length, 4, 'no shot while reloading');
+
+  const shotgun = new Shotgun(mode);
+  player.weapons.equip(shotgun);
+  fire({ aiming: true });
+  assert.equal(spreads.at(-1), shotgun.createShot().spread);
+  session.lose();
+  fire({ aiming: true });
+  assert.equal(spreads.length, 5, 'no shot when the session is over');
+});
 
 test('two players start ch2: they stand on their spawns and get 20 snapshots per second of game time', t => {
   const { host, guest, room, run } = startTwoPlayerGame(t);

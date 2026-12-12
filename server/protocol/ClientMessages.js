@@ -54,10 +54,10 @@ export function clientSchemas() {
   ];
 }
 
-/** `action` fields depend on `kind`: switch needs `index`, cycle needs `step` (±1), revive needs `holding`. */
+/** Action fields depend on `kind`; fire may carry an `aiming` flag, which defaults to hip fire. */
 export function actionSchema() {
   return new VariantSchema('action', 'kind', { seq: seq(), at: new NumberField() }, {
-    fire: {},
+    fire: { aiming: new BooleanField({ optional: true }) },
     reload: {},
     secondary: {},
     switch: { index: new IntegerField({ min: 0, max: 16 }) },

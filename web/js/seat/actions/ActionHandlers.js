@@ -65,6 +65,10 @@ export class FireAction extends AimedAction {
     super('fire', EVENTS.FIRE_REQUESTED);
   }
 
+  detail({ aiming }) {
+    return aiming === true ? { aiming: true } : {};
+  }
+
   handle(seat) {
     seat.rewind.run(seat.session.context.enemies, seat.message.at, seat.now, () => super.handle(seat));
   }
