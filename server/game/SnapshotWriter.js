@@ -242,7 +242,7 @@ export class SnapshotWriter {
    */
   stats(session) {
     if (session.state !== 'game-over' && session.state !== 'victory') return undefined;
-    return session.results;
+    return session.results.map(({ id, kills, revives, downs, weapon, grade, score }) => ({ id, kills, revives, downs, weapon, grade, score }));
   }
 
   /** Huang on the roof after the boss, { state, x, z, yaw, rise }; undefined when the objective has no Huang. */

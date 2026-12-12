@@ -1,4 +1,5 @@
 import { I18n } from '../../../i18n/I18n.js';
+import { GRADE_LETTERS } from '../../../game/stats/Grade.js';
 
 /**
  * The text of the per-player columns on the result screens (G66): one column per player with the
@@ -17,18 +18,24 @@ export class ResultColumns {
 
   /**
    * @param {{id: string, name: string, hero: string|null, you: boolean, kills: number, revives: number,
-   *   downs: number, weapon: string|null}[]} results  PlayerStatus.results
-   * @returns {{labels: string[], columns: {title: string, values: string[]}[]}|null}  null when there is
-   *   nobody to list (the screen then shows no table); `values` line up with `labels`
+   *   downs: number, weapon: string|null, grade?: string|null}[]} results  PlayerStatus.results
+   * @returns {{labels: string[], columns: {title: string, grade: string|null, gradeLabel: string, values: string[]}[]}|null}
+   *   null when there is nobody to list (the screen then shows no table); `values` line up with `labels`;
+   *   `grade` is the player's letter S-D (G124) or null when the row has none, `gradeLabel` its spoken text or ''
    */
   static build(results, i18n = I18n.default) {
     if (!Array.isArray(results) || results.length === 0) return null;
     return {
       labels: this.ROWS.map(([, key]) => i18n.t(key)),
-      columns: results.map(row => ({
-        title: this.title(row, results.length > 1, i18n),
-        values: this.ROWS.map(([field]) => this.value(field, row, i18n)),
-      })),
+      columns: results.map(row => {
+        const grade = GRADE_LETTERS.has(row.grade) ? row.grade : null;
+        return {
+          title: this.title(row, results.length > 1, i18n),
+          grade,
+          gradeLabel: grade ? i18n.t('result.gradeLabel', { grade }) : '',
+          values: this.ROWS.map(([field]) => this.value(field, row, i18n)),
+        };
+      }),
     };
   }
 

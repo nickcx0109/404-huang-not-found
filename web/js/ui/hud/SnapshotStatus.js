@@ -1,5 +1,6 @@
 import { PlayerStatus } from './PlayerStatus.js';
 import { PinnedTeammates } from './logic/PinnedTeammates.js';
+import { GRADE_LETTERS } from '../../game/stats/Grade.js';
 
 /**
  * PlayerStatus filled from a NetworkedSession instead of a GameSession, so every HUD widget
@@ -128,6 +129,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.results.length = 0;
     for (const row of rows) {
       this.results.push({ id: row.id, kills: row.kills, revives: row.revives, downs: row.downs, weapon: row.weapon ?? null,
+        grade: GRADE_LETTERS.has(row.grade) ? row.grade : null, score: Number.isFinite(row.score) ? row.score : null,
         name: PlayerStatus.nameOf({ name: view.nameOf(row.id), id: row.id }), hero: view.heroOf?.(row.id) ?? null,
         you: row.id === playerId });
     }

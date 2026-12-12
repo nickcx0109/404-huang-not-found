@@ -71,6 +71,8 @@
 .hud-result-row { display: flex; justify-content: space-between; gap: 1.5em; font: 1em/1.8 var(--type); }
 .hud-result-label { color: var(--bone); opacity: 0.7; }
 .hud-result-value { font-family: var(--num); letter-spacing: 0.06em; text-align: right; }
+.hud-grade { display: inline-block; margin: 0.2em 0 0.4em; font: bold 1.6em/1 var(--num); }
+.hud-grade[hidden] { display: none; }
 .hud-screen-action {
   cursor: pointer;
   color: var(--bone);

@@ -555,3 +555,23 @@ test('the next chapter goes on counting the run: kills and the result rows inclu
   run(1);
   assert.equal(host.snapshots.at(-1).kills, 3, 'the snapshot carries the whole run\'s kills');
 });
+
+test('the snapshots of a finished run carry each player\'s grade and score, and nothing graded before it (G124)', t => {
+  const { host, run, games } = startTwoPlayerGame(t);
+  run(5);
+  const [game] = games;
+  assert.equal(host.snapshots.at(-1).stats, undefined, 'nothing while playing');
+  game.session.context.events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'pistol', ammo: 5, reserve: 10, hit: null });
+  for (const player of game.session.context.players) {
+    player.damageable.takeDamage(new DamageInfo({ amount: 999, sourceId: 'z', targetId: player.id }));
+  }
+  run(2);
+  assert.equal(game.session.state, 'game-over');
+  const { stats } = host.snapshots.at(-1);
+  assert.equal(stats.length, 2);
+  for (const row of stats) {
+    assert.match(row.grade, /^[SABCD]$/);
+    assert.ok(Number.isInteger(row.score) && row.score >= 0 && row.score <= 100);
+    assert.equal('shots' in row, false, 'the counters stay on the server');
+  }
+});

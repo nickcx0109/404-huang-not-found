@@ -114,3 +114,22 @@ test('a session keeps a row per player and the rows add up to the kill total', (
   session.dispose();
   assert.equal(session.stats.players.size, 0, 'dispose lets go of the bus');
 });
+
+test('results gain a grade and score only once the run is won or lost (G124)', () => {
+  const won = fixture();
+  assert.equal(won.session.results.every(row => !('grade' in row) && !('score' in row)), true, 'playing');
+  won.ctx.events.emit(EVENTS.KILL_RECORDED, { killerId: 'a', weaponId: 'pistol', enemyId: 'z' });
+  assert.equal(won.session.win(), true);
+  assert.equal(won.session.state, 'victory');
+  const [a, b] = won.session.results;
+  assert.equal(a.kills, 1);
+  assert.match(a.grade, /^[SABCD]$/);
+  assert.ok(a.score > b.score, 'the killer scores above the idle player; both get the outcome points');
+  assert.equal(won.session.results.every(row => Number.isFinite(row.score)), true);
+  won.session.dispose();
+  const lost = fixture();
+  assert.equal(lost.session.lose(), true);
+  assert.equal(lost.session.state, 'game-over');
+  assert.equal(lost.session.results.every(row => /^[SABCD]$/.test(row.grade)), true);
+  lost.session.dispose();
+});
