@@ -44,10 +44,10 @@ export class Weapon {
     return { ammo: this.usesAmmo ? this.ammo : null, reserve: this.usesAmmo ? this.reserve : null };
   }
 
-  fire(ctx) {
+  fire(ctx, { aiming = false } = {}) {
     this.update(0, ctx);
     if (this.reloading || (this.usesAmmo && this.ammo === 0) || ctx.time + 1e-9 < this.nextFireAt) return false;
-    const shot = this.createShot(ctx);
+    const shot = this.createShot(ctx, aiming);
     if (this.friendlyFireBlocked(ctx, shot)) return false;
     if (this.usesAmmo) this.ammo--;
     this.nextFireAt = ctx.time + this.cooldownSeconds;
@@ -64,7 +64,7 @@ export class Weapon {
 
   teammateInPath(ctx, shot) {
     return this.usesAmmo && (ctx.teammateTargets?.blocks(shot, ctx, this.ownerId,
-      this.fireMode.spreadAt?.(ctx.time) ?? shot.spread) ?? false);
+      this.fireMode.spreadAt?.(ctx.time, shot.spread) ?? shot.spread) ?? false);
   }
 
   createShot(ctx) {
@@ -146,9 +146,14 @@ export class Weapon {
 
   /**
    * How much a right click zooms the view in through this weapon's scope (3 = three times), or null when it
-   * has none. Aiming down the scope is client view state (ScopeState), so this only says that it can.
+   * has none. The scope itself is client view state (AimState).
    */
   get scopeZoom() {
+    return null;
+  }
+
+  /** Mild zoom when aiming down the gun's sights, or null if it offers no ADS spread. */
+  get adsZoom() {
     return null;
   }
 

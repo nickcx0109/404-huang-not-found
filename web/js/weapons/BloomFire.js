@@ -1,8 +1,8 @@
 import { SpreadFire } from './SpreadFire.js';
 
 /**
- * Fire mode for a gun that gets less accurate the faster it is fired: the first shot goes exactly where
- * the view points, every shot adds a little spread (the bloom), and the bloom drains away while the
+ * Fire mode for a gun that gets less accurate the faster it is fired: every shot adds a little spread
+ * (the bloom) on top of its base spread, and the bloom drains away while the
  * trigger is left alone. It only picks the direction; SpreadFire does the offset and hitscan does the
  * rest, so walls, headshots and damage work as for any other gun. One instance belongs to one weapon.
  */
@@ -27,25 +27,21 @@ export class BloomFire {
   }
 
   fire(shot, ctx, ownerId, weaponId = null) {
-    this._drain(ctx.time);
+    this.bloom = this.spreadAt(ctx.time);
     this._shot.damage = shot.damage;
     this._shot.range = shot.range;
-    this._shot.spread = this.bloom;
+    this._shot.spread = (shot.spread ?? 0) + this.bloom;
     const hit = this._spread.fire(this._shot, ctx, ownerId, weaponId);
     this.bloom = Math.min(this.max, this.bloom + this.perShot);
     this._lastShotAt = ctx.time;
     return hit;
   }
 
-  _drain(time) {
-    this.bloom = this.spreadAt(time);
-  }
-
   /** The next shot's spread at this time, without changing the bloom clock. */
-  spreadAt(time) {
+  spreadAt(time, baseSpread = 0) {
     if (this._lastShotAt !== null && Number.isFinite(time)) {
-      return Math.max(0, this.bloom - this.drainPerSecond * Math.max(0, time - this._lastShotAt));
+      return baseSpread + Math.max(0, this.bloom - this.drainPerSecond * Math.max(0, time - this._lastShotAt));
     }
-    return this.bloom;
+    return baseSpread + this.bloom;
   }
 }

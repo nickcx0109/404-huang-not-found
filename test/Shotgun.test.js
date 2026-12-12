@@ -121,14 +121,14 @@ test('Shotgun spends one shell for nine independently occluded damage requests a
   assert.equal(damage.length, 9);
 });
 
-test('Rifle default strategy fires one pellet with prototype spread', () => {
+test('Rifle default strategy fires one pellet with hip spread', () => {
   const directions = [];
   const ctx = { time: 0, rng: () => 1, events: new EventBus(), enemies: [],
     collision: { raycast: (origin, direction) => { directions.push({ ...direction }); return Infinity; } },
     aim: { origin: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: -1 } } };
   assert.equal(new Rifle().fire(ctx), true);
   assert.equal(directions.length, 1);
-  assert.ok(Math.abs(directions[0].x / -directions[0].z - 0.006) < 1e-12);
+  assert.ok(Math.abs(directions[0].x / -directions[0].z - 0.012) < 1e-12);
 });
 
 test('WeaponHolder selects all three slots, keeps cooldown and finishes holstered shotgun reload', () => {
