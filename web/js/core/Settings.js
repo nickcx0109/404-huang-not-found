@@ -8,7 +8,8 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   invertY: false,
   aimMode: 'toggle',
   masterVolume: 1,
-  effectsVolume: 1,
+  /** Effects start lower than the music (G132): with the music at about 80% of a shot (G129), 60% sounds right. */
+  effectsVolume: 0.6,
   musicVolume: 1,
   quality: 'auto',
   /** AI teammates in a single-player run, 0..2 (G70). */
