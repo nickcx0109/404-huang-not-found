@@ -59,8 +59,7 @@
 - [~] **G116 多人（含 AI）移動回溯**（使用者 12/12 要求）：多人配 AI 時玩家會卡住、被拉回原位，查出原因並修好。（進行中：@nickcx0109，分支 fix/rubber-band）
 - [~] **G130 誤擊隊友要記次數、扣更多分**（使用者 12/12 要求）：G124 的評級加一個「誤擊隊友」次數（同一人 1 秒內連續打到同一位隊友算一次，火焰和爆炸不會灌水），結算畫面多一列顯示；扣分改成從總分扣：超過 2 次後每次扣 1 分，另外每 20 點傷害扣 1 分，最多扣 30 分。（進行中：@kyle614，分支 feat/friendly-fire-grade）
 - [~] **B53 舊電腦玩起來卡：用戶端負擔與連線穩定度**（使用者 12/12 要求）：先量基準（載入的檔案數與大小、draw call、三角面、每步模擬與每幀繪製的 CPU 時間、快照大小），檢查繪製、每幀運算、載入、連線四塊能省的地方，改完再量一次，前後數字寫進 `docs/tech/PERFORMANCE_PLAN.md`。不改玩法數值、不升級 Three.js、不加套件。（進行中：@kyle614，分支 perf/client-load）　**範圍調整（B53 原認領者已停工，使用者 12/12 指示）：B55（HTTP gzip 壓縮與條件快取（ETag／304））、B56（依章節載入場景模組（Props））、B57（首訪與回訪的載入量測） 已從本項拆出另行認領，本項不要重做；原本的已做成果（B11 品質分級、B11a 固定效能測試場景、B7 分塊合併）不動，其餘（繪製、每幀運算、快照大小、連線穩定度、`PERFORMANCE_PLAN.md` 前後數字）仍屬本項。**
-- [~] **B55 HTTP gzip 壓縮與條件快取（ETag／304）**（使用者 12/12 要求；原 B53 的一部分）：從 B53 拆出（「載入」那一塊）。現況（origin/main `5f96285e` 核對）：`server/http/StaticFiles.js` 沒有 `ETag`／`Last-Modified`／`304`，也沒有 gzip／brotli；`gameHttp.js` 只送 `Cache-Control: no-cache`，所以每次載入每個 `.js`／`.css`／`.json`／`.glb` 都整個重傳。改成：文字類回應依 `Accept-Encoding` 壓縮（可預先壓好並快取，影片、圖片這類已壓縮檔不再壓）、全部檔案加 `ETag`／`Last-Modified` 並回應 `If-None-Match`／`If-Modified-Since` 的 `304`，部署後仍要在下次載入拿到新版（不可改成長效快取）。不改玩法、不加套件（用 Node 內建 `zlib`）、`/health` 與影片 Range 行為不變。起點：`server/http/`（`StaticFiles`、`gameHttp.js`）、`tools/serve.mjs`、`docs/tech/NETWORK.md`「HTTP」。純邏輯要有 `test/`。前後數字由 B57 量，結果寫進 `docs/tech/PERFORMANCE_PLAN.md`。（進行中：@nickcx0109，分支 feat/http-cache-gzip）
-- [~] **B56 依章節載入場景模組（Props）**（使用者 12/12 要求；原 B53 的一部分）：從 B53 拆出（「載入」那一塊）。現況：`web/js/main.js` 一開頭就 `import` 全部五組 Props（`CommonProps`、`Ch1Props`、`Ch2Props`、`Ch3Props`、`Ch3AccessProps`）並全部註冊到 `PropFactory`，不管這次玩哪一章。改成只載入該章用得到的場景模組（加新類別或註冊表，不在既有類別加 `switch`），其他章節的模組不下載；章節要用到的 Props 沒有註冊時要有清楚的錯誤。不改玩法、不升級 Three.js；無 `play=1` 時三章畫面要與改前相同（用 `tools/art/shots.mjs`／`compare.mjs` 比對，每張 `same` 或 `noise`）。起點：`web/js/main.js`、`web/js/PropFactory.js`、`web/js/props/`、`docs/art/CHAPTER_FILES.md`。純邏輯要有 `test/`。（進行中：@nickcx0109，分支 feat/chapter-prop-loading）
+- [ ] **B58 第二章不要為了逃生車載整組第一章的道具**（B56 後續）：`escape_car` 的逃生車替身與車尾燈 extras 寫在 `Ch1Props`（`ch1/Vehicles.js`），所以 `ch2.json` 的 `propSets` 要列 `ch1`，第二章頁面仍會下載第一章的路面、營地、路邊道具等約 100 KB。把 `escape_car` 抽成自己的小組（新的 `PropSet`，登記進 `PropSetCatalog`，`ch1`、`ch2`、`mood` 的 `propSets` 都列它），第二章就不必再載 `ch1`；做完用 `node --test`（`test/LevelPropSets.test.js` 會檢查每關的 `propSets`）和 `tools/art/shots.mjs`／`compare.mjs`（三章每張 `same` 或 `noise`）驗證，並量模組數前後差。起點：`web/js/props/Ch1Props.js`、`web/js/props/ch1/Vehicles.js`、`web/js/props/PropSetCatalog.js`。
 - [~] **B57 首訪與回訪的載入量測**（使用者 12/12 要求；原 B53 的一部分）：從 B53 拆出（「載入」那一塊），量 B55、B56 的前後差。現況：只有 B11a 的 `tools/perf/bench.mjs`（幀時間），沒有任何量「載入多少」的工具。新增量測工具（例如 `tools/perf/load.mjs`）：用無頭瀏覽器各章節量首訪（清空快取）與回訪（有快取）的請求數、傳輸位元組與解壓後位元組、到 `window.__ready` 的時間，輸出可比對的 JSON／表格；回訪要能看出 `304` 比例。數字寫進 `docs/tech/PERFORMANCE_PLAN.md`（B55、B56 前後各一次）。不改遊戲程式碼。起點：`tools/perf/`、`docs/tech/PERFORMANCE_PLAN.md`。純邏輯（算表格、比對）要有 `test/`。（進行中：@nickcx0109，分支 test/load-metrics）
 - [~] **B47 被救起後有時滑鼠鎖不回來**（使用者 12/12 回報）：倒地被救起來之後，有時點畫面也鎖不住滑鼠，視角不能轉。（進行中：@big0527，分支 fix/revive-pointer-lock）
 
@@ -85,6 +84,7 @@
 
 ## 已完成
 
+- B55 HTTP gzip 壓縮與條件快取：`StaticFiles` 依 `Accept-Encoding` 回 gzip 文字檔（`Vary`、記憶體快取一次）、全部檔案加 `ETag`／`Last-Modified` 並回 `304`，影片 `Range`、`HEAD`、`/health`、動態頁、`no-store` 開發伺服器不變。實測 web／art 文字檔 4.29 MB → 1.27 MB，回訪 1,240 個檔案全部 `304`。PR #183
 - G132 音效預設 60%：`SETTINGS_DEFAULTS.effectsVolume` 從 1 改成 0.6，主音量和音樂維持 100%，是使用者搭配 G129 的音樂音量試出來的比例；已經存過設定的玩家不受影響。PR #182
 - B51 進章節後還在放主選單曲：`RunStart#menuMusic`（主選單 true，`ChapterStart`／`RetryStart` false）傳到 `installGameplay` 的 `menuInLobby`，選章、開場後、換樓層、重新開始時，畫面一出現就放關卡曲，不再等第一次點擊。瀏覽器實測重新開始後放 stage-1；從選單經開場進章節那條路沒有在瀏覽器走完。PR #181
 - G129 背景音樂調大聲：`tracks.json` 新增整體 `gain`（`MusicPlaylist` 乘到每首的音量上），設 1.74（+4.8 dB），音樂最大聲的片段約是手槍槍聲的 80%（振幅）；音量滑桿不變。瀏覽器確認增益有套上，沒有用耳朵聽。PR #180
@@ -345,3 +345,4 @@
 - G103 狙擊槍打 BOSS 一發扣最大血量 3%（`lethalHitShare` 0.01 → 0.03）。PR #167
 - G104 頂樓殭屍只從樓梯口上來：`ch3_roof.json` 只剩一個出生區 `roof_stairs`（樓梯間裡），`summonNearShare` 0.5 → 0，召喚和第二階段補的殭屍都從樓梯間的門走出來。PR #168
 - B54 過場影片、圖片與 `cutscene.css` 載入失敗或卡住時，每個檔案逾時自動重試（預設 3 次、每次 4 秒、間隔 0.3 秒，新 `logic/LoadRetry.js`、`MediaLoader.js`）；圖片或影片仍失敗就略過那一個（影片顯示原本的「無法播放」，圖片不顯示），CSS 失敗則整段略過回 `'error'` 讓遊戲繼續；跳過、被其他玩家結束或離開頁面（`pagehide`）時中止所有尚未完成的載入與重試等待。載入中（圖片卡住預載時）就顯示長按提示，可用既有長按空白鍵取消；多人只投票一次、由 server 決定何時離開。失敗的圖片不會在鏡頭掛載時再請求第四次，影片最終失敗會在 console 留一行診斷。字幕同步與多人投票不變。
+- B56 依章節載入場景模組（Props）：關卡檔 `propSets` ＋ `PropSetCatalog` 只載入該關用到的道具組，`main.js` 不再匯入全部；各關載入的 JS 模組 98 → 68～87 個。PR #186

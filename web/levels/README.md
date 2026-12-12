@@ -25,6 +25,7 @@ node tools/serve.mjs
   "title": "Skeleton test room", // 選填
   "palette": "default",        // 選填，氣氛區塊的名稱：palette.json 裡的，或 art/style/chapters/<名稱>.json；不寫就用 default
   "manifests": ["common", "ch2"], // 選填，這一關可以用哪幾份資產清單（art/manifest/<名稱>.json）裡的模型
+  "propSets": ["common", "ch2", "ch1"], // 選填，這一關要載入哪幾組灰盒替身（common、ch1、ch2、ch3、ch3_access）；不寫就全部載入
 
   "bounds": { "x": 0, "z": 0, "w": 30, "d": 30 },
 
@@ -300,7 +301,7 @@ App               把上面接起來；處理網址參數、走動模式與截�
 
 類別放在 `web/js/`，以具名 `export` 匯出，使用者明確 `import`。`index.html` 只載入一個 `type="module"` 入口 `js/main.js`，不再依賴 script tag 順序或全域命名空間。import map 將 `three` 與 `three/examples/jsm/` 固定到 CDN 的 **0.128.0**，GLB 使用 jsm `GLTFLoader`；不要升級版本，以免改變第二章打光與色彩。
 
-`main.js` 先註冊 `CommonProps`、`Ch1Props`、`Ch2Props`、`Ch3Props`，再執行 `App.boot()`。`PropSet` 共用道具建置與模型 extras 的註冊契約；`core/` 提供尚未接入玩法的事件、物件池和狀態機。沒有打包步驟，仍用 `node tools/serve.mjs` 啟動；`npm test` 執行不需瀏覽器的單元測試。詳細模組地圖與擴充方式見 [ARCHITECTURE.md](../../docs/tech/ARCHITECTURE.md)。
+`main.js` 只執行 `App.boot()`；道具組由 `App` 依關卡檔的 `propSets` 載入（`PropSetCatalog`）。`PropSet` 共用道具建置與模型 extras 的註冊契約；`core/` 提供尚未接入玩法的事件、物件池和狀態機。沒有打包步驟，仍用 `node tools/serve.mjs` 啟動；`npm test` 執行不需瀏覽器的單元測試。詳細模組地圖與擴充方式見 [ARCHITECTURE.md](../../docs/tech/ARCHITECTURE.md)。
 
 章節檔案和共用檔案的區分，看 [docs/art/CHAPTER_FILES.md](../../docs/art/CHAPTER_FILES.md)；怎麼做一個模型，看 [docs/art/ADDING_AN_ASSET.md](../../docs/art/ADDING_AN_ASSET.md)。
 

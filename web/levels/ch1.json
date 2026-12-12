@@ -4,6 +4,7 @@
   "title": "Chapter 1: find the car",
   "palette": "ch1",
   "manifests": ["common","ch1"],
+  "propSets": ["common", "ch1"],
 
   "bounds": {"x":45,"z":-96.5,"w":110,"d":220},
 

@@ -110,6 +110,8 @@ export class LevelData {
     this.palette = typeof raw.palette === 'string' ? raw.palette : null;
     /** Asset manifests (art/manifest/<name>.json) whose ready models this level may use. */
     this.manifests = LevelData._readManifests(raw, v);
+    /** Prop sets (web/js/props/PropSetCatalog.js) this level draws with; null = not stated, load all. */
+    this.propSets = LevelData._readPropSets(raw, v);
 
     this.colliders = LevelData._readColliders(raw, v);
     this._colliderById = new Map(this.colliders.map((c) => [c.id, c]));
@@ -402,6 +404,15 @@ export class LevelData {
     return v.array(raw, 'manifests', 'level', false).filter((name, i) => {
       const ok = typeof name === 'string' && NAME_PATTERN.test(name);
       if (!ok) v.error('manifests[' + i + ']', 'must be a manifest name such as "common" or "ch2"');
+      return ok;
+    });
+  }
+
+  static _readPropSets(raw, v) {
+    if (raw.propSets === undefined) return null;
+    return v.array(raw, 'propSets', 'level', false).filter((name, i) => {
+      const ok = typeof name === 'string' && NAME_PATTERN.test(name);
+      if (!ok) v.error('propSets[' + i + ']', 'must be a prop set id such as "common" or "ch2"');
       return ok;
     });
   }

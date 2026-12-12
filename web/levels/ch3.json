@@ -4,6 +4,7 @@
   "title": "Chapter 3: headquarters, ground floor",
   "palette": "ch3",
   "manifests": ["common","ch3"],
+  "propSets": ["common", "ch3"],
 
   "bounds": {"x":0,"z":-20,"w":33,"d":57},
 
