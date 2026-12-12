@@ -22,7 +22,6 @@
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [~] **C3b 多人模式開場過場**（使用者 12/12 要求）：選完角色後全隊先看該章開場過場，全部看完才開打；長按空白鍵是「投票跳過」，全部真人都投了才真的跳過，提示旁顯示誰已跳過。（進行中：@nickcx0109，分支 feat/online-opening）
-- [~] **G121 線上每一關開始不要再有「開始」畫面**（使用者 12/12 要求）：多人模式每一關（換層、換章）開始時還會出現「遊戲開始」、要按一下才進行的畫面；要像單機的 G108 一樣直接開始。起點：`web/js/play/OnlineMode.js`、G108 做的 `FirstInputTrigger`／左上角目標。（進行中：@kyle614，分支 feat/online-no-start-screen）
 - [ ] **C3c 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播下一章的過場；可沿用 C3b 的等待與投票跳過。（使用者 12/12 也回報：多人模式過關後沒播過場就直接進下一關。）
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
@@ -79,6 +78,7 @@
 ## 已完成
 
 - G120 換章時倒下的人等於被救起來：過關時倒地或死掉的人到下一章不再是滿血、東西全部重來，而是帶著原本的武器和子彈、以 `REVIVE_HEALTH`（40，和被救起來共用）站起來；站著的人維持原本血量（`TeamCarry.chapterArrival`）。線上和單機（玩家、AI 隊友）同一條規則；同一章裡換樓層不變。沒有在瀏覽器實際打完一章驗證。PR #172
+- G121 線上每一關開始不再有「遊戲開始」畫面：選完角色後的第一關、換層、換章都直接看到關卡，第一次按鍵或點擊（不含 Esc）就鎖滑鼠開打（`OnlineEntry`），左上角顯示目標；組隊、選角、結算、暫停選單不變。和 `feat/downed-help`（含 C3b）在 `OnlineMode._stateChanged` 同一行會衝突，解法寫在 PR 說明。PR #173
 - G122 拿掉遊戲中加入／請走 AI 隊友：單機暫停選單的「加入一位 AI 隊友」「請一位 AI 隊友離開」（G74）整個拿掉（請走再加回來會得到滿血的新 AI，等於讓 AI 一直復活）；AI 人數只在開始前的單人設定畫面選，G／T／V 指令和線上大廳的加減 AI 不動。沒有在瀏覽器實測。直接合進 main
 - B46 進遊戲時閃一幀大頭：不是重來沒清掉的模型，是 HUD 隊友欄的英雄頭像（SVG）在 `hud.css` 載入前沒有樣式、撐滿畫面一幀（跳過開場動畫載入第一章時最明顯）。新類別 `StyleGate` 讓 HUD 在 `hud.css`、`menu.css` 載入或失敗前先隱藏；說明在 KNOWN_ISSUES.md。
 - G111 拿掉「點一下畫面開始」：章節和樓層開頭不再有任何開始提示，新類別 `QuietStart`（不顯示字，只在 lobby 擋住「CLICK TO START」層並讓 CSS 藏起頂端的「點一下開始」）取代 `StartHint`；按任何鍵或點一下照舊抓滑鼠開始。

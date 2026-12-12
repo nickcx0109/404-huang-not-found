@@ -41,6 +41,8 @@ export class SnapshotStatus extends PlayerStatus {
     this.isHost = true;
     this.connection = 'open';
     this.notice = null;
+    /** The level's corner-goal language key (set by OnlineMode from the level's own objective data), or null. */
+    this.cornerGoalKey = null;
   }
 
   /** The level marker named by the snapshot's `focus` (cached), or the constructor's target when the snapshot has none. */
@@ -90,6 +92,7 @@ export class SnapshotStatus extends PlayerStatus {
     /** Seconds until zombies may come at the start of an online run (snapshot `grace`), 0 otherwise. */
     this.graceSeconds = Number.isFinite(latest?.grace) && latest.grace > 0 ? latest.grace : 0;
     this.canMove = view.canMove;
+    this.cornerGoal = view.canMove ? this.cornerGoalKey : null; // only in play, not over the rooms and screens
     this.goal = latest?.goal ?? 'SURVIVE THE WAVES';
     this.objective = latest?.objective ?? null;
     this.statusLine = latest?.line ?? null;
