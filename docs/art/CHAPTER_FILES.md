@@ -14,7 +14,7 @@
 | 用途 | 檔案 | 說明 |
 |---|---|---|
 | 關卡 | `web/levels/chN.json`（以及 `chN_*.json`） | 碰撞、道具、出生點、出怪區、markers、機位。格式見 [web/levels/README.md](../../web/levels/README.md) |
-| 灰盒替身 | `web/js/props/ChNProps.js` | 繼承 `PropSet`，在 `static builders` 列替身，在 `static extras`（或 getter）列模型上要加的燈。三章都由 `main.js` 匯入並註冊，不必改 HTML。第一章和第三章的替身依類別拆在 `web/js/props/ch1/`、`web/js/props/ch3/`，`Ch1Props.js` / `Ch3Props.js` 只留名字對照 |
+| 灰盒替身 | `web/js/props/ChNProps.js` | 繼承 `PropSet`，在 `static builders` 列替身，在 `static extras`（或 getter）列模型上要加的燈。關卡檔的 `propSets` 列出這一關用到的組（例如 `["common", "ch2", "ch1"]`），`App` 透過 `props/PropSetCatalog.js` 只載入那幾組，其他章的模組不會下載；新增整組時在 `PropSetCatalog.standard()` 加一行，並寫進用到它的關卡。第二章停的逃生車（`escape_car`）的燈在第一章那組，所以第二章也列 `ch1`（不會下載 `ch3`、`ch3_access`）。不必改 HTML。第一章和第三章的替身依類別拆在 `web/js/props/ch1/`、`web/js/props/ch3/`，`Ch1Props.js` / `Ch3Props.js` 只留名字對照 |
 | 氣氛 | `art/style/chapters/chN.json` | 這一章的 palette 區塊（霧、光、後製、重點色、灰盒顏色），以及這一章的資產顏色（`_assets.colors`） |
 | 資產清單 | `art/manifest/chN.json` | 這一章的規格卡 |
 | 資產腳本 | `art/blender/<id>.py` | `<id>` 是清單裡的資產 |
@@ -35,7 +35,7 @@
 
 | 檔案 | 為什麼是共用的 |
 |---|---|
-| `web/index.html`、`web/js/main.js` | import map 固定 Three.js 0.128.0；唯一模組入口負責註冊三章的 props，平常不需要動 |
+| `web/index.html`、`web/js/main.js` | import map 固定 Three.js 0.128.0；唯一模組入口，只啟動 `App`（props 由 `App` 按關卡載入），平常不需要動 |
 | `web/js/*.js`（`App`、`LevelData`、`SceneBuilder`、`PropFactory`、`ModelLibrary`、`ModelInstancer`、`StaticBatcher`、`Emitters`、`Palette`、`Atmosphere`、`PostFX`、`Flashlight`、`CollisionWorld`、`PathFinder`、`PlayerController`、`Hud`） | 引擎，三章都在用 |
 | `web/js/entities/`、`web/js/game/`、`web/js/core/`、`web/js/player/PlayerBody.js` | 玩法的共用介面：事件、傷害、生命週期、組合入口 |
 | `web/js/props/CommonProps.js` | 跨章共用的替身：車、卡車、路燈、圍欄、矮牆、大樓、路面 |

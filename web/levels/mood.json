@@ -3,6 +3,7 @@
   "name": "mood",
   "title": "Mood board: foggy mountain road",
   "palette": "mood",
+  "propSets": ["common", "ch1"],
 
   "bounds": { "x": 0, "z": -1, "w": 22, "d": 34 },
 

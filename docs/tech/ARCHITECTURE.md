@@ -10,7 +10,7 @@
 - `web/index.html` 只有一個模組入口 `js/main.js`。瀏覽器依 `import` 解析相依關係，不再依賴多個 script tag 的載入順序。
 - import map 的 `three` 指向 `https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js`；`three/examples/jsm/` 指向 `https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/`。`ModelLibrary` 使用 jsm `GLTFLoader`。
 - **Three.js 固定 0.128.0，不要升級**。新版的光照與色彩管理可能改變已調好的第二章。模組檔依然由 CDN 提供，首次載入需要網路；沒有打包或編譯步驟。
-- `main.js` 依序將 `CommonProps`、`Ch1Props`、`Ch2Props`、`Ch3Props` 註冊給 `PropFactory`，再呼叫 `App.boot()`。這是組合入口，不在各個道具模組匯入時偷偷註冊。
+- `main.js` 只呼叫 `App.boot()`。道具組（`CommonProps`、`Ch1Props`、`Ch2Props`、`Ch3Props`、`Ch3AccessProps`）由 `App` 在讀完關卡後，依關卡檔的 `propSets`，經 `PropSetCatalog` 動態 `import` 並註冊給 `PropFactory`，再建 `PropFactory`；沒列的組不會下載。關卡沒寫 `propSets` 時載入全部。要求的組不存在或載入失敗會丟出 `PropSetError`，畫面顯示是哪一關要哪一組。不在各個道具模組匯入時偷偷註冊。
 
 ## 模組地圖
 
@@ -55,7 +55,7 @@
 
 建置函式接收 `{ prop, size, factory }`，其中 `size` 是 `{ w, h, d }`，回傳以底部中心為原點的 `Object3D`（公尺、+Y 朝上、正面朝 -Z）。extras 接收同樣內容與 `object`，只在使用真實模型時補上子物件。顏色依然由工廠讀 palette，不能寫死色碼。
 
-只有新增「整組」道具模組時，才需要在 `main.js` 匯入新類別並加入 `registerWith(PropFactory)` 的清單。詳細流程見 [ADDING_AN_ASSET.md](../art/ADDING_AN_ASSET.md) 與 [CHAPTER_FILES.md](../art/CHAPTER_FILES.md)。
+只有新增「整組」道具模組時，才需要在 `PropSetCatalog.standard()` 加一行，並把它的 id 寫進用到它的關卡檔的 `propSets`。詳細流程見 [ADDING_AN_ASSET.md](../art/ADDING_AN_ASSET.md) 與 [CHAPTER_FILES.md](../art/CHAPTER_FILES.md)。
 
 ## 共用核心類別
 
