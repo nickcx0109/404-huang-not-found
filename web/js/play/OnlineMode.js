@@ -374,7 +374,7 @@ export class OnlineMode extends GameMode {
     }
     app.player.rooted = view.rooted;
     app.player.speedMultiplier = view.speed;
-    if (this.reconciler.placed && view.canMove) this._sendPose(false);
+    if (this.reconciler.placed && view.canMove && view.connection === 'open') this._sendPose(false);
     this.combat.update(dt);
     this.downedCamera.update(dt);
     this.downedHolster.update(dt);
@@ -531,6 +531,8 @@ export class OnlineMode extends GameMode {
   }
 
   _connection(state) {
+    this.netState = { state, time: Math.round(performance.now()) };
+    window.__lockLog?.note('netstate', { netEvent: state });
     if (this.left) return;
     if (state === 'reconnecting') {
       this.view.connection = 'reconnecting';
@@ -540,7 +542,9 @@ export class OnlineMode extends GameMode {
       this.view.notice = this.view.notice ?? 'connection-lost';
       this.screening.stop();
     }
-    if (this.view.connection !== 'open' && document.pointerLockElement) document.exitPointerLock();
+    // A dropped connection that is being re-opened keeps the mouse (input is held back meanwhile, see frame()):
+    // freeing it would leave the player at a silent unlocked screen. Only a connection that is gone frees it.
+    if (this.view.connection === 'lost' && document.pointerLockElement) document.exitPointerLock();
   }
 
   /** Sends the current pose: throttled every frame, or at once before an action. */
