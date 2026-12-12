@@ -28,7 +28,7 @@ test('going down lowers the eye and tips the view up towards the ceiling over th
   run(view, 0.3, true, look);
   const lying = view.pose(look);
   assert.ok(Math.abs(lying.drop - 1.4) < 1e-9);
-  assert.ok(Math.abs(lying.pitch - 57 * DEGREES) < 1e-9);
+  assert.ok(Math.abs(lying.pitch - 40 * DEGREES) < 1e-9);
   assert.ok(Math.abs(lying.roll - 9 * DEGREES) < 1e-9);
   assert.equal(lying.yaw, 0.5);
 });
@@ -44,7 +44,7 @@ test('while down the look stays within a small range of where the player fell', 
   assert.ok(Math.abs(look.pitch - (-0.1 - 8 * DEGREES)) < 1e-9);
   // The small pitch range nudges the view around the up-look.
   const pose = view.pose(look);
-  assert.ok(Math.abs(pose.pitch - (57 - 8) * DEGREES) < 1e-9);
+  assert.ok(Math.abs(pose.pitch - (40 - 8) * DEGREES) < 1e-9);
 });
 
 test('the default range still lets the player look around while down', () => {
@@ -101,4 +101,23 @@ test('going down again while still getting up holds the look where the player fe
   look.yaw = 2; // turned round after the revive
   run(view, 0.1, true, look);
   assert.equal(look.yaw, 2, 'the new fall is the new centre: the view does not snap back to the old one');
+});
+
+test('the whole pitch range shows on screen: no dead zone above the up-look', () => {
+  const view = new DownedView();
+  const look = { pitch: 0, yaw: 0 };
+  run(view, 1, true, look);
+  let last = null;
+  for (let degrees = -25; degrees <= 25; degrees += 5) {
+    const moved = { pitch: degrees * DEGREES, yaw: 0 };
+    view.limitLook(moved);
+    const pitch = view.pose(moved).pitch;
+    if (last !== null) assert.ok(pitch > last + 1e-9, 'each step of the mouse changes the view at ' + degrees);
+    last = pitch;
+  }
+});
+
+test('a pitch range wider than the camera cap leaves is cut back so it cannot have a dead zone', () => {
+  const view = new DownedView({ lookUp: 57, pitchRange: 25 });
+  assert.ok(Math.abs(view.pitchRange - 8 * DEGREES) < 1e-9);
 });

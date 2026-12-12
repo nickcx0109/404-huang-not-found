@@ -5,7 +5,9 @@ const DEGREES = Math.PI / 180;
 // capture, so the player can look around at least a quarter turn each way and a good way up and down.
 const DOWNED_YAW_RANGE = 90;
 const DOWNED_PITCH_RANGE = 25;
-const DOWNED_LOOK_UP = PLAYER_MAX_PITCH_DEGREES - 8;
+// The view lies at lookUp +- pitchRange, and the camera pitch is capped at PLAYER_MAX_PITCH_DEGREES: lookUp leaves
+// room for the whole pitchRange, so no part of the mouse's range is swallowed by the cap (a dead zone feels like a lost mouse).
+const DOWNED_LOOK_UP = PLAYER_MAX_PITCH_DEGREES - DOWNED_PITCH_RANGE;
 
 /**
  * How the local player's own view lies on the floor while downed: on going down the eye sinks to near
@@ -30,7 +32,8 @@ export class DownedView {
     this.lookUp = lookUp * DEGREES;
     this.roll = roll * DEGREES;
     this.yawRange = yawRange * DEGREES;
-    this.pitchRange = pitchRange * DEGREES;
+    // Never more than the cap leaves above lookUp, so every degree of the range shows on screen.
+    this.pitchRange = Math.min(pitchRange, Math.max(0, PLAYER_MAX_PITCH_DEGREES - lookUp)) * DEGREES;
     this.fall = fall;
     this.rise = rise;
     /** 0 standing, 1 lying; moves linearly, `amount` is the eased value. */

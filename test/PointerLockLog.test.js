@@ -81,3 +81,28 @@ test('a lost lock notes the keys and mouse buttons seen just before it', () => {
   assert.equal(win.count('keydown'), 0);
   assert.equal(doc.count('mousedown'), 0);
 });
+
+test('with traceExit every exitPointerLock call is logged with its caller and still reaches the browser', () => {
+  let exits = 0;
+  const original = function () { exits++; };
+  const doc = Object.assign(fakeTarget(), { pointerLockElement: {}, hidden: false, hasFocus: () => true, exitPointerLock: original });
+  const win = fakeTarget();
+  const log = new PointerLockLog(doc, win, () => ({ connection: 'reconnecting' }), { traceExit: true, now: () => 1, print: () => {} });
+  function releaseFromTheNetwork() { doc.exitPointerLock(); }
+  releaseFromTheNetwork();
+  assert.equal(exits, 1);
+  assert.equal(log.entries[0].type, 'exitPointerLock');
+  assert.equal(log.entries[0].connection, 'reconnecting');
+  assert.ok(log.entries[0].caller.some(line => line.includes('releaseFromTheNetwork')), 'the caller is named');
+  log.note('netstate', { netEvent: 'open' });
+  assert.deepEqual([log.entries[1].type, log.entries[1].netEvent], ['netstate', 'open']);
+  log.dispose();
+  assert.equal(doc.exitPointerLock, original, 'the original is restored');
+});
+
+test('without traceExit the document is left alone', () => {
+  const original = () => {};
+  const doc = Object.assign(fakeTarget(), { pointerLockElement: null, exitPointerLock: original });
+  new PointerLockLog(doc, fakeTarget(), () => ({}), { print: () => {} });
+  assert.equal(doc.exitPointerLock, original);
+});
