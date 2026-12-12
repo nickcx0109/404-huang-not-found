@@ -8,6 +8,7 @@ import { PauseMenu } from './pause/PauseMenu.js';
 import { PauseEntryList } from './pause/PauseEntryList.js';
 
 const ACTIVE_STATES = new Set(['playing', 'wave-break']);
+const CONTROL_TAGS = new Set(['button', 'input', 'select', 'textarea', 'a', 'label', 'summary']);
 
 /**
  * Offers local controls while the pointer is unlocked during an active run.
@@ -65,7 +66,19 @@ export class PauseHud extends HudWidget {
       screens[this.#router.current].focus(step);
     };
     doc.addEventListener('keydown', this.handleKey, true);
+    // The layer covers the canvas, so a click on its empty part must take the mouse back like the resume button.
+    this.el.addEventListener('click', event => {
+      if (this.#router.current === 'pause' && PauseHud.clickResumes(event.target, this.el)) this.#resume?.();
+    });
     this.retranslate();
+  }
+
+  /** True when a click on `target` (inside `root`) is not on a control of the menu, so it counts as 「resume」. */
+  static clickResumes(target, root) {
+    for (let node = target; node && node !== root; node = node.parentElement) {
+      if (CONTROL_TAGS.has(String(node.tagName ?? node.tag ?? '').toLowerCase())) return false;
+    }
+    return true;
   }
 
   bind(events) { this.exits.bind(events); }
@@ -113,6 +126,9 @@ export class PauseHud extends HudWidget {
   }
 
   get blocksStart() { return !this.el.hidden; }
+
+  /** True while this layer is on screen asking the player to take the mouse back. */
+  get offersResume() { return !this.el.hidden; }
 
   #refresh() {
     const hidden = !(this.#active && this.#unlocked);

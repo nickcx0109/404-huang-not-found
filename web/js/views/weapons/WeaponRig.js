@@ -183,8 +183,9 @@ export class WeaponRig {
    * @param {number} time seconds
    * @param {PlayerController} player  read for how the view is turning and moving
    * @param {boolean} flashlightOn
+   * @param {number} ads  share of the aimed pose, 0..1
    */
-  update(dt, time, player, flashlightOn) {
+  update(dt, time, player, flashlightOn, ads = 0) {
     const key = this.config.key;
     this.key.intensity = key.intensity + (flashlightOn ? key.flashlightBoost : 0);
     if (!this.view) return;
@@ -205,7 +206,13 @@ export class WeaponRig {
       this._lastYaw = player.yaw;
       this._lastPitch = player.pitch;
     }
-    this.view.update(dt, time, motion);
+    const { hold, ads: sightPose } = this.view.constructor;
+    if (sightPose) {
+      const { lerp } = THREE.MathUtils;
+      this.holder.position.set(...hold.position.map((value, axis) => lerp(value, sightPose.position[axis], ads)));
+      this.holder.rotation.set(...hold.rotation.map((value, axis) => lerp(value, sightPose.rotation[axis], ads)));
+    }
+    this.view.update(dt, time, motion, ads);
     this._updateFlash(dt);
   }
 

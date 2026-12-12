@@ -1,4 +1,5 @@
 import { ShotAudio } from './ShotAudio.js';
+import { ScreenText } from './ScreenText.js';
 
 /**
  * One shot of a cutscene: something drawn on the stage for a while.
@@ -55,6 +56,7 @@ export class Shot {
   mount(stage, { immediate = false } = {}) {
     this.root = this.build();
     this.root.classList.add('cs-shot');
+    if (this.spec.onScreen) this.root.append(ScreenText.element(this.spec.onScreen));
     if (this.audio.failed) this.root.append(this.#audioWarning());
     stage.append(this.root);
     this.update(0);

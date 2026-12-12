@@ -9,7 +9,7 @@ export class DamageInfo {
     this.kind = kind;
     /** Id of the weapon that dealt it (e.g. 'katana'), or null for things that are not a weapon's hit. */
     this.weaponId = weaponId;
-    /** True for area damage from a player (grenade, fire) that also hurts that player and teammates. */
+    /** Area damage may hit its source's own body, either team, and persist after its source goes down. */
     this.friendlyFire = Boolean(friendlyFire);
     /** True when the amount is final: the session's damage rules (headshot) leave it as it is. */
     this.fixed = Boolean(fixed);

@@ -171,7 +171,7 @@ export class FuelField {
 
   /**
    * A bullet hit this barrel (FuelBarrelTargets): it blows up, on the ground or on a back alike.
-   * Hits on a carrier (a zombie's claws) never come here. The blast is credited to the carrier, else the shooter.
+   * Hits on the carrier's body never come here. The shooter is the source of the blast damage.
    */
   shoot(barrel, shooterId, ctx) {
     return this.explode(barrel, ctx, shooterId);
@@ -187,7 +187,7 @@ export class FuelField {
     this._destroyed.add(barrel.id);
     const { blastDamage, blastEdgeDamage, blastRadius } = this.rules;
     ctx.events.emit(EVENTS.FUEL_DESTROYED, { ownerId, barrelId: barrel.id, usable: this.usable, required: this.required });
-    damageInRadius(ctx, { centre, radius: blastRadius, sourceId: ownerId, kind: 'explosion',
+    damageInRadius(ctx, { centre, radius: blastRadius, sourceId: shooterId ?? ownerId, kind: 'explosion',
       damageAt: fraction => blastDamage + (blastEdgeDamage - blastDamage) * fraction });
     ctx.events.emit(EVENTS.EXPLODED, { kind: 'fuel', x: centre.x, y: centre.y, z: centre.z, radius: blastRadius, ownerId });
     return true;

@@ -34,6 +34,7 @@ export class LocalSeatLink {
     // levelFlow is null: an AI never sends `interact`, and the exit is the person's to take.
     this.actions.dispatch({
       session: this.session, levelFlow: null, playerId: id, controller, message, now: this._now(), rewind: LocalSeatLink.PRESENT,
+      isBot: true,
     });
   }
 

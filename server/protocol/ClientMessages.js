@@ -33,6 +33,10 @@ export function clientSchemas() {
     new MessageSchema('leave'),
     new MessageSchema('start'),
     new MessageSchema('pick', { hero: new ChoiceField(HERO_IDS) }),
+    new MessageSchema('hover', { hero: new ChoiceField(HERO_IDS) }),
+    new MessageSchema('unpick'),
+    new MessageSchema('skip'),
+    new MessageSchema('watched'),
     new MessageSchema('regroup'),
     new MessageSchema('ready', { ready: new BooleanField() }),
     new MessageSchema('add-bot'),
@@ -50,10 +54,11 @@ export function clientSchemas() {
   ];
 }
 
-/** `action` fields depend on `kind`: switch needs `index`, cycle needs `step` (±1), revive needs `holding`. */
+/** Action fields depend on `kind`; fire may carry an `aiming` flag, which defaults to hip fire. */
 export function actionSchema() {
   return new VariantSchema('action', 'kind', { seq: seq(), at: new NumberField() }, {
-    fire: {},
+    fire: { aiming: new BooleanField({ optional: true }) },
+    help: {},
     reload: {},
     secondary: {},
     switch: { index: new IntegerField({ min: 0, max: 16 }) },

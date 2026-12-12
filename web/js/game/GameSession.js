@@ -1,8 +1,10 @@
 import { ReviveInteraction } from '../pickups/ReviveInteraction.js';
+import { DownedHelp } from './DownedHelp.js';
 import { LineOfSight } from '../pickups/LineOfSight.js';
 import { StateMachine } from '../core/StateMachine.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
 import { DamagePipeline, HeadshotRule } from '../entities/DamagePipeline.js';
+import { FriendlyFireRule } from '../entities/FriendlyFireRule.js';
 import { LobbyState } from './states/LobbyState.js';
 import { PlayingState } from './states/PlayingState.js';
 import { WaveBreakState } from './states/WaveBreakState.js';
@@ -13,6 +15,8 @@ import { EndlessObjective } from './objectives/EndlessObjective.js';
 import { HitReactionSystem } from '../enemies/HitReactionSystem.js';
 import { AutoReload } from '../weapons/AutoReload.js';
 import { MatchStats } from './stats/MatchStats.js';
+
+const friendlyFire = new FriendlyFireRule();
 
 export class GameSession {
   constructor(ctx, { factory, director, breakSeconds = 8,
@@ -31,6 +35,7 @@ export class GameSession {
     this.pickups = pickups;
     const sight = new LineOfSight(ctx.collision);
     this.revives = new ReviveInteraction(ctx.players, { canReach: (rescuer, downed) => sight.clear(rescuer, downed), events: ctx.events });
+    const downedHelp = new DownedHelp(this);
     /** How this level is won (an Objective); the default never wins. */
     this.objective = objective;
     this.damagePipeline = damagePipeline;
@@ -51,9 +56,14 @@ export class GameSession {
     this.machine = new StateMachine(ctx);
     this._subscriptions = [
       ctx.events.on(EVENTS.START_REQUESTED, () => { if (this.state === 'lobby') this.startRequested = true; }),
+      ctx.events.on(EVENTS.HELP_REQUESTED, ({ ownerId }) => downedHelp.request(ownerId)),
       ctx.events.on(EVENTS.FIRE_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canAct(player)) player.weapons.current?.fire(ctx);
+        if (!this.canAct(player)) return;
+        const weapon = player.weapons.current;
+        if (!weapon) return;
+        const aiming = request.aiming === true && weapon.adsZoom > 0 && !weapon.reloading && !player.downed;
+        weapon.fire(ctx, { aiming });
       }),
       ctx.events.on(EVENTS.RELOAD_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
@@ -278,14 +288,14 @@ export class GameSession {
     const targetPlayer = this.playerById(info.targetId);
     const sourceEnemy = ctx.enemies.find(enemy => enemy.id === info.sourceId && enemy.active);
     const targetEnemy = ctx.enemies.find(enemy => enemy.id === info.targetId && enemy.active);
-    // Area effects marked friendlyFire can hit either team, including a blast triggered by the source's death
-    // and a grenade or fire whose thrower has gone down since.
-    const target = sourcePlayer && (sourcePlayer.damageable.alive || info.friendlyFire) && targetEnemy ? targetEnemy :
-      sourcePlayer && info.friendlyFire && targetPlayer ? targetPlayer :
-      sourceEnemy && info.friendlyFire ? (targetPlayer || targetEnemy) :
-      sourceEnemy?.damageable.alive && (targetPlayer || (targetEnemy === sourceEnemy && targetEnemy));
-    if (!target) return 0;
-    return target.damageable.takeDamage(this.damagePipeline.apply(info));
+    const source = sourcePlayer || sourceEnemy;
+    const target = targetPlayer || targetEnemy;
+    if (!source || !target?.damageable.alive) return 0;
+    // Area effects can outlive their source, and are the only player attacks that can hit their owner.
+    if (!info.friendlyFire && (!source.damageable.alive || sourcePlayer === target ||
+        (sourceEnemy && targetEnemy && sourceEnemy !== targetEnemy))) return 0;
+    const damage = sourcePlayer && targetPlayer && sourcePlayer !== targetPlayer ? friendlyFire.handle(info) : info;
+    return target.damageable.takeDamage(this.damagePipeline.apply(damage));
   }
 
   recordDeath({ entity, info }) {

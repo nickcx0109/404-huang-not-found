@@ -28,9 +28,8 @@ import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
 import { BoardingStand } from './BoardingStand.js';
 import { Objectives } from '../game/objectives/Objectives.js';
 import { PlayerCombat } from '../player/PlayerCombat.js';
-import { ScopeState } from '../weapons/ScopeState.js';
+import { AimState } from '../weapons/AimState.js';
 import { ScopeView } from '../views/ScopeView.js';
-import { RecoilKick } from '../player/RecoilKick.js';
 import { StaminaCues } from '../player/StaminaCues.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
@@ -54,6 +53,7 @@ import { installAudio } from '../audio/installAudio.js';
 import { NeverPausePolicy } from '../audio/NeverPausePolicy.js';
 import { RemoteEnemyViews } from './RemoteEnemyViews.js';
 import { RemotePlayerViews } from './RemotePlayerViews.js';
+import { OnlineScreening } from './OnlineScreening.js';
 
 /** Error codes after which the team room is back to waiting for start (NETWORK.md). */
 const START_REFUSALS = new Set(['start-failed', 'not-host']);
@@ -81,12 +81,13 @@ export class OnlineMode extends GameMode {
   /**
    * @param {App} app
    * @param {{client: NetClient, room: object, onLeave: (notice?: string) => void,
-   *   onRoom?: (room: object) => void, onRenamed?: (room: object) => void,
+   *   initialLook?: {yaw: number, pitch: number},
+   *   onRoom?: (room: object) => void, onRenamed?: (room: object, look: object|null) => void,
    *   onLevel?: (room: object) => void, onRegroup?: (room: object) => void}} options  `onRenamed`
    *   builds a new OnlineMode on the same client when the server gives this page another player id
    *   (a rejoin into a different slot); `onRegroup` does the same when the team regroups after a lost game
    */
-  constructor(app, { client, room, onLeave, onRoom = null, onRenamed = null, onLevel = null, onRegroup = null }) {
+  constructor(app, { client, room, onLeave, initialLook = null, onRoom = null, onRenamed = null, onLevel = null, onRegroup = null }) {
     super();
     this.app = app;
     this.client = client;
@@ -112,8 +113,11 @@ export class OnlineMode extends GameMode {
     const now = () => performance.now() / 1000;
     this.now = now;
     this.view = new NetworkedSession({ you: id, room });
+    /** The chapter's opening, while the room watches it. */
+    this.screening = new OnlineScreening({ client, i18n: app.i18n });
     this.buffer = new SnapshotBuffer({ delay: 100 });
     this.reconciler = new PoseReconciler({ threshold: 1 });
+    this.awaitingInitialAim = initialLook === null;
     this.cadence = new FireCadence();
     this.specs = WeaponSpecs.standard();
     this.loadout = new RemoteLoadout(this.specs);
@@ -126,6 +130,10 @@ export class OnlineMode extends GameMode {
     player.speedMultiplier = 1;
     const spawns = app.level.spawns.players;
     player.spawnAt(spawns[Math.min(NetworkedSession.slotOf(id), spawns.length - 1)]);
+    if (initialLook) {
+      player.setLook(initialLook.yaw, initialLook.pitch);
+      player._syncCamera();
+    }
     app.game = null;
 
     const mode = this;
@@ -133,14 +141,17 @@ export class OnlineMode extends GameMode {
     this.ctx = {
       events,
       aim: { origin: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: -1 } },
-      players: [{ id, weapons: this.loadout }],
+      players: [{ id, weapons: this.loadout, get downed() { return mode.view.local?.downed; } }],
       session: { disposed: false, revives: { hold: (ownerId, holding) => mode.forwarder?.revive(holding) } },
       get time() { return now(); },
     };
 
     /** What the server's events about our own weapon change in the prediction, by event name. */
     this._ownHandlers = new Map([
-      [EVENTS.WEAPON_FIRED, (detail, time) => this.cadence.confirm(time)],
+      [EVENTS.WEAPON_FIRED, (detail, time) => {
+        if (this.specs.get(detail.weaponId).windupSeconds > 0) this.loadout.finishWindup(detail.weaponId);
+        else this.cadence.confirm(time);
+      }],
       [EVENTS.WEAPON_RELOAD_STARTED, (detail, time) => this.loadout.startReload(detail.weaponId, detail.duration, time)],
       [EVENTS.WEAPON_RELOADED, detail => this.loadout.finishReload(detail.weaponId)],
     ]);
@@ -149,12 +160,14 @@ export class OnlineMode extends GameMode {
       onOwnEvent: (name, detail) => this._ownEvent(name, detail),
     });
     this.swingHits = new OnlineSwingHits(events, id);
+    const aim = new AimState({ events, ownerId: id, loadout: this.loadout,
+      canAct: () => this.view.canAct, aimMode: () => app.settings?.get('aimMode') });
     this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
-      view: this.view, now, beforeAction: () => this._sendPose(true) });
-    const recoil = new ViewKicks(RecoilKick.standard(events, id), new HitShake(events, id));
-    const scope = new ScopeState({ events, ownerId: id, loadout: this.loadout, canAct: () => this.view.canAct });
-    const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: player, weaponView: () => app.overlay });
-    this.combat = new PlayerCombat(player, app.camera, this.ctx, id, recoil, scopeView);
+      view: this.view, now, beforeAction: () => this._sendPose(true),
+      onSwitch: () => { if (aim.aimedWeapon) aim.cancel(); } });
+    const viewKicks = new ViewKicks(new HitShake(events, id));
+    const scopeView = new ScopeView({ scope: aim, camera: app.camera, doc: document, controller: player, weaponView: () => app.overlay });
+    this.combat = new PlayerCombat(player, app.camera, this.ctx, id, viewKicks, scopeView);
     app.combat = this.combat;
 
     // Views.
@@ -198,7 +211,7 @@ export class OnlineMode extends GameMode {
         && this.view.room?.players.some(p => p.id === ownerId && !p.away)
         ? this.view.sampled?.players.find(p => p.id === ownerId) ?? null : null,
       teammates: () => this.view.connection === 'open' ? this.view.sampled?.players ?? [] : [],
-      music: { level: app.level.name, state: () => this.view.state,
+      music: { level: app.level.name, state: () => this.view.state, cutscene: () => this.screening.running,
         down: () => { const me = this.view.local; return Boolean(me && (me.downed || !me.alive)); } } });
     app.gameViews = [];
     this.staminaCues = new StaminaCues(player, events, id);
@@ -238,6 +251,8 @@ export class OnlineMode extends GameMode {
     this.teamScreen.onRemoveBot(id => this.removeBot(id));
     this.teamScreen.onSkill(skill => this.setBotSkill(skill));
     this.heroScreen.onPick(hero => this.pickHero(hero));
+    this.heroScreen.onUnpick(() => this.unpickHero());
+    this.heroScreen.onWant(hero => this.client.hover(hero));
     this.heroScreen.onForce(() => this.startGame());
     this.heroScreen.onLeave(() => this.leave());
     this.readyScreen.onReady(ready => this.setReady(ready));
@@ -270,6 +285,8 @@ export class OnlineMode extends GameMode {
       events.on(EVENTS.MENU_REQUESTED, () => this.leave()),
     ];
     if (app.options.debug) this._installDebug();
+    // A page that comes back to a team in the middle of the opening watches it too.
+    this.screening.sync(room);
   }
 
   get canMove() {
@@ -317,6 +334,12 @@ export class OnlineMode extends GameMode {
   pickHero(hero) {
     this.view.notice = null;
     this.client.pick(hero);
+  }
+
+  /** The player pressed their own hero again: give it back. */
+  unpickHero() {
+    this.view.notice = null;
+    this.client.unpick();
   }
 
   /**
@@ -413,8 +436,8 @@ export class OnlineMode extends GameMode {
       return;
     }
     // The game began (maybe started by a teammate). Before the player's first key or click no panel is shown
-    // (OnlineEntry takes the mouse); after it, a released mouse opens the pause menu.
-    this.hud.setStartVisible(this.entry.entered && !app.player.locked);
+    // (OnlineEntry takes the mouse); after it, a released mouse opens the pause menu. Never over a cutscene.
+    this.hud.setStartVisible(state !== 'cutscene' && this.entry.entered && !app.player.locked);
   }
 
   /**
@@ -450,9 +473,11 @@ export class OnlineMode extends GameMode {
       player.z += offset.z;
       player.velocityX = 0;
       player.velocityZ = 0;
-      if (offset.first) {
-        player.yaw = me.yaw;
-        player.pitch = me.pitch;
+      // Only a fresh mode waiting at its spawn takes the server's aim. A reconnect
+      // resets positional placement, and the last acknowledged angles can lag behind.
+      if (offset.first && this.awaitingInitialAim) {
+        if (!player.locked) player.setLook(me.yaw, me.pitch);
+        this.awaitingInitialAim = false;
       }
       player._syncCamera();
       this.inputs.reset();
@@ -479,6 +504,7 @@ export class OnlineMode extends GameMode {
       return;
     }
     const renamed = this.view.applyRoom(room);
+    this.screening.sync(room);
     if (!this.view.latest) this.playerViews.setRoster(room.players);
     if (this.view.connection === 'reconnecting') {
       // Back in the seat after a dropped connection: the server restarted our input acks and
@@ -492,7 +518,8 @@ export class OnlineMode extends GameMode {
       // Everything here was built for the old id (HUD, sounds, recoil, combat): hand the client,
       // still in the team, to a fresh mode instead of patching each part.
       this.handedOff = true;
-      this.onRenamed(room);
+      const { yaw, pitch } = this.app.player;
+      this.onRenamed(room, this.awaitingInitialAim ? null : { yaw, pitch });
     }
   }
 
@@ -507,6 +534,7 @@ export class OnlineMode extends GameMode {
       // The automatic rejoin was refused (the room is gone or the game went on without us).
       this.view.connection = 'lost';
       this.view.notice = code;
+      this.screening.stop();
       this.client.disconnect();
       return;
     }
@@ -522,6 +550,7 @@ export class OnlineMode extends GameMode {
     } else if (state === 'closed' && this.view.connection !== 'lost') {
       this.view.connection = 'lost';
       this.view.notice = this.view.notice ?? 'connection-lost';
+      this.screening.stop();
     }
     if (this.view.connection !== 'open' && document.pointerLockElement) document.exitPointerLock();
   }
@@ -558,8 +587,7 @@ export class OnlineMode extends GameMode {
         const player = this.app.player;
         const dx = x - player.x;
         const dz = z - player.z;
-        player.yaw = Math.atan2(-dx, -dz);
-        player.pitch = Math.atan2(y - player.options.eyeHeight, Math.hypot(dx, dz));
+        player.setLook(Math.atan2(-dx, -dz), Math.atan2(y - player.options.eyeHeight, Math.hypot(dx, dz)));
         player._syncCamera();
         this.combat.updateAim();
       },
@@ -584,6 +612,7 @@ export class OnlineMode extends GameMode {
       else this.client.leave();
     }
     this.ctx.session.disposed = true;
+    this.screening.stop();
     for (const unsubscribe of this._unsubscribe) unsubscribe();
     this.flowMirror?.dispose();
     this.app.events.emit(EVENTS.PROMPT_CHANGED, { id: 'online-level-flow', text: null });

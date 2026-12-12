@@ -4,7 +4,7 @@ import { EVENTS } from '../game/events.js';
  * Online, the player's requests (PlayerCombat emits *_REQUESTED on the bus, as in single
  * player) become `action` messages instead of reaching a local GameSession.
  *
- * Firing is paced by FireCadence. A shot of a predicted weapon (guns, melee) is also played at
+ * Instant attacks are paced by FireCadence. A shot of a predicted weapon is also played at
  * once: a local weapon.fired with `hit: null` drives the gun sound, muzzle flash, recoil and the
  * first-person animation without waiting for the server. Damage and kills still come only from
  * the server's events.
@@ -21,8 +21,9 @@ export class ActionForwarder {
    * @param {() => number} options.now  client seconds
    * @param {(kind: string) => void} [options.beforeAction]  called just before an action is sent; the
    *   server aims shots and pickups from the last pose it received, so OnlineMode sends the pose here
+   * @param {() => void} [options.onSwitch]  called after sending a request to change slots
    */
-  constructor({ events, client, ownerId, loadout, cadence, view, now, beforeAction = () => {} }) {
+  constructor({ events, client, ownerId, loadout, cadence, view, now, beforeAction = () => {}, onSwitch = () => {} }) {
     this.beforeAction = beforeAction;
     this.events = events;
     this.client = client;
@@ -37,26 +38,36 @@ export class ActionForwarder {
     };
     const simple = kind => mine(() => this._send(kind));
     this._unsubscribe = [
-      events.on(EVENTS.FIRE_REQUESTED, mine(() => this.fire())),
+      events.on(EVENTS.FIRE_REQUESTED, mine(({ aiming }) => this.fire(aiming))),
+      events.on(EVENTS.HELP_REQUESTED, mine(() => this.client.action('help'))),
       events.on(EVENTS.RELOAD_REQUESTED, simple('reload')),
       events.on(EVENTS.SECONDARY_REQUESTED, simple('secondary')),
       events.on(EVENTS.PICKUP_REQUESTED, simple('pickup')),
       events.on(EVENTS.OBJECTIVE_REQUESTED, simple('board')),
       // G (SquadOrderKey): follow me / hold here for the room's AI teammates (G79); the server decides.
       events.on(EVENTS.SQUAD_ORDER_REQUESTED, simple('order')),
-      events.on(EVENTS.SWITCH_REQUESTED, mine(({ index }) => this._send('switch', { index }))),
-      events.on(EVENTS.CYCLE_REQUESTED, mine(({ step }) => this._send('cycle', { step }))),
+      events.on(EVENTS.SWITCH_REQUESTED, mine(({ index }) => {
+        const slots = this.view.local?.slots;
+        if (this._send('switch', { index }) && index !== loadout.index && (!slots || slots[index]?.id)) onSwitch();
+      })),
+      events.on(EVENTS.CYCLE_REQUESTED, mine(({ step }) => {
+        if (this._send('cycle', { step })) onSwitch();
+      })),
     ];
   }
 
   /** One trigger pull, or one more shot of a held automatic weapon. */
-  fire() {
+  fire(aiming = false) {
     const weapon = this.loadout.current;
     if (!weapon || !this.view.canAct) return false;
+    // The server decides whether a new wind-up is allowed, including after a cancellation.
+    if (weapon.windupSeconds > 0) return this._send('fire');
     const now = this.now();
     if (!this.cadence.tryFire(now, weapon, { ammo: this.view.ammo, reloading: weapon.reloading })) return false;
+    // Send the aim for this shot before the predicted shot event kicks the aim for the next one.
     this.beforeAction('fire');
-    if (!this.client.action('fire')) {
+    const extra = aiming === true && weapon.adsZoom > 0 ? { aiming: true } : undefined;
+    if (!this.client.action('fire', extra)) {
       this.cadence.pending.pop();
       return false;
     }

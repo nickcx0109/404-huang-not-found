@@ -13,7 +13,10 @@ import { ChapterProgression } from '../web/js/level/ChapterProgression.js';
 import { ChapterCatalog } from '../web/js/level/ChapterCatalog.js';
 import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { REVIVE_HEALTH } from '../web/js/pickups/ReviveInteraction.js';
+import { BotSeat } from '../web/js/bots/BotSeat.js';
+import { BotCommand } from '../web/js/bots/BotCommand.js';
 import { Rifle } from '../web/js/weapons/Rifle.js';
+import { Shotgun } from '../web/js/weapons/Shotgun.js';
 
 const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
 const STEP_MS = STEP_SECONDS * 1000;
@@ -102,6 +105,86 @@ function assertEveryMessageParses(...connections) {
   }
 }
 
+test('only a downed player can broadcast help from their server position', t => {
+  const { host, guest, games, run } = startTwoPlayerGame(t);
+  run(2);
+  const { session } = games[0];
+  const player = session.playerById(host.id);
+  const shouts = browser => browser.connection.ofType('event').filter(event => event.name === EVENTS.PLAYER_SHOUTED_HELP);
+
+  host.action('help', 0);
+  assert.equal(shouts(guest).length, 0, 'standing requests are ignored');
+  player.damageable.takeDamage(new DamageInfo({ sourceId: 'zombie', targetId: host.id, amount: 100 }));
+  guest.action('help', 0, { ownerId: host.id });
+  assert.equal(shouts(guest).length, 0, 'the guest cannot impersonate the downed host');
+
+  host.action('help', 0, { ownerId: guest.id, x: 999, z: 999 });
+  const shout = { t: 'event', name: EVENTS.PLAYER_SHOUTED_HELP, detail: {
+    ownerId: host.id,
+    x: Number(player.position.x.toFixed(2)),
+    z: Number(player.position.z.toFixed(2)),
+  } };
+  assert.deepEqual(shouts(host), [shout]);
+  assert.deepEqual(shouts(guest), [shout]);
+  host.action('help', 1e9);
+  assert.deepEqual(shouts(guest), [shout], 'a forged timestamp cannot skip the cooldown');
+  assertEveryMessageParses(host.connection, guest.connection);
+});
+
+test('the server grants aimed spread only to a standing player with a ready ADS weapon', t => {
+  const { host, guest, clock, games, room, run } = startTwoPlayerGame(t);
+  run(2);
+  const game = games[0];
+  const { session } = game;
+  const player = session.playerById(host.id);
+  const spreads = [];
+  const mode = { fire(shot) { spreads.push(shot.spread); return null; } };
+  const rifle = player.weapons.add(new Rifle(mode));
+  player.weapons.switchTo(0);
+
+  const fire = fields => {
+    run(3); // 0.1 seconds between shots, past the rifle cooldown
+    host.action('fire', clock.ms, fields);
+  };
+
+  fire({ aiming: true });
+  fire();
+  assert.deepEqual(spreads, [0.006, 0.012]);
+
+  const botPlayer = session.playerById(guest.id);
+  botPlayer.weapons.add(new Rifle(mode));
+  const bot = new BotSeat(botPlayer.controller, {
+    now: () => clock.ms,
+    input: message => game.input(room, guest.id, message),
+    action: message => game.action(room, guest.id, message),
+  });
+  const command = new BotCommand();
+  command.switchTo = 0;
+  command.secondary = true;
+  bot.send(command, STEP_SECONDS);
+  command.switchTo = null;
+  command.fire = true;
+  bot.send(command, STEP_SECONDS);
+  assert.deepEqual(spreads, [0.006, 0.012, 0.012], 'bots use hip spread even when using secondary');
+
+  player.downed = true;
+  fire({ aiming: true });
+  assert.equal(spreads.length, 4);
+  assert.equal(spreads.at(-1), 0.012, 'downed fire uses hip spread');
+  player.downed = false;
+  rifle.reload(session.context);
+  fire({ aiming: true });
+  assert.equal(spreads.length, 4, 'no shot while reloading');
+
+  const shotgun = new Shotgun(mode);
+  player.weapons.equip(shotgun);
+  fire({ aiming: true });
+  assert.equal(spreads.at(-1), shotgun.createShot().spread);
+  session.lose();
+  fire({ aiming: true });
+  assert.equal(spreads.length, 5, 'no shot when the session is over');
+});
+
 test('two players start ch2: they stand on their spawns and get 20 snapshots per second of game time', t => {
   const { host, guest, room, run } = startTwoPlayerGame(t);
   assert.equal(room.state, 'playing');
@@ -166,6 +249,69 @@ test('zombies appear near the players, a fire action shoots, and every message p
   assert.deepEqual(Object.keys(fired[0].detail), ['ownerId', 'weaponId', 'ammo', 'reserve', 'hit']);
   assert.equal(fired[0].detail.ownerId, 'p1');
   assert.equal(host.me.ammo, 11);
+  assertEveryMessageParses(host.connection, guest.connection);
+});
+
+test('an online player can cancel a wind-up by switching and start a fresh one', t => {
+  const { host, guest, run, clock, games } = startTwoPlayerGame(t);
+  run(2);
+  const game = games.at(-1);
+  const { controller } = game.session.playerById(guest.id);
+  const enemy = game.session.spawnEnemy('walker', { x: controller.x, z: controller.z - 2 });
+  enemy.brain.update = () => {};
+  enemy.damageable.health = 200;
+  const fired = () => host.connection.ofType('event').filter(event => event.name === EVENTS.WEAPON_FIRED);
+
+  guest.action('switch', clock.ms, { index: 2 });
+  guest.action('fire', clock.ms);
+  run(5);
+  assert.ok(guest.me.windupLeft > 0);
+  guest.action('switch', clock.ms, { index: 1 });
+  guest.action('switch', clock.ms, { index: 2 });
+  guest.action('fire', clock.ms);
+  run(20, step => {
+    if (step === 6) guest.action('fire', clock.ms);
+  });
+  assert.equal(enemy.damageable.health, 200);
+  assert.equal(fired().length, 0);
+  run(1);
+  assert.equal(enemy.damageable.health, 170);
+  assert.equal(fired().length, 1);
+  run(25);
+  assert.equal(fired().length, 1);
+});
+
+test('a bot can charge and land a bat strike through the online seat actions', t => {
+  const { host, guest, run, clock, games, room } = startTwoPlayerGame(t);
+  run(2);
+  const game = games.at(-1);
+  const player = game.session.playerById(guest.id);
+  const { controller } = player;
+  const enemy = game.session.spawnEnemy('walker', { x: controller.x, z: controller.z - 2 });
+  enemy.brain.update = () => {};
+  enemy.damageable.health = 200;
+  const fired = () => host.connection.ofType('event').filter(event => event.name === EVENTS.WEAPON_FIRED);
+  const bot = new BotSeat(controller, {
+    now: () => clock.ms,
+    input: message => game.input(room, guest.id, message),
+    action: message => game.action(room, guest.id, message),
+  });
+  const command = new BotCommand();
+  command.switchTo = 2;
+  command.fire = true;
+  bot.send(command, STEP_SECONDS);
+  run(20);
+  assert.equal(enemy.damageable.health, 200);
+  assert.equal(fired().length, 0);
+  assert.ok(guest.me.windupLeft > 0 && guest.me.windupLeft < 0.1);
+  run(1);
+  assert.equal(enemy.damageable.health, 170);
+  assert.equal(fired().length, 1, 'the other player receives just the actual swing');
+  assert.deepEqual(fired()[0].detail, {
+    ownerId: guest.id, weaponId: 'bat', ammo: null, reserve: null, hit: { targetId: enemy.id, hitPart: 'body' },
+  });
+  run(2);
+  assert.equal(guest.me.windupLeft, undefined);
   assertEveryMessageParses(host.connection, guest.connection);
 });
 

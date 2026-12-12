@@ -3,7 +3,7 @@ import { FlatShotDamage, ShotDamage } from './ShotDamage.js';
 
 /**
  * A hitscan shot that goes through zombies: every living zombie the ray touches before the first wall
- * is hit, nearest first, up to `maxTargets` of them. A thing in ctx.shotTargets (a fuel barrel) stops the
+ * is hit, nearest first, up to `maxTargets` of them. A target in ctx.shotTargets (teammate or barrel) stops the
  * bullet the way it does for HitscanFire: it is shot when the ray reaches it before the cap is used up,
  * and nothing behind it is hit. Each zombie gets its own DAMAGE_REQUESTED with head or body decided at
  * that zombie's hit point.
@@ -44,8 +44,8 @@ export class PiercingHitscanFire {
       hits.push({ targetId: enemy.id, hitPart, distance });
     }
     if (thing && thing.distance < reach && struck.length < this.maxTargets) {
-      thing.shoot(ownerId, ctx);
-      hits.push({ targetId: thing.targetId, hitPart: 'object', distance: thing.distance });
+      thing.shoot(ownerId, ctx, shot, weaponId);
+      hits.push({ targetId: thing.targetId, hitPart: thing.hitPart ?? 'object', distance: thing.distance });
     }
     if (hits.length === 0) return null;
     return { ...hits[0], hits };

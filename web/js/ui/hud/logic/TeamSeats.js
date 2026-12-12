@@ -24,7 +24,7 @@ export class TeamSeats {
       seats.push({
         slot: index + 1,
         state: !player ? 'empty' : player.you ? 'you' : 'mate',
-        name: player ? String(player.displayId || player.name || '') : '',
+        name: player ? String(player.name || '') : '',
         host: Boolean(player?.host),
         ready: Boolean(player?.ready),
         id: player?.id ?? null,
@@ -37,6 +37,21 @@ export class TeamSeats {
   /** Whether the room still has a free seat an AI teammate could take. */
   static canAddBot(roster, size = TEAM_SIZE) {
     return (roster?.length ?? 0) < size;
+  }
+
+  /** AI controls are visible to the whole team, with editing reserved for the host in the lobby. */
+  static botControls({ state, roster, isHost }, size = TEAM_SIZE) {
+    const inLobby = state === 'team-lobby';
+    const guest = isHost === false;
+    const beforeGame = inLobby || state === 'starting';
+    const showSkill = beforeGame && (roster ?? []).some(player => player.bot);
+    return {
+      inLobby,
+      showAdd: inLobby && TeamSeats.canAddBot(roster, size),
+      showSkill,
+      showHostNote: guest && (inLobby || showSkill),
+      canEdit: inLobby && !guest,
+    };
   }
 
   /** How many of these seats nobody has taken. */

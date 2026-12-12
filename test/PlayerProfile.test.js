@@ -181,7 +181,7 @@ test('ProfileScreen and MenuHud gate first-time visitors, reject blank names, an
   const screen = new ProfileScreen(doc, profile, () => { completed++; }, { i18n });
   screen.enter();
   assert.equal(screen.blocksBack, true);
-  assert.match(screen.previewEl.textContent, /----#4321/);
+  assert.equal(screen.previewEl, undefined, 'the serial number is not shown');
 
   // Submitting blank shows error and blocks completion.
   screen.nameInput.value = '   ';
@@ -194,11 +194,10 @@ test('ProfileScreen and MenuHud gate first-time visitors, reject blank names, an
   assert.equal(screen.titleEl.textContent, 'PLAYER PROFILE');
   assert.equal(screen.errorEl.textContent, 'Please enter a valid name.');
 
-  // Valid name succeeds and updates preview.
+  // Valid name succeeds.
   screen.nameInput.value = 'Nick';
   screen.nameInput.dispatch('input');
   assert.equal(screen.errorEl.textContent, '');
-  assert.match(screen.previewEl.textContent, /Nick#4321/);
   assert.equal(screen.confirm(), true);
   assert.equal(completed, 1);
   assert.equal(profile.displayId, 'Nick#4321');
@@ -213,14 +212,13 @@ test('ProfileScreen and MenuHud gate first-time visitors, reject blank names, an
   screen.dispose();
 });
 
-test('OnlineLobbyScreen with PlayerProfile syncs name and passes displayId to create/join', () => {
+test('OnlineLobbyScreen goes in under the profile name, with the displayId only on the wire', () => {
   const doc = fakeDoc();
   const storage = memoryStorage([['net:player-name', 'Nick']]);
   const profile = new PlayerProfile(storage, { random: () => 0.2468 });
   const i18n = new I18n({ locale: 'zh-TW' });
   const lobby = new OnlineLobbyScreen(doc, { profile, i18n });
-  assert.equal(lobby.nameInput.value, 'Nick');
-  assert.equal(lobby.tagEl.textContent, '#2468');
+  assert.equal(lobby.nameInput, undefined, 'nothing to type here');
 
   const calls = [];
   lobby.onTeam({
@@ -231,7 +229,7 @@ test('OnlineLobbyScreen with PlayerProfile syncs name and passes displayId to cr
   lobby.createButton.onclick();
   assert.deepEqual(calls.pop(), ['create', 'Nick', 'Nick#2468']);
 
-  lobby.nameInput.value = 'Nova';
+  profile.setName('Nova');
   lobby.codeInput.value = 'AB2C';
   lobby.joinButton.onclick();
   assert.deepEqual(calls.pop(), ['join', 'Nova', 'AB2C', 'Nova#2468']);
@@ -239,7 +237,7 @@ test('OnlineLobbyScreen with PlayerProfile syncs name and passes displayId to cr
   lobby.dispose();
 });
 
-test('protocol, RoomServer, NetClient, and TeamRoomScreen carry displayId compatibly and distinguish same-name teammates', () => {
+test('protocol, RoomServer, NetClient, and TeamRoomScreen carry displayId compatibly and show names only', () => {
   const parser = new MessageParser();
   assert.deepEqual(
     parser.parse(JSON.stringify({ t: 'create', name: 'Nick', level: 'ch2', displayId: 'Nick#1111' })),
@@ -283,7 +281,7 @@ test('protocol, RoomServer, NetClient, and TeamRoomScreen carry displayId compat
   assert.ok(parseServerMessage(JSON.stringify(roomMsg)), 'client protocol accepts mixed displayId and legacy entries');
   assert.equal(parseServerMessage(JSON.stringify({ ...roomMsg, players: [{ id: 'p2', name: 'Nick', displayId: 1234 }] })), null);
 
-  // TeamRoomScreen distinguishes same-name players by displayId and falls back to name for legacy entries.
+  // The displayId stays behind the scenes: TeamRoomScreen shows names only (the seat colour tells two Nicks apart).
   const view = new NetworkedSession({ you: 'p2', room: roomMsg });
   assert.equal(view.nameOf('p1'), 'Nick');
   assert.equal(view.displayIdOf('p1'), 'Nick#1111');
@@ -294,8 +292,8 @@ test('protocol, RoomServer, NetClient, and TeamRoomScreen carry displayId compat
     reloading: false,
     specOf: id => WeaponSpecs.standard().get(id),
   }).read(view);
-  assert.equal(TeamRoomScreen.label(status.roster[0]), 'Nick#1111（房主）');
-  assert.equal(TeamRoomScreen.label(status.roster[1]), 'Nick#2222（你）');
+  assert.equal(TeamRoomScreen.label(status.roster[0]), 'Nick（房主）');
+  assert.equal(TeamRoomScreen.label(status.roster[1]), 'Nick（你）');
   assert.equal(TeamRoomScreen.label(status.roster[2]), 'Legacy');
 
   // Reconnect/reclaim preserves internal playerId and displayId.

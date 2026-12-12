@@ -24,6 +24,9 @@ export class HealthWidget extends HudWidget {
     this.downLine = this.part('div', 'hud-health__down hud-down');
     this.downLine.hidden = true;
     this.downLine.textContent = i18n.t('health.down');
+    this.helpLine = this.part('div', 'hud-health__help');
+    this.helpLine.hidden = true;
+    this.helpLine.textContent = i18n.t('health.shoutHelp');
     this._down = false;
     // While a zombie holds you to the ground: the other line the widget can show above the number.
     this.pinLine = this.part('div', 'hud-health__pin hud-down');
@@ -36,6 +39,7 @@ export class HealthWidget extends HudWidget {
     this._hero = null;
     this._unsubscribe.push(i18n.onChange(() => {
       this.downLine.textContent = this.i18n.t('health.down');
+      this.helpLine.textContent = this.i18n.t('health.shoutHelp');
       this.pinLine.textContent = this.i18n.t('health.pinned');
     }));
     this.number = this.part('div', 'hud-health__num hud-num');
@@ -63,6 +67,7 @@ export class HealthWidget extends HudWidget {
       this.el.classList.toggle('is-down', down);
       this.attention.poke();
     }
+    this.helpLine.hidden = !down || !status.canMove;
     const pinned = Boolean(status.pinned) && !down;
     if (pinned !== this._pinned) {
       this._pinned = pinned;

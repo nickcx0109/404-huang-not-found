@@ -4,8 +4,8 @@ import { PlayerProfile } from '../../core/PlayerProfile.js';
 import { I18n } from '../../i18n/I18n.js';
 
 /**
- * First-visit profile screen: asks for a player name, previews the persistent `NAME#1234`
- * display ID, validates non-blank input, and hands control to the main menu on confirmation.
+ * First-visit profile screen: asks for a player name, validates non-blank input, and hands
+ * control to the main menu on confirmation. The profile's serial number is never shown.
  */
 export class ProfileScreen extends MenuScreen {
   /**
@@ -34,7 +34,6 @@ export class ProfileScreen extends MenuScreen {
     this.nameInput.setAttribute('aria-label', i18n.t('profile.namePlaceholder'));
     this.nameInput.value = profile.name;
 
-    this.previewEl = this.part('p', 'hud-profile-preview', form);
     this.errorEl = this.part('p', 'hud-net-status is-error', form);
     this.errorEl.setAttribute('aria-live', 'polite');
 
@@ -44,7 +43,6 @@ export class ProfileScreen extends MenuScreen {
       if (this._hasError && PlayerProfile.normalizeName(this.nameInput.value)) {
         this._setError(false);
       }
-      this._updatePreview();
     });
     this.nameInput.addEventListener('keydown', event => {
       event.stopPropagation();
@@ -55,7 +53,6 @@ export class ProfileScreen extends MenuScreen {
     });
     this.nameInput.addEventListener('keyup', event => event.stopPropagation());
 
-    this._updatePreview();
     this._unsubscribe.push(i18n.onChange(() => this.retranslate()));
   }
 
@@ -66,7 +63,6 @@ export class ProfileScreen extends MenuScreen {
   enter() {
     this.nameInput.value = this.profile.name;
     this._setError(false);
-    this._updatePreview();
     super.enter();
   }
 
@@ -77,7 +73,6 @@ export class ProfileScreen extends MenuScreen {
       return false;
     }
     this._setError(false);
-    this._updatePreview();
     this._onComplete?.(this.profile);
     return true;
   }
@@ -88,19 +83,12 @@ export class ProfileScreen extends MenuScreen {
     this.nameInput.placeholder = this.i18n.t('profile.namePlaceholder');
     this.nameInput.setAttribute('aria-label', this.i18n.t('profile.namePlaceholder'));
     this.confirmButton.textContent = this.i18n.t('profile.confirm');
-    this._updatePreview();
     this.errorEl.textContent = this._hasError ? this.i18n.t('profile.emptyName') : '';
   }
 
   _setError(show) {
     this._hasError = show;
     this.errorEl.textContent = show ? this.i18n.t('profile.emptyName') : '';
-  }
-
-  _updatePreview() {
-    const typed = PlayerProfile.normalizeName(this.nameInput.value);
-    const id = typed ? `${typed}#${this.profile.tag}` : `----#${this.profile.tag}`;
-    this.previewEl.textContent = this.i18n.t('profile.preview', { id });
   }
 
   dispose() {

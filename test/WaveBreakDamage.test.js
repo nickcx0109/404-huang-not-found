@@ -39,7 +39,7 @@ function inBreak() {
 test('area damage in a wave break still hurts teammates and any zombie on the field', () => {
   const { session, factory, ctx } = inBreak();
   const blast = targetId => new DamageInfo({ amount: 30, sourceId: 'a', targetId, kind: 'explosion', friendlyFire: true });
-  assert.equal(session.resolveDamage(blast('b')), 30, 'the teammate in the blast is hurt');
+  assert.equal(session.resolveDamage(blast('b')), 15, 'the teammate in the blast takes half damage');
   const straggler = factory.create('walker', { x: 2, z: 0 });
   ctx.enemies.push(straggler);
   assert.equal(session.resolveDamage(blast(straggler.id)), 30, 'a zombie in the blast is hurt');

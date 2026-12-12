@@ -121,6 +121,11 @@ export class SurvivalHud extends Hud {
     super.setStartVisible(visible && !this.widgets.some(widget => widget.blocksStart));
   }
 
+  /** True while any layer asks the player to take the mouse back: the plain start prompt or the pause screen. */
+  get resumeLayerShown() {
+    return super.resumeLayerShown || this.widgets.some(widget => widget.offersResume === true);
+  }
+
   add(widget) {
     widget.mount(this.layer).bind(this.events, this.playerId);
     this.widgets.push(widget);

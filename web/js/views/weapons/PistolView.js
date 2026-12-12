@@ -20,8 +20,7 @@ const fire = new Clip('fire', 0.28, {
   'slide.pos.z': [[0, 0], [0.035, SLIDE_TRAVEL, 'out'], [0.1, 0, 'in']],
   'hammer.rot.x': [[0, -0.6], [0.035, 0, 'out']],
   'trigger.rot.x': [[0, -0.35], [0.09, -0.35], [0.19, 0, 'out']],
-  // recoil: the pistol jerks back into the hand and the muzzle flips up (about 11 degrees), then settles; it
-  // matches the smaller, mostly self-correcting kick RecoilKick gives the view
+  // The pistol jerks back into the hand, flips its muzzle up (about 11 degrees), then settles into its hold.
   'gun.pos.z': [[0, 0], [0.04, 0.045, 'out'], [0.26, 0, 'inOut']],
   'gun.pos.y': [[0, 0], [0.05, 0.014, 'out'], [0.28, 0, 'inOut']],
   'gun.rot.x': [[0, 0], [0.05, 0.19, 'out'], [0.28, 0, 'inOut']],
@@ -49,6 +48,8 @@ const reload = new Clip('reload', 2.0, {
 export class PistolView extends WeaponView {
   static id = 'pistol';
   static hold = { position: [0.105, -0.205, -0.36], rotation: [0.02, 0.05, 0] };
+  // Align the GLB's front dot with the centre of the rear pair.
+  static ads = { position: [0, -0.14796, -0.33], rotation: [0.00173, 0, 0] };
   static clips = { equip, fire, reload };
   static fireInterval = 0.13;
   static handling = 1;

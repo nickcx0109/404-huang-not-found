@@ -58,6 +58,7 @@ test('action fields are chosen by kind', () => {
   assert.deepEqual(parse({ ...base, kind: 'switch', index: 0 }), { ...base, kind: 'switch', index: 0 });
   assert.deepEqual(parse({ ...base, kind: 'cycle', step: -1 }), { ...base, kind: 'cycle', step: -1 });
   assert.deepEqual(parse({ ...base, kind: 'revive', holding: false }), { ...base, kind: 'revive', holding: false });
+  assert.deepEqual(parse({ ...base, kind: 'fire', aiming: true }), { ...base, kind: 'fire', aiming: true });
   const bad = [
     { ...base, kind: 'switch' },
     { ...base, kind: 'switch', index: 1.5 },
@@ -67,6 +68,7 @@ test('action fields are chosen by kind', () => {
     { ...base, kind: 'cycle', step: 2 },
     { ...base, kind: 'revive' },
     { ...base, kind: 'revive', holding: 1 },
+    { ...base, kind: 'fire', aiming: 'true' },
     { ...base, kind: 'toString' },
     { t: 'action', seq: 1, kind: 'fire' },
   ];

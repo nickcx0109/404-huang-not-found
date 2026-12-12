@@ -11,6 +11,7 @@ export class RoomSkillChoice {
   constructor(levels) {
     this.levels = levels;
     this.value = RoomSkillChoice.DEFAULT;
+    this.locked = false;
     /** @type {((level: string) => void)|null} */
     this.handler = null;
   }
@@ -29,7 +30,7 @@ export class RoomSkillChoice {
 
   /** A picker button was pressed: ask for `level` (a known one, different from the room's); returns what is shown. */
   set(key, level) {
-    if (this.levels.includes(level) && level !== this.value) this.handler?.(level);
+    if (!this.locked && this.levels.includes(level) && level !== this.value) this.handler?.(level);
     return this.value;
   }
 }

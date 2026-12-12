@@ -102,7 +102,7 @@ export class PlayerStatus {
     this.x = 0;
     this.z = 0;
     this.yaw = 0;
-    /** Enemies as plain records { id, x, z }, so a widget can tell where a hit came from. */
+    /** Possible attackers as plain records { id, x, z }, for the directional damage overlay. */
     this.threats = [];
     /**
      * Each player's part of a finished run, on the result screens only (empty while playing): plain records
@@ -242,15 +242,13 @@ export class PlayerStatus {
     this.yaw = player?.controller ? player.controller.yaw : 0;
     const enemies = context.enemies;
     for (let index = 0; index < enemies.length; index++) {
-      const threat = this.threats[index] ?? (this.threats[index] = { id: null, x: 0, z: 0 });
-      threat.id = enemies[index].id;
-      threat.x = enemies[index].position.x;
-      threat.z = enemies[index].position.z;
+      const { id, position } = enemies[index];
+      this._writeThreat(index, id, position.x, position.z);
     }
-    this.threats.length = enemies.length;
     let count = 0;
     for (const other of context.players) {
       if (other === player) continue;
+      this._writeThreat(enemies.length + count, other.id, other.position.x, other.position.z);
       const mate = this.mates[count] ?? (this.mates[count] = { id: null, name: '', health: 0, maxHealth: 1, down: false, pinned: false, healing: false, hero: null, order: null, addressed: false });
       const rawName = other.name ?? other.id;
       // Names are formatted only when the player or the raw name changes, not every frame.
@@ -269,10 +267,18 @@ export class PlayerStatus {
       mate.healing = TeamPresentation.carriesHealing(other.weapons?.weapons);
       count++;
     }
+    this.threats.length = enemies.length + count;
     this.mates.length = count;
     PinnedTeammates.names(this.mates, this.pinnedMates);
     this._readResults(session, context, player);
     return this;
+  }
+
+  _writeThreat(index, id, x, z) {
+    const threat = this.threats[index] ?? (this.threats[index] = {});
+    threat.id = id;
+    threat.x = x;
+    threat.z = z;
   }
 
   /** Fills `results` once the run has ended (a win or a loss); before that it stays empty and costs nothing. */

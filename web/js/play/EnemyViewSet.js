@@ -2,10 +2,10 @@ import { EVENTS } from '../game/events.js';
 import { PLAYER_BODY } from '../player/PlayerBody.js';
 import { zombieAppearance, zombieFall, zombieScale, zombieTempo, ZOMBIE_TIMING } from './zombieMotion.js';
 import { HitReactions } from '../enemies/HitReaction.js';
+import { DEFAULT_MAX_PUSH } from '../enemies/Stagger.js';
 
 /** How fast a corpse's last shove is spent, per second (Stagger's settleRate, so the body moves the way it would have). */
 const SHOVE_RATE = 14;
-const MAX_SHOVE = 2;
 const FUSE_FLASH_PERIOD = 0.25;
 const FUSE_RED = 0xff240b;
 
@@ -66,7 +66,7 @@ export class EnemyViewSet {
     view.react.head = (info.hitPart === 'head' ? reaction.headshotBack : reaction.headBack) * scale;
     view.holdUntil = this.time + reaction.freeze;
     // The last shove, spent on the corpse if this blow kills: as far as it would have pushed a living one.
-    view.shove = Math.min(MAX_SHOVE, reaction.pushFor(amount) * scale);
+    view.shove = Math.min(Math.max(DEFAULT_MAX_PUSH, reaction.pushLimit), reaction.pushFor(amount) * scale);
   }
 
   update(records, dt = 0) {

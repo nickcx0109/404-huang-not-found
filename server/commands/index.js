@@ -1,5 +1,6 @@
 import {
-  CreateCommand, JoinCommand, LeaveCommand, StartCommand, PickCommand, RegroupCommand, ReadyCommand,
+  CreateCommand, JoinCommand, LeaveCommand, StartCommand, PickCommand, HoverCommand, UnpickCommand, RegroupCommand, ReadyCommand,
+  SkipCutsceneCommand, WatchedCommand,
 } from './RoomCommands.js';
 import { AddBotCommand, RemoveBotCommand, BotSkillCommand } from './BotCommands.js';
 import { PingCommand, InputCommand, ActionCommand } from './GameCommands.js';
@@ -8,6 +9,8 @@ import { PingCommand, InputCommand, ActionCommand } from './GameCommands.js';
 export function defaultCommands() {
   return [
     new CreateCommand(), new JoinCommand(), new LeaveCommand(), new StartCommand(), new PickCommand(),
+    new HoverCommand(), new UnpickCommand(),
+    new SkipCutsceneCommand(), new WatchedCommand(),
     new RegroupCommand(), new ReadyCommand(), new AddBotCommand(), new RemoveBotCommand(), new BotSkillCommand(),
     new PingCommand(), new InputCommand(), new ActionCommand(),
   ];

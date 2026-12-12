@@ -1,12 +1,13 @@
 /**
- * Things a bullet can hit besides zombies (a fuel barrel, later maybe a window or a lamp), kept in
+ * Things a bullet can hit besides zombies (teammates, fuel barrels), kept in
  * one registry so HitscanFire does not need to know any of them. A provider has
  * `nearestShot(origin, direction, range, shooterId)`, which returns null or
- * `{ distance, targetId, shoot(ownerId, ctx) }` for the nearest thing of its own the ray reaches.
+ * `{ distance, targetId, hitPart?, shoot(ownerId, ctx, shot, weaponId) }` for the nearest target the ray reaches.
  */
 export class ShotTargets {
-  constructor() {
+  constructor(fallback = null) {
     this._providers = [];
+    this._fallback = fallback;
   }
 
   /** @returns {() => void} removes the provider again */
@@ -21,7 +22,7 @@ export class ShotTargets {
     if (index >= 0) this._providers.splice(index, 1);
   }
 
-  get size() { return this._providers.length; }
+  get size() { return this._providers.length + Number(Boolean(this._fallback)); }
 
   /**
    * The things that explode when shot, for a bot that must not set them off next to a teammate (G72): every
@@ -43,6 +44,7 @@ export class ShotTargets {
       const shot = provider.nearestShot(origin, direction, range, shooterId);
       if (shot && (best === null || shot.distance < best.distance)) best = shot;
     }
-    return best;
+    // A carried barrel and its carrier can share a hit-box face. Keep the registered object on a tie.
+    return this._fallback?.nearestShot(origin, direction, best?.distance ?? range, shooterId) ?? best;
   }
 }

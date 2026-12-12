@@ -1,3 +1,4 @@
+import { Audience } from './Audience.js';
 import { loadCutscene } from './CutsceneLoader.js';
 import { CutsceneOverlay } from './CutsceneOverlay.js';
 import { CutscenePlayer } from './CutscenePlayer.js';
@@ -17,7 +18,7 @@ let playing = false;
  * can always carry on afterwards. The result says how it ended:
  *
  *   'ended'    played to the end
- *   'skipped'  the player pressed Esc or the skip button
+ *   'skipped'  the player held Space until the skip bar was full
  *   'missing'  there is no cutscene with this id (nothing is shown)
  *   'error'    the script or a picture is broken (logged to the console)
  *   'busy'     another cutscene is already playing
@@ -37,6 +38,7 @@ let playing = false;
  * @param {KeyClick} [options.keyClick]  typing sound; default a new `KeyClick`
  * @param {(id: string) => Promise<object|null>} [options.loader]  how scripts are found; default `loadCutscene`
  * @param {object} [options.script]  an already loaded `loadCutscene(id)` result
+ * @param {Audience} [options.audience]  who decides when it is over; default a viewer on their own
  * @returns {Promise<'ended'|'skipped'|'missing'|'error'|'busy'>}
  */
 export async function playCutscene(id, options = {}) {
@@ -51,6 +53,7 @@ export async function playCutscene(id, options = {}) {
     keyClick = new KeyClick(),
     loader = loadCutscene,
     script = null,
+    audience = new Audience(),
   } = options;
 
   if (playing) return 'busy';
@@ -69,11 +72,15 @@ export async function playCutscene(id, options = {}) {
       keyClick,
     });
     let skipped = false;
-    overlay.onSkip = () => {
+    const leave = () => {
       skipped = true;
       overlay.cancelStart();
       player.skip();
     };
+    overlay.onSkip = () => audience.skipHeld(leave);
+    if (audience.signal?.aborted) return 'skipped';
+    audience.signal?.addEventListener('abort', leave, { once: true });
+    audience.attach(overlay);
     overlay.onCaption = direction => player.navigateCaption(direction);
 
     await player.preload();
@@ -93,14 +100,16 @@ export async function playCutscene(id, options = {}) {
     } else {
       keyClick.unlock();
     }
-    overlay.showSkipButton();
+    overlay.showSkipHint();
     // sound the browser refused (no click yet) starts at the first click or key press
     const resume = () => player.resumeAudio();
     gesture = new AbortController();
     window.addEventListener('pointerdown', resume, { signal: gesture.signal });
     // capture phase: the overlay stops every key press there, before it reaches the page
     window.addEventListener('keydown', resume, { capture: true, signal: gesture.signal });
-    return await player.play({ from: start });
+    const how = await player.play({ from: start });
+    await audience.finished();
+    return how;
   } catch (error) {
     console.error(error);
     return 'error';

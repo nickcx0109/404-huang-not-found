@@ -7,8 +7,7 @@ import { FuelCan } from '../weapons/FuelCan.js';
 /**
  * What an online client needs to know about each weapon id without running it: how fast it
  * fires, whether holding the trigger keeps firing, its magazine and reload time, and whether
- * the client plays its shot at once (guns and melee) or waits for the server (thrown and
- * healing items, whose use depends on the server's world).
+ * the client plays its shot at once or waits for the server (wind-up attacks and carried items).
  * Read from real weapon objects, so a new weapon registered in createWeaponCatalog is known here too.
  */
 export class WeaponSpecs {
@@ -25,16 +24,19 @@ export class WeaponSpecs {
 
   /** @param {import('../weapons/Weapon.js').Weapon} weapon */
   add(weapon) {
+    const windupSeconds = weapon.windupSeconds ?? 0;
     this.specs.set(weapon.id, Object.freeze({
       id: weapon.id,
       slot: weapon.slot,
       automatic: Boolean(weapon.automatic),
       cooldownSeconds: weapon.cooldownSeconds,
+      windupSeconds,
       usesAmmo: weapon.usesAmmo !== false,
       magazine: weapon.magazine,
       reloadSeconds: weapon.reloadSeconds,
       scopeZoom: weapon.scopeZoom,
-      predicted: !(weapon instanceof CarriedItem),
+      adsZoom: weapon.adsZoom,
+      predicted: !windupSeconds && !(weapon instanceof CarriedItem),
     }));
     return this;
   }
@@ -42,6 +44,6 @@ export class WeaponSpecs {
   /** The spec for `id`; an unknown id gets a cautious one (not predicted, not automatic). */
   get(id) {
     return this.specs.get(id) ?? Object.freeze({ id, slot: null, automatic: false, cooldownSeconds: 0.25,
-      usesAmmo: false, magazine: 0, reloadSeconds: 1, scopeZoom: null, predicted: false });
+      usesAmmo: false, magazine: 0, reloadSeconds: 1, scopeZoom: null, adsZoom: null, predicted: false });
   }
 }

@@ -190,3 +190,38 @@ test('a game that fails to start sends the room back to the lobby with the picks
   assert.equal('hero' in a.last.players[0], false);
   assert.equal(room.pick('p1', 'A'), GateResult.CLOSED);
 });
+
+test('a full team gets a moment to take a pick back before the game begins', () => {
+  const game = new CountingGame();
+  const room = new Room('ABCD', 'ch2', game, { gate: new HeroSelectGate(undefined, { confirmMs: 3000 }), logger: { error() {} } });
+  const ann = new FakeMember('Ann');
+  room.add(ann, 'Ann');
+  room.start(10_000);
+  assert.equal(room.pick('p1', 'A'), GateResult.OK);
+  assert.equal(game.starts, 0, 'not on the pick itself');
+  assert.equal(room.settle(11_000), false);
+  assert.equal(room.unpick('p1'), GateResult.OK);
+  assert.deepEqual([ann.last.players[0].hero, ann.last.players[0].want], [undefined, 'A'], 'still looking at it');
+  assert.equal(room.settle(20_000), false, 'nobody has a hero: nothing to count down');
+  room.pick('p1', 'B');
+  assert.equal(room.settle(21_000), false, 'the count starts over');
+  assert.equal(room.settle(23_999), false);
+  assert.equal(room.settle(24_000), true);
+  assert.deepEqual(game.rosterAtStart, ['B']);
+  assert.equal(room.unpick('p1'), GateResult.CLOSED, 'no taking back once the game runs');
+});
+
+test('what a member is looking at goes round the team until they pick', () => {
+  const { room, members: [a] } = heroRoom(['Ann', 'Bo']);
+  assert.equal(room.want('p2', 'C'), false, 'not in the lobby');
+  room.start();
+  const before = a.sent.length;
+  assert.equal(room.want('p2', 'C'), true);
+  assert.deepEqual(a.last.players.map(player => player.want ?? null), [null, 'C']);
+  assert.equal(room.want('p2', 'C'), false, 'nothing new to say');
+  assert.equal(a.sent.length, before + 1);
+  assert.equal(room.unpick('p2'), GateResult.UNKNOWN, 'nothing to give back');
+  room.pick('p2', 'C');
+  assert.equal(a.last.players[1].want, undefined);
+  assert.equal(room.want('p2', 'A'), false, 'whoever has a hero is not looking any more');
+});

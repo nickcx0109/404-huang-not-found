@@ -109,9 +109,10 @@ test('rooted or not-playing players only turn; feet height stays within a jump',
   session.canMove = true;
   assert.equal(controller.accept(input(3, { y: 9, pitch: 3 }), 1100), InputResult.CLAMPED);
   assert.ok(controller.y > 0 && controller.y < 1, 'cut to what a jump reaches, y = ' + controller.y);
-  assert.ok(controller.pitch < Math.PI / 2);
+  assert.equal(controller.pitch, 65 * (Math.PI / 180));
   const detached = new RemoteController({ x: 0, z: 0 });
-  assert.equal(detached.accept(input(1, { x: 0.1 }), 0), InputResult.ROOTED);
+  assert.equal(detached.accept(input(1, { x: 0.1, pitch: -3 }), 0), InputResult.ROOTED);
+  assert.equal(detached.pitch, -65 * (Math.PI / 180));
 });
 
 test('a player downed in mid-jump comes down to the ground (or the box under them), not hovering till revived', () => {

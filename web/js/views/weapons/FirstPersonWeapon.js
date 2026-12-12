@@ -24,6 +24,8 @@ export class FirstPersonWeapon {
     this.player = player;
     this.flashlight = flashlight;
     this.clock = clock;
+    this._adsWeapon = null;
+    this._adsAmount = 0;
     /** While true (debug stills) the pose is left as it is. */
     this.frozen = false;
   }
@@ -55,12 +57,18 @@ export class FirstPersonWeapon {
   /** False hides the gun (looking down a scope) while everything about it keeps running. */
   visible = true;
 
+  setAds(weapon, amount) {
+    this._adsWeapon = weapon;
+    this._adsAmount = amount;
+  }
+
   /** @param {number} dt seconds  @param {number} time seconds on the animation clock */
   update(dt, time) {
     if (this.frozen) return;
     this.driver.update(this.clock());
+    const ads = this.driver.weapon === this._adsWeapon ? this._adsAmount : 0;
     // A heavy blow holds the weapon still for a moment (hit stop); the rest of the game runs on.
-    this.rig.update(this.hitStop ? this.hitStop.consume(dt) : dt, time, this.player, this.flashlight.on);
+    this.rig.update(this.hitStop ? this.hitStop.consume(dt) : dt, time, this.player, this.flashlight.on, ads);
     this.driver.presentSwing();
     this.muzzleLight?.update(dt);
   }

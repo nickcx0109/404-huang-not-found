@@ -4,6 +4,7 @@ import { WeaponSounds } from './WeaponSounds.js';
 import { TeammateWeaponSounds } from './TeammateWeaponSounds.js';
 import { HitSounds } from './HitSounds.js';
 import { PlayerSounds } from './PlayerSounds.js';
+import { DownedHelpSounds } from './DownedHelpSounds.js';
 import { PickupSounds } from './PickupSounds.js';
 import { ZombieSounds } from './ZombieSounds.js';
 import { withZombieVoices } from './zombieVoices.js';
@@ -77,6 +78,7 @@ export function installAudio({ events, player, enemies, playerId, teammatePositi
   if (teammateSounds) board.install(teammateSounds);
   board.install(new HitSounds(events, playerId));
   board.install(new PlayerSounds(events, playerId));
+  board.install(new DownedHelpSounds(events, playerId));
   board.install(new PickupSounds(events, playerId)
     .register(['rifle', 'shotgun', 'smg', 'revolver', 'sniper'], 'pickup_gun')
     .register(['katana', 'chainsaw'], 'pickup_melee'));

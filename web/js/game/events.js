@@ -35,10 +35,13 @@ export const EVENTS = Object.freeze({
   /** V in single player: { ownerId } asks the AI teammates to go where the crosshair points, or pick up the weapon it is on (G81). */
   SQUAD_POINT_REQUESTED: 'game.squad-point-requested',
   FIRE_REQUESTED: 'player.fire-requested',
+  /** { ownerId }: a downed player pressed their primary button to ask for help. */
+  HELP_REQUESTED: 'player.help-requested',
   RELOAD_REQUESTED: 'player.reload-requested',
   SWITCH_REQUESTED: 'player.switch-requested',
   CYCLE_REQUESTED: 'player.cycle-requested',
   SECONDARY_REQUESTED: 'player.secondary-requested',
+  SECONDARY_RELEASED: 'player.secondary-released',
   PICKUP_REQUESTED: 'player.pickup-requested',
   /** E during play: { ownerId } asks the level's objective to act (chapter 1: get in the car). */
   OBJECTIVE_REQUESTED: 'player.objective-requested',
@@ -50,6 +53,8 @@ export const EVENTS = Object.freeze({
   KILL_RECORDED: 'game.kill-recorded',
   /** { ownerId }: a player fell to zero health and lies waiting for a teammate (G66). */
   PLAYER_DOWNED: 'player.downed',
+  /** { ownerId, x, z }: a help shout accepted by the session authority. */
+  PLAYER_SHOUTED_HELP: 'player.shouted-help',
   /** { ownerId, targetId }: ownerId held E long enough and stood targetId back up (G66). */
   PLAYER_REVIVED: 'player.revived',
   PLAYER_EXHAUSTED: 'player.exhausted',

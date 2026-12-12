@@ -6,7 +6,7 @@ const DEGREES = Math.PI / 180;
 
 function run(view, seconds, downed, look) {
   for (let t = 0; t < seconds - 1e-9; t += 0.05) {
-    view.update(0.05, downed);
+    view.update(0.05, downed, look);
     if (look) view.limitLook(look);
   }
 }
@@ -20,7 +20,7 @@ test('standing, the view is the look itself', () => {
 });
 
 test('going down lowers the eye and tips the view up towards the ceiling over the fall time', () => {
-  const view = new DownedView({ eyeHeight: 1.7, lyingEye: 0.3, lookUp: 78, roll: 9, fall: 0.6 });
+  const view = new DownedView({ eyeHeight: 1.7, lyingEye: 0.3, roll: 9, fall: 0.6 });
   const look = { pitch: 0, yaw: 0.5 };
   run(view, 0.3, true, look);
   const half = { ...view.pose(look) };
@@ -28,7 +28,7 @@ test('going down lowers the eye and tips the view up towards the ceiling over th
   run(view, 0.3, true, look);
   const lying = view.pose(look);
   assert.ok(Math.abs(lying.drop - 1.4) < 1e-9);
-  assert.ok(Math.abs(lying.pitch - 78 * DEGREES) < 1e-9);
+  assert.ok(Math.abs(lying.pitch - 57 * DEGREES) < 1e-9);
   assert.ok(Math.abs(lying.roll - 9 * DEGREES) < 1e-9);
   assert.equal(lying.yaw, 0.5);
 });
@@ -42,9 +42,23 @@ test('while down the look stays within a small range of where the player fell', 
   view.limitLook(look);
   assert.ok(Math.abs(look.yaw - (2 + 20 * DEGREES)) < 1e-9);
   assert.ok(Math.abs(look.pitch - (-0.1 - 8 * DEGREES)) < 1e-9);
-  // The small pitch range nudges the view around the up-look, never past it.
+  // The small pitch range nudges the view around the up-look.
   const pose = view.pose(look);
-  assert.ok(Math.abs(pose.pitch - (78 - 8) * DEGREES) < 1e-9);
+  assert.ok(Math.abs(pose.pitch - (57 - 8) * DEGREES) < 1e-9);
+});
+
+test('the default range still lets the player look around while down', () => {
+  const view = new DownedView();
+  const look = { pitch: 0, yaw: 0 };
+  run(view, 1, true, look);
+  look.yaw = 60 * DEGREES;
+  look.pitch = 20 * DEGREES;
+  view.limitLook(look);
+  assert.ok(Math.abs(look.yaw - 60 * DEGREES) < 1e-9, '60 degrees sideways is not held back');
+  assert.ok(Math.abs(look.pitch - 20 * DEGREES) < 1e-9, '20 degrees up is not held back');
+  look.yaw = 3;
+  view.limitLook(look);
+  assert.ok(Math.abs(look.yaw - 90 * DEGREES) < 1e-9);
 });
 
 test('getting up glides back to the standing view with the yaw the player had', () => {

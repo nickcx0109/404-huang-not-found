@@ -12,6 +12,11 @@ export class Hud {
     this.start.hidden = !visible;
   }
 
+  /** True while the plain "click to start" prompt is on screen (SurvivalHud adds the pause screen). */
+  get resumeLayerShown() {
+    return Boolean(this.start) && !this.start.hidden;
+  }
+
   onStartClick(handler) {
     this.start.addEventListener('click', handler);
   }

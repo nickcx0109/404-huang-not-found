@@ -7,8 +7,7 @@ import { SWING_EVENTS } from './swingEvents.js';
  * It only listens and reads; it never changes a weapon. The game's events say when the weapon in
  * hand changes (WEAPON_CHANGED), fires (WEAPON_FIRED), loads a round (ROUND_LOADED)
  * and finishes a reload (WEAPON_RELOADED).
- * `update` still reads reload and bandage state (`reloading`, `progress(time)`) so equipping
- * during an ongoing reload also starts the view at the correct remaining duration.
+ * `update` reads the remaining reload time and poses any timed use or wind-up at its current progress.
  *
  * The target is whatever draws the weapon (WeaponRig):
  *   equip(weaponId|null), fire({hit}), reload(seconds), loadRound(), finishReload(interrupted), showProgress(fraction|null)
@@ -72,7 +71,8 @@ export class HeldWeaponDriver {
       this.target.finishReload(true);
     }
     const progress = typeof weapon?.progress === 'function' ? weapon.progress(time) : null;
-    this.target.showProgress(progress ? progress.fraction : null);
+    const windupLeft = weapon?.windupSecondsLeft?.(time);
+    this.target.showProgress(windupLeft != null ? 1 - windupLeft / weapon.windupSeconds : progress?.fraction ?? null);
   }
 
   /** Publishes the swing after the rig has posed the blade for this frame. */

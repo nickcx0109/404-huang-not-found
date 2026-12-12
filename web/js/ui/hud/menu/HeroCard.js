@@ -1,67 +1,66 @@
 import { HeroPortrait } from './HeroPortrait.js';
 
 /**
- * One hero in the hero select: the figure, the code name, what they look like, their weapon,
- * and whether the hero is free, yours, or taken by a teammate. The whole card is a button;
- * a hero someone else has cannot be pressed.
+ * One hero in a hero select: only the picture. The whole card is a button; its frame takes the colour
+ * of whoever has the hero, and a hero someone else has cannot be pressed. The code name and who has
+ * it are the button's spoken label.
  */
 export class HeroCard {
   /**
    * @param {Document} doc
-   * @param {{id: string, weapon: string}} hero
+   * @param {{id: string}} hero
    * @param {object|null} look  the hero's HERO_APPEARANCES entry
-   * @param {{i18n: I18n, onPick: (heroId: string) => void}} options
+   * @param {{i18n: I18n, onPick: (heroId: string) => void, onWant?: (heroId: string) => void}} options
+   *   `onWant`: the player's pointer or focus is on the card
    */
-  constructor(doc, hero, look, { i18n, onPick }) {
+  constructor(doc, hero, look, { i18n, onPick, onWant = null }) {
     this.hero = hero;
     this.state = 'free';
     this.owner = '';
-    const node = (tag, className, parent) => {
-      const child = doc.createElement(tag);
-      child.className = className;
-      parent?.appendChild(child);
-      return child;
-    };
-    this.el = node('button', 'hud-hero');
+    this.slot = null;
+    this.el = doc.createElement('button');
+    this.el.className = 'hud-hero';
     this.el.type = 'button';
     this.el.onclick = () => onPick(hero.id);
-    this.el.addEventListener?.('pointerenter', () => { if (!this.el.disabled) this.el.focus?.({ preventScroll: true }); });
-    this.portrait = HeroPortrait.draw(node('span', 'hud-hero__portrait', this.el), look);
-    const words = node('span', 'hud-hero__words', this.el);
-    this.name = node('span', 'hud-hero__name', words);
-    this.look = node('span', 'hud-hero__look', words);
-    this.weapon = node('span', 'hud-hero__weapon', words);
-    this.status = node('span', 'hud-hero__state', words);
+    const want = () => { if (!this.el.disabled) onWant?.(hero.id); };
+    this.el.addEventListener?.('pointerenter', () => {
+      if (this.el.disabled) return;
+      this.el.focus?.({ preventScroll: true });
+      want();
+    });
+    this.el.addEventListener?.('focus', want);
+    const portrait = doc.createElement('span');
+    portrait.className = 'hud-hero__portrait';
+    this.el.appendChild(portrait);
+    this.portrait = HeroPortrait.draw(portrait, look);
     this.retranslate(i18n);
   }
 
-  /** The words on a card, as plain text. */
+  /** What the card says to a screen reader. */
   static describe(hero, i18n, { state = 'free', owner = '' } = {}) {
     return {
       name: i18n.t('hero.' + hero.id + '.name'),
-      look: i18n.t('hero.' + hero.id + '.look'),
-      weapon: i18n.t('heroes.weapon', { weapon: i18n.t('hero.weapon.' + hero.weapon) }),
       state: state === 'mine' ? i18n.t('heroes.mine') : state === 'taken' ? i18n.t('heroes.taken', { name: owner }) : i18n.t('heroes.free'),
     };
   }
 
-  /** @param {{state: 'free'|'mine'|'taken', owner: string}} card  from HeroLineup.cards */
+  /** @param {{state: 'free'|'mine'|'taken', owner: string, slot?: number|null}} card  from HeroLineup.cards */
   show(card, i18n) {
     this.state = card.state;
     this.owner = card.owner;
     this.el.disabled = card.state === 'taken';
     this.el.classList.toggle('is-mine', card.state === 'mine');
     this.el.classList.toggle('is-taken', card.state === 'taken');
+    if (this.slot) this.el.classList.remove('is-slot-' + this.slot);
+    this.slot = card.slot ?? null;
+    if (this.slot) this.el.classList.add('is-slot-' + this.slot);
     this.el.setAttribute('aria-pressed', card.state === 'mine' ? 'true' : 'false');
     this.retranslate(i18n);
   }
 
   retranslate(i18n) {
     const text = HeroCard.describe(this.hero, i18n, { state: this.state, owner: this.owner });
-    this.name.textContent = text.name;
-    this.look.textContent = text.look;
-    this.weapon.textContent = text.weapon;
-    this.status.textContent = text.state;
+    this.el.setAttribute('aria-label', text.name + ' ' + text.state);
   }
 
   dispose() {

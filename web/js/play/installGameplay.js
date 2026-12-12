@@ -33,14 +33,13 @@ import { PlayerCombat } from '../player/PlayerCombat.js';
 import { MovementLock } from '../player/MovementLock.js';
 import { StaminaCues } from '../player/StaminaCues.js';
 import { Sniper } from '../weapons/Sniper.js';
-import { ScopeState } from '../weapons/ScopeState.js';
+import { AimState } from '../weapons/AimState.js';
 import { ScopeView } from '../views/ScopeView.js';
 import { Adrenaline } from '../weapons/Adrenaline.js';
 import { Bandage } from '../weapons/Bandage.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
 import { EffectViews } from '../effects/EffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
-import { RecoilKick } from '../player/RecoilKick.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { DownedCamera } from '../player/DownedCamera.js';
@@ -226,12 +225,12 @@ export function createGameplayRun(app, {
   }
   const { weaponPickups, ammoCrates } = app.game.pickups;
   const pickupViews = new WeaponPickupViews(app.scene, weaponPickups, ctx.events);
-  const recoil = new ViewKicks(RecoilKick.standard(ctx.events, player.id, { rng: ctx.rng }), new HitShake(ctx.events, player.id, { rng: ctx.rng }));
-  // Right click on a weapon with a scope (the sniper) zooms the view in; the weapon in hand decides.
-  const scope = new ScopeState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
+  const viewKicks = new ViewKicks(new HitShake(ctx.events, player.id, { rng: ctx.rng }));
+  const aim = new AimState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
+    aimMode: () => app.settings?.get('aimMode'),
     canAct: () => app.game.canMove && player.damageable.alive && !player.downed && !player.pinned });
-  const scopeView = new ScopeView({ scope, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
-  app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, recoil, scopeView);
+  const scopeView = new ScopeView({ scope: aim, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
+  app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, viewKicks, scopeView);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
   const session = app.game;
@@ -415,8 +414,8 @@ function installDebug(app, modes) {
       if (!enemy) return false;
       const dx = enemy.position.x - app.player.x;
       const dz = enemy.position.z - app.player.z;
-      app.player.yaw = Math.atan2(-dx, -dz);
-      app.player.pitch = Math.atan2(enemy.position.y + enemy.headHeight + 0.2 - app.player.options.eyeHeight, Math.hypot(dx, dz));
+      const pitch = Math.atan2(enemy.position.y + enemy.headHeight + 0.2 - app.player.options.eyeHeight, Math.hypot(dx, dz));
+      app.player.setLook(Math.atan2(-dx, -dz), pitch);
       app.player._syncCamera();
       app.combat.updateAim();
       return true;

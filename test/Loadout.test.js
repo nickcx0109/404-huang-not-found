@@ -42,20 +42,23 @@ test('StarterPistol never runs out of reserve but still reloads its magazine', (
 test('Melee weapons spend no ammo, never reload and keep their own cooldown', () => {
   const ctx = { events: new EventBus(), time: 0 };
   let swings = 0;
-  const bat = new Bat({ fire: () => { swings++; return null; } });
+  const melee = new (class extends MeleeWeapon {})({
+    id: 'test-melee', damage: 45, range: 2.2, arcDegrees: 90, cooldownSeconds: 0.6,
+    fireMode: { fire: () => { swings++; return null; } },
+  });
   assert.throws(() => new MeleeWeapon({ id: 'x', damage: 1, range: 1, arcDegrees: 90, cooldownSeconds: 1 }), TypeError);
   assert.throws(() => new (class extends MeleeWeapon {})({ id: 'x', damage: 1, range: 1, arcDegrees: 200, cooldownSeconds: 1 }), TypeError);
-  assert.equal(bat.slot, 'melee');
-  assert.equal(bat.usesAmmo, false);
-  assert.equal(bat.canRefill, false);
+  assert.equal(melee.slot, 'melee');
+  assert.equal(melee.usesAmmo, false);
+  assert.equal(melee.canRefill, false);
   for (let swing = 0; swing < 30; swing++) {
     ctx.time = swing * 0.6;
-    assert.equal(bat.fire(ctx), true);
-    assert.equal(bat.fire(ctx), false, 'cooldown');
+    assert.equal(melee.fire(ctx), true);
+    assert.equal(melee.fire(ctx), false, 'cooldown');
   }
   assert.equal(swings, 30);
-  assert.equal(bat.reload(ctx), false);
-  assert.equal(bat.reloading, false);
+  assert.equal(melee.reload(ctx), false);
+  assert.equal(melee.reloading, false);
 });
 
 function enemy(id, x, z, alive = true) {
@@ -81,7 +84,7 @@ test('MeleeSwing hits the closest living enemy in reach and in front, as a melee
   assert.equal(requests.length, 1);
   assert.equal(requests[0].kind, 'melee');
   assert.equal(requests[0].sourceId, 'p1');
-  assert.equal(requests[0].amount, 45);
+  assert.equal(requests[0].amount, shot.damage);
   assert.equal(requests[0].hitPart, 'body');
 
   ctx.enemies = [enemy('behind', 0, 1), enemy('side', 1.8, -0.2), enemy('out-of-reach', 0, -2.6)];

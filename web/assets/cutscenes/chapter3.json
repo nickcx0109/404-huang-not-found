@@ -1,6 +1,6 @@
 {
   "name": "chapter3",
-  "note": "Cutscene 3, chapter 2 to chapter 3: shots c3_01-c3_04, c3_06 and c3_08 are Wan 2.2 image-to-video clips made from the storyboard frames (docs/story/cutscenes/storyboard/ch3), upscaled to 1280x720 at 32 fps and cut to the shot length; c3_05 and c3_07 stay storyboard stills (resized to 1600x900 webp) with slow push-ins because every generated take added people who are not in the script. Typewriter captions only restate the shot headings of docs/story/cutscenes/script.md (過場 3), ending on the chapter title card. Shot c3_07b has no frame yet and is left out; durations follow the script.",
+  "note": "Cutscene 3, chapter 2 to chapter 3: shots c3_01-c3_04, c3_06 and c3_08 are Wan 2.2 image-to-video clips made from the storyboard frames (docs/story/cutscenes/storyboard/ch3), upscaled to 1280x720 at 32 fps and cut to the shot length; c3_05 and c3_07 are Veo image-to-video clips from the same frames (every Wan take added people who are not in the script). Typewriter captions only restate the shot headings of docs/story/cutscenes/script.md (過場 3), ending on the chapter title card. Shot c3_07b has no frame yet and is left out; durations follow the script.",
   "next": "index.html?level=ch3&play=1",
   "shots": [
     {
@@ -8,7 +8,7 @@
       "type": "video",
       "duration": 3,
       "video": "c3_01.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["HACK COMPLETE"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["破解完成"] }
     },
     {
       "id": "c3_02",
@@ -21,54 +21,54 @@
       "type": "video",
       "duration": 3,
       "video": "c3_03.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["LAO HUANG IS CALLING AGAIN"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["老黃又打來了"] }
     },
     {
       "id": "c3_04",
       "type": "video",
       "duration": 4,
       "video": "c3_04.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["THE ROCKET HAS NO FUEL"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["火箭沒有燃料"] }
     },
     {
       "id": "c3_05",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c3_05.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.05, "holdSeconds": 0.8, "lines": ["THE FUEL IS HERE"] }
+      "video": "c3_05.mp4",
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["燃料就在這裡"] }
     },
     {
       "id": "c3_06",
       "type": "video",
       "duration": 4,
       "video": "c3_06.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 1, "lines": ["THE LIFT ONLY FITS CARGO"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["電梯只能載貨"] }
     },
     {
       "id": "c3_07",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c3_07.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.045, "holdSeconds": 0.8, "lines": ["THE STAIRS ARE BLOCKED"] }
+      "video": "c3_07.mp4",
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["樓梯被堵住了"] }
     },
     {
       "id": "c3_08",
       "type": "video",
       "duration": 3,
       "video": "c3_08.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.05, "holdSeconds": 0.8, "lines": ["FIND THE KEY CARD"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["去找權限卡"] }
     },
     {
       "id": "title",
       "type": "title",
       "captions": {
         "delaySeconds": 0.5,
-        "charSeconds": 0.18,
+        "charSeconds": 0.28,
         "holdSeconds": 1.6,
         "position": "center",
-        "lines": ["第三章　總部救人"]
+        "lines": [
+          "第三章　總部救人"
+        ]
       }
     }
   ]

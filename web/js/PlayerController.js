@@ -1,20 +1,25 @@
-import * as THREE from 'three';
 import { PLAYER_BODY } from './player/PlayerBody.js';
+import { clampPlayerPitch, PLAYER_MAX_PITCH_DEGREES } from './player/PlayerPitch.js';
 import { Footing } from './player/Footing.js';
 import { Stamina } from './player/Stamina.js';
+import { MouseSpikeFilter } from './player/MouseSpikeFilter.js';
+import { PointerLockRequest } from './player/PointerLockRequest.js';
 import { SETTINGS_DEFAULTS } from './core/Settings.js';
 import { PLAYER_SPEED, SPRINT_MIN_SPEED_SHARE } from './player/PlayerSpeed.js';
+
+const DEGREES = Math.PI / 180;
 
 // PlayerController: first-person walking. Pointer-lock mouse look + WASD,
 // eye height 1.7 m, AABB collision against the level's CollisionWorld. Low boxes are stepped or
 // jumped onto (Footing); sprinting costs Stamina and is refused while it is run dry.
 const DEFAULTS = Object.freeze({
+  rawInput: false, // ?raw=1: ask the browser for unadjusted mouse movement (see PointerLockRequest)
   ...PLAYER_BODY,
   walkSpeed: PLAYER_SPEED.walk,     // m/s
   sprintSpeed: PLAYER_SPEED.sprint, // m/s, hold Shift
   acceleration: 14, // how quickly velocity follows the keys (1/s)
   sensitivity: SETTINGS_DEFAULTS.sensitivity, // radians per pixel of mouse movement
-  maxPitch: 85,     // degrees
+  maxPitch: PLAYER_MAX_PITCH_DEGREES,
 });
 
 const KEY_BINDINGS = Object.freeze({
@@ -35,7 +40,12 @@ export class PlayerController {
    */
   constructor(camera, domElement, collision, options) {
     this.camera = camera;
-    this.dom = domElement;
+    this.pointerLock = new PointerLockRequest(domElement, document, {
+      raw: Boolean(options?.rawInput),
+      // Retries ran out: tell the owner the mouse is free so it shows the click-to-resume layer.
+      onGiveUp: () => { if (!this.locked) this.onLockChange?.(false); },
+    });
+    this.mouseSpikes = new MouseSpikeFilter();
     this.collision = collision;
     this.options = Object.assign({}, DEFAULTS, options);
 
@@ -63,6 +73,8 @@ export class PlayerController {
     this.lookScale = 1;
     /** Something that changes the shown view after the usual one is set (DownedCamera); null shows it as is. */
     this.viewPose = null;
+    this._shakePitch = 0;
+    this._shakeYaw = 0;
     /** Called once each time the stamina runs dry (the gasp sound hangs on this). */
     this.onExhausted = null;
 
@@ -71,13 +83,17 @@ export class PlayerController {
 
     this._onKeyDown = (e) => this._setKey(e, true);
     this._onKeyUp = (e) => this._setKey(e, false);
-    this._onMouseMove = (e) => this._look(e.movementX || 0, e.movementY || 0);
+    this._onMouseMove = (e) => this._look(e.movementX ?? 0, e.movementY ?? 0);
     this._onLockChange = () => {
+      this.mouseSpikes.reset();
       this.enabled = this.locked;
       if (!this.enabled) this._releaseKeys();
       if (this.onLockChange) this.onLockChange(this.enabled);
     };
-    this._onBlur = () => this._releaseKeys();
+    this._onBlur = () => {
+      this.mouseSpikes.reset();
+      this._releaseKeys();
+    };
 
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
@@ -92,21 +108,18 @@ export class PlayerController {
   }
 
   get locked() {
-    return document.pointerLockElement === this.dom;
+    return this.pointerLock.locked;
   }
 
   requestLock() {
-    if (this.locked || !this.dom.requestPointerLock) return;
-    // A browser may refuse (too soon after the lock was left, no user gesture); the start screen
-    // then stays up and the next click asks again, so a refusal is not an error.
-    Promise.resolve(this.dom.requestPointerLock()).catch(() => {});
+    if (!this.locked) return this.pointerLock.request();
   }
 
   /** Puts the player on a spawn point ({x, z, yaw in degrees}). */
   spawnAt(spawn) {
     this.x = spawn.x;
     this.z = spawn.z;
-    this.yaw = THREE.MathUtils.degToRad(spawn.yaw || 0);
+    this.yaw = (spawn.yaw || 0) * DEGREES;
     this.pitch = 0;
     this.velocityX = 0;
     this.velocityZ = 0;
@@ -162,8 +175,8 @@ export class PlayerController {
     return {
       name: name || 'bookmark',
       pos: [round(this.x), this.options.eyeHeight, round(this.z)],
-      yaw: Math.round(THREE.MathUtils.radToDeg(this.yaw) * 10) / 10,
-      pitch: Math.round(THREE.MathUtils.radToDeg(this.pitch) * 10) / 10,
+      yaw: Math.round(this.yaw / DEGREES * 10) / 10,
+      pitch: Math.round(this.pitch / DEGREES * 10) / 10,
     };
   }
 
@@ -177,6 +190,7 @@ export class PlayerController {
   }
 
   dispose() {
+    this.pointerLock.dispose();
     for (const unsubscribe of this._settingsSubscriptions ?? []) unsubscribe();
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
@@ -205,24 +219,36 @@ export class PlayerController {
   }
 
   _look(dx, dy) {
-    if (!this.locked) return;
-    const o = this.options;
-    const limit = THREE.MathUtils.degToRad(o.maxPitch);
-    const turn = o.sensitivity * this.lookScale;
-    this.yaw -= dx * turn;
-    this.pitch = Math.min(limit, Math.max(-limit, this.pitch - dy * turn * (this.invertY ? -1 : 1)));
+    if (!this.locked || !this.mouseSpikes.accept(dx, dy, performance.now())) return;
+    const turn = this.options.sensitivity * this.lookScale;
+    this.nudge(-dy * turn * (this.invertY ? -1 : 1), -dx * turn);
   }
 
-  /** Turns the view by a small amount (recoil); pitch stays within the usual limit. */
+  /** Turns the player's aim (mouse look or weapon recoil). */
   nudge(pitch, yaw) {
-    const limit = THREE.MathUtils.degToRad(this.options.maxPitch);
-    this.pitch = Math.min(limit, Math.max(-limit, this.pitch + pitch));
-    this.yaw += yaw;
+    this.setLook(this.yaw + yaw, this.pitch + pitch);
+  }
+
+  setLook(yaw, pitch) {
+    this.yaw = yaw;
+    this.pitch = clampPlayerPitch(pitch, this.options.maxPitch * DEGREES);
+    this.viewPose?.limitLook(this);
+  }
+
+  setViewShake(pitch, yaw) {
+    if (pitch === this._shakePitch && yaw === this._shakeYaw) return;
+    this._shakePitch = pitch;
+    this._shakeYaw = yaw;
+    this._syncCamera();
   }
 
   _syncCamera() {
     this.camera.position.set(this.x, this.options.eyeHeight + this.footing.y + this.footing.eyeLag, this.z);
-    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    const rotation = this.camera.rotation;
+    rotation.set(this.pitch, this.yaw, 0);
     this.viewPose?.apply(this.camera, this);
+    if (this._shakePitch || this._shakeYaw) {
+      rotation.set(clampPlayerPitch(rotation.x + this._shakePitch), rotation.y + this._shakeYaw, rotation.z);
+    }
   }
 }

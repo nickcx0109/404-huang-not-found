@@ -75,6 +75,8 @@ export class WeaponView {
   static id = null;
   /** Where the weapon sits in the view when held ready: metres and radians, camera space. */
   static hold = { position: [0, 0, 0], rotation: [0, 0, 0] };
+  /** Camera-space hold pose with the sights lined up at the centre, when available. */
+  static ads = null;
   /**
    * Clips by name. The base states use "equip", "fire" and "reload" (a weapon that never fires
    * or reloads leaves that one out), and showProgress() uses "use".
@@ -166,8 +168,9 @@ export class WeaponView {
    * @param {number} dt seconds
    * @param {number} time seconds on the animation clock
    * @param {{yawRate: number, pitchRate: number, speed: number, sprinting: boolean}} [motion]
+   * @param {number} [ads] how far the sights are raised, 0..1
    */
-  update(dt, time, motion) {
+  update(dt, time, motion, ads = 0) {
     this.machine.update(dt);
     const channels = {};
     this.state.sample(channels);
@@ -175,7 +178,7 @@ export class WeaponView {
       const use = this.constructor.clips.use;
       use.sample(this._progress * use.duration, channels);
     }
-    this.addHandling(channels, dt, time, motion || WeaponView.STILL);
+    this.addHandling(channels, dt, time, motion || WeaponView.STILL, 1 - ads);
     this.model.applyPose(channels);
     return channels;
   }
@@ -202,11 +205,11 @@ export class WeaponView {
    * dropping out of the way while sprinting. Added on top of whatever clip is playing.
    * A shot brings it straight back up to the crosshair, so it never seems to fire at the floor.
    */
-  addHandling(channels, dt, time, motion) {
+  addHandling(channels, dt, time, motion, weight = 1) {
     const s = this._sway;
     const k = this.constructor.handling;
     const add = (channel, value) => {
-      channels[channel] = (channels[channel] || 0) + value;
+      channels[channel] = (channels[channel] || 0) + value * weight;
     };
     const follow = (rate) => 1 - Math.exp(-rate * dt);
     const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));

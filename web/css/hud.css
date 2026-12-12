@@ -243,6 +243,13 @@
   text-shadow: var(--edge);
 }
 .hud-health__down[hidden] { display: none; }
+.hud-health__help {
+  margin-bottom: 0.5em;
+  font: 1em var(--type);
+  color: var(--bone);
+  text-shadow: var(--edge);
+}
+.hud-health__help[hidden] { display: none; }
 /* Pinned under a zombie: the same line as being down, in the warning colour. */
 .hud-health__pin {
   margin-bottom: 0.5em;
@@ -269,12 +276,14 @@
   background: rgba(8, 6, 5, 0.7);
 }
 .hud-health__face[hidden] { display: none; }
-.hud-health__face svg { display: block; width: 100%; height: 100%; }
+.hud-health__face svg,
+.hud-health__face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .hud-health.is-low .hud-health__face,
 .hud-health.is-down .hud-health__face { border-color: var(--fresh); }
 /* The line makes your own block taller, so the teammates move up by as much. */
 .hud:has(> .hud-health.is-down) > .hud-team,
 .hud:has(> .hud-health.is-pinned) > .hud-team { bottom: 10.6em; }
+.hud:has(> .hud-health > .hud-health__help:not([hidden])) > .hud-team { bottom: 12.3em; }
 
 .hud-health__num {
   transition: transform 0.3s ease-out;
@@ -1321,7 +1330,8 @@
 }
 /* The face of the hero a teammate picked (HeroPortrait), in place of their initials. */
 .hud-team__avatar.has-hero { overflow: hidden; }
-.hud-team__avatar.has-hero svg { display: block; width: 100%; height: 100%; }
+.hud-team__avatar.has-hero svg,
+.hud-team__avatar.has-hero img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .hud-team__healing { margin-left: 0.6em; color: var(--bone); font-weight: bold; }
 .hud-team__row.is-down .hud-team__avatar { color: var(--fresh); border-color: var(--fresh); }
 

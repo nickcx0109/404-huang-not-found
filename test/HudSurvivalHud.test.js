@@ -344,6 +344,18 @@ test('DamageOverlay lights the half of the screen a hit came from, fades, and ma
   hud.dispose();
 });
 
+test('friendly damage lights the side the teammate attacked from', () => {
+  const { events, player, session, hud, damage } = setup();
+  session.context.players.push({ id: 'mate', position: { x: -4, z: 0 },
+    damageable: { health: 100, maxHealth: 100 } });
+  player.damageable.health = 70;
+  events.emit(EVENTS.ENTITY_DAMAGED, { entity: player, info: { sourceId: 'mate' }, amount: 30, health: 70 });
+  hud.updateGame(0, session);
+  assert.equal(Number(damage.side('left').el.style.opacity), 1);
+  assert.equal(damage.side('back').el.style.opacity, undefined);
+  hud.dispose();
+});
+
 test('PromptWidget shows, updates and hides a prompt sent as an event', () => {
   const { events, hud, prompt } = setup();
   const has = name => prompt.el.classList.contains(name);
@@ -471,4 +483,18 @@ test('InventoryWidget lists every slot, marks the one in hand and shows stack co
   status.slots[2] = { id: 'chainsaw', count: null, charge: 73 };
   widget.sync(status);
   assert.equal(widget.rows[2].amount.textContent, '73%', 'a battery shows how much is left');
+});
+
+test('resumeLayerShown is true for the plain start prompt and for a widget that offers a resume', () => {
+  const { elements, hud } = setup(new I18n());
+  elements['#start'].hidden = true;
+  assert.equal(hud.resumeLayerShown, false);
+  elements['#start'].hidden = false;
+  assert.equal(hud.resumeLayerShown, true, 'the plain prompt counts');
+  elements['#start'].hidden = true;
+  const pause = { offersResume: true, mount() { return this; }, bind() {}, dispose() {} };
+  hud.widgets.push(pause);
+  assert.equal(hud.resumeLayerShown, true, 'the pause screen counts although #start stays hidden behind it');
+  pause.offersResume = false;
+  assert.equal(hud.resumeLayerShown, false);
 });

@@ -1,5 +1,8 @@
 import { Weapon } from './Weapon.js';
 import { MeleeSwing } from './MeleeSwing.js';
+import { MeleeTargets } from './MeleeTargets.js';
+
+const meleeSafety = new MeleeTargets();
 
 /**
  * Base for weapons that hit what is in front of the player instead of shooting.
@@ -27,6 +30,10 @@ export class MeleeWeapon extends Weapon {
 
   createShot() {
     return this.shot;
+  }
+
+  teammateInPath(ctx, shot) {
+    return meleeSafety.teammateInArc(shot, ctx, this.ownerId);
   }
 
   /** Nothing runs down, so nothing needs carrying to the next level (the chainsaw adds its battery). */

@@ -83,7 +83,7 @@ unsubscribe();
 
 繼承 `State`，只覆寫需要的 `enter(context, previous)`、`exit(context, next)`、`update(dt, context)`。`new StateMachine(context)` 起初沒有狀態，`change(state)` 先退出舊狀態再進入新狀態；同一實例不重進，`change(null)` 停止。`update(dt)` 只更新目前狀態，dt 單位為秒。
 
-可在 update 要求轉換，不可在 enter／exit 遞迴 change。生命週期錯誤會往外拋；exit 失敗保留舊狀態，enter 失敗則保留已切換的新狀態，轉換鎖都會解除。play 模式由 App → GameSession → StateMachine 更新；未鎖定滑鼠時暫停玩法時鐘。
+可在 update 要求轉換，不可在 enter／exit 遞迴 change。生命週期錯誤會往外拋；exit 失敗保留舊狀態，enter 失敗則保留已切換的新狀態，轉換鎖都會解除。play 模式由 App → GameSession → StateMachine 更新；未鎖定滑鼠時暫停玩法時鐘。 滑鼠鎖定用 `PointerLockRequest`：預設是一般的 `requestPointerLock()`，網址加 `?raw=1` 才先要未調整（raw）的滑鼠輸入（瀏覽器拒絕就退回一般鎖定）；被拒絕會短暫重試。`?debug=1` 時 `window.__lockLog`（`PointerLockLog`）記每次鎖定變化，包含 `lockVariant`（鎖是哪種請求拿到的）、`resumeLayer`（有沒有任何「點一下繼續」層）和失去鎖定前 300 ms 的按鍵與滑鼠按鈕（`recentKeys`、`recentButtons`）。
 
 ## 驗證與工具介面
 
@@ -111,8 +111,8 @@ PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then run
 
 ## 劇情過場
 
-- 遊戲裡播：`import { playCutscene } from './cutscenes/playCutscene.js'`，`const how = await playCutscene('opening')`。它在目前頁面上蓋一層全螢幕黑底，播完或按 Esc／跳過鈕就移除，**永遠 resolve、不會 reject**：`'ended'` 播完、`'skipped'` 跳過、`'missing'` 沒有這個過場（什麼都不顯示，直接繼續遊戲）、`'error'` 腳本或圖壞了（console 有錯誤）、`'busy'` 已經有過場在播。選項：`host`（蓋在哪個元素，預設 `document.body`）、`clickToStart`（先顯示「點一下播放」，頁面還沒被點過時用）、`from`（從第幾秒開始）、`shotTypes`（加鏡頭種類）。
-- 獨立頁面：打開 `web/cutscene.html`（預設播 `opening`；`?name=` 換腳本）。`?at=c1_08` 從某個鏡頭開始，`?at=c1_08&freeze=2` 停在那個鏡頭第 2 秒，方便截圖。播完或按 Esc 跳過後，前往腳本的 `next`。
+- 遊戲裡播：`import { playCutscene } from './cutscenes/playCutscene.js'`，`const how = await playCutscene('opening')`。它在目前頁面上蓋一層全螢幕黑底，播完或長按空白鍵 2 秒（右下角的進度條集滿）就移除，**永遠 resolve、不會 reject**：`'ended'` 播完、`'skipped'` 跳過、`'missing'` 沒有這個過場（什麼都不顯示，直接繼續遊戲）、`'error'` 腳本或圖壞了（console 有錯誤）、`'busy'` 已經有過場在播。選項：`host`（蓋在哪個元素，預設 `document.body`）、`clickToStart`（先顯示「點一下播放」，頁面還沒被點過時用）、`from`（從第幾秒開始）、`shotTypes`（加鏡頭種類）。
+- 獨立頁面：打開 `web/cutscene.html`（預設播 `opening`；`?name=` 換腳本）。`?at=c1_08` 從某個鏡頭開始，`?at=c1_08&freeze=2` 停在那個鏡頭第 2 秒，方便截圖。播完或長按空白鍵跳過後，前往腳本的 `next`。
 - CSS 在 `web/css/cutscene.css`，所有 class 都加 `cs-` 前綴，由 `playCutscene` 第一次呼叫時自己載入，不會影響遊戲頁面的樣式。
 - 腳本 `web/assets/cutscenes/<名稱>.json` 的 `shots` 依序播放。每鏡有 `id`、`type`，也可加 `captions`（打字機字幕）。圖片和影片路徑相對於腳本。圖片與標題鏡頭省略 `duration` 時，會在字幕打完後再停 0.8 秒。播放中可用 ←／→ 跳到上一句／下一句字幕。
 - `image`：`{ image, move? }`。`title`：黑底標題卡，字從 `captions` 來，`captions.position` 設 `"center"` 放在正中間。`split`：`{ line: { top, bottom }, left: { image, move? }, right: { image, move? } }`，`top`、`bottom` 是斜線碰到上下邊的位置（0 到 1）。`move` 是 `{ from: { x, y, scale }, to: {...} }`，`x`、`y` 是百分比。
@@ -130,7 +130,7 @@ PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then run
 - 每種鏡頭都可加聲音：`voice`（語音檔）、`voiceVolume`（0～1，預設 1）、`voiceDelay`（鏡頭開始後幾秒才出聲，預設 0.3）、`voiceTail`（語音結束後多停幾秒，預設 0.5）、`sfx: [{ src, at, volume? }]`（鏡頭開始後第 `at` 秒播放，每個只播一次）。**有 `voice` 又沒填 `duration` 時，鏡頭長度由語音決定**（語音長度加前後留白，若鏡頭本身的素材更長則取較長者）；填了 `duration` 就以 `duration` 為準。載入失敗的音檔不會卡住時間軸，鏡頭上會顯示「音檔無法播放」的小提示，長度改回用字幕時長。
 - 字幕隨語音拉長：有 `voice` 時，字幕每行依字數分配語音時間，打字速度自動配合語音長度。要自己控制就填 `captions.charSeconds`，或 `captions.stretch: false` 關掉。
 - 背景音樂：腳本最上層 `music: { src, volume?, fadeIn?, fadeOut?, duck?, duckFade?, loop? }`。`volume` 預設 0.8；`fadeIn` 1 秒、`fadeOut` 1.5 秒；有語音時音樂降到 `duck` 倍（預設 0.35），降／升各花 `duckFade` 秒（預設 0.3）；音樂比過場短時 `loop`（預設 `true`）重播。
-- 自動播放限制：瀏覽器拒絕時，聲音先安靜，到玩家第一次點擊或按鍵才從目前時間點接著播；獨立頁面的「點一下播放」本身就是一次點擊。按 Esc／跳過鈕，所有語音、音效、音樂立刻停止。
+- 自動播放限制：瀏覽器拒絕時，聲音先安靜，到玩家第一次點擊或按鍵才從目前時間點接著播；獨立頁面的「點一下播放」本身就是一次點擊。跳過時，所有語音、音效、音樂立刻停止。
 - 過場頁面上的字（跳過鈕、「點一下播放」、影片無法播放）走 i18n 的 `cutscene.*`，跟著設定的語言；遊戲裡用 `I18n.default`，獨立頁面 `cutscenes/main.js` 自己讀 `Settings.browser()`。字幕和標題卡是劇本內容，只有中文。
 - 程式分工：`logic/` 的 `Ticker`、`NewsSpec`、`TerminalScript`、`CardSpec`、`ShotAudioSpec`、`SfxSchedule`、`VoiceTiming`、`MusicMix` 是純邏輯（有 `test/`）；`AudioClip` 包 `<audio>`，`ShotAudio` 管一個鏡頭的語音與音效（每個 `Shot` 都有一個，組合而非繼承），`MusicTrack` 管背景音樂與壓低。
 

@@ -83,6 +83,49 @@ export class PickCommand extends Command {
 }
 
 /**
+ * `hover`: the sender is looking at a hero while the room chooses. It changes nothing but what the
+ * team sees, so it is never answered with an error (it may arrive just as the game begins).
+ */
+export class HoverCommand extends Command {
+  constructor() { super('hover'); }
+
+  execute(server, client, { hero }) {
+    if (client.inRoom) client.room.want(client.playerId, hero);
+  }
+}
+
+/**
+ * `skip`: ask to skip the opening the team is watching. It is skipped once everyone has asked or watched it,
+ * and the message is never answered with an error (it may arrive just as the game begins).
+ */
+export class SkipCutsceneCommand extends Command {
+  constructor() { super('skip'); }
+
+  execute(server, client) {
+    if (client.inRoom) client.room.skipCutscene(client.playerId);
+  }
+}
+
+/** `watched`: the sender's page has finished showing the opening. Never answered with an error either. */
+export class WatchedCommand extends Command {
+  constructor() { super('watched'); }
+
+  execute(server, client) {
+    if (client.inRoom) client.room.watchedCutscene(client.playerId);
+  }
+}
+
+/** `unpick`: give the hero back while the room chooses. `not-picking` outside hero select. */
+export class UnpickCommand extends Command {
+  constructor() { super('unpick'); }
+
+  execute(server, client) {
+    if (!client.inRoom) return server.fail(client, ErrorCode.NO_ROOM);
+    if (client.room.unpick(client.playerId) === GateResult.CLOSED) server.fail(client, ErrorCode.NOT_PICKING);
+  }
+}
+
+/**
  * `regroup`: 「重新開始」 after a lost game. The team goes back to its room (same code, members and
  * heroes), where everyone says `ready`; the sender gets the `room` message either way, and
  * `not-over` while the game is still being played.

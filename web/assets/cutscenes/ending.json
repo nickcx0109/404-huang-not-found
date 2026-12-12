@@ -1,80 +1,74 @@
 {
   "name": "ending",
-  "note": "Cutscene 5, the ending after the boss is defeated: storyboard frames (docs/story/cutscenes/storyboard/ch5 c5_01 to c5_07 plus c5_09 as the script c5_08, resized to 1600x900 webp) with slow camera moves and typewriter captions that only restate (in English, upper case like chapter2) the shot headings and keep the closing 完 of docs/story/cutscenes/script.md (過場 5). storyboard c5_08 (the astronaut greeting at the base door) has no shot in the script and is left out; the back-view line-up of c5_09 matches the script c5_08. Durations follow the script. Play it with playCutscene('ending') or open web/cutscene.html?name=ending.",
+  "note": "Cutscene 5, the ending after the boss is defeated: storyboard frames (docs/story/cutscenes/storyboard/ch5 c5_01 to c5_07 plus c5_09 as the script c5_08, resized to 1600x900 webp) with slow camera moves and typewriter captions that restate (in Traditional Chinese) the shot headings and keep the closing 完 of docs/story/cutscenes/script.md (過場 5). storyboard c5_08 (the astronaut greeting at the base door) has no shot in the script and is left out; the back-view line-up of c5_09 matches the script c5_08. Durations follow the script. Play it with playCutscene('ending') or open web/cutscene.html?name=ending.",
   "shots": [
     {
       "id": "c5_01",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c5_01.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["WE WON"] }
+      "video": "c5_01.mp4",
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["我們贏了"] }
     },
     {
       "id": "c5_02",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c5_02.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["HUANG IS ALIVE"] }
+      "video": "c5_02.mp4",
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["老黃還活著"] }
     },
     {
       "id": "c5_03",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c5_03.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["ROCKET ONLINE"] }
+      "video": "c5_03.mp4",
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["火箭啟動"] }
     },
     {
       "id": "c5_04",
-      "type": "image",
+      "type": "video",
       "duration": 5,
-      "image": "c5_04.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.08 } },
-      "captions": { "delaySeconds": 0.5, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["LEAVING EARTH"] }
+      "video": "c5_04.mp4",
+      "captions": { "delaySeconds": 0.5, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["離開地球"] }
     },
     {
       "id": "c5_05",
-      "type": "image",
+      "type": "video",
       "duration": 3,
-      "image": "c5_05.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["ALL FOUR OF US"] }
+      "video": "c5_05.mp4",
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["四個人都在"] }
     },
     {
       "id": "c5_06",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c5_06.webp",
-      "move": { "from": { "scale": 1.08 }, "to": { "scale": 1.0 } },
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["GOODBYE, EARTH"] }
+      "video": "c5_06.mp4",
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["再見了，地球"] }
     },
     {
       "id": "c5_07",
-      "type": "image",
+      "type": "video",
       "duration": 4,
-      "image": "c5_07.webp",
-      "move": { "from": { "scale": 1.0 }, "to": { "scale": 1.03 } },
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["ARRIVED ON MARS"] }
+      "video": "c5_07.mp4",
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["抵達火星"] }
     },
     {
       "id": "c5_08",
-      "type": "image",
+      "type": "video",
       "duration": 5,
-      "image": "c5_08.webp",
-      "move": { "from": { "scale": 1.08 }, "to": { "scale": 1.0 } },
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.05, "holdSeconds": 1, "lines": ["A FRESH START"] }
+      "video": "c5_08.mp4",
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["重新開始"] }
     },
     {
       "id": "title",
       "type": "title",
       "captions": {
         "delaySeconds": 0.5,
-        "charSeconds": 0.18,
+        "charSeconds": 0.28,
         "holdSeconds": 1.6,
         "position": "center",
-        "lines": ["完"]
+        "lines": [
+          "完"
+        ]
       }
     }
   ]

@@ -46,7 +46,7 @@ export class TeamRoomScreen extends ScreenWidget {
     this.skill = new SkillPicker(doc, this.skillChoice, { i18n: this.i18n });
     this.skill.el.classList.add('hud-room-skill');
     this.skill.el.hidden = true;
-    this.skillHostNote = this.part('p', 'hud-net-note', this.skill.el);
+    this.skillHostNote = this.part('p', 'hud-room-hostnote hud-net-note', this.panel);
     this.skillHostNote.textContent = this.i18n.t('team.skillHostOnly');
     this.skillHostNote.hidden = true;
     this.error = this.part('p', 'hud-net-status is-error', this.panel);
@@ -62,7 +62,8 @@ export class TeamRoomScreen extends ScreenWidget {
     // ScreenWidget made the title, the summary, the hint and the button; put everything in reading order.
     code.insertBefore?.(this.title, this.copyButton);
     actions.insertBefore?.(this.button, this.addBotButton);
-    for (const node of [this.codeLabel, code, this.invite.field, this.chapterLine, this.summary, this.roster, this.botNote, this.skill.el, this.error, this.hint, actions]) {
+    for (const node of [this.codeLabel, code, this.invite.field, this.chapterLine, this.summary, this.roster, this.botNote,
+      this.skill.el, this.skillHostNote, this.error, this.hint, actions]) {
       this.panel.appendChild(node);
     }
     this._code = '';
@@ -99,10 +100,9 @@ export class TeamRoomScreen extends ScreenWidget {
     };
   }
 
-  /** One player as a sentence (read by screen readers): the game ID or name, then who hosts and who you are. */
+  /** One player as a sentence (read by screen readers): the name, then who hosts and who you are. */
   static label(player, i18n = I18n.default) {
-    const display = player.displayId || player.name;
-    return display + (player.bot ? i18n.t('team.botSuffix') : '') + (player.host ? i18n.t('team.hostSuffix') : '')
+    return player.name + (player.bot ? i18n.t('team.botSuffix') : '') + (player.host ? i18n.t('team.hostSuffix') : '')
       + (player.you ? i18n.t('team.youSuffix') : '');
   }
 
@@ -112,7 +112,11 @@ export class TeamRoomScreen extends ScreenWidget {
   onLeave(handler) { this.leaveButton.onclick = handler; }
 
   /** @param {() => void} handler  「新增 AI 隊友」 (the host, in the lobby) */
-  onAddBot(handler) { this.addBotButton.onclick = handler; }
+  onAddBot(handler) {
+    this.addBotButton.onclick = () => {
+      if (!this.addBotButton.hidden && !this.addBotButton.disabled) handler();
+    };
+  }
 
   /** @param {(id: string) => void} handler  「移除」 on an AI seat, with that seat's player id */
   onRemoveBot(handler) {
@@ -136,12 +140,12 @@ export class TeamRoomScreen extends ScreenWidget {
     this.button.hidden = status.isHost === false;
     // The lamp before the hint beats while this player can only wait: for the host, or for the server.
     this.hint.classList.toggle('is-waiting', this.button.hidden || this.button.disabled);
-    // AI teammates are the host's to add and remove, and only while the room is still a lobby (the server says `started` after).
-    const hosting = status.state === 'team-lobby' && status.isHost !== false;
-    this.addBotButton.hidden = !(hosting && TeamSeats.canAddBot(status.roster, this.seats.length));
-    this.addBotButton.disabled = status.state === 'starting';
-    this.botNote.hidden = !hosting;
-    this.syncSkill(status, hosting);
+    const bots = TeamSeats.botControls(status, this.seats.length);
+    this.addBotButton.hidden = !bots.showAdd;
+    this.addBotButton.disabled = !bots.canEdit;
+    this.botNote.hidden = !bots.inLobby;
+    this.skillHostNote.hidden = !bots.showHostNote;
+    this.syncSkill(status.botSkill, bots);
     const roster = JSON.stringify(status.roster) + '_' + status.isHost + '_' + status.state + '_' + this.i18n.locale;
     if (roster !== this._roster) {
       this._roster = roster;
@@ -149,7 +153,10 @@ export class TeamRoomScreen extends ScreenWidget {
       for (let index = 0; index < seats.length; index++) {
         const player = status.roster?.[index];
         const label = player ? this.constructor.label(player, this.i18n) : this.i18n.t('team.seat.empty');
-        this.seats[index].show(seats[index], this.i18n, label, { removable: hosting && seats[index].bot });
+        this.seats[index].show(seats[index], this.i18n, label, {
+          showRemove: bots.inLobby && seats[index].bot,
+          removeDisabled: !bots.canEdit,
+        });
       }
     }
     const notice = status.notice ? teamErrorText(status.notice, this.i18n) : '';
@@ -158,15 +165,13 @@ export class TeamRoomScreen extends ScreenWidget {
 
   /**
    * The AI skill row (G80): shown before the run while the room has an AI seat, with the room's level selected.
-   * Everyone sees it; the host may press it in the lobby, the others read 「由房主選擇」 under disabled buttons.
+   * The host may edit the level while the row is visible in the lobby.
    */
-  syncSkill(status, hosting) {
-    const before = status.state === 'team-lobby' || status.state === 'starting';
-    this.skill.el.hidden = !(before && (status.roster ?? []).some(player => player.bot));
-    if (this.skillChoice.show(status.botSkill)) this.skill.refresh();
-    const locked = !hosting || status.state === 'starting';
-    for (const button of this.skill.buttons.values()) button.disabled = locked;
-    this.skillHostNote.hidden = this.skill.el.hidden || status.isHost !== false;
+  syncSkill(level, { showSkill, canEdit }) {
+    this.skill.el.hidden = !showSkill;
+    this.skillChoice.locked = !showSkill || !canEdit;
+    if (this.skillChoice.show(level)) this.skill.refresh();
+    for (const button of this.skill.buttons.values()) button.disabled = this.skillChoice.locked;
   }
 
   /** The keys that copy a selection on this machine: ⌘C on Apple systems, Ctrl+C elsewhere. */

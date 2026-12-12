@@ -2,6 +2,7 @@ import { MenuScreen } from './MenuScreen.js';
 import { SENSITIVITY } from '../../core/Settings.js';
 import { TabStrip } from './menu/TabStrip.js';
 import { ControlsSheet } from './menu/ControlsSheet.js';
+import { NameRow } from './menu/NameRow.js';
 import { SensitivityScale } from './logic/SensitivityScale.js';
 import { I18n } from '../../i18n/I18n.js';
 
@@ -16,10 +17,10 @@ const TABS = Object.freeze([
 /**
  * Settings in four pages (一般、操作、音訊、畫面) under one TabStrip. Every control writes its
  * setting at once and follows the setting when it changes elsewhere. Used by the main menu and
- * by the pause screen.
+ * by the pause screen. Given a PlayerProfile, the 一般 page also renames the player.
  */
 export class SettingsScreen extends MenuScreen {
-  constructor(doc, back, settings, qualityOverride = null, { i18n = I18n.default } = {}) {
+  constructor(doc, back, settings, qualityOverride = null, { i18n = I18n.default, profile = null } = {}) {
     super(doc, i18n.t('settings.title'));
     this.i18n = i18n;
     this.settings = settings;
@@ -60,17 +61,24 @@ export class SettingsScreen extends MenuScreen {
       });
     };
 
-    // Language setting
-    const language = row('settings.language', 'select');
-    this._langOptions = [];
-    for (const [value, key] of [['zh-TW', 'settings.language.zh-TW'], ['en', 'settings.language.en']]) {
-      const option = this.part('option', '', language);
-      option.value = value;
-      option.textContent = i18n.t(key);
-      this._langOptions.push({ option, key });
-    }
-    bind('language', language, 'change', control => control.value,
-      (control, value) => { control.value = value; });
+    this._options = [];
+    const select = (key, values) => {
+      const titleKey = `settings.${key}`;
+      const input = row(titleKey, 'select');
+      for (const value of values) {
+        const optionKey = `${titleKey}.${value}`;
+        const option = this.part('option', '', input);
+        option.value = value;
+        option.textContent = i18n.t(optionKey);
+        this._options.push({ option, key: optionKey });
+      }
+      bind(key, input, 'change', control => control.value,
+        (control, value) => { control.value = value; });
+    };
+
+    this.nameRow = profile ? new NameRow(doc, profile, { i18n }).mount(page) : null;
+
+    select('language', ['zh-TW', 'en']);
 
     page = this.tabs.panel('controls');
     // Shown as a multiple of the default (1.00×); the stored value stays the raw one.
@@ -81,6 +89,7 @@ export class SettingsScreen extends MenuScreen {
     invert.type = 'checkbox';
     bind('invertY', invert, 'change', control => control.checked,
       (control, value) => { control.checked = value; });
+    select('aimMode', ['toggle', 'hold']);
     this.controlsSheet = new ControlsSheet(doc, undefined, { i18n });
     page.appendChild(this.controlsSheet.el);
 
@@ -92,16 +101,7 @@ export class SettingsScreen extends MenuScreen {
     range('musicVolume', 'settings.musicVolume', volume, percent);
 
     page = this.tabs.panel('video');
-    const quality = row('settings.quality', 'select');
-    this._qualityOptions = [];
-    for (const [value, key] of [['auto', 'settings.quality.auto'], ['high', 'settings.quality.high'], ['low', 'settings.quality.low']]) {
-      const option = this.part('option', '', quality);
-      option.value = value;
-      option.textContent = i18n.t(key);
-      this._qualityOptions.push({ option, key });
-    }
-    bind('quality', quality, 'change', control => control.value,
-      (control, value) => { control.value = value; });
+    select('quality', ['auto', 'high', 'low']);
 
     this.noteEl = null;
     if (qualityOverride !== null) {
@@ -118,13 +118,11 @@ export class SettingsScreen extends MenuScreen {
     this.setTitle(this.i18n.t('settings.title'));
     this.tabs.retranslate();
     this.controlsSheet.retranslate();
+    this.nameRow?.retranslate();
     for (const { span, key } of this._labels) {
       span.textContent = this.i18n.t(key);
     }
-    for (const { option, key } of this._langOptions) {
-      option.textContent = this.i18n.t(key);
-    }
-    for (const { option, key } of this._qualityOptions) {
+    for (const { option, key } of this._options) {
       option.textContent = this.i18n.t(key);
     }
     if (this.noteEl) {
@@ -138,6 +136,7 @@ export class SettingsScreen extends MenuScreen {
   dispose() {
     this.tabs.dispose();
     this.controlsSheet.dispose();
+    this.nameRow?.dispose();
     super.dispose();
   }
 }

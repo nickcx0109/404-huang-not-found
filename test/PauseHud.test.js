@@ -216,3 +216,41 @@ test('PauseEntry.enabled is true by default', () => {
   assert.equal(new PauseMenu().noteFor({}), null);
   assert.equal(new OnlinePauseMenu().noteFor({}), 'pause.onlineNote');
 });
+
+test('offersResume follows the pause layer, which is what the plain start prompt hides behind', () => {
+  const { pause } = build();
+  assert.equal(pause.offersResume, false);
+  pause.setStartVisible(true);
+  pause.sync({ state: 'playing' });
+  assert.equal(pause.offersResume, true);
+  assert.equal(pause.blocksStart, true);
+  pause.dispose();
+});
+
+test('a click on the empty part of the pause layer resumes, a click on a control does not', () => {
+  const { pause } = build();
+  let resumed = 0;
+  pause.onStartClick(() => { resumed++; });
+  pause.setStartVisible(true);
+  pause.sync({ state: 'playing' });
+  const click = target => pause.el.dispatch('click', { target });
+  click(pause.el);
+  assert.equal(resumed, 1, 'the dark backdrop');
+  click(pause.pause.titleEl);
+  assert.equal(resumed, 2, 'the panel text');
+  click(pause.settingsButton);
+  click(pause.resumeButton);
+  assert.equal(resumed, 2, 'buttons act on their own (the resume button calls resume through onclick)');
+  pause.settingsButton.onclick();
+  click(pause.el);
+  assert.equal(resumed, 2, 'the settings screen is not a resume click');
+  pause.dispose();
+});
+
+test('clickResumes ignores controls and anything inside them', () => {
+  const root = { tag: 'div', parentElement: null };
+  const label = { tagName: 'LABEL', parentElement: root };
+  assert.equal(PauseHud.clickResumes(root, root), true);
+  assert.equal(PauseHud.clickResumes({ tag: 'span', parentElement: label }, root), false);
+  assert.equal(PauseHud.clickResumes({ tag: 'p', parentElement: root }, root), true);
+});

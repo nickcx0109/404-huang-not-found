@@ -111,7 +111,8 @@ test('SnapshotStatus fills the HUD record from the snapshot, the prediction and 
   assert.deepEqual([status.state, status.wave, status.kills, status.canMove], ['playing', 2, 7, true]);
   assert.deepEqual([status.goal, status.objective.seconds], ['HOLD THE GATE', 42]);
   assert.deepEqual([status.x, status.z, status.yaw], [1.5, 2.5, 0.3]);
-  assert.deepEqual(status.threats, [{ id: 'enemy-4', x: 3, z: 4 }], 'dead zombies are no threat');
+  assert.deepEqual(status.threats, [{ id: 'enemy-4', x: 3, z: 4 }, { id: 'p1', x: 1, z: 2 }],
+    'the overlay can locate teammates as well as active zombies');
   assert.equal(status.enemies, 1);
   assert.deepEqual(status.mates, [{ id: 'p1', name: 'ANN', health: 30, maxHealth: 100, down: true, pinned: false, healing: true, hero: null, order: null }]);
 
@@ -258,7 +259,9 @@ test('ActionForwarder turns requests into actions and plays predicted shots at o
   const loadout = new RemoteLoadout(WeaponSpecs.standard());
   loadout.apply(view.local, 0);
   let now = 0;
-  const forwarder = new ActionForwarder({ events, client, ownerId: 'p2', loadout, cadence: new FireCadence(), view, now: () => now });
+  let switches = 0;
+  const forwarder = new ActionForwarder({ events, client, ownerId: 'p2', loadout, cadence: new FireCadence(), view,
+    now: () => now, onSwitch: () => switches++ });
   const fired = [];
   events.on(EVENTS.WEAPON_FIRED, detail => fired.push(detail));
 
@@ -267,20 +270,25 @@ test('ActionForwarder turns requests into actions and plays predicted shots at o
   assert.deepEqual(sent, [['fire', undefined]], 'the pistol cooldown holds the second pull back');
   assert.deepEqual(fired, [{ ownerId: 'p2', weaponId: 'pistol', ammo: 8, reserve: null, hit: null, predicted: true }]);
   now = 0.5;
-  events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2' });
+  events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p2', aiming: true });
   events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'p1' });
-  assert.equal(sent.length, 2, 'only our own requests');
+  assert.deepEqual(sent, [['fire', undefined], ['fire', { aiming: true }]], 'only our own requests, with ADS on the second shot');
 
   sent.length = 0;
   events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: 'p2' });
+  events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: loadout.index });
   events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: 4 });
+  assert.equal(switches, 0, 'selecting the current slot or an empty slot keeps aim');
+  events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: 2 });
   events.emit(EVENTS.CYCLE_REQUESTED, { ownerId: 'p2', step: -1 });
+  assert.equal(switches, 2, 'slot changes can lower ADS before the next snapshot');
   events.emit(EVENTS.SECONDARY_REQUESTED, { ownerId: 'p2' });
   events.emit(EVENTS.PICKUP_REQUESTED, { ownerId: 'p2' });
   forwarder.revive(true);
   forwarder.revive(true);
   forwarder.revive(false);
-  assert.deepEqual(sent, [['reload', undefined], ['switch', { index: 4 }], ['cycle', { step: -1 }], ['secondary', undefined],
+  assert.deepEqual(sent, [['reload', undefined], ['switch', { index: 1 }], ['switch', { index: 4 }], ['switch', { index: 2 }],
+    ['cycle', { step: -1 }], ['secondary', undefined],
     ['pickup', undefined], ['revive', { holding: true }], ['revive', { holding: false }]]);
 
   sent.length = 0;

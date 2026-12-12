@@ -10,6 +10,7 @@ import { ModelLibrary } from './ModelLibrary.js';
 import { PropFactory } from './PropFactory.js';
 import { SceneBuilder } from './SceneBuilder.js';
 import { PlayerController } from './PlayerController.js';
+import { PointerLockLog } from './player/PointerLockLog.js';
 import { findUnreachable } from './level/findUnreachable.js';
 import { Hud } from './Hud.js';
 import { Settings } from './core/Settings.js';
@@ -53,6 +54,8 @@ export class AppOptions {
     this.palette = params.get('palette') || null;
     this.preset = params.get('preset') || null;
     this.debug = flag('debug');
+    // ?raw=1 asks for raw (unadjusted) mouse input when taking the pointer lock; off by default.
+    this.raw = flag('raw');
     this.perf = flag('perf');
     this.flashlight = params.get('flashlight') !== '0';
     this.dummies = flag('dummies');
@@ -169,7 +172,7 @@ export class App {
       ? (await import('./playtest/AutoplayController.js')).AutoplayController
       : PlayerController;
     this.player = new Controller(
-      this.camera, this.renderer.domElement, this.built.collision
+      this.camera, this.renderer.domElement, this.built.collision, { rawInput: options.raw }
     );
     if (this.settings) this.player.observeSettings(this.settings);
     this.player.spawnAt(level.spawns.players[Math.min(options.spawn, level.spawns.players.length - 1)]);
@@ -280,6 +283,15 @@ export class App {
   _startWalk() {
     const canvas = this.renderer.domElement;
     this.hud.setStartVisible(true);
+    if (this.options.debug) {
+      // ?debug=1: what happened to the mouse capture, with the game state each time (console: window.__lockLog).
+      window.__lockLog = new PointerLockLog(document, window, () => {
+        const view = this.mode?.view;
+        return { state: view?.state ?? this.game?.state ?? null, downed: Boolean(this.player.viewPose?.view?.downed),
+          alive: view?.local?.alive ?? null, enabled: this.player.enabled, startLayer: this.hud.start ? !this.hud.start.hidden : null, resumeLayer: this.hud.resumeLayerShown ?? null,
+          lockVariant: this.player.pointerLock?.variant ?? null };
+      });
+    }
     this.hud.onStartClick(() => this.player.requestLock());
     canvas.addEventListener('click', () => this.player.requestLock());
     this.player.onLockChange = (locked) => {

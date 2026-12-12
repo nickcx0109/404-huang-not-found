@@ -17,29 +17,25 @@ function hit(events, weaponId, { sourceId = 'p1', entity = zombie, amount = 40, 
   events.emit(EVENTS.ENTITY_DAMAGED, { entity, info: new DamageInfo({ amount, sourceId, targetId: 'x', weaponId, kind }), amount, health: 10 });
 }
 
-/** Runs the shake for `seconds` and returns what it added to the view, frame by frame. */
+/** Runs the shake for `seconds` and records the offsets it showed on each frame. */
 function run(shake, seconds, dt = 1 / 60) {
-  const pitches = [];
-  let total = { pitch: 0, yaw: 0 };
+  const offsets = [];
   for (let t = 0; t < seconds - 1e-9; t += dt) {
-    const turn = shake.update(dt);
-    pitches.push(turn.pitch);
-    total = { pitch: total.pitch + turn.pitch, yaw: total.yaw + turn.yaw };
+    offsets.push({ ...shake.update(dt) });
   }
-  return { pitches, total };
+  return offsets;
 }
 
 test('a katana hit shakes the view after the hit stop, dips, and settles back to where it was', () => {
   const events = new EventBus();
   const shake = new HitShake(events, 'p1', { rng: () => 0.8 });
   hit(events, 'katana', { amount: 70 });
-  const { pitches, total } = run(shake, 0.03);
-  assert.ok(pitches.every(p => p === 0), 'nothing during the 0.05 s hit stop');
+  const before = run(shake, 0.03);
+  assert.ok(before.every(({ pitch }) => pitch === 0), 'nothing during the 0.05 s hit stop');
   const after = run(shake, 1.5);
-  assert.ok(after.pitches.some(p => p < 0), 'the view dips');
-  assert.ok(after.pitches.some(p => p > 0), 'and rings back');
-  assert.ok(Math.abs(after.total.pitch + total.pitch) < 1e-4, 'the aim ends where it began');
-  assert.ok(Math.abs(after.total.yaw) < 1e-4);
+  assert.ok(after.some(({ pitch }) => pitch < 0), 'the view dips');
+  assert.ok(after.some(({ pitch }) => pitch > 0), 'and rings back');
+  assert.deepEqual(after.at(-1), { pitch: 0, yaw: 0 });
   assert.deepEqual(Object.values(shake.update(0.016)), [0, 0], 'and is still');
 });
 
@@ -48,12 +44,7 @@ test('the bat shakes harder than the katana, and the shake stays small', () => {
     const events = new EventBus();
     const shake = new HitShake(events, 'p1', { rng: () => 0.5 });
     hit(events, id);
-    let low = 0;
-    let sum = 0;
-    for (const p of run(shake, 1).pitches) {
-      sum += p;
-      low = Math.min(low, sum);
-    }
+    const low = Math.min(...run(shake, 1).map(({ pitch }) => pitch));
     return -low * 180 / Math.PI;
   };
   const katana = peak('katana');
@@ -68,10 +59,10 @@ test('guns, other shooters, players and unknown weapons do not shake the view', 
   hit(events, 'katana', { sourceId: 'p2' });
   hit(events, 'katana', { entity: standIns.player('p1') });
   hit(events, null, { kind: 'melee' });
-  assert.deepEqual(Object.values(run(shake, 0.5).total), [0, 0]);
+  assert.ok(run(shake, 0.5).every(({ pitch, yaw }) => pitch === 0 && yaw === 0));
   shake.dispose();
   hit(events, 'katana');
-  assert.deepEqual(Object.values(run(shake, 0.5).total), [0, 0]);
+  assert.ok(run(shake, 0.5).every(({ pitch, yaw }) => pitch === 0 && yaw === 0));
 });
 
 test('the shake is stable for a huge frame and blows add up', () => {
@@ -79,8 +70,7 @@ test('the shake is stable for a huge frame and blows add up', () => {
   const shake = new HitShake(events, 'p1', { rng: () => 0.5 });
   hit(events, 'bat');
   shake.update(0.5);
-  const one = run(shake, 0.3).total;
-  assert.ok(Number.isFinite(one.pitch));
+  assert.ok(run(shake, 0.3).every(({ pitch }) => Number.isFinite(pitch)));
   hit(events, 'katana');
   hit(events, 'katana');
   assert.ok(shake.waiting.length === 2);
@@ -113,17 +103,22 @@ test('HitStop only follows this player\'s blows on zombies with a freeze', () =>
   assert.equal(stop.remaining, 0);
 });
 
-test('ViewKicks adds its kicks up and disposes them all', () => {
+test('combined hit shakes settle back to the recoil-shifted aim', t => {
   const events = new EventBus();
-  const recoil = RecoilKick.standard(events, 'p1', { rng: () => 0.5 });
-  const shake = new HitShake(events, 'p1', { rng: () => 0.5 });
-  const kicks = new ViewKicks(recoil, shake);
+  let aim;
+  const recoil = RecoilKick.standard(events, 'p1', (pitch, yaw) => { aim = { pitch, yaw }; }, { rng: () => 0.8 });
+  t.after(() => recoil.dispose());
+  const kicks = new ViewKicks(new HitShake(events, 'p1', { rng: () => 0.5 }), new HitShake(events, 'p2', { rng: () => 0.8 }));
   events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'pistol' });
-  const turn = kicks.update(0.02);
-  assert.ok(turn.pitch > 0, 'the gun kicks up');
+  hit(events, 'bat');
+  hit(events, 'katana', { sourceId: 'p2' });
+  const offsets = run(kicks, 1.5);
+  assert.ok(aim.pitch > 0 && aim.yaw > 0);
+  assert.ok(offsets.some(({ pitch }) => pitch < 0) && offsets.some(({ pitch }) => pitch > 0));
+  assert.deepEqual(offsets.at(-1), { pitch: 0, yaw: 0 });
   kicks.dispose();
-  const settling = recoil.pending.pitch;
-  events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'pistol' });
-  assert.equal(recoil.pending.pitch, settling, 'no longer listening');
+  hit(events, 'bat');
+  hit(events, 'katana', { sourceId: 'p2' });
+  assert.ok(run(kicks, 0.5).every(({ pitch }) => pitch === 0));
   assert.deepEqual(Object.values(new ViewKicks().update(0.02)), [0, 0]);
 });

@@ -14,6 +14,7 @@ export class HitReaction {
    * @param {number} [numbers.pausePerDamage]  extra seconds per point of damage
    * @param {number} [numbers.push]        metres it is knocked back, before damage adds more
    * @param {number} [numbers.pushPerDamage]   extra metres per point of damage
+   * @param {number} [numbers.pushLimit]      raises the ordinary knockback cap for this hit, in metres
    * @param {number} [numbers.headPause]   multiplier on the pause for a headshot (>= 1)
    * @param {number} [numbers.lean]        radians the body tips back (visual)
    * @param {number} [numbers.headBack]    radians the head tips back on a body hit (visual)
@@ -22,9 +23,9 @@ export class HitReaction {
    * @param {number} [numbers.freeze]      seconds of hit stop for the attacker (visual; 0 for none)
    * @param {number} [numbers.shake]       degrees of camera shake for the attacker (visual; 0 for none)
    */
-  constructor({ pause, pausePerDamage = 0, push = 0, pushPerDamage = 0, headPause = 1.4,
+  constructor({ pause, pausePerDamage = 0, push = 0, pushPerDamage = 0, pushLimit = 0, headPause = 1.4,
     lean = 0.2, headBack = 0.1, headshotBack = 0.7, seconds = 0.3, freeze = 0, shake = 0 }) {
-    const numbers = { pause, pausePerDamage, push, pushPerDamage, headPause, lean, headBack, headshotBack, seconds, freeze, shake };
+    const numbers = { pause, pausePerDamage, push, pushPerDamage, pushLimit, headPause, lean, headBack, headshotBack, seconds, freeze, shake };
     for (const [name, value] of Object.entries(numbers)) {
       if (!Number.isFinite(value) || value < 0) throw new RangeError('Invalid hit reaction ' + name);
     }
@@ -97,8 +98,8 @@ export class HitReactions {
       // The katana: one clear step back and the body thrown back, and the view holds for 0.05 s.
       .register('katana', new HitReaction({ pause: 0.26, pausePerDamage: 0.0006, push: 0.2, pushPerDamage: 0.0115,
         lean: 0.55, headBack: 0.3, seconds: 0.45, freeze: 0.05, shake: 1.2 }))
-      // The bat sends them further.
-      .register('bat', new HitReaction({ pause: 0.34, pausePerDamage: 0.0008, push: 0.4, pushPerDamage: 0.031,
+      // A 30-damage swing shoves every zombie in its arc about 1.8 m and stops it for about 0.43 s: crowd control.
+      .register('bat', new HitReaction({ pause: 0.41, pausePerDamage: 0.0008, push: 1.62, pushPerDamage: 0.006, pushLimit: 2.5,
         lean: 0.65, headBack: 0.3, seconds: 0.5, freeze: 0.06, shake: 1.6 }))
       // The chainsaw cuts ten times a second: a pause longer than that keeps the zombie held, and every
       // cut shoves it a few centimetres, so it is pushed back slowly instead of flung.

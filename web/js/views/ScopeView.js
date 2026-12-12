@@ -1,20 +1,23 @@
+import { AdsTransition } from './AdsTransition.js';
+
 const ZOOM_SECONDS = 0.12;
 const SCOPED_CLASS = 'is-scoped';
+const HALF_DEGREES_TO_RADIANS = Math.PI / 360;
 
 /**
- * Draws a ScopeState: the camera's field of view narrows by the scope's zoom (and the mouse turns
+ * Presents AimState: the camera's field of view narrows by the scope's zoom (and the mouse turns
  * slower by the same share, so the aim stays steady), a dark ring with a thin cross covers the screen,
  * the gun model in hand is hidden and the normal crosshair is faded out (CSS, the `is-scoped` class on
- * the body). With the scope down and settled it leaves the camera alone.
+ * the body). ADS instead lines up the gun's own sights and applies a small amount of zoom.
  */
 export class ScopeView {
   /**
    * @param {object} options
-   * @param {ScopeState} options.scope
+   * @param {AimState} options.scope
    * @param {THREE.PerspectiveCamera} options.camera
    * @param {Document} options.doc
    * @param {{lookScale: number}} [options.controller]  turns slower while zoomed
-   * @param {() => ({visible: boolean}|null)} [options.weaponView]  the first-person gun, once it has loaded
+   * @param {() => ({visible: boolean, setAds?: Function}|null)} [options.weaponView]  the loaded first-person gun
    */
   constructor({ scope, camera, doc, controller = null, weaponView = () => null }) {
     this.scope = scope;
@@ -23,8 +26,10 @@ export class ScopeView {
     this.controller = controller;
     this.weaponView = weaponView;
     this.baseFov = camera.fov;
+    this.baseHalfFovTangent = Math.tan(this.baseFov * HALF_DEGREES_TO_RADIANS);
     this.blend = 0;
     this.zoom = 1;
+    this.ads = new AdsTransition();
     this.el = doc.createElement('div');
     this.el.className = 'scope-overlay';
     for (const part of ['ring', 'line-h', 'line-v', 'dot']) {
@@ -41,22 +46,23 @@ export class ScopeView {
     const scoped = this.scope.scoped;
     if (scoped) this.zoom = this.scope.zoom;
     const step = dt / ZOOM_SECONDS;
-    const blend = Math.min(1, Math.max(0, this.blend + (scoped ? step : -step)));
-    if (blend !== this.blend || (blend === 0 && this.camera.fov !== this.baseFov)) {
-      this.blend = blend;
-      const eased = blend * blend * (3 - 2 * blend);
-      const fov = this.baseFov + (this.baseFov / this.zoom - this.baseFov) * eased;
-      if (fov !== this.camera.fov) {
-        this.camera.fov = fov;
-        this.camera.updateProjectionMatrix();
-      }
-      if (this.controller) this.controller.lookScale = fov / this.baseFov;
-    }
+    const blend = this.blend = Math.min(1, Math.max(0, this.blend + (scoped ? step : -step)));
+    const eased = blend * blend * (3 - 2 * blend);
+    const scopeFov = this.baseFov + (this.baseFov / this.zoom - this.baseFov) * eased;
+    this.ads.update(dt, this.scope.aimedWeapon);
+    const { weapon, amount } = this.ads;
+    const aimedFov = weapon
+      ? Math.atan(this.baseHalfFovTangent / weapon.adsZoom) / HALF_DEGREES_TO_RADIANS : this.baseFov;
+    const adsFov = this.baseFov + (aimedFov - this.baseFov) * amount;
+    this._setFov(Math.min(scopeFov, adsFov));
     const on = scoped && this.blend > 0.5;
     this.doc.body.classList.toggle(SCOPED_CLASS, scoped);
     this.el.classList.toggle('is-on', on);
     const gun = this.weaponView();
-    if (gun) gun.visible = !scoped && this.blend < 0.5;
+    if (gun) {
+      gun.visible = !scoped && this.blend < 0.5;
+      gun.setAds?.(weapon, amount);
+    }
   }
 
   /**
@@ -71,15 +77,23 @@ export class ScopeView {
   /** The camera, the mouse, the gun and the overlay as they are with no scope. */
   _rest() {
     this.blend = 0;
-    if (this.camera.fov !== this.baseFov) {
-      this.camera.fov = this.baseFov;
-      this.camera.updateProjectionMatrix();
-    }
-    if (this.controller) this.controller.lookScale = 1;
+    this.ads.reset();
+    this._setFov(this.baseFov);
     const gun = this.weaponView();
-    if (gun) gun.visible = true;
+    if (gun) {
+      gun.visible = true;
+      gun.setAds?.(null, 0);
+    }
     this.doc.body.classList.remove(SCOPED_CLASS);
     this.el.classList.remove('is-on');
+  }
+
+  _setFov(fov) {
+    if (fov !== this.camera.fov) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
+    if (this.controller) this.controller.lookScale = fov / this.baseFov;
   }
 
   dispose() {

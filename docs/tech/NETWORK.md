@@ -32,7 +32,7 @@
 
 ## 協定
 
-JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小數點後 2 位，角度用弧度、小數點後 3 位。
+JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小數點後 2 位，角度用弧度、小數點後 3 位。`input` 的水平座標 `x`、`z` 保留原始精度，避免把碰撞體旁的玩家四捨五入到碰撞範圍內。
 
 ### Client → Server
 
@@ -43,6 +43,10 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `leave` | | 離開房間 |
 | `start` | | 只有房主（`room.host`）可以按開始，其他人會收到 `not-host`。有選角的 server（`HeroSelectGate`）第一次 `start` 讓房間進入 `picking`；房主在 `picking` 時再送一次 `start` 是「不等了」：還沒選的人拿到剩下的角色，遊戲開始 |
 | `pick` | `hero`（`A`、`B`、`C`） | 選角：只有房間在 `picking` 時有效。成功時所有人收到新的 `room`；角色已被別人選走時，只有送的人收到 `hero-taken`；不在選角階段收到 `not-picking` |
+| `hover` | `hero`（`A`、`B`、`C`） | 選角時「我正在看這位」：還沒選角的人才算，有變化時所有人收到新的 `room`（`players[].want`）；其他情況直接忽略，不回錯誤 |
+| `unpick` | | 選角時把自己的角色還回去，所有人收到新的 `room`；不在選角階段收到 `not-picking` |
+| `skip` | | 看開場過場時「我要跳過」：全部真人都送了 `skip` 或 `watched` 才開打。其他時候直接忽略，不回錯誤 |
+| `watched` | | 這個頁面的過場播完了（或播不出來）。同上，不回錯誤 |
 | `regroup` | | 結算畫面按「重新開始」：遊戲已經結束（全滅或過關）時，整隊回到房間（`regroup`），每個人收到新的 `room`；房間已經在 `regroup` 時只回送的人一則 `room`。遊戲還在進行收到 `not-over`（見「全滅後重來」） |
 | `ready` | `ready`（布林） | 在 `regroup` 時說自己準備好了（`true`）或取消（`false`）；所有人收到新的 `room`，全員準備好遊戲就重新開始。不在 `regroup` 收到 `not-regrouping` |
 | `add-bot` | | 房主在 lobby 加一個 AI 隊友；所有人收到新的 `room`。錯誤：`no-room`、`not-host`、`full`、`started` |
@@ -50,13 +54,13 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `bot-skill` | `skill`（`novice`、`normal`、`expert`） | 房主在 lobby 選 AI 隊友的身手（G80）；存在 `Room.botSkill`，所有人收到帶新 `botSkill` 的 `room`。別的值是 `bad-message`。錯誤：`no-room`、`not-host`、`started`（按了開始之後就定了，選角、遊戲中、`regroup` 都不能改） |
 | `ping` | `c`（client 時間 ms） | 對時用，server 回 `pong` |
 | `input` | `seq`, `x`, `z`, `y`, `yaw`, `pitch`, `sprint?`（有按住衝刺且體力允許；沒帶就當走路） | 每秒 30 次，自己算好的位置和視角。server 收到時把 `yaw` 換成 −π～π 之間的同一個方向（`AngleField`），太大的數字不會在四捨五入時變成 Infinity、讓全隊的快照讀不了 |
-| `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）、`order`（沒有其他欄位，AI 隊友「跟著我／守在這裡」切換，見〈AI 隊友指令（G79）〉）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
+| `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）、`help`（見〈倒地呼救（G114）〉）、`order`（沒有其他欄位，AI 隊友「跟著我／守在這裡」切換，見〈AI 隊友指令（G79）〉）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
 
 ### Server → Client
 
 | `t` | 欄位 | 說明 |
 |---|---|---|
-| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,ready?,bot?}]`, `level`, `state`, `botSkill`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`bot: true` 表示那個座位是 AI 隊友（G51；快照和事件沒有變，AI 在快照裡就是一般玩家，舊瀏覽器會忽略 `bot`、把它畫成一般隊友）；`picking` 時另有 `pickSeconds`（選角最多等幾秒）；`botSkill` 是房主選的 AI 身手（G80，`novice`／`normal`／`expert`，沒選過是 `normal`），每則都帶，所以後來加入或重連的人也看得到；`protocol.js` 把它當可有可無，舊 server 沒帶時瀏覽器當 `normal` |
+| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,want?,ready?,bot?,skipped?,watched?}]`, `level`, `state`, `botSkill`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`watching`（隊伍在看開場過場，另帶 `cutscene` 名稱；`players[].skipped`／`watched` 只在這時出現）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`bot: true` 表示那個座位是 AI 隊友（G51；快照和事件沒有變，AI 在快照裡就是一般玩家，舊瀏覽器會忽略 `bot`、把它畫成一般隊友）；`picking` 時另有 `pickSeconds`（選角最多等幾秒）；`botSkill` 是房主選的 AI 身手（G80，`novice`／`normal`／`expert`，沒選過是 `normal`），每則都帶，所以後來加入或重連的人也看得到；`protocol.js` 把它當可有可無，舊 server 沒帶時瀏覽器當 `normal` |
 | `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`server-busy`、`not-host`、`hero-taken`、`not-picking`、`not-over`、`not-regrouping`、`regrouping`、`not-bot`、`start-failed`、`server-error` | 被拒絕的原因；`not-bot` 是 `remove-bot` 指到不是 AI 的座位；`regrouping` 是房主在 `regroup` 時按了開始（要大家按準備，不能替大家開始）；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`server-busy` 是 `create` 時房間數已到 `RoomServer` 的 `maxRooms`（預設 100），不會開新房，人留在原本的房間；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
 | `pong` | `c`, `s`（server 時間 ms） | 對時 |
 | `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`, `fuel?`, `access?`, `huang?`, `focus?`，以及 HUD 用的 `goal`, `objective`, `line`, `tally`, `gauge`, `finale`, `breakSeconds` | 每秒 20 次 |
@@ -90,7 +94,8 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 - **誰決定。** server。`Room` 把「按開始到遊戲開始之間要做什麼」交給一個 `StartGate`（Strategy，`server/rooms/StartGate.js`）：預設的 `StartGate` 什麼都不做，按開始就直接開打（測試和沒有選角的用法都是這個）；`server/main.mjs` 給每個房間一個 `HeroSelectGate`，它讓房間停在 `picking`，直到每個人都選了。
 - **搶同一位。** `HeroPicks`（`web/js/game/heroes/HeroPicks.js`，純邏輯，server 和測試共用）一次只處理一則 `pick`：先到的拿到，後到的收到 `hero-taken`。兩個人同時點同一張卡，一定只有一個人拿到。
-- **改主意。** 在 `picking` 期間可以再 `pick` 別的角色，原本那位會空出來。
+- **改主意。** 在 `picking` 期間可以再 `pick` 別的角色，原本那位會空出來；也可以 `unpick` 還回去。全員選好後等 3 秒（`HERO_CONFIRM_MS`，`server/main.mjs` 設定）才開始，讓最後一個選的人也來得及取消。
+- **看得到隊友在想什麼。** 還沒選的人游標或焦點停在哪張卡就送 `hover`，每個人的名字標籤（`HeroCursors`，座位顏色：藍、黃、綠）跟著移到那張卡上方；選定後標籤填滿、卡片外框換成他的顏色。
 - **全員選好。** 最後一個人選完，server 自己開始遊戲（`Room.beginWhenReady`），不用房主再按。
 - **不等了。** 房主在 `picking` 時再送一次 `start`：還沒選的人依序拿到剩下的角色，遊戲開始。進入 `picking` 後 1.5 秒內的第二個 `start` 不算數（`FORCE_DELAY_MS`）：那是同一次按鍵（連點、按住 Enter），不然房主手滑一下，整隊就跳過選角了。
 - **有上限。** 選角最多 60 秒（`HERO_SELECT_LIMIT_MS`），時間到 `RoomServer.tick` 會呼叫 `Room.settle(now)`，沒選的人拿到剩下的角色，遊戲開始。所以不會因為房主不選也不按、或有人用舊版頁面，整隊卡住。`picking` 期間的 `room` 訊息多一個 `pickSeconds`（上限秒數），選角畫面會把它寫出來。
@@ -98,9 +103,19 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **有人斷線。** 房間進入 `picking` 之後，斷線會保留座位和已選角色（`Room.drop`，60 秒）。重新整理或關閉分頁時，`OnlineMode.unload` 只關閉 WebSocket。重新整理後，同一分頁會帶 token 回到原座位；房間還在選角時會回到選角畫面，已開打時會進入原本的遊戲。若玩家還沒選角，隊伍最多等到選角時限，房主也可按「不等了」提前開始。
 - **開始失敗。** 關卡載入失敗時房間回到 `lobby`，選的角色清掉，所有人收到 `start-failed`。
 - **進不來。** 房間一進入 `picking` 就不再收新成員（`started`）。
-- **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張 `HeroCard`（人像由 `HeroPortrait` 用 3D 模型的同一組零件畫出正面），只回報點擊，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。
+- **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張只有人像的 `HeroCard`，只回報玩家的動作，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。
 - **相容。** 沒有 `HeroSelectGate` 的 server 不會送 `picking`，瀏覽器端就照舊：按開始直接進遊戲，隊友模型照座位順序分配。
 - **滑鼠。** 按開始不再鎖滑鼠（要留著點角色卡）。遊戲開始時關卡直接開始，沒有開始畫面；第一次按鍵或點擊（不含 Esc）鎖滑鼠（`OnlineEntry`，G121）。
+
+## 開場過場（C3b）
+
+選角結束到遊戲開始之間，全隊一起看該章的開場過場。
+
+- **播哪一段。** `Room` 向 `Programme`（Strategy，`server/rooms/Screening.js`）問這一關要看什麼：預設的 `Programme` 沒有東西可看（測試和舊用法都是直接開打）；`server/main.mjs` 給 `ChapterProgramme`，章節第一關（`ch1`、`ch2`、`ch3`）播 `web/js/level/chapters.js` 的 `opening`。有東西可看時房間進 `watching`，`Screening` 記誰要跳過、誰看完了。
+- **什麼時候開打。** 每個連著線的真人都「要跳過」或「看完」之後。所以一個人跳不掉別人的過場；AI 不用等。離開或斷線的人不等。最多 150 秒（`SCREENING_LIMIT_MS`），時間到 `Room.settle` 直接開打。`watching` 時房主再按 `start` 不算數。
+- **瀏覽器端。** `OnlineScreening`（`web/js/play/`）照 `room` 訊息開關過場；`playCutscene` 的 `audience`（Strategy）決定長按空白鍵的意思：單人是直接跳過（`Audience`），多人是送 `skip`（`PartyAudience`），提示上方顯示「XXX 已跳過」。自己先播完就停在最後一格，顯示在等誰。
+- **不播的情況。** 全滅後重來、遊戲中換章（見 TODO C3c）。
+- **部署。** 瀏覽器和 server 要一起更新：舊 server 不認得 `skip`／`watched`，舊瀏覽器不會回報，要等到時間上限。
 
 ## 開局安全期（G8r）
 
@@ -154,12 +169,14 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 4. **本地先播回饋。** 槍聲、火光、後座、彈殼在本地按下去就播；傷害數字、殭屍死亡、子彈數以 server 為準。
 5. **頻率。** 模擬每秒 30 步（`update(1/30)`），快照每秒 20 次，input 每秒 30 次。快照只送離任何玩家 60 m 內的殭屍。
 
+G113 的隊友命中、AI 攻擊限制與傷害由伺服器上的 `GameSession` 和共用武器邏輯裁定。開火時隊友使用伺服器最近接受的位置，殭屍沿用上述倒回。隊友受擊、倒地和治療沿用現有的傷害事件與快照。
+
 ## server 實作（G8d）
 
 `server/game/` 裡的類別，房間開始後才建立；server 不 import three.js。
 
 - `SessionRoomGame extends RoomGame`：`server/main.mjs` 的 `createGame` 每個房間建一個。開始時讀 `web/levels/<level>.json`，`p1`～`p3` 站在關卡的 `spawns.players[0..2]`（不夠就用最後一個），呼叫 `createSession()` 再 `start()`；讀檔失敗或沒有出生點就丟錯，房間收到 `start-failed` 留在 lobby。`tick(dt)` 把真實經過的時間累積成固定的 1/30 秒步，快照每 50 ms 一張（每秒 20 張；一步是 33 ms，所以三步裡送兩張，落在第 2、3、5、6… 步）。計時器晚了最多一次補 5 步，其餘丟掉。
-- `RemoteController`：每個玩家一個，`input` 收進來就處理，不等下一步。`seq` 不比上一個大就整則忽略；`ack` 是最後處理的 `seq`。允許的距離來自 `MoveBudget`（token bucket，單位公尺）：每則 input 抵達時，依和上一則抵達的間隔（最多算 1 秒）補進 `PLAYER_SPEED.sprint × speedMultiplier × 間隔 × 1.5`，這部分最多存 1 秒份（網路卡住後一次到的一串 input 不會被夾）；另外的 0.5 m 寬限池用掉後每秒補 0.5 m、最多 0.5 m。移動先扣累積的距離、再扣寬限，扣的是碰撞之後實際走的距離。所以任何一段時間 T 內最多走「速度 × 1.5 × T + 1 秒份 + 0.5 m + 0.5 m/s × T」，和送多少則 input 無關（以前每則都給 0.5 m，每秒 300 則就能多跑 150 m/s）。超過就沿原方向縮短，再用 `CollisionWorld.move` 走一次，所以穿不過牆。`session.canMove` 是 false 或 `session.isRooted(id)` 時只改視角不移動。`pitch` 夾在 ±85°。
+- `RemoteController`：每個玩家一個，`input` 收進來就處理，不等下一步。`seq` 不比上一個大就整則忽略；`ack` 是最後處理的 `seq`。允許的距離來自 `MoveBudget`（token bucket，單位公尺）：每則 input 抵達時，依和上一則抵達的間隔（最多算 1 秒）補進 `PLAYER_SPEED.sprint × speedMultiplier × 間隔 × 1.5`，這部分最多存 1 秒份（網路卡住後一次到的一串 input 不會被夾）；另外的 0.5 m 寬限池用掉後每秒補 0.5 m、最多 0.5 m。移動先扣累積的距離、再扣寬限，扣的是碰撞之後實際走的距離。所以任何一段時間 T 內最多走「速度 × 1.5 × T + 1 秒份 + 0.5 m + 0.5 m/s × T」，和送多少則 input 無關（以前每則都給 0.5 m，每秒 300 則就能多跑 150 m/s）。超過就沿原方向縮短，再用 `CollisionWorld.move` 走一次，所以穿不過牆。`session.canMove` 是 false 或 `session.isRooted(id)` 時只改視角不移動。`pitch` 夾在 ±65°。
   - **速度與體力。** server 替每個玩家跑一份 `Stamina`（和瀏覽器同樣的數字，多 0.5 秒寬限防網路延遲）。每則 input 依「步調」（`PACES`）判斷額度：`input.sprint` 為 true 且體力允許 → `sprint`（衝刺速度 × 1.5、存 1 秒份）；沒帶 `sprint` → `walk`（走路速度 × 1.2、存 1 秒份）；體力耗盡中 → `winded`（走路速度 × 1.0、只存 0.3 秒份，所以喊衝刺也只能走路）。衝刺的體力按走的距離 ÷ 衝刺速度扣（所以 input 到達的時間抖動騙不了），其他時間算休息。休息時間記成一筆流水帳：抖動讓這則多出一點休息、下一則衝刺的時間又比經過的時間長，多算的衝刺從之後的休息扣回，所以體力一放開就回的設定下，抖動不會變成免費的衝刺；一跳扣 `jumpCost`。站著按住衝刺不扣也不多給額度。一直宣稱衝刺的作弊者，一段時間內最多比「有體力就衝、沒體力就走」的誠實玩家多約一成。
   - **腳的高度。** `FeetCheck` 用和瀏覽器 `Footing` 同樣的 `FOOTING` 數字：回報的 `y` 先夾在 0～（站著的面 + 0.85 m）、離箱頂不到 0.02 m 就貼上去；身體用這個高度做碰撞，所以太高的箱子照樣擋、`visible:false` 的邊界牆永遠擋；離地時必須跟著跳躍拋物線（起跳面 + 4.6t − 6.5t² + 0.3 m），停在半空會被壓回地面。走出箱子邊緣（離開時沒有往上）算掉落，只跟著落下拋物線（離開的高度 − 6.5t² + 0.3 m），所以一直回報箱頂高度的身體不會在空中走；離開後 0.1 s 內回報往上升的，還是當成從邊緣起跳。站在箱子上是合法的，不會被拉回。起跳那一則扣體力。
   - 已知限制：落地一則再跳可以交替「貼地／半空」，最多比真的連跳多懸空一點；殭屍仍只在地面走（見 GAMEPLAY.md）。
@@ -169,6 +186,11 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - `input` 先經過 `InputThrottle`（見「input 頻率限制」），再交給 `RemoteController`。
 - **AI 隊友（G51）。** `SessionRoomGame` 開始時用 `BotSquad.forRoom` 替每個 `bot: true` 的座位建一個 `TeammateBrain`（`web/js/bots/`，和 G50 的模擬玩家同一套，見 SIM_PLAYTEST.md），身手用 `room.botSkill`（G80，`SessionRoomGame.botOptionsFor(room)` 蓋過 `bots.skill`；`changeLevel` 把 `botSkill` 一起交給新的一層，所以換樓層、下一章都不變；沒有 `botSkill` 的假房間，例如模擬器，照舊用 `bots.skill`）。每一步 `step()` 先跑 `squad.update`：大腦決定按什麼，`BotSeat` 送出和瀏覽器一樣的 `input`／`action`，進 `SessionRoomGame.input()`／`action()`，所以 `InputThrottle`、`RemoteController`（速度、牆、體力）、`ActionRegistry`、`ShotRewind` 照常檢查，沒有另一套規則。`sendSnapshots` 不替 AI 組快照。`changeLevel`（換樓層、下一章）把新的一層的 squad 帶過來並重新接到真的 room，而且 AI 不放進 `reloading`（沒有網頁要重新載入）。`memberLeft` 把 AI 從 squad 拿掉，`end` 清掉 squad。AI 和真人一樣算進人數：殭屍數量、Boss 血量都數 `ctx.players`；真人全倒、AI 還站著時遊戲繼續（沒有人有正的血量才 GameOver）。
 - 測試：`test/SessionRoomGame.test.js` 用真的 `RoomServer` 加假連線跑完整流程，並用 `web/js/net/protocol.js` 的 `parseServerMessage` 檢查每一則送出的訊息。
+
+## 倒地呼救（G114）
+
+- 倒地時按滑鼠左鍵送出 `action { kind: 'help', seq, at }`。`help` 只需要共用欄位。`HelpAction` 以連線座位的玩家 id 發出呼救請求，`DownedHelp` 確認遊戲仍在進行、玩家已倒地，並在伺服器依每位玩家各自計算 1 秒冷卻。AI 座位不發出呼救。
+- 伺服器向房內玩家廣播 `event { name: 'player.shouted-help', detail: { ownerId, x, z } }`。`x` 和 `z` 是伺服器在接受請求時記下的呼救位置，取到小數點後 2 位。呼救者收到同一事件後聽到置中的聲音，其他玩家依自己的視角和呼救位置聽到左右聲道定位，音量隨距離衰減至 45 m 時為零。單機使用相同的判定、事件與音效。
 
 ## 瀏覽器端（G8e）
 

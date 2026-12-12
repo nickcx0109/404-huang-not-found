@@ -33,7 +33,6 @@ async function openingMedia() {
 test('every picture and clip the opening names is in the repository', async () => {
   const media = await openingMedia();
   assert.ok(media.some(m => m.kind === 'video'), 'the opening plays clips');
-  assert.ok(media.some(m => m.kind === 'image'), 'at least one shot stays a still picture');
   for (const { id, file } of media) {
     assert.doesNotMatch(file, /^[a-z]+:|\.\./i, `${id} uses a relative path inside the cutscene folder`);
     const bytes = await readFile(new URL(file, base)).catch(() => null);
@@ -59,15 +58,15 @@ test('opening clips stay small and no clip runs out before its shot ends unless 
   assert.ok(total <= TOTAL_LIMIT, `clips total ${total} bytes`);
 });
 
-test('the opening uses registered shot types and keeps the captions of the old storyboards', async () => {
+test('the opening uses registered shot types and keeps the captions of the storyboards, in Chinese', async () => {
   const script = JSON.parse(await readFile(new URL('opening.json', base), 'utf8'));
   const types = createShotTypes();
   for (const spec of script.shots) assert.ok(types.has(spec.type), `${spec.id} type ${spec.type} is registered`);
   const lines = id => script.shots.find(s => s.id === id).captions.lines.map(l => l.text ?? l);
-  assert.deepEqual(lines('c1_01'), ['MVIDIA NEURO-CHIP // THE FUTURE IS INSIDE YOU']);
-  assert.deepEqual(lines('c1_04'), ['// SIGNAL ERROR //']);
-  assert.deepEqual(lines('c1_08'), ['MY ARMORED JEEP // DEEP IN THE CAMP', 'ROCKET ON MY ROOF. 4 SEATS.', 'COME. NOW.']);
-
+  assert.deepEqual(lines('c1_01'), ['MVIDIA 神經晶片，未來就在你體內']);
+  // The error is a warning on the picture, not a subtitle.
+  assert.deepEqual(script.shots.find(s => s.id === 'c1_04').onScreen, { style: 'alert', lines: ['SIGNAL ERROR', '訊號錯誤'] });
+  assert.deepEqual(lines('c1_08'), ['老黃：我的裝甲吉普車停在營地深處。', '老黃：我頂樓有火箭，四個座位。', '老黃：快來。現在。']);
   // The call's captions are longer than its clip, so the shot must loop and be long enough to read them.
   const timeline = new CutsceneTimeline(script);
   const call = timeline.entries.find(e => e.id === 'c1_08');

@@ -1,5 +1,7 @@
 /** Shared by the server (SessionRoomGame) and single-player AI seats (G70). */
 import { PLAYER_BODY } from '../player/PlayerBody.js';
+import { writeAimDirection } from '../player/AimDirection.js';
+import { clampPlayerPitch } from '../player/PlayerPitch.js';
 import { PLAYER_SPEED } from '../player/PlayerSpeed.js';
 import { Stamina, STAMINA } from '../player/Stamina.js';
 import { MoveBudget } from './MoveBudget.js';
@@ -28,8 +30,7 @@ export const PACES = Object.freeze({
 export const SPRINT_GRACE_SECONDS = 0.5;
 /** Longest gap between two inputs that still earns movement; a stalled client cannot bank minutes of walking. */
 export const MAX_INPUT_GAP_SECONDS = 1;
-/** Same pitch limit as the browser PlayerController (85 degrees). */
-export const MAX_PITCH = 85 * Math.PI / 180;
+export { PLAYER_MAX_PITCH as MAX_PITCH } from '../player/PlayerPitch.js';
 
 /** Outcome of RemoteController#accept. */
 export const InputResult = Object.freeze({
@@ -126,7 +127,7 @@ export class RemoteController {
     const pace = this.paceFor(input.sprint === true);
     const limit = this.budget.refill(this.rateAt(pace), seconds, pace);
     this.yaw = input.yaw;
-    this.pitch = Math.min(Math.max(input.pitch, -MAX_PITCH), MAX_PITCH);
+    this.pitch = clampPlayerPitch(input.pitch);
     if (this.rooted) {
       this.stamina.update(seconds, false);
       this._dropToSupport();
@@ -206,13 +207,10 @@ export class RemoteController {
 
   /** Writes this player's view ray into `aim` ({origin, direction}), from the eyes along yaw/pitch. */
   aimInto(aim) {
-    const cosPitch = Math.cos(this.pitch);
     aim.origin.x = this.x;
     aim.origin.y = this.y + this.body.eyeHeight;
     aim.origin.z = this.z;
-    aim.direction.x = -Math.sin(this.yaw) * cosPitch;
-    aim.direction.y = Math.sin(this.pitch);
-    aim.direction.z = -Math.cos(this.yaw) * cosPitch;
+    writeAimDirection(aim.direction, this.yaw, this.pitch);
     return aim;
   }
 }

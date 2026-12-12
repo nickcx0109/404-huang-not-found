@@ -45,28 +45,32 @@ const roster = (heroes = [null, null, null]) => [
 ];
 const status = (extra = {}) => ({ state: 'hero-select', roster: roster(), isHost: false, hero: null, notice: null, ...extra });
 
-test('HeroCard shows the figure, the code name, the look, the weapon and whose hero it is', () => {
+test('HeroCard is only the picture; whose hero it is shows as the frame colour and in the spoken label', () => {
   const i18n = new I18n();
   const hero = HEROES[1];
-  assert.deepEqual(HeroCard.describe(hero, i18n), { name: 'B', look: '高馬尾、軍綠外套', weapon: '代表武器：突擊步槍', state: '可選' });
+  assert.deepEqual(HeroCard.describe(hero, i18n), { name: 'B', state: '可選' });
   assert.equal(HeroCard.describe(hero, i18n, { state: 'mine' }).state, '你的角色');
-  assert.equal(HeroCard.describe(hero, i18n, { state: 'taken', owner: 'Ann#0001' }).state, 'Ann#0001 選了');
+  assert.equal(HeroCard.describe(hero, i18n, { state: 'taken', owner: 'Ann' }).state, 'Ann 選了');
   const picked = [];
-  const card = new HeroCard(fakeDoc(), hero, HERO_APPEARANCES[1], { i18n, onPick: id => picked.push(id) });
-  assert.match(card.portrait.innerHTML, /^<svg /, 'the figure is drawn from the model');
+  const looked = [];
+  const card = new HeroCard(fakeDoc(), hero, HERO_APPEARANCES[1], { i18n, onPick: id => picked.push(id), onWant: id => looked.push(id) });
+  assert.match(card.portrait.innerHTML, /^<img src="assets\/ui\/hero-b\.png"/, 'the portrait uses the hero comic art');
+  assert.equal(card.el.children.length, 1, 'no words on the card');
+  card.el.dispatch('focus');
+  assert.deepEqual(looked, ['B']);
   card.el.onclick();
   assert.deepEqual(picked, ['B']);
-  card.show({ hero: 'B', state: 'taken', owner: 'Ann' }, i18n);
+  card.show({ hero: 'B', state: 'taken', owner: 'Ann', slot: 3 }, i18n);
   assert.equal(card.el.disabled, true, 'a hero someone else has cannot be pressed');
-  assert.equal(card.el.classList.contains('is-taken'), true);
+  assert.deepEqual([card.el.classList.contains('is-taken'), card.el.classList.contains('is-slot-3')], [true, true]);
   card.el.dispatch('pointerenter');
-  assert.equal(card.el.focused, 0, 'and does not take the focus');
-  card.show({ hero: 'B', state: 'mine', owner: 'Bo' }, i18n);
+  assert.deepEqual([card.el.focused, looked.length], [0, 1], 'and does not take the focus');
+  card.show({ hero: 'B', state: 'mine', owner: 'Bo', slot: 2 }, i18n);
   assert.deepEqual([card.el.disabled, card.el.classList.contains('is-mine'), card.el.attributes['aria-pressed']], [false, true, 'true']);
+  assert.deepEqual([card.el.classList.contains('is-slot-2'), card.el.classList.contains('is-slot-3')], [true, false]);
   i18n.setLocale('en');
   card.retranslate(i18n);
-  assert.deepEqual([card.look.textContent, card.weapon.textContent, card.status.textContent],
-    ['High ponytail, olive field jacket', 'Signature weapon: Assault rifle', 'Your hero']);
+  assert.equal(card.el.attributes['aria-label'], 'B Your hero');
 });
 
 test('the line under the cards says choose, who the team waits for, or all set', () => {
@@ -74,7 +78,7 @@ test('the line under the cards says choose, who the team waits for, or all set',
   assert.equal(HeroSelectScreen.waiting(roster(), i18n), '選一位角色。');
   assert.equal(HeroSelectScreen.waiting(roster([null, 'A', null]), i18n), '等 Ann、Cy 選角…');
   assert.equal(HeroSelectScreen.waiting(roster(['B', 'A', null]), i18n), '等 Cy 選角…');
-  assert.equal(HeroSelectScreen.waiting(roster(['B', 'A', 'C']), i18n), '全員選好，遊戲開始中…');
+  assert.equal(HeroSelectScreen.waiting(roster(['B', 'A', 'C']), i18n), '全員選好，馬上開始（再點一次自己的角色可取消）');
   i18n.setLocale('en');
   assert.equal(HeroSelectScreen.waiting(roster([null, 'A', null]), i18n), 'Waiting for Ann, Cy to choose…');
 });
@@ -84,7 +88,7 @@ test('HeroSelectScreen shows while the team chooses and stays up while the game 
   assert.equal(HeroSelectScreen.describe(status({ state: 'team-lobby' }), i18n), null);
   assert.equal(HeroSelectScreen.describe(status({ state: 'playing' }), i18n), null);
   assert.equal(HeroSelectScreen.describe(status(), i18n).title, '選擇角色');
-  assert.equal(HeroSelectScreen.describe(status(), i18n).summary, '每人選一位，不能重複。全員選好就開始。');
+  assert.equal(HeroSelectScreen.describe(status(), i18n).summary, '每人選一位，不能重複；再點一次可以取消。全員選好就開始。');
   assert.match(HeroSelectScreen.describe(status({ pickSeconds: 60 }), i18n).summary, /最多等 60 秒/, 'the server\'s limit is passed on');
   assert.equal(HeroSelectScreen.describe(status({ state: 'starting', hero: 'A' }), i18n).hint, '全員選好，遊戲開始中…');
   assert.equal(HeroSelectScreen.describe(status({ state: 'starting', hero: null }), i18n), null, 'a server without hero select never shows it');
@@ -103,7 +107,7 @@ test('HeroSelectScreen reports clicks, marks the cards and lets only the host hu
   screen.onLeave(() => calls.push('leave'));
   screen.sync(status());
   assert.equal(screen.el.hidden, false);
-  assert.deepEqual(screen.cards.map(card => card.name.textContent), ['A', 'B', 'C']);
+  assert.deepEqual(screen.cards.map(card => card.hero.id), ['A', 'B', 'C']);
   assert.equal(screen.button.hidden, true, 'a guest has no button to begin');
   assert.equal(screen.forceNote.hidden, true);
   assert.equal(screen.hint.textContent, '選一位角色。');
@@ -120,7 +124,7 @@ test('HeroSelectScreen reports clicks, marks the cards and lets only the host hu
   screen.sync(status({ roster: roster(['A', 'C', null]), hero: 'C', notice: 'hero-taken' }));
   assert.deepEqual(screen.cards.map(card => card.state), ['taken', 'free', 'mine']);
   assert.deepEqual(screen.cards.map(card => card.el.disabled), [true, false, false]);
-  assert.equal(screen.cards[0].status.textContent, 'Ann 選了');
+  assert.equal(screen.cards[0].el.attributes['aria-label'], 'A Ann 選了');
   assert.equal(screen.hint.textContent, '等 Cy 選角…');
   assert.equal(screen.hint.classList.contains('is-waiting'), true);
   assert.equal(screen.error.textContent, '這個角色剛被選走了，換一位。');
@@ -166,5 +170,45 @@ test('the host\'s second Enter lands on a hero, and the focus leaves a card that
   screen.sync(status({ isHost: true, roster: roster(['A', null, 'B']) }));
   assert.equal(screen.cards[1].el.focused, before + 1);
   assert.equal(screen.button.focused, 0);
+  screen.dispose();
+});
+
+test('name tags slide over the cards, and pressing your own hero gives it back', () => {
+  let clock = 0;
+  const screen = new HeroSelectScreen(fakeDoc(), { i18n: new I18n(), now: () => clock });
+  const calls = [];
+  screen.onPick(hero => calls.push('pick ' + hero));
+  screen.onUnpick(() => calls.push('unpick'));
+  screen.onWant(hero => calls.push('want ' + hero));
+  screen.sync(status());
+  assert.deepEqual(calls, [], 'the screen focusing a card is not the player looking at it');
+  screen.cards[2].el.dispatch('pointerenter');
+  screen.cards[2].el.dispatch('focus');
+  assert.deepEqual(calls, ['want C'], 'said once');
+
+  const looking = roster();
+  looking[0].want = 'C';
+  looking[1].want = 'C';
+  screen.sync(status({ roster: looking }));
+  const ann = screen.cursors.tags.get('p1');
+  const bo = screen.cursors.tags.get('p2');
+  assert.deepEqual([ann.textContent, bo.textContent], ['Ann', 'Bo']);
+  assert.notEqual(ann.style.left, bo.style.left, 'side by side');
+  assert.deepEqual([ann.style.left, bo.style.left].map(left => left.split(' + ')[1]), ['-2.9em)', '2.9em)'], 'centred over the card');
+  assert.match(ann.className, /is-slot-1/);
+  assert.doesNotMatch(bo.className, /is-locked/);
+
+  clock = 1000;
+  screen.cards[0].el.onclick();
+  screen.sync(status({ roster: roster([null, 'A', null]), hero: 'A' }));
+  assert.equal(screen.cursors.tags.get('p2'), bo, 'the same tag moves, so it can slide');
+  assert.match(bo.className, /is-locked/);
+  assert.equal(screen.cursors.tags.has('p1'), false, 'a tag with nowhere to point is gone');
+  screen.cards[1].el.dispatch('focus');
+  screen.cards[0].el.onclick();
+  assert.equal(calls.at(-1), 'pick A', 'the second half of a double click does not give it back');
+  clock = 2000;
+  screen.cards[0].el.onclick();
+  assert.equal(calls.at(-1), 'unpick');
   screen.dispose();
 });

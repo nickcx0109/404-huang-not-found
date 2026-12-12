@@ -75,7 +75,7 @@ test('ChapterSelectScreen lists every chapter and offers the loaded level only w
     onBack: () => calls.push('back'),
   });
   const onChapter = make('ch2');
-  assert.deepEqual(onChapter.cards.map(card => card.title.textContent), ['找車', '堅守陣地', '總部救人']);
+  assert.deepEqual(onChapter.cards.map(card => card.title.textContent), ['逃離森林', '堅守陣地', '總部救人']);
   assert.equal(onChapter.currentButton, null, 'the loaded level is a chapter: its card is enough');
   onChapter.cards[2].el.onclick();
   onChapter.backButton.onclick();
@@ -91,5 +91,5 @@ test('ChapterSelectScreen lists every chapter and offers the loaded level only w
   i18n.setLocale('en');
   assert.equal(onTest.titleEl.textContent, 'CHOOSE A CHAPTER');
   assert.equal(onTest.backButton.textContent, 'Back');
-  assert.equal(onTest.cards[0].title.textContent, 'Find the Car');
+  assert.equal(onTest.cards[0].title.textContent, 'Escape the Forest');
 });

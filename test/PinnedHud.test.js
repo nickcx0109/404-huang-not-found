@@ -52,6 +52,21 @@ test('being down replaces the pinned line with the down line', () => {
   assert.equal(health.downLine.hidden, false);
 });
 
+test('active downed players see the help input hint in the current language', () => {
+  const i18n = new I18n();
+  const health = new HealthWidget(doc(), { i18n });
+  const status = { health: 0, maxHealth: 100, down: true, canMove: true };
+  health.sync(status);
+  assert.equal(health.helpLine.hidden, false);
+  assert.equal(health.helpLine.textContent, '按左鍵呼救');
+  i18n.setLocale('en');
+  assert.equal(health.helpLine.textContent, 'Click to shout for help');
+  health.sync({ ...status, canMove: false });
+  assert.equal(health.helpLine.hidden, true);
+  health.sync({ ...status, health: 40, down: false });
+  assert.equal(health.helpLine.hidden, true);
+});
+
 test('PlayerStatus reads the local player\'s pin', () => {
   const player = { id: 'me', downed: false, pinned: true, position: { x: 0, y: 0, z: 0 }, controller: { yaw: 0 },
     damageable: { health: 90, maxHealth: 100, alive: true }, weapons: { current: null, weapons: [], index: -1 } };

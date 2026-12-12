@@ -8,8 +8,6 @@ import { Pistol } from '../web/js/weapons/Pistol.js';
 import { StarterPistol } from '../web/js/weapons/StarterPistol.js';
 import { BloomFire } from '../web/js/weapons/BloomFire.js';
 
-const degrees = radians => radians * 180 / Math.PI;
-
 test('the pistol cannot fire faster than two and a half shots a second, however fast the trigger is pulled', () => {
   const pistol = new Pistol({ fire: () => null });
   assert.ok(pistol.cooldownSeconds >= 0.35 && pistol.cooldownSeconds <= 0.45, 'cooldown ' + pistol.cooldownSeconds);
@@ -66,7 +64,7 @@ test('BloomFire never spreads past its maximum and leaves the shared aim alone',
   assert.throws(() => new BloomFire({ perShot: -1 }), /Invalid/);
 });
 
-test('the shot follows the view: after the kick the next click flies over the head the first one hit', () => {
+test('in solo, shots stay high after a pause and hit again after the player pulls down', t => {
   const events = new EventBus();
   const target = { id: 'z', position: { y: 0 }, headHeight: 1.5, damageable: { alive: true },
     hitVolume: new Aabb(-0.3, 0, -20.3, 0.3, 1.8, -19.7) };
@@ -76,23 +74,20 @@ test('the shot follows the view: after the kick the next click flies over the he
     aim: { origin: { x: 0, y: 1.6, z: 0 }, direction: { x: 0, y: 0, z: -1 } } };
   const pistol = new Pistol();
   pistol.ownerId = 'p1';
-  const recoil = RecoilKick.standard(events, 'p1', { rng: () => 0.5 });
   let pitch = 0;
-  let now = 0;
-  const shoot = () => {
-    while (now < ctx.time) {
-      pitch += recoil.update(1 / 60).pitch;
-      now += 1 / 60;
-    }
+  const recoil = RecoilKick.standard(events, 'p1', turn => { pitch += turn; }, { rng: () => 0.5 });
+  t.after(() => recoil.dispose());
+  const shoot = time => {
+    ctx.time = time;
     ctx.aim.direction.y = Math.sin(pitch);
     ctx.aim.direction.z = -Math.cos(pitch);
     damage.length = 0;
-    pistol.fire(ctx);
+    assert.equal(pistol.fire(ctx), true);
     return damage.length;
   };
-  ctx.time = 0;
-  assert.equal(shoot(), 1, 'the first shot is exact and hits');
-  ctx.time = 0.4;
-  assert.equal(shoot(), 0, 'one kick later the same click flies over the zombie: ' + degrees(pitch));
-  recoil.dispose();
+  assert.equal(shoot(0), 1, 'the first shot hits');
+  const kick = pitch;
+  assert.equal(shoot(5), 0, 'waiting leaves the next shot above the target');
+  pitch -= 2 * kick;
+  assert.equal(shoot(10), 1, 'manually correcting both kicks lines up the target again');
 });

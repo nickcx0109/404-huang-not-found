@@ -41,6 +41,9 @@ test('valid changes persist and only changed values notify observers', () => {
   assert.equal(settings.set('sensitivity', 0), false);
   assert.equal(settings.set('sensitivity', 0.03), false);
   assert.equal(settings.set('invertY', 1), false);
+  assert.equal(settings.get('aimMode'), 'toggle');
+  assert.equal(settings.set('aimMode', 'hold'), true);
+  assert.equal(settings.set('aimMode', 'hybrid'), false);
   assert.equal(settings.set('quality', 'medium'), false);
   assert.equal(settings.set('language', 'unknown'), false);
   assert.equal(settings.set('language', 'en'), true);

@@ -208,6 +208,26 @@ export class NetClient {
     return this._send({ t: CLIENT_MESSAGES.PICK, hero });
   }
 
+  /** Tells the team which hero this player is looking at while choosing; the answer is a new `room`, if any. */
+  hover(hero) {
+    return this._send({ t: CLIENT_MESSAGES.HOVER, hero });
+  }
+
+  /** Gives the picked hero back while the team chooses; the answer is a new `room`. */
+  unpick() {
+    return this._send({ t: CLIENT_MESSAGES.UNPICK });
+  }
+
+  /** Ask to skip the opening the team is watching. */
+  skipCutscene() {
+    return this._send({ t: CLIENT_MESSAGES.SKIP });
+  }
+
+  /** This page has finished showing the opening. */
+  watched() {
+    return this._send({ t: CLIENT_MESSAGES.WATCHED });
+  }
+
   /** 「重新開始」 after a lost game: the team goes back to its room; the answer is a `room` in state `regroup`. */
   regroup() {
     return this._send({ t: CLIENT_MESSAGES.REGROUP });
@@ -226,8 +246,10 @@ export class NetClient {
     const sent = this._send({
       t: CLIENT_MESSAGES.INPUT,
       seq,
-      x: roundCoord(x),
-      z: roundCoord(z),
+      // Preserve the clearance left by collision resolution. Centimetre rounding
+      // can put a pose on the other side of a collider's contact boundary.
+      x,
+      z,
       y: roundCoord(y),
       yaw: roundAngle(yaw),
       pitch: roundAngle(pitch),
@@ -239,7 +261,7 @@ export class NetClient {
 
   /**
    * Sends an action stamped with the estimated server time `at`.
-   * `extra` carries kind-specific fields: `index` for switch, `step` for cycle, `holding` for revive.
+   * `extra` carries kind-specific fields, e.g. `aiming` for fire or `index` for switch.
    */
   action(kind, extra = {}) {
     if (!ACTION_KINDS.includes(kind)) throw new RangeError(`Unknown action kind: ${kind}`);

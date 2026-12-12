@@ -3,7 +3,7 @@ import { PiercingHitscanFire } from './PiercingHitscanFire.js';
 import { LethalShotDamage } from './ShotDamage.js';
 
 const SCOPE_ZOOM = 3.5;
-/** `damage` is only used by a plain fire mode: the sniper's own one kills (LethalShotDamage, G97). */
+/** Nominal body damage. The sniper's default strategy uses lethal damage for enemies (G97). */
 const SHOT = Object.freeze({ damage: 150, range: 120 });
 
 export class Sniper extends Weapon {

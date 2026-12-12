@@ -19,7 +19,7 @@ export class RemoteLoadout {
 
   /**
    * Follows one snapshot player record (the newest, not the delayed one).
-   * @param {{weapon: string, slot?: number, reloading?: boolean}} record
+   * @param {{weapon: string, slot?: number, reloading?: boolean, windupLeft?: number}} record
    * @param {number} now  client seconds
    * @returns {boolean} true when the weapon in hand changed
    */
@@ -38,6 +38,8 @@ export class RemoteLoadout {
     if (weapon) {
       if (record.reloading && weapon.reloadEndsAt === null) weapon.reloadEndsAt = now + weapon.reloadSeconds;
       else if (!record.reloading && weapon.reloadEndsAt !== null && now >= weapon.reloadEndsAt) weapon.reloadEndsAt = null;
+      weapon.windupEndsAt = weapon.windupSeconds > 0 && Number.isFinite(record.windupLeft)
+        ? now + record.windupLeft : null;
     }
     return changed;
   }
@@ -51,9 +53,13 @@ export class RemoteLoadout {
   finishReload(weaponId) {
     if (this.current?.id === weaponId) this.current.reloadEndsAt = null;
   }
+
+  finishWindup(weaponId) {
+    if (this.current?.id === weaponId) this.current.windupEndsAt = null;
+  }
 }
 
-/** One weapon in the hand: its fixed spec plus the reload clock. */
+/** One weapon in the hand: its fixed spec plus the reload and wind-up clocks. */
 class HeldWeapon {
   constructor(spec) {
     this.id = spec.id;
@@ -64,7 +70,10 @@ class HeldWeapon {
     this.magazine = spec.magazine;
     this.reloadSeconds = spec.reloadSeconds;
     this.scopeZoom = spec.scopeZoom ?? null;
+    this.adsZoom = spec.adsZoom ?? null;
     this.reloadEndsAt = null;
+    this.windupSeconds = spec.windupSeconds ?? 0;
+    this.windupEndsAt = null;
   }
 
   get reloading() {
@@ -73,5 +82,9 @@ class HeldWeapon {
 
   reloadSecondsLeft(time) {
     return this.reloadEndsAt === null ? 0 : Math.max(0, this.reloadEndsAt - time);
+  }
+
+  windupSecondsLeft(time) {
+    return this.windupEndsAt === null ? null : Math.max(0, this.windupEndsAt - time);
   }
 }
