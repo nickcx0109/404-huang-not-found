@@ -298,7 +298,8 @@ export class SessionRoomGame extends RoomGame {
     room.level = target;
     this.advanceTried = false;
     room.broadcast({ t: 'event', name: 'level.changed', detail: { level: target, from } });
-    room.announce();
+    // A chapter's opening is watched first (the room pauses this game until then); a floor or a level without one goes on.
+    if (!(freshFallen && room.watchOpening?.(target))) room.announce();
     return true;
   }
 

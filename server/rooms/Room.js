@@ -60,6 +60,8 @@ export class Room {
     this.programme = programme;
     /** The cutscene being watched, only while `watching`. */
     this.screening = null;
+    /** True while the team watches a chapter's opening with the next level's game already built: ending the screening resumes it. */
+    this.resuming = false;
     this.code = code;
     this.level = level;
     this.game = game;
@@ -325,6 +327,21 @@ export class Room {
     return StartResult.HELD;
   }
 
+  /**
+   * A won chapter led on (the game has already moved to `level` and is paused, a room only steps a `playing` game):
+   * the team watches that chapter's opening, and the game goes on once everyone has watched or skipped it.
+   * @returns {boolean} false when the programme has nothing for `level`, so the room just carries on
+   */
+  watchOpening(level) {
+    const cutscene = this.programme.cutsceneFor(level);
+    if (!cutscene) return false;
+    this.state = RoomState.WATCHING;
+    this.screening = new Screening(cutscene);
+    this.resuming = true;
+    this.announce();
+    return true;
+  }
+
   /** Called every server tick: a room held past its gate's or its screening's limit stops waiting. Returns true when it did. */
   settle(now) {
     if (this.state === RoomState.WATCHING) {
@@ -446,9 +463,12 @@ export class Room {
    */
   begin() {
     this.screening = null;
+    // A paused game (watchOpening) already holds its level: it only goes on.
+    const resuming = this.resuming;
+    this.resuming = false;
     let started;
     try {
-      started = this.game.start(this) !== false;
+      started = resuming || this.game.start(this) !== false;
     } catch (error) {
       this.logger.error(`[room ${this.code}] game failed to start:`, error);
       started = false;
