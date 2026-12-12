@@ -70,7 +70,7 @@
 - [~] **C9 過場字幕中文化與長按跳過**（使用者 12/11 要求）：所有過場的英文字幕改中文、第一章標題改「第一章　逃離森林」；跳過改成長按空白鍵 2 秒蓄力、提示做得不顯眼（取代 Esc 和跳過鈕）；角色講話的字幕寫成「名字：台詞」。（進行中：@nickcx0109，分支 feat/cutscene-zh-hold-skip）
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
-- [ ] **G109 換遊戲背景音樂**（使用者 12/9 回報：現在的 BGM 很難聽）：現在四首在 `web/assets/music/`（主選單 Tragic ambient、第一章 Zombies march、第二章 EmptyCity、第三章 Bio-Hazard）。使用者記得之前有找到不錯的曲子，但 repo 和 CREDITS 裡只有這四首的紀錄，**先問使用者是哪幾首、在哪裡找到的**，再照 `web/assets/music/CREDITS.md` 的規則換：只能用 CC0 或 CC-BY 4.0（不能用 NC／ND、Pixabay、YouTube Audio Library、AI 生成），`node tools/audio/make_music.mjs --one` 轉檔、改 `tracks.json` 一行、補來源。每章找 2～3 首候選給使用者試聽再決定。
+- [~] **G109 換遊戲背景音樂＋王出場音樂**（使用者 12/9 回報現在的 BGM 很難聽；12/12 給了四首 mp3）：第一、二、三章各換成使用者給的 `Stage_1`／`Stage_2`／`Stage_3`，最終王出現（`BOSS_APPEARED`）後改播 `Stage_boss`，單機和線上都要。照 `web/assets/music/CREDITS.md` 用 `tools/audio/make_music.mjs --one` 轉檔、改 `tracks.json`、補來源（來源要問使用者）。（進行中：@big0527，分支 feat/stage-music）
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 
