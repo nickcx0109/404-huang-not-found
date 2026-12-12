@@ -290,6 +290,8 @@ export const en = Object.freeze({
   'result.col.revives': 'REVIVES',
   'result.col.downs': 'DOWNED',
   'result.col.weapon': 'MAIN WEAPON',
+  'result.col.grade': 'GRADE',
+  'result.gradeLabel': 'Grade {grade}',
   'result.noWeapon': '-',
 
   // Status Line

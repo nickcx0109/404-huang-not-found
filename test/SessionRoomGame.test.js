@@ -542,6 +542,7 @@ test('the next chapter goes on counting the run: kills and the result rows inclu
   const events = game.session.context.events;
   events.emit(EVENTS.KILL_RECORDED, { killerId: 'p1', weaponId: 'pistol', enemyId: 'z1' });
   events.emit(EVENTS.KILL_RECORDED, { killerId: 'p2', weaponId: 'pistol', enemyId: 'z2' });
+  events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'pistol', ammo: 5, reserve: 10, hit: { targetId: 'z1', hitPart: 'head', distance: 3 } });
   game.session.kills = 2;
   assert.equal(game.session.win(), true);
   run(1);
@@ -550,6 +551,27 @@ test('the next chapter goes on counting the run: kills and the result rows inclu
   next.context.events.emit(EVENTS.KILL_RECORDED, { killerId: 'p1', weaponId: 'pistol', enemyId: 'z3' });
   next.kills = 1;
   assert.deepEqual(next.results.map(row => [row.id, row.kills]), [['p1', 2], ['p2', 1]]);
+  assert.deepEqual(next.results.map(row => [row.id, row.shots, row.hits]), [['p1', 1, 1], ['p2', 0, 0]], 'gun shots and hits ride along (G124)');
   run(1);
   assert.equal(host.snapshots.at(-1).kills, 3, 'the snapshot carries the whole run\'s kills');
+});
+
+test('the snapshots of a finished run carry each player\'s grade and score, and nothing graded before it (G124)', t => {
+  const { host, run, games } = startTwoPlayerGame(t);
+  run(5);
+  const [game] = games;
+  assert.equal(host.snapshots.at(-1).stats, undefined, 'nothing while playing');
+  game.session.context.events.emit(EVENTS.WEAPON_FIRED, { ownerId: 'p1', weaponId: 'pistol', ammo: 5, reserve: 10, hit: null });
+  for (const player of game.session.context.players) {
+    player.damageable.takeDamage(new DamageInfo({ amount: 999, sourceId: 'z', targetId: player.id }));
+  }
+  run(2);
+  assert.equal(game.session.state, 'game-over');
+  const { stats } = host.snapshots.at(-1);
+  assert.equal(stats.length, 2);
+  for (const row of stats) {
+    assert.match(row.grade, /^[SABCD]$/);
+    assert.ok(Number.isInteger(row.score) && row.score >= 0 && row.score <= 100);
+    assert.equal('shots' in row, false, 'the counters stay on the server');
+  }
 });

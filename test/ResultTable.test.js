@@ -35,7 +35,7 @@ const team = [row(), row({ id: 'p2', name: 'BO', hero: 'B', you: false, kills: 9
 const status = (extra = {}) => Object.freeze({ state: 'victory', wave: 3, kills: 25, finale: false, results: team, ...extra });
 
 /** What a column shows, as plain text: [title, [label value, ...]]. */
-const textOf = column => [column.children[0].textContent, column.children.slice(1).map(r => r.children.map(c => c.textContent).join(' '))];
+const textOf = column => [column.children[0].textContent, column.children.slice(2).map(r => r.children.map(c => c.textContent).join(' '))];
 
 test('the result screens put the players\' columns in their description, and nothing extra without results', () => {
   const zh = new I18n();
@@ -57,14 +57,14 @@ test('a result screen shows one column per player and rewrites them in the other
   screen.sync(status());
   assert.equal(screen.table.hidden, false);
   assert.equal(screen.table.children.length, 3);
-  assert.deepEqual(textOf(screen.table.children[0]), ['ANN · A（你）', ['擊殺 12', '救起隊友 2', '倒地 1', '最常用武器 步槍']]);
-  assert.deepEqual(textOf(screen.table.children[1]), ['BO · B', ['擊殺 9', '救起隊友 0', '倒地 3', '最常用武器 球棒']]);
+  assert.deepEqual(textOf(screen.table.children[0]), ['ANN（你）', ['擊殺 12', '救起隊友 2', '倒地 1', '最常用武器 步槍']]);
+  assert.deepEqual(textOf(screen.table.children[1]), ['BO', ['擊殺 9', '救起隊友 0', '倒地 3', '最常用武器 球棒']]);
   assert.deepEqual(textOf(screen.table.children[2]).at(1).at(3), '最常用武器 -');
   const order = screen.panel.children;
   assert.ok(order.indexOf(screen.summary) < order.indexOf(screen.table) && order.indexOf(screen.table) < order.indexOf(screen.hint),
     'between the summary and the hint');
   i18n.setLocale('en');
-  assert.deepEqual(textOf(screen.table.children[0]), ['ANN · A (You)', ['KILLS 12', 'REVIVES 2', 'DOWNED 1', 'MAIN WEAPON RIFLE']]);
+  assert.deepEqual(textOf(screen.table.children[0]), ['ANN (You)', ['KILLS 12', 'REVIVES 2', 'DOWNED 1', 'MAIN WEAPON RIFLE']]);
   screen.dispose();
 });
 
@@ -79,12 +79,31 @@ test('single player gets one column titled 你, and the totals line stays', () =
   screen.dispose();
 });
 
+test('a graded result shows the letter in a hud-grade span, hides it for an ungraded row and follows a new letter (G124)', () => {
+  const screen = new VictoryScreen(fakeDoc(), { i18n: new I18n() });
+  screen.sync(status({ results: [row({ grade: 'A', score: 80 }), row({ id: 'p2', name: 'BO', you: false })] }));
+  const grade = column => column.children[1];
+  assert.equal(grade(screen.table.children[0]).textContent, 'A');
+  assert.equal(grade(screen.table.children[0]).className, 'hud-grade hud-grade-a');
+  assert.equal(grade(screen.table.children[0]).attributes['aria-label'], '評級 A');
+  assert.equal(grade(screen.table.children[0]).attributes.title, '評級 A');
+  assert.equal(grade(screen.table.children[0]).hidden, false);
+  assert.equal(grade(screen.table.children[1]).hidden, true, 'no grade, nothing shown');
+  assert.equal(screen.table.children[0].children[0].tag, 'h2', 'the grade sits right after the name');
+  screen.sync(status({ results: [row({ grade: 'S', score: 95 }), row({ id: 'p2', name: 'BO', you: false, grade: 'D', score: 10 })] }));
+  assert.equal(grade(screen.table.children[0]).textContent, 'S');
+  assert.equal(grade(screen.table.children[0]).className, 'hud-grade hud-grade-s');
+  assert.equal(grade(screen.table.children[1]).className, 'hud-grade hud-grade-d');
+  assert.equal(grade(screen.table.children[1]).hidden, false);
+  screen.dispose();
+});
+
 test('the table follows the results: fewer players hide the spare columns, none hides the table', () => {
   const screen = new VictoryScreen(fakeDoc(), { i18n: new I18n() });
   screen.sync(status());
   screen.sync(status({ results: team.slice(0, 2) }));
   assert.deepEqual(screen.table.children.map(column => column.hidden), [false, false, true]);
-  assert.equal(screen.table.children[0].children[0].textContent, 'ANN · A（你）');
+  assert.equal(screen.table.children[0].children[0].textContent, 'ANN（你）');
   screen.sync(status({ results: [] }));
   assert.equal(screen.table.hidden, true);
   assert.equal(screen.el.hidden, false, 'the screen itself still shows');

@@ -15,6 +15,7 @@ import { EndlessObjective } from './objectives/EndlessObjective.js';
 import { HitReactionSystem } from '../enemies/HitReactionSystem.js';
 import { AutoReload } from '../weapons/AutoReload.js';
 import { MatchStats } from './stats/MatchStats.js';
+import { gradeTeam } from './stats/Grade.js';
 
 const friendlyFire = new FriendlyFireRule();
 
@@ -330,9 +331,14 @@ export class GameSession {
     return this.pickups.take(player, this.context);
   }
 
-  /** One record per player, in seat order: { id, kills, revives, downs, weapon } (MatchStats.rows). */
+  /**
+   * One record per player, in seat order: { id, kills, revives, downs, weapon, shots, hits, friendlyDamage, rescued }
+   * (MatchStats.rows). Once the run has ended (game-over or victory) each also has `grade` and `score` (G124).
+   */
   get results() {
-    return this.stats.rows(this.context.players.map(player => player.id));
+    const rows = this.stats.rows(this.context.players.map(player => player.id));
+    if (this.state !== 'game-over' && this.state !== 'victory') return rows;
+    return gradeTeam(rows, { won: this.state === 'victory' });
   }
 
   /** The team's kills over the whole run (G98): the earlier floors and chapters plus this level's. */
