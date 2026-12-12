@@ -149,7 +149,44 @@ test('online: the server relays every round loaded, and the page takes its count
     { ownerId: 'p2', weaponId: 'shotgun', ammo: 3, reserve: 20 });
   const cut = standardRelayedEvents().find(event => event.name === EVENTS.WEAPON_RELOADED);
   assert.equal(cut.detail({ ownerId: 'p2', weaponId: 'shotgun', ammo: 3, reserve: 20, interrupted: true }).interrupted, true);
+  assert.equal(cut.detail({ ownerId: 'p2', weaponId: 'shotgun', ammo: 3, reserve: 20, interrupted: true, cancelled: true }).cancelled, true,
+    'the cancelled mark reaches the online HUD');
+  assert.equal(cut.detail({ ownerId: 'p2', weaponId: 'shotgun', ammo: 3, reserve: 20, interrupted: true }).cancelled, false);
   const view = new NetworkedSession({ you: 'p2', room: { players: [] } });
   view.applyEvent(EVENTS.ROUND_LOADED, { ownerId: 'p2', ammo: 3, reserve: 20 });
   assert.deepEqual([view.ammo, view.reserve], [3, 20]);
+});
+
+test('cancelReload keeps the rounds already in, loses the one in progress and leaves a cancelled mark', () => {
+  const { ctx, log } = recorded();
+  const marks = [];
+  ctx.events.on(EVENTS.WEAPON_RELOADED, detail => marks.push(detail.cancelled));
+  const gun = new Revolver(silent);
+  gun.ammo = 3;
+  gun.reload(ctx);
+  ctx.time = gun.openSeconds + gun.roundSeconds;
+  gun.update(0, ctx);
+  assert.equal(gun.ammo, 4);
+  assert.equal(gun.cancelReload(ctx), true);
+  assert.deepEqual(log, [['round', 4], ['reloaded', true]]);
+  assert.deepEqual(marks, [true]);
+  assert.deepEqual([gun.ammo, gun.reserve, gun.reloading], [4, 35, false]);
+  ctx.time += 10;
+  gun.update(0, ctx);
+  assert.deepEqual([gun.ammo, gun.reserve, log.length], [4, 35, 2]);
+});
+
+test('a trigger that cuts a round-by-round reload short is interrupted but not cancelled', () => {
+  const { ctx } = recorded();
+  const details = [];
+  ctx.events.on(EVENTS.WEAPON_RELOADED, detail => details.push(detail));
+  const gun = new Revolver(silent);
+  gun.ammo = 3;
+  gun.reload(ctx);
+  ctx.time = gun.openSeconds + gun.roundSeconds;
+  gun.update(0, ctx);
+  assert.equal(gun.fire(ctx), true);
+  assert.equal(details.length, 1);
+  assert.equal(details[0].interrupted, true);
+  assert.notEqual(details[0].cancelled, true);
 });

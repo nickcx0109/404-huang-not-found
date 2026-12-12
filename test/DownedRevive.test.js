@@ -8,6 +8,7 @@ import { GameContext } from '../web/js/game/GameContext.js';
 import { GameSession } from '../web/js/game/GameSession.js';
 import { ChaseBrain } from '../web/js/enemies/Brain.js';
 import { PlayerStatus } from '../web/js/ui/hud/PlayerStatus.js';
+import { Pistol } from '../web/js/weapons/Pistol.js';
 import { EVENTS } from '../web/js/game/events.js';
 
 function fixture() {
@@ -97,4 +98,21 @@ test('a rescue without a configured health stands the player up with REVIVE_HEAL
   assert.equal(REVIVE_HEALTH, 40);
   revive.hold(a.id, true); revive.update(3.1);
   assert.equal(b.damageable.health, REVIVE_HEALTH);
+});
+
+test('a gun reloading when its owner goes down stays unloaded after the revive until R is pressed again', () => {
+  const { ctx, a, b, session, revive } = fixture();
+  const pistol = b.weapons.add(new Pistol());
+  b.weapons.switchTo(0);
+  pistol.ammo = 4;
+  pistol.reload(session.context);
+  assert.equal(pistol.reloading, true);
+  down(b);
+  assert.equal(pistol.reloading, false);
+  revive.hold(a.id, true); revive.update(3);
+  assert.equal(b.downed, false);
+  assert.equal(pistol.reloading, false);
+  assert.equal(pistol.ammo, 4);
+  ctx.events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: b.id });
+  assert.equal(pistol.reloading, true);
 });

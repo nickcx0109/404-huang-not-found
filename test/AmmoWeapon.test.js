@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { AmmoWidget } from '../web/js/ui/hud/AmmoWidget.js';
 import { I18n } from '../web/js/i18n/I18n.js';
+import { EventBus } from '../web/js/core/EventBus.js';
+import { EVENTS } from '../web/js/game/events.js';
 
 function fakeNode(tag) {
   const classes = new Set();
@@ -40,4 +42,24 @@ test('the weapon in hand is drawn over the ammunition, and stays when it uses no
   assert.doesNotMatch(css, /\.hud-ammo\.is-unarmed \{\s*visibility: hidden/);
   widget.sync(status({ selected: -1, armed: false }));
   assert.equal(widget.weapon.hidden, true, 'empty hands, nothing drawn');
+});
+
+test('the refill flash shows for a finished or trigger-cut reload, not for one cancelled by going down', () => {
+  const widget = new AmmoWidget(doc(), { i18n: new I18n() });
+  const events = new EventBus();
+  widget.bind(events, 'p1');
+  const refilling = () => widget.el.classList.contains('is-refilling');
+  const reload = extra => events.emit(EVENTS.WEAPON_RELOADED, { ownerId: 'p1', weaponId: 'pistol', ...extra });
+  const clear = () => widget.tick(5);
+  reload({ interrupted: true, cancelled: true });
+  assert.equal(refilling(), false);
+  reload({});
+  assert.equal(refilling(), true);
+  clear();
+  assert.equal(refilling(), false);
+  reload({ interrupted: true });
+  assert.equal(refilling(), true, 'a shotgun reload cut by the trigger behaves as before');
+  clear();
+  reload({ ownerId: 'p2' });
+  assert.equal(refilling(), false, 'someone else\'s reload');
 });
