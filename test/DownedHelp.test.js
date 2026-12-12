@@ -31,13 +31,13 @@ test('a seated player can shout only while downed in an active session', () => {
   assert.deepEqual(shouts, [{ ownerId: a.id, x: 5, z: -3 }]);
 });
 
-test('each downed player gets a separate three-second cooldown', () => {
+test('each downed player gets a separate one-second cooldown', () => {
   const { a, b, help, session, shouts } = fixture();
   assert.equal(help.request(a.id), true);
-  session.context.time = 2.99;
+  session.context.time = 0.99;
   assert.equal(help.request(a.id), false);
   assert.equal(help.request(b.id), true);
-  session.context.time = 3;
+  session.context.time = 1;
   assert.equal(help.request(a.id), true);
   assert.equal(help.request(b.id), false);
   assert.deepEqual(shouts.map(shout => shout.ownerId), [a.id, b.id, a.id]);

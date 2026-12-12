@@ -1,6 +1,6 @@
 import { EVENTS } from './events.js';
 
-const COOLDOWN_SECONDS = 3;
+const COOLDOWN_SECONDS = 1;
 
 /** Authorizes help shouts on the simulation clock, in solo play and on the room server. */
 export class DownedHelp {
