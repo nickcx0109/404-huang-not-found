@@ -183,6 +183,19 @@ test('the overlay words follow the chosen language', async t => {
   zh.close();
 });
 
+test('canceling the start prompt releases it and stops listening for play keys', async t => {
+  const page = fakePage(t);
+  const overlay = new CutsceneOverlay(page.host);
+  let gestures = 0;
+  const started = overlay.waitForStart(() => gestures++);
+  overlay.cancelStart();
+  await started;
+  page.key('keydown', 'Enter');
+  overlay.root.children.at(-1).fire('click', {}, false);
+  assert.equal(gestures, 0);
+  overlay.close();
+});
+
 test('the "video cannot be played" notice follows the chosen language', async () => {
   const { I18n } = await import('../web/js/i18n/I18n.js');
   const { VideoPanel } = await import('../web/js/cutscenes/VideoPanel.js');

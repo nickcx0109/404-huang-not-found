@@ -81,7 +81,7 @@ export class CutsceneOverlay {
    * key press, so `onGesture` runs synchronously inside that event.
    * Resolves once started (or after `cancelStart()`).
    */
-  waitForStart(onGesture) {
+  waitForStart(onGesture, { hintKey = 'cutscene.gateHint' } = {}) {
     const prompt = document.createElement('div');
     prompt.className = 'cs-start';
     const box = document.createElement('div');
@@ -89,32 +89,33 @@ export class CutsceneOverlay {
     const title = document.createElement('h1');
     title.textContent = this.i18n.t('cutscene.clickToPlay');
     const hint = document.createElement('p');
-    hint.textContent = this.i18n.t('cutscene.gateHint');
+    hint.textContent = this.i18n.t(hintKey);
     box.append(title, hint);
     prompt.append(box);
     this.root.append(prompt);
     return new Promise(resolve => {
       const done = () => {
+        window.removeEventListener('keydown', onKey, true);
+        prompt.removeEventListener('click', start);
         prompt.remove();
         this.cancelStart = () => {};
         resolve();
       };
-      this.cancelStart = done;
-      prompt.addEventListener('click', () => {
-        onGesture?.();
+      const start = () => {
         done();
-      }, { once: true, signal: this.abort.signal });
-      const onKey = event => {
-        if (!CutsceneOverlay.pressesButton(event)) return;
-        window.removeEventListener('keydown', onKey, true);
         onGesture?.();
-        done();
       };
-      window.addEventListener('keydown', onKey, { capture: true, signal: this.abort.signal });
+      const onKey = event => {
+        if (!event.repeat && CutsceneOverlay.pressesButton(event)) start();
+      };
+      this.cancelStart = done;
+      prompt.addEventListener('click', start);
+      window.addEventListener('keydown', onKey, true);
     });
   }
 
   close() {
+    this.cancelStart();
     this.abort.abort();
     this.skipHint.release();
     if (this.spaceDown) CutsceneOverlay.swallowHeldSpace();

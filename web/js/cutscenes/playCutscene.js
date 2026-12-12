@@ -4,11 +4,9 @@ import { CutsceneOverlay } from './CutsceneOverlay.js';
 import { CutscenePlayer } from './CutscenePlayer.js';
 import { KeyClick } from './KeyClick.js';
 import { createShotTypes } from './createShotTypes.js';
+import { ensureCutsceneStyles } from './ensureCutsceneStyles.js';
 
 export { createShotTypes };
-
-const STYLE_URL = new URL('../../css/cutscene.css', import.meta.url).href;
-const FONT_URL = 'https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap';
 
 let playing = false;
 
@@ -65,7 +63,7 @@ export async function playCutscene(id, options = {}) {
     const loaded = script ?? await loader(id, { shotTypes });
     if (!loaded) return 'missing';
 
-    await ensureStyles();
+    await ensureCutsceneStyles();
     overlay = new CutsceneOverlay(host);
     player = new CutscenePlayer(overlay.stage, loaded.timeline, shotTypes, {
       assetUrl: file => new URL(file, loaded.scriptUrl).href,
@@ -120,33 +118,4 @@ export async function playCutscene(id, options = {}) {
     overlay?.close();
     playing = false;
   }
-}
-
-/** Adds the cutscene stylesheet (and its caption font) to the page once. */
-function ensureStyles() {
-  const head = document.head;
-  if (!head.querySelector('link[data-cutscene-font]')) {
-    head.append(link(FONT_URL, 'data-cutscene-font'));
-  }
-  const existing = head.querySelector('link[data-cutscene-css]');
-  if (existing) return existing.sheet ? Promise.resolve() : loaded(existing);
-  const css = link(STYLE_URL, 'data-cutscene-css');
-  const ready = loaded(css);
-  head.append(css);
-  return ready;
-}
-
-function link(href, marker) {
-  const element = document.createElement('link');
-  element.rel = 'stylesheet';
-  element.href = href;
-  element.setAttribute(marker, '');
-  return element;
-}
-
-function loaded(element) {
-  return new Promise(resolve => {
-    element.addEventListener('load', resolve, { once: true });
-    element.addEventListener('error', resolve, { once: true });
-  });
 }
