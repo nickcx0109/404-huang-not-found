@@ -114,8 +114,11 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **播哪一段。** `Room` 向 `Programme`（Strategy，`server/rooms/Screening.js`）問這一關要看什麼：預設的 `Programme` 沒有東西可看（測試和舊用法都是直接開打）；`server/main.mjs` 給 `ChapterProgramme`，章節第一關（`ch1`、`ch2`、`ch3`）播 `web/js/level/chapters.js` 的 `opening`。有東西可看時房間進 `watching`，`Screening` 記誰要跳過、誰看完了。
 - **什麼時候開打。** 每個連著線的真人都「要跳過」或「看完」之後。所以一個人跳不掉別人的過場；AI 不用等。離開或斷線的人不等。最多 150 秒（`SCREENING_LIMIT_MS`），時間到 `Room.settle` 直接開打。`watching` 時房主再按 `start` 不算數。
 - **瀏覽器端。** `OnlineScreening`（`web/js/play/`）照 `room` 訊息開關過場；`playCutscene` 的 `audience`（Strategy）決定長按空白鍵的意思：單人是直接跳過（`Audience`），多人是送 `skip`（`PartyAudience`），提示上方顯示「XXX 已跳過」。自己先播完就停在最後一格，顯示在等誰。
-- **不播的情況。** 全滅後重來、遊戲中換章（見 TODO C3c）。
-- **部署。** 瀏覽器和 server 要一起更新：舊 server 不認得 `skip`／`watched`，舊瀏覽器不會回報，要等到時間上限。
+- **不播的情況。** 全滅後重來；章節內換樓層（`ch3` → `ch3_2f`，`Programme` 只認章節第一關）。
+- **換章也播（C3c）。** 贏了一章，`SessionRoomGame.nextChapter` 照舊先把下一章的關卡建好，再呼叫 `Room.watchOpening(level)`：`Programme` 有那一關的過場就進 `watching`（`room` 訊息的 `level` 已是新關，帶 `cutscene`），沒有就照舊直接 `playing`。遊戲已建好但暫停（房間只在 `playing` 時推進它，也不送快照），看完（同上的條件與 150 秒上限）後 `Room.begin` 不重開遊戲，只是繼續（`resuming`）。第二章以後都走同一條路，只看 `chapters.js` 的 `opening`。
+  - 瀏覽器：贏的那一頁還停在上一章，收到 `watching` 且 `level` 不同的 `room` 時（`OnlineScreening.holds`）不換頁，直接在這頁播過場（玩家剛按過鍵，聲音放得出來）；房間回到 `playing` 才換頁（reload 到新關並用 token 回座位）。過場中重新整理或斷線重連的人，會在新關那一頁看同一段（沒回報看完或跳過就繼續等），斷線中的人不用等。
+  - 章名卡：過場最後一鏡就是章名（例如「第二章　堅守陣地」），換頁後的新關照舊直接開始。
+- **部署。** 瀏覽器和 server 要一起更新：舊 server 不認得 `skip`／`watched`，舊瀏覽器不會回報，要等到時間上限。C3c 另外要求兩邊同時更新：舊瀏覽器收到「新關 + `watching`」會直接換頁，看不到過場；新瀏覽器配舊 server 則照舊（換章不播）。
 
 ## 開局安全期（G8r）
 
