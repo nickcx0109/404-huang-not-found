@@ -289,8 +289,9 @@ export class App {
         const view = this.mode?.view;
         return { state: view?.state ?? this.game?.state ?? null, downed: Boolean(this.player.viewPose?.view?.downed),
           alive: view?.local?.alive ?? null, enabled: this.player.enabled, startLayer: this.hud.start ? !this.hud.start.hidden : null, resumeLayer: this.hud.resumeLayerShown ?? null,
-          lockVariant: this.player.pointerLock?.variant ?? null };
-      });
+          lockVariant: this.player.pointerLock?.variant ?? null,
+          connection: view?.connection ?? null, net: this.mode?.netState ?? null };
+      }, { traceExit: true });
     }
     this.hud.onStartClick(() => this.player.requestLock());
     canvas.addEventListener('click', () => this.player.requestLock());
