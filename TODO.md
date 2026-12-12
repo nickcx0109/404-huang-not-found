@@ -26,8 +26,9 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
-- [ ] **G124 隊友看到被撲倒的人也要躺著**：G123 只改了自己的視角；隊友眼中被撲倒的人還是站著（`RemotePlayerViews`、`LocalTeammateViews` 只有倒地才躺下）。起點：`web/js/play/RemotePlayerViews.js`、`web/js/play/LocalTeammateViews.js`、快照裡的 `pinned`。
-- [ ] **G125 被撲倒的 AI 隊友自己開槍打撲擊者**：G123 之後真人被撲倒可以開槍，AI 被撲倒還是什麼都不做（`PlayerBrain` 把 `pinned` 當倒地）。要不要讓 AI 也打身上的撲擊者，先決定再做。起點：`web/js/bots/PlayerBrain.js`、`web/js/bots/SessionSeatView.js`。
+- [~] **G124 結算畫面的個人評級**（使用者 12/12 要求）：遊戲結束或過關的結算畫面，每個人旁邊顯示 S／A／B／C／D。滿分 100：擊殺（和隊伍平均比）30、槍的命中率 20、生存（倒地次數）25、團隊（救人、誤傷隊友扣分）15、過關 10；S ≥ 90、A ≥ 75、B ≥ 60、C ≥ 45。單機、AI 隊友、線上都算。（進行中：@kyle614，分支 feat/result-grade）
+- [ ] **G125 隊友看到被撲倒的人也要躺著**：G123 只改了自己的視角；隊友眼中被撲倒的人還是站著（`RemotePlayerViews`、`LocalTeammateViews` 只有倒地才躺下）。起點：`web/js/play/RemotePlayerViews.js`、`web/js/play/LocalTeammateViews.js`、快照裡的 `pinned`。
+- [ ] **G126 被撲倒的 AI 隊友自己開槍打撲擊者**：G123 之後真人被撲倒可以開槍，AI 被撲倒還是什麼都不做（`PlayerBrain` 把 `pinned` 當倒地）。要不要讓 AI 也打身上的撲擊者，先決定再做。起點：`web/js/bots/PlayerBrain.js`、`web/js/bots/SessionSeatView.js`。
 - [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
 - [~] **G113 友軍傷害**（使用者 12/12 要求）：玩家與 AI 隊友彼此的攻擊都會造成傷害（單人與線上一致）。（進行中：@nickcx0109，分支 feat/friendly-fire）
 - [~] **G114 倒地呼救**（使用者 12/12 要求）：倒地的人按左鍵喊 help，隊友依距離與左右聲道聽出方位。（進行中：@nickcx0109，分支 feat/downed-help）
