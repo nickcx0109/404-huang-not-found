@@ -417,8 +417,8 @@ test('a team that regroups after the game is over on a level outside the story p
   assertEveryMessageParses(host.connection, guest.connection);
 });
 
-test('a team that dies in chapter 2 regroups on chapter 1: the pages reload there, take their seats back and start fresh (G106)', t => {
-  const ch1 = JSON.parse(readFileSync(new URL('../web/levels/ch1.json', import.meta.url), 'utf8'));
+test('a team that dies in chapter 2 retries its selected chapter 2 after reconnecting with the same seats', t => {
+  const ch2 = JSON.parse(readFileSync(new URL('../web/levels/ch2.json', import.meta.url), 'utf8'));
   const { server, host, guest, room, run, send, connect, games } = startTwoPlayerGame(t);
   run(5);
   const [game] = games;
@@ -433,13 +433,13 @@ test('a team that dies in chapter 2 regroups on chapter 1: the pages reload ther
   for (const browser of [host, guest]) {
     const told = browser.connection.ofType('room').at(-1);
     assert.equal(told.state, 'regroup');
-    assert.equal(told.level, 'ch1', 'every page is told the level the team starts over on');
+    assert.equal(told.level, 'ch2', 'every page is told the level the team starts over on');
   }
-  // Each page loads chapter 1: its connection closes and a new one takes the seat back with the token.
+  // Each page loads chapter 2: its connection closes and a new one takes the seat back with the token.
   const reload = browser => {
     const { code, token } = browser.connection.ofType('room').at(-1);
     server.disconnect(browser.connection);
-    const next = new Browser(connect(browser.connection.label + '-ch1'), send);
+    const next = new Browser(connect(browser.connection.label + '-ch2'), send);
     send(next.connection, { t: 'join', name: 'x', code, token });
     return next;
   };
@@ -452,11 +452,11 @@ test('a team that dies in chapter 2 regroups on chapter 1: the pages reload ther
   send(hostAgain.connection, { t: 'ready', ready: true });
   send(guestAgain.connection, { t: 'ready', ready: true });
   assert.equal(room.state, 'playing');
-  assert.equal(room.level, 'ch1');
-  hostAgain.placeAt(ch1.spawns.players[0]);
+  assert.equal(room.level, 'ch2');
+  hostAgain.placeAt(ch2.spawns.players[0]);
   run(10);
   const snapshot = hostAgain.snapshots.at(-1);
-  assert.equal(snapshot.level, 'ch1');
+  assert.equal(snapshot.level, 'ch2');
   assert.equal(snapshot.state, 'playing');
   for (const player of game.session.context.players) assert.equal(player.damageable.health, player.damageable.maxHealth);
   assertEveryMessageParses(hostAgain.connection, guestAgain.connection);

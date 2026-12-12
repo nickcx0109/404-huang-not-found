@@ -1,3 +1,4 @@
+import { StartLevels } from '../../web/js/level/StartLevels.js';
 import { RoomGame } from './RoomGame.js';
 import { ErrorCode } from '../protocol/ErrorCodes.js';
 import { RejoinTokens } from './RejoinTokens.js';
@@ -46,7 +47,7 @@ export const BotResult = Object.freeze({ OK: 'ok', FULL: 'full', STARTED: 'start
  *
  * When a game is lost, a member's `regroup` ends it and brings the team back together in the room
  * (`regroup`), with the same code, members and heroes. Each member says `ready`; when all of them
- * have, the game starts over on the level its `startOver` named (the story's first level). Who leaves or loses their connection is no longer ready.
+ * have, the game starts over on the level its `startOver` named (the selected run start). Who leaves or loses their connection is no longer ready.
  */
 export class Room {
   static CAPACITY = 3;
@@ -64,6 +65,8 @@ export class Room {
     this.resuming = false;
     this.code = code;
     this.level = level;
+    /** The host-selected run start, retained across chapter travel and retries. */
+    this.startLevel = level;
     this.game = game;
     this.state = RoomState.LOBBY;
     this.members = new Map();
@@ -240,6 +243,16 @@ export class Room {
     this.botSkill = skill;
     this.announce();
     return BotResult.OK;
+  }
+
+  /** Choose the run's starting point before starting; ongoing and regrouped runs keep it. */
+  setStartLevel(level) {
+    if (this.state !== RoomState.LOBBY) return ErrorCode.STARTED;
+    if (!new StartLevels().has(level)) return ErrorCode.BAD_LEVEL;
+    this.startLevel = level;
+    this.level = level;
+    this.announce();
+    return 'ok';
   }
 
   /** "AI 1", "AI 2": the smallest number no AI seat has. Not translated, the HUD shows it as it is. */
@@ -430,7 +443,7 @@ export class Room {
     }
     if (!this.isPlaying || !this.game.finished) return RegroupResult.NOT_OVER;
     this.game.end(this);
-    // The game says where the team plays next (the story starts over from its first level, G106).
+    // The game clears the old run and returns the selected starting point.
     this.level = this.game.startOver(this);
     this.state = RoomState.REGROUP;
     this.readiness.clear();
@@ -517,7 +530,7 @@ export class Room {
   /** The `room` message as one member sees it, with that member's own rejoin token. */
   describeFor(playerId) {
     const message = { t: 'room', code: this.code, you: playerId, host: this.host, players: this.players, level: this.level,
-      state: this.state, botSkill: this.botSkill, token: this.members.get(playerId)?.token ?? null };
+      state: this.state, startLevel: this.startLevel, botSkill: this.botSkill, token: this.members.get(playerId)?.token ?? null };
     // While the room is held, how long the hold lasts at most, so the screen can say so.
     const hold = this.state === RoomState.PICKING ? this.gate.holdSeconds : null;
     if (hold) message.pickSeconds = hold;

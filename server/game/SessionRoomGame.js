@@ -96,13 +96,13 @@ export class SessionRoomGame extends RoomGame {
   }
 
   /**
-   * A team that regroups starts the story over (G106): from its first chapter's first level, with every
-   * barricade standing again. A level outside the story is played again where it is.
+   * A team that regroups retries its selected story start, with every barricade standing again.
+   * A level outside the story is played again where it is.
    */
   startOver(room) {
     this.cleared = new Set();
     const first = this.progression.first();
-    return first && this.progression.chapterOf(room.level) ? first.level : room.level;
+    return first && this.progression.chapterOf(room.level) ? (room.startLevel ?? first.level) : room.level;
   }
 
   start(room) {

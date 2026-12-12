@@ -590,3 +590,14 @@ test('NetClient sends bot-skill, and a room with or without botSkill parses (G80
   assert.deepEqual(parseServerMessage(JSON.stringify(room)), room, 'an older server says none');
   assert.equal(parseServerMessage(JSON.stringify({ ...room, botSkill: 3 })), null);
 });
+
+test('NetClient requests a starting level; room.startLevel is optional but must be a string', () => {
+  const { client, factory } = connected();
+  assert.equal(client.setStartLevel('ch3_roof'), true);
+  assert.deepEqual(factory.last.messages, [{ t: 'start-level', level: 'ch3_roof' }]);
+  assert.equal(setup().client.setStartLevel('ch2'), false);
+  const room = { t: 'room', code: 'AB2C', you: 'p1', players: [{ id: 'p1', name: 'Ann' }], level: 'ch3', state: 'playing' };
+  assert.deepEqual(parseServerMessage(JSON.stringify({ ...room, startLevel: 'ch2' })), { ...room, startLevel: 'ch2' });
+  assert.deepEqual(parseServerMessage(JSON.stringify(room)), room);
+  assert.equal(parseServerMessage(JSON.stringify({ ...room, startLevel: 2 })), null);
+});

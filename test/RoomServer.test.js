@@ -35,7 +35,7 @@ test('create opens a room with a fresh code and replies with room', () => {
   assert.equal(code, 'AAAA');
   const { token, ...room } = host.last;
   assert.deepEqual(room, {
-    t: 'room', code: 'AAAA', you: 'p1', host: 'p1', players: [{ id: 'p1', name: 'Ann' }], level: 'ch2', state: 'lobby',
+    t: 'room', code: 'AAAA', you: 'p1', host: 'p1', players: [{ id: 'p1', name: 'Ann' }], level: 'ch2', startLevel: 'ch2', state: 'lobby',
     botSkill: 'normal',
   });
   assert.match(token, /^[A-Za-z0-9_-]{22}$/);
@@ -66,7 +66,7 @@ test('join by code adds the player and updates everyone', () => {
   send(server, guest, { t: 'join', name: 'Bo', code: code.toLowerCase() });
   const players = [{ id: 'p1', name: 'Ann' }, { id: 'p2', name: 'Bo' }];
   const { token, ...room } = guest.last;
-  assert.deepEqual(room, { t: 'room', code, you: 'p2', host: 'p1', players, level: 'ch2', state: 'lobby', botSkill: 'normal' });
+  assert.deepEqual(room, { t: 'room', code, you: 'p2', host: 'p1', players, level: 'ch2', startLevel: 'ch2', state: 'lobby', botSkill: 'normal' });
   assert.notEqual(token, host.last.token, 'every seat has its own token');
   assert.deepEqual(host.last.players, players);
   assert.equal(host.last.you, 'p1');

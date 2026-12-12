@@ -10,6 +10,7 @@ export const CLIENT_MESSAGES = Object.freeze({
   JOIN: 'join',
   LEAVE: 'leave',
   START: 'start',
+  START_LEVEL: 'start-level',
   PICK: 'pick',
   HOVER: 'hover',
   UNPICK: 'unpick',
@@ -118,13 +119,14 @@ const isOptionalList = (value, isItem) => value === undefined || isList(value, i
  * Required fields per server message type (NETWORK.md, Server → Client); anything failing
  * these is ignored. Error codes are any string so new server codes need no client change.
  * `pickups`, `crates`, `effects`, `stats` (result rows at the end of a run) and `focus` (a marker id or null) are the optional snapshot fields; `room.host` and `room.token` are optional for older servers,
- * and so is `room.botSkill` (how well the AI seats play, G80).
+ * and so are `room.botSkill` (how well the AI seats play, G80) and `room.startLevel` (the retry start).
  */
 const SERVER_SHAPES = Object.freeze({
   [SERVER_MESSAGES.ROOM]: (m) => isString(m.code) && isString(m.you) && isList(m.players, isRosterEntry)
     && m.players.some((player) => player.id === m.you) && isString(m.level) && isString(m.state)
     && (m.host === undefined || m.host === null || isString(m.host))
     && (m.token === undefined || m.token === null || isString(m.token))
+    && (m.startLevel === undefined || isString(m.startLevel))
     && (m.botSkill === undefined || isString(m.botSkill))
     && (m.cutscene === undefined || isString(m.cutscene)),
   [SERVER_MESSAGES.ERROR]: (m) => isString(m.code),

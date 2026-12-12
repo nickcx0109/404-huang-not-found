@@ -185,6 +185,11 @@ export class NetClient {
     return this._send({ t: CLIENT_MESSAGES.START });
   }
 
+  /** The host chooses the run start in the team lobby; the server broadcasts room.startLevel. */
+  setStartLevel(level) {
+    return this._send({ t: CLIENT_MESSAGES.START_LEVEL, level });
+  }
+
   /** The host asks for an AI teammate in the lobby; the answer is a new `room`, or `error` `full` / `started` / `not-host`. */
   addBot() {
     return this._send({ t: CLIENT_MESSAGES.ADD_BOT });
