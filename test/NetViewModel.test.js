@@ -277,8 +277,9 @@ test('ActionForwarder turns requests into actions and plays predicted shots at o
   sent.length = 0;
   events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: 'p2' });
   events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: loadout.index });
-  assert.equal(switches, 0, 'selecting the current slot keeps aim');
   events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: 4 });
+  assert.equal(switches, 0, 'selecting the current slot or an empty slot keeps aim');
+  events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: 2 });
   events.emit(EVENTS.CYCLE_REQUESTED, { ownerId: 'p2', step: -1 });
   assert.equal(switches, 2, 'slot changes can lower ADS before the next snapshot');
   events.emit(EVENTS.SECONDARY_REQUESTED, { ownerId: 'p2' });
@@ -286,7 +287,8 @@ test('ActionForwarder turns requests into actions and plays predicted shots at o
   forwarder.revive(true);
   forwarder.revive(true);
   forwarder.revive(false);
-  assert.deepEqual(sent, [['reload', undefined], ['switch', { index: 1 }], ['switch', { index: 4 }], ['cycle', { step: -1 }], ['secondary', undefined],
+  assert.deepEqual(sent, [['reload', undefined], ['switch', { index: 1 }], ['switch', { index: 4 }], ['switch', { index: 2 }],
+    ['cycle', { step: -1 }], ['secondary', undefined],
     ['pickup', undefined], ['revive', { holding: true }], ['revive', { holding: false }]]);
 
   sent.length = 0;

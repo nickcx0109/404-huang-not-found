@@ -46,7 +46,8 @@ export class ActionForwarder {
       // G (SquadOrderKey): follow me / hold here for the room's AI teammates (G79); the server decides.
       events.on(EVENTS.SQUAD_ORDER_REQUESTED, simple('order')),
       events.on(EVENTS.SWITCH_REQUESTED, mine(({ index }) => {
-        if (this._send('switch', { index }) && index !== loadout.index) onSwitch();
+        const slots = this.view.local?.slots;
+        if (this._send('switch', { index }) && index !== loadout.index && (!slots || slots[index]?.id)) onSwitch();
       })),
       events.on(EVENTS.CYCLE_REQUESTED, mine(({ step }) => {
         if (this._send('cycle', { step })) onSwitch();
