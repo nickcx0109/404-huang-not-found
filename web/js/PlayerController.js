@@ -44,6 +44,7 @@ export class PlayerController {
       raw: Boolean(options?.rawInput),
       // Retries ran out: tell the owner the mouse is free so it shows the click-to-resume layer.
       onGiveUp: () => { if (!this.locked) this.onLockChange?.(false); },
+      onRefused: info => window.__lockLog?.note('lockrefused', info),
     });
     this.mouseSpikes = new MouseSpikeFilter();
     this.collision = collision;

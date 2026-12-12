@@ -232,3 +232,49 @@ test('with raw on, a refused raw request falls back and reports plain', async ()
   await pointer.request();
   assert.equal(pointer.variant, 'plain');
 });
+
+test('onRefused reports a refused raw attempt once, then the plain lock succeeds', async () => {
+  const seen = [];
+  const { pointer } = fixture(async (rawWanted, lock) => {
+    if (rawWanted) throw new DOMException('Raw movement unavailable', 'NotSupportedError');
+    lock();
+  }, { onRefused: info => seen.push(info) });
+  await pointer.request();
+  assert.deepEqual(seen, [{ name: 'NotSupportedError', message: 'Raw movement unavailable', variant: 'raw' }]);
+});
+
+test('onRefused reports each refused plain attempt with the plain variant', async () => {
+  const seen = [];
+  const { pointer, clock } = fixture(async (rawWanted, lock, n) => {
+    if (n <= 2) throw new DOMException('Not allowed', 'SecurityError');
+    lock();
+  }, { raw: false, onRefused: info => seen.push(info) });
+  const done = pointer.request();
+  await clock.advance(400);
+  await done;
+  assert.equal(pointer.locked, true);
+  assert.deepEqual(seen.map(info => [info.name, info.variant]), [['SecurityError', 'plain'], ['SecurityError', 'plain']]);
+});
+
+test('a refusal that settles after dispose is not reported', async () => {
+  const seen = [];
+  let fail;
+  const { pointer } = fixture(() => new Promise((resolve, reject) => { fail = reject; }), { onRefused: info => seen.push(info) });
+  const done = pointer.request();
+  await flush();
+  pointer.dispose();
+  fail(new DOMException('late', 'NotAllowedError'));
+  await done;
+  assert.deepEqual(seen, []);
+});
+
+test('an onRefused that throws does not stop the retry', async () => {
+  const { pointer, clock } = fixture(async (rawWanted, lock, n) => {
+    if (n <= 2) throw new DOMException('Exited lock too recently', 'NotAllowedError');
+    lock();
+  }, { onRefused: () => { throw new Error('log bug'); } });
+  const done = pointer.request();
+  await clock.advance(400);
+  await done;
+  assert.equal(pointer.locked, true);
+});
