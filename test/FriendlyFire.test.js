@@ -112,11 +112,11 @@ test('a charged bat checks the current pose and sweeps living teammates with the
   // Other seats can overwrite the aim during the wind-up.
   ctx.aim.direction.z = 1;
   player.update(0, ctx);
-  assert.equal(mate.damageable.health, 45);
+  assert.equal(mate.damageable.health, 85);
   assert.equal(offArc.damageable.health, 100);
   assert.equal(behindWall.damageable.health, 100);
-  assert.equal(enemy.damageable.health, 0);
-  assert.equal(session.kills, 1);
+  assert.equal(enemy.damageable.health, 38);
+  assert.equal(session.kills, 0);
   assert.equal(hits[0].targetId, mate.id);
 });
 

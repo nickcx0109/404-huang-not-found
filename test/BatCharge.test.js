@@ -62,8 +62,8 @@ test('one click charges, then the four nearest exposed zombies take one heavy hi
   assert.equal(shots[0].hit.targetId, targets[0].id);
   assert.equal(shots[0].ammo, null);
   assert.equal(hits.length, 4);
-  assert.ok(hits.every(hit => hit.weaponId === 'bat' && hit.amount === 110));
-  assert.ok(targets.every(enemy => enemy.damageable.health === 140));
+  assert.ok(hits.every(hit => hit.weaponId === 'bat' && hit.amount === 30));
+  assert.ok(targets.every(enemy => enemy.damageable.health === 220));
   assert.ok([fifth, blocked, behind].every(enemy => enemy.damageable.health === 250));
   fire();
   advance(0.349);

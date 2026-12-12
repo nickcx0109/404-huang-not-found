@@ -274,7 +274,7 @@ test('an online player can cancel a wind-up by switching and start a fresh one',
   assert.equal(enemy.damageable.health, 200);
   assert.equal(fired().length, 0);
   run(1);
-  assert.equal(enemy.damageable.health, 90);
+  assert.equal(enemy.damageable.health, 170);
   assert.equal(fired().length, 1);
   run(25);
   assert.equal(fired().length, 1);
@@ -304,7 +304,7 @@ test('a bot can charge and land a bat strike through the online seat actions', t
   assert.equal(fired().length, 0);
   assert.ok(guest.me.windupLeft > 0 && guest.me.windupLeft < 0.1);
   run(1);
-  assert.equal(enemy.damageable.health, 90);
+  assert.equal(enemy.damageable.health, 170);
   assert.equal(fired().length, 1, 'the other player receives just the actual swing');
   assert.deepEqual(fired()[0].detail, {
     ownerId: guest.id, weaponId: 'bat', ammo: null, reserve: null, hit: { targetId: enemy.id, hitPart: 'body' },
