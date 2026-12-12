@@ -32,6 +32,14 @@ test('the playlist rejects broken tracks.json entries', () => {
   }
 });
 
+test('the playlist may name a boss track; without one there is none', () => {
+  const list = MusicPlaylist.parse({ levels: { ch3_roof: 'hq.ogg' }, boss: 'boss.ogg', volume: { 'boss.ogg': 0.8 } });
+  assert.deepEqual(list.bossTrack(), { src: 'boss.ogg', volume: 0.8 });
+  assert.deepEqual(list.files, ['hq.ogg', 'boss.ogg']);
+  assert.equal(playlist().bossTrack(), null);
+  assert.throws(() => MusicPlaylist.parse({ boss: '' }), TypeError);
+});
+
 test('the director plays the menu track before the game and the level track during it', () => {
   const director = new MusicDirector(playlist(), { level: 'ch1' });
   for (const state of ['lobby', 'team-lobby', 'hero-select', 'starting', null]) {
@@ -65,6 +73,18 @@ test('a cutscene over the game (the next chapter\'s, the ending) silences the ga
 test('arriving from the previous level, the start screen already plays the level track', () => {
   const director = new MusicDirector(playlist(), { level: 'ch3', menuInLobby: false });
   assert.equal(director.decide({ state: 'lobby', locked: false }).track.src, 'hq.ogg');
+});
+
+test('once the boss is up its track replaces the level track, with the same turn-downs', () => {
+  const director = new MusicDirector(MusicPlaylist.parse({ menu: 'menu.ogg', levels: { ch3_roof: 'hq.ogg' }, boss: 'boss.ogg' }),
+    { level: 'ch3_roof' });
+  assert.equal(director.decide({ state: 'playing', locked: true }).track.src, 'hq.ogg');
+  assert.deepEqual(director.decide({ state: 'playing', locked: true, boss: true }), { track: { src: 'boss.ogg', volume: 1 }, level: 1 });
+  assert.equal(director.decide({ state: 'playing', locked: false, boss: true }).level, MUSIC_LEVELS.paused);
+  assert.equal(director.decide({ state: 'victory', locked: false, boss: true }).track.src, 'boss.ogg');
+  assert.deepEqual(director.decide({ state: 'playing', locked: true, boss: true, cutscene: true }), { track: null, level: 0 });
+  assert.equal(new MusicDirector(playlist(), { level: 'ch3' }).decide({ state: 'playing', locked: true, boss: true }).track.src, 'hq.ogg',
+    'no boss track: the level track keeps playing');
 });
 
 test('a level without music and without a fallback is silent', () => {

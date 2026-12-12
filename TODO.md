@@ -71,7 +71,7 @@
 - [~] **C9 過場字幕中文化與長按跳過**（使用者 12/11 要求）：所有過場的英文字幕改中文、第一章標題改「第一章　逃離森林」；跳過改成長按空白鍵 2 秒蓄力、提示做得不顯眼（取代 Esc 和跳過鈕）；角色講話的字幕寫成「名字：台詞」。（進行中：@nickcx0109，分支 feat/cutscene-zh-hold-skip）
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
-- [~] **G109 換遊戲背景音樂＋王出場音樂**（使用者 12/9 回報現在的 BGM 很難聽；12/12 給了四首 mp3）：第一、二、三章各換成使用者給的 `Stage_1`／`Stage_2`／`Stage_3`，最終王出現（`BOSS_APPEARED`）後改播 `Stage_boss`，單機和線上都要。照 `web/assets/music/CREDITS.md` 用 `tools/audio/make_music.mjs --one` 轉檔、改 `tracks.json`、補來源（來源要問使用者）。（進行中：@big0527，分支 feat/stage-music）
+- [ ] **G127 補上關卡配樂的來源與授權**（G109 留下的）：`web/assets/music/` 的 `stage-1/2/3.ogg`、`stage-boss.ogg` 是使用者 12/12 直接給的 mp3，曲名、作者、授權都還不知道。問使用者在哪裡下載的，到原始頁面確認是 CC0 或 CC-BY 4.0（不能是 NC／ND、Pixabay、YouTube Audio Library、AI 生成），補進 `web/assets/music/CREDITS.md` 的表格；不符合就換曲。
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 
@@ -80,6 +80,7 @@
 
 ## 已完成
 
+- G109 換遊戲背景音樂＋王出場音樂：第一、二、三章改放使用者給的 Stage_1／2／3，最終王出現後換 Stage_boss（`tracks.json` 新增 `boss`、`MusicDirector` 的 `boss` 狀態、新類別 `BossSighting` 從敵人清單看出王來了，單機和線上共用）；舊的三首關卡曲移除。瀏覽器實測 ch1、頂樓與生出王後換曲；沒有用耳朵聽、沒有實際開線上房間。來源待補（G127）。PR #177
 - G123 被撲倒時臉朝天、還能開槍：被撲擊者撲倒時自己的視角跟倒地一樣躺下臉朝天（`LyingLook` 決定躺不躺和能轉多遠，被撲倒時左右可轉一整圈，因為撲擊者可能壓在背後）；被壓著時可以用槍和近戰武器（開火、換彈、開鏡、切換；`GameSession.canUseWeapon`／`canHandleWeapons`），不能走動、撿東西、救人、用投擲物和補品（`Weapon.usableWhilePinned`）。順便修掉躺著時子彈方向跟畫面對不上：單機和線上都用畫面上的角度（`shownLook`），伺服器從躺著的眼睛高度發射（`CombatPlayer.eyeHeight`）。單機在瀏覽器實測過；線上只有單元測試。直接合進 main
 - G120 換章時倒下的人等於被救起來：過關時倒地或死掉的人到下一章不再是滿血、東西全部重來，而是帶著原本的武器和子彈、以 `REVIVE_HEALTH`（40，和被救起來共用）站起來；站著的人維持原本血量（`TeamCarry.chapterArrival`）。線上和單機（玩家、AI 隊友）同一條規則；同一章裡換樓層不變。沒有在瀏覽器實際打完一章驗證。PR #172
 - G121 線上每一關開始不再有「遊戲開始」畫面：選完角色後的第一關、換層、換章都直接看到關卡，第一次按鍵或點擊（不含 Esc）就鎖滑鼠開打（`OnlineEntry`），左上角顯示目標；組隊、選角、結算、暫停選單不變。和 `feat/downed-help`（含 C3b）在 `OnlineMode._stateChanged` 同一行會衝突，解法寫在 PR 說明。PR #173

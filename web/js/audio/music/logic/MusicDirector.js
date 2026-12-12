@@ -4,7 +4,7 @@ const RUNNING_STATES = new Set(['playing', 'wave-break']);
 
 /**
  * How loud the music is in each situation, as a share of the track's own volume. The main menu is a
- * track of its own; everything else plays the level's track, turned down while the game is paused,
+ * track of its own; everything else plays the level's track (the boss track once the final boss is up), turned down while the game is paused,
  * while you are down or dead, and on the result screens.
  */
 export const MUSIC_LEVELS = Object.freeze({
@@ -35,15 +35,17 @@ export class MusicDirector {
   }
 
   /**
-   * @param {{state: string|null, locked: boolean, down?: boolean, cutscene?: boolean}} status
+   * @param {{state: string|null, locked: boolean, down?: boolean, cutscene?: boolean, boss?: boolean}} status
+   *   boss: the final boss has come up; its track replaces the level's from then on (if the playlist has one)
    *   cutscene: a cutscene plays over the game (the next chapter's after a win, the boss, the ending); it brings
    *   its own music, so the game's fades out
    * @returns {{track: {src: string, volume: number}|null, level: number}}
    */
-  decide({ state, locked, down = false, cutscene = false }) {
+  decide({ state, locked, down = false, cutscene = false, boss = false }) {
     if (cutscene) return { track: null, level: 0 };
     if (MENU_STATES.has(state) && this.menuInLobby) return this.#play(this.playlist.menuTrack(), this.levels.menu);
-    return this.#play(this.playlist.levelTrack(this.level), this.#levelFor(state, locked, down));
+    const track = (boss && this.playlist.bossTrack()) || this.playlist.levelTrack(this.level);
+    return this.#play(track, this.#levelFor(state, locked, down));
   }
 
   #levelFor(state, locked, down) {

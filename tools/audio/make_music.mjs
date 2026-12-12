@@ -23,12 +23,13 @@ const SILENCE_DB = -60;
 /** Kept after trimming the end, so a fading note still dies away naturally. */
 const KEEP_TAIL_SECONDS = 0.35;
 
-// Output name: source file in the download folder (as OpenGameArt serves it), and whether to trim.
+// Output name: source file in the download folder, and whether to trim.
 const TRACKS = {
   'tragic-ambient-main-menu.ogg': { source: 'ambientmain_0.ogg', trim: true },
-  'zombies-are-coming.ogg': { source: 'ZombiesAreComing.ogg' },
-  'empty-city.ogg': { source: 'EmptyCity.ogg' },
-  'bio-hazard-stage.ogg': { source: 'biohazardsv3_0.ogg' },
+  'stage-1.ogg': { source: 'Stage_1.mp3', trim: true },
+  'stage-2.ogg': { source: 'Stage_2.mp3' },
+  'stage-3.ogg': { source: 'Stage_3.mp3' },
+  'stage-boss.ogg': { source: 'Stage_boss.mp3', trim: true },
 };
 
 /** Runs ffmpeg and returns what it printed on stderr (where its meters go). */
