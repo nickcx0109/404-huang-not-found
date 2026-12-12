@@ -3,6 +3,7 @@ import { SampleSound } from './Sound.js';
 import { SynthSounds } from './SynthSounds.js';
 import { VolumeCurve } from './VolumeCurve.js';
 import { DuckEnvelope } from './DuckEnvelope.js';
+import { EFFECTS_TRIM } from './EffectsTrim.js';
 
 /**
  * The limiter between the master volume and the speakers: when many shots and zombies sound at once it
@@ -23,7 +24,7 @@ const quietly = result => { result?.catch?.(() => {}); };
  * builds the synthesized cues, then loads the files listed in the manifest and swaps them in as they
  * arrive. A file that fails to load leaves the synthesized cue in place.
  *
- * Gains: master = `volume` × curve(master slider); effects and music buses = curve(their slider), with
+ * Gains: master = `volume` × curve(master slider); effects bus = curve(slider) x `EFFECTS_TRIM`, music bus = curve(slider), with
  * `VolumeCurve` making the sliders sound even. Master then goes through a limiter (DynamicsCompressorNode)
  * so a loud moment is squeezed rather than clipped.
  *
@@ -99,8 +100,8 @@ export class WebAudioOutput {
     if (!this.synth) return;
     const slider = key => this.curve.gain(this.settings?.get(key) ?? 1);
     this.master.gain.value = this.volume * slider('masterVolume');
-    this.synth.output.gain.value = slider('effectsVolume');
-    this.priority.gain.value = slider('effectsVolume');
+    this.synth.output.gain.value = slider('effectsVolume') * EFFECTS_TRIM;
+    this.priority.gain.value = slider('effectsVolume') * EFFECTS_TRIM;
     this.music.gain.value = slider('musicVolume');
   }
 

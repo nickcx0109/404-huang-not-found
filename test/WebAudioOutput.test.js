@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SampleSound, SynthSound } from '../web/js/audio/Sound.js';
 import { Synth } from '../web/js/audio/Synth.js';
 import { WebAudioOutput } from '../web/js/audio/WebAudioOutput.js';
+import { EFFECTS_TRIM } from '../web/js/audio/EffectsTrim.js';
 
 test('disposing audio during a file read aborts loads without decoding against a closed context', async context => {
   let finishRead;
@@ -280,7 +281,8 @@ test('sliders set the gains through the volume curve, full master is gain 1', t 
   const half = new WebAudioOutput({ manifestUrl: null, settings: fakeSettings({ masterVolume: 0.5, effectsVolume: 0.5, musicVolume: 0.8 }) });
   half.unlock();
   assert.equal(half.master.gain.value, 0.25);
-  assert.equal(half.synth.output.gain.value, 0.25);
+  assert.ok(Math.abs(half.synth.output.gain.value - 0.25 * EFFECTS_TRIM) < 1e-9);
+  assert.ok(Math.abs(half.priority.gain.value - 0.25 * EFFECTS_TRIM) < 1e-9);
   assert.ok(Math.abs(half.music.gain.value - 0.64) < 1e-9);
   half.dispose();
 });
