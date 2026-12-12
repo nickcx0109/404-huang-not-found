@@ -8,7 +8,7 @@
       "type": "video",
       "video": "c1_01.mp4",
       "duration": 5,
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["MVIDIA 神經晶片，未來就在你體內"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["MVIDIA Neuro-Chip. The future is inside you."] }
     },
     {
       "id": "c1_02",
@@ -82,13 +82,13 @@
       "duration": 11.7,
       "captions": {
         "delaySeconds": 0.2,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 1,
         "gapSeconds": 0.3,
         "lines": [
-          "老黃：我的裝甲吉普車停在營地深處。",
-          "老黃：我頂樓有火箭，四個座位。",
-          "老黃：快來。現在。"
+          "Lao Huang: My armored jeep is parked deep in the camp.",
+          "Lao Huang: I've got a rocket on my roof. Four seats.",
+          "Lao Huang: Come. Now."
         ]
       }
     },

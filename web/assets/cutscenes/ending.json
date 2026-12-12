@@ -1,62 +1,62 @@
 {
   "name": "ending",
-  "note": "Cutscene 5, the ending after the boss is defeated: storyboard frames (docs/story/cutscenes/storyboard/ch5 c5_01 to c5_07 plus c5_09 as the script c5_08, resized to 1600x900 webp) with slow camera moves and typewriter captions that restate (in Traditional Chinese) the shot headings and keep the closing 完 of docs/story/cutscenes/script.md (過場 5). storyboard c5_08 (the astronaut greeting at the base door) has no shot in the script and is left out; the back-view line-up of c5_09 matches the script c5_08. Durations follow the script. Play it with playCutscene('ending') or open web/cutscene.html?name=ending.",
+  "note": "Cutscene 5, the ending after the boss is defeated: storyboard frames (docs/story/cutscenes/storyboard/ch5 c5_01 to c5_07 plus c5_09 as the script c5_08, resized to 1600x900 webp) with slow camera moves and typewriter captions that tell the shots in English narration and keep the closing 完 of docs/story/cutscenes/script.md (過場 5). storyboard c5_08 (the astronaut greeting at the base door) has no shot in the script and is left out; the back-view line-up of c5_09 matches the script c5_08. Durations follow the script. Play it with playCutscene('ending') or open web/cutscene.html?name=ending.",
   "shots": [
     {
       "id": "c5_01",
       "type": "video",
       "duration": 4,
       "video": "c5_01.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["我們贏了"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["We won."] }
     },
     {
       "id": "c5_02",
       "type": "video",
       "duration": 4,
       "video": "c5_02.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["老黃還活著"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["Lao Huang is still alive."] }
     },
     {
       "id": "c5_03",
       "type": "video",
       "duration": 3,
       "video": "c5_03.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["火箭啟動"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["The rocket starts up."] }
     },
     {
       "id": "c5_04",
       "type": "video",
       "duration": 5,
       "video": "c5_04.mp4",
-      "captions": { "delaySeconds": 0.5, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["離開地球"] }
+      "captions": { "delaySeconds": 0.5, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["We are leaving Earth."] }
     },
     {
       "id": "c5_05",
       "type": "video",
       "duration": 3,
       "video": "c5_05.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["四個人都在"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["All four of us are here."] }
     },
     {
       "id": "c5_06",
       "type": "video",
       "duration": 4,
       "video": "c5_06.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["再見了，地球"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["Goodbye, Earth."] }
     },
     {
       "id": "c5_07",
       "type": "video",
       "duration": 4,
       "video": "c5_07.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["抵達火星"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["We reached Mars."] }
     },
     {
       "id": "c5_08",
       "type": "video",
       "duration": 5,
       "video": "c5_08.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["重新開始"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["Here we start again."] }
     },
     {
       "id": "title",
