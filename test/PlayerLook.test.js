@@ -189,7 +189,7 @@ test('mouse input keeps its sensitivity, scope and inversion, and resets its fil
 
   move(200, -150);
   const beforeHitch = [player.yaw, player.pitch];
-  now += 75;
+  now += 200; // past the 150 ms window
   move(500, -400);
   assert.deepEqual([player.yaw, player.pitch], beforeHitch);
 });

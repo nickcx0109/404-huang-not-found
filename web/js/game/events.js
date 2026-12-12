@@ -7,7 +7,8 @@
  * WEAPON_RELOAD_STARTED adds duration: real seconds at start, accounting for reload buffs
  * and their expiry. Later effects may alter completion time. Rejected reloads emit nothing.
  * ROUND_LOADED: a gun loaded one round at a time (revolver, shotgun) put one more in.
- * WEAPON_RELOADED may add interrupted: true when the trigger cut such a reload short.
+ * WEAPON_RELOADED may add interrupted: true when the trigger cut such a reload short, or when the owner went
+ * down (any reload, nothing loaded; that one also has cancelled: true, so the HUD shows no refill).
  * WEAPON_REFILLED is per weapon, emitted only when refill(ctx) changes ammunition;
  * PLAYER_EXHAUSTED { ownerId }: the local player's sprint stamina ran dry (the gasp sound).
  * AMMO_REFILLED remains the per-crate notification { ownerId, crateId }.

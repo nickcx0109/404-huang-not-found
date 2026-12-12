@@ -87,6 +87,7 @@ export class GameSession {
         // press does not, say, drive the jeep off without them.
         if (this.canMove && !this.revives.targetFor(this.playerById(request.ownerId))) this.objective.request(request.ownerId, this);
       }),
+      ctx.events.on(EVENTS.PLAYER_DOWNED, ({ ownerId }) => this.playerById(ownerId)?.weapons.cancelReloads(ctx)),
       ctx.events.on(EVENTS.DAMAGE_REQUESTED, info => this.resolveDamage(info)),
       ctx.events.on(EVENTS.ENEMY_SPAWN_REQUESTED, request => this.answerSpawn(request)),
       ctx.events.on(EVENTS.ENTITY_DIED, detail => this.recordDeath(detail)),

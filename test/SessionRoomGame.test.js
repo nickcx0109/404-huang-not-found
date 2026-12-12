@@ -185,6 +185,49 @@ test('the server grants aimed spread only to a standing player with a ready ADS 
   assert.equal(spreads.length, 5, 'no shot when the session is over');
 });
 
+test('going down cancels the reload of a human and of a bot seat, and tells every browser', t => {
+  const { host, guest, clock, games, room, run } = startTwoPlayerGame(t);
+  run(2);
+  const game = games[0];
+  const { session } = game;
+  const hostPlayer = session.playerById(host.id);
+  const guestPlayer = session.playerById(guest.id);
+  const mode = { fire() { return null; } };
+  const hostRifle = hostPlayer.weapons.add(new Rifle(mode));
+  hostPlayer.weapons.switchTo(hostPlayer.weapons.weapons.indexOf(hostRifle));
+  const guestRifle = guestPlayer.weapons.add(new Rifle(mode));
+  guestPlayer.weapons.switchTo(guestPlayer.weapons.weapons.indexOf(guestRifle));
+  run(3);
+  host.action('fire', clock.ms);
+  host.action('reload', clock.ms);
+  const bot = new BotSeat(guestPlayer.controller, {
+    now: () => clock.ms,
+    input: message => game.input(room, guest.id, message),
+    action: message => game.action(room, guest.id, message),
+  });
+  guestRifle.ammo = guestRifle.magazine - 5;
+  const command = new BotCommand();
+  command.reload = true;
+  bot.send(command, STEP_SECONDS);
+  assert.equal(hostRifle.reloading, true);
+  assert.equal(guestRifle.reloading, true);
+  const counts = [hostRifle, guestRifle].map(rifle => [rifle.ammo, rifle.reserve]);
+  for (const player of [hostPlayer, guestPlayer]) {
+    player.damageable.takeDamage(new DamageInfo({ sourceId: 'zombie', targetId: player.id, amount: 100 }));
+  }
+  run(2);
+  assert.equal(hostRifle.reloading, false);
+  assert.equal(guestRifle.reloading, false);
+  assert.equal(host.me.reloading, false);
+  const cancelled = guest.connection.ofType('event').filter(event => event.name === EVENTS.WEAPON_RELOADED && event.detail.interrupted);
+  for (const id of [host.id, guest.id]) {
+    assert.ok(cancelled.some(event => event.detail.ownerId === id && event.detail.cancelled === true), `${id}: cancelled reload relayed`);
+  }
+  run(120);
+  assert.deepEqual([hostRifle, guestRifle].map(rifle => [rifle.ammo, rifle.reserve]), counts);
+  assertEveryMessageParses(host.connection, guest.connection);
+});
+
 test('two players start ch2: they stand on their spawns and get 20 snapshots per second of game time', t => {
   const { host, guest, room, run } = startTwoPlayerGame(t);
   assert.equal(room.state, 'playing');

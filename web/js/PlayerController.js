@@ -44,6 +44,7 @@ export class PlayerController {
       raw: Boolean(options?.rawInput),
       // Retries ran out: tell the owner the mouse is free so it shows the click-to-resume layer.
       onGiveUp: () => { if (!this.locked) this.onLockChange?.(false); },
+      onRefused: info => window.__lockLog?.note('lockrefused', info),
     });
     this.mouseSpikes = new MouseSpikeFilter();
     this.collision = collision;
@@ -220,8 +221,9 @@ export class PlayerController {
 
   _look(dx, dy) {
     if (!this.locked || !this.mouseSpikes.accept(dx, dy, performance.now())) return;
+    const { released } = this.mouseSpikes;
     const turn = this.options.sensitivity * this.lookScale;
-    this.nudge(-dy * turn * (this.invertY ? -1 : 1), -dx * turn);
+    this.nudge(-(dy + released.dy) * turn * (this.invertY ? -1 : 1), -(dx + released.dx) * turn);
   }
 
   /** Turns the player's aim (mouse look or weapon recoil). */

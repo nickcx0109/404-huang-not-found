@@ -80,6 +80,16 @@ export class Weapon {
     return true;
   }
 
+  /** Stops a reload in progress without loading anything (the owner went down). Rounds already in stay in. */
+  cancelReload(ctx) {
+    if (!this.reloading) return false;
+    this.reloadEndsAt = null;
+    ctx.events.emit(EVENTS.WEAPON_RELOADED, {
+      ownerId: this.ownerId, weaponId: this.id, ...this.ammoSnapshot(), interrupted: true, cancelled: true,
+    });
+    return true;
+  }
+
   update(dt, ctx) {
     if (!this.reloading) return;
     this._advanceReloadClock(ctx);

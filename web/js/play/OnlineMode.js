@@ -84,12 +84,14 @@ export class OnlineMode extends GameMode {
    * @param {App} app
    * @param {{client: NetClient, room: object, onLeave: (notice?: string) => void,
    *   initialLook?: {yaw: number, pitch: number},
+   *   keepMouse?: boolean,
    *   onRoom?: (room: object) => void, onRenamed?: (room: object, look: object|null) => void,
    *   onLevel?: (room: object) => void, onRegroup?: (room: object) => void}} options  `onRenamed`
    *   builds a new OnlineMode on the same client when the server gives this page another player id
-   *   (a rejoin into a different slot); `onRegroup` does the same when the team regroups after a lost game
+   *   (a rejoin into a different slot); `onRegroup` does the same when the team regroups after a lost game;
+   *   `keepMouse` is set by the rename hand-off: a locked mouse stays locked
    */
-  constructor(app, { client, room, onLeave, initialLook = null, onRoom = null, onRenamed = null, onLevel = null, onRegroup = null }) {
+  constructor(app, { client, room, onLeave, initialLook = null, keepMouse = false, onRoom = null, onRenamed = null, onLevel = null, onRegroup = null }) {
     super();
     this.app = app;
     this.client = client;
@@ -127,7 +129,8 @@ export class OnlineMode extends GameMode {
     this.inputs = new InputSender({ client, now: () => performance.now() });
 
     const player = app.player;
-    if (document.pointerLockElement) document.exitPointerLock();
+    const keptMouse = keepMouse && Boolean(document.pointerLockElement) && this.view.canMove;
+    if (!keptMouse && document.pointerLockElement) document.exitPointerLock();
     player._releaseKeys();
     player.speedMultiplier = 1;
     const spawns = app.level.spawns.players;
@@ -249,6 +252,8 @@ export class OnlineMode extends GameMode {
     this.hud.onStartClick(() => player.requestLock());
     // No start screen on any level: the first key or click takes the mouse (G121).
     this.entry = new OnlineEntry(window, { canEnter: () => this.view.canMove && this.view.connection === 'open', lock: () => player.requestLock() });
+    // No pointerlockchange fires for a kept lock, so App never calls start(); marking the entry keeps the pause menu working.
+    if (keptMouse) this.entry.enter();
     this.teamScreen.onStart(() => this.startGame());
     this.teamScreen.onLeave(() => this.leave());
     this.teamScreen.onAddBot(() => this.addBot());
