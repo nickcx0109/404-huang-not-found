@@ -51,6 +51,7 @@
 
 ## 修 bug 與效能
 
+- [~] **B51 進章節後還在放主選單曲**（使用者 12/12 回報「沒改音樂」）：從選單選章節、看完開場或換樓層時，畫面已經是遊戲，但第一次點擊抓到滑鼠前狀態還是 `lobby`，`MusicDirector` 放的是主選單曲，要等開打才換關卡曲。改成由 `RunStart` 決定開局放哪種：主選單照舊，`ChapterStart`（含重來）一出現就放關卡曲。起點：`web/js/play/RunStarts.js`、`installGameplay.js` 的 `menuInLobby`。（進行中：@big0527，分支 fix/chapter-start-music）
 細節和修法方向在 [docs/tech/KNOWN_ISSUES.md](docs/tech/KNOWN_ISSUES.md)。修好就在那份文件標成已修復，並從這裡刪掉。
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
