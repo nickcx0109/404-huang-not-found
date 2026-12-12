@@ -1,14 +1,19 @@
 import { parseVideo, videoTime } from './logic/VideoTiming.js';
 import { I18n } from '../i18n/I18n.js';
 
-const LOAD_TIMEOUT_MS = 4000;
+/** How long the start waits for one clip's first picture; a clip that is later keeps loading and plays once it is there. */
+const LOAD_TIMEOUT_MS = 8000;
 const SYNC_TOLERANCE_SECONDS = 0.25;
 
 /** A video filling one panel, driven by the same clock as the captions. */
 export class VideoPanel {
-  /** @param {I18n} [i18n]  language of the "cannot play" notice (default `I18n.default`) */
-  constructor(spec, assetUrl, i18n = I18n.default) {
+  /**
+   * @param {I18n} [i18n]  language of the "cannot play" notice (default `I18n.default`)
+   * @param {import('./logic/LoadWindow.js').LoadWindow|null} [loads]  limits how many clips load at once; none: all at once
+   */
+  constructor(spec, assetUrl, i18n = I18n.default, loads = null) {
     this.i18n = i18n;
+    this.loads = loads;
     this.spec = parseVideo(spec);
     this.src = assetUrl(this.spec.video);
     this.media = null;
@@ -21,6 +26,11 @@ export class VideoPanel {
     return this.failed ? undefined : this.media?.duration;
   }
 
+  /**
+   * Starts loading the clip. The promise settles when the first picture is there, the clip cannot be played or
+   * `LOAD_TIMEOUT_MS` is up. A clip that is still on its way then is not given up: it is shown as soon as it
+   * arrives. A clip waiting for its turn in the load window does not hold the cutscene back.
+   */
   preload(signal) {
     if (signal?.aborted || this.load) return this.load;
     const media = document.createElement('video');
@@ -33,28 +43,35 @@ export class VideoPanel {
     media.addEventListener('error', () => {
       if (this.media === media) this.#fail();
     });
-    this.load = new Promise(resolve => {
+    media.addEventListener('loadeddata', () => {
+      if (this.media === media && !(Number.isFinite(media.duration) && media.duration > 0)) this.#fail();
+    });
+    const start = () => this.#fetch(media, signal);
+    if (!this.loads) this.load = start();
+    else this.load = this.loads.enqueue(start) ? this.#started : Promise.resolve();
+    return this.load;
+  }
+
+  #started = null;
+
+  /** Gives the clip its address and resolves when it has a picture, failed, or waited long enough. */
+  #fetch(media, signal) {
+    if (this.media !== media || signal?.aborted) return Promise.resolve();
+    this.#started = new Promise(resolve => {
       const done = () => {
         clearTimeout(timeout);
-        media.removeEventListener('loadeddata', ready);
+        media.removeEventListener('loadeddata', done);
         media.removeEventListener('error', done);
         signal?.removeEventListener('abort', done);
         resolve();
       };
-      const ready = () => {
-        if (!(Number.isFinite(media.duration) && media.duration > 0)) this.#fail();
-        done();
-      };
-      const timeout = setTimeout(() => {
-        this.#fail();
-        done();
-      }, LOAD_TIMEOUT_MS);
-      media.addEventListener('loadeddata', ready);
+      const timeout = setTimeout(done, LOAD_TIMEOUT_MS);
+      media.addEventListener('loadeddata', done);
       media.addEventListener('error', done);
       signal?.addEventListener('abort', done);
       media.src = this.src;
     });
-    return this.load;
+    return this.#started;
   }
 
   build() {

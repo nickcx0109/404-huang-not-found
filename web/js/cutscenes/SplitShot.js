@@ -17,8 +17,8 @@ export class SplitShot extends Shot {
     super(spec, options);
     this.line = new SplitLine(spec.line);
     this.panels = {
-      left: panelFor(spec.left, options.assetUrl),
-      right: panelFor(spec.right, options.assetUrl),
+      left: panelFor(spec.left, options.assetUrl, options.loads),
+      right: panelFor(spec.right, options.assetUrl, options.loads),
     };
   }
 

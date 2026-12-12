@@ -1,5 +1,9 @@
 import { CaptionView } from './CaptionView.js';
 import { MusicTrack } from './MusicTrack.js';
+import { LoadWindow } from './logic/LoadWindow.js';
+
+/** Clips fetched at once: the opening is played in order, so the first ones must not wait for the last. */
+const CLIPS_AT_ONCE = 3;
 
 /** Longest step the clock may advance in one frame, so a hidden tab does not skip shots on return. */
 const MAX_FRAME_SECONDS = 0.1;
@@ -22,7 +26,8 @@ export class CutscenePlayer {
     this.stage = stage;
     this.timeline = timeline;
     this.keyClick = keyClick;
-    this.shots = timeline.entries.map(entry => shotTypes.create(entry.spec, { assetUrl }));
+    this.loads = new LoadWindow(CLIPS_AT_ONCE);
+    this.shots = timeline.entries.map(entry => shotTypes.create(entry.spec, { assetUrl, loads: this.loads }));
     this.music = timeline.music ? new MusicTrack(timeline.music, assetUrl) : null;
     this.current = null; // { entry, shot, caption, keys }
     this.raf = 0;
@@ -99,6 +104,7 @@ export class CutscenePlayer {
 
   skip() {
     this.preloadAbort.abort();
+    this.loads.clear();
     this.#finish('skipped');
   }
 
