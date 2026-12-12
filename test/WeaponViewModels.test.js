@@ -93,6 +93,8 @@ test('BatView draws back with wind-up progress and follows through from the cont
   assert.equal(ready['gun.pos.z'], undefined, 'cancelling returns the bat to its held pose');
   view.fire(true);
   assert.ok(view.update(0.09, 0)['gun.rot.y'] > 1);
+  const yaw = BatView.clips.use.sample(0.73)['gun.rot.y'];
+  assert.ok(BatView.clips.fire.sample(0.13)['gun.rot.y'] - yaw > 2.5, 'the swing sweeps a wide arc');
 });
 
 test('KatanaView takes the side and sweep timing from the four alternating cuts', () => {

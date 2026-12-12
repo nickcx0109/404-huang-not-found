@@ -4,13 +4,15 @@ import { Clip } from '../Clip.js';
 
 // The charge and follow-through share the contact pose. The first part is sampled from
 // the simulation clock, so only an actual swing event starts the follow-through.
+// back = bat hauled well behind the shoulder, contact = mid-arc, through = far across the screen.
+// Yaw travels about 2.8 rad (160 degrees), pitch 1.3 rad, roll 1.65 rad.
 const poses = {
-  'gun.pos.x': [-0.13, -0.04, -0.16],
-  'gun.pos.y': [0.17, 0.03, -0.025],
-  'gun.pos.z': [0.085, -0.11, -0.04],
-  'gun.rot.x': [-0.05, -0.48, -0.93],
-  'gun.rot.y': [-0.18, 0.42, 1.3],
-  'gun.rot.z': [-0.44, 0.16, 0.62],
+  'gun.pos.x': [-0.2, 0.0, -0.45],
+  'gun.pos.y': [0.28, 0.0, -0.12],
+  'gun.pos.z': [0.2, -0.16, -0.06],
+  'gun.rot.x': [-0.1, -0.8, -1.4],
+  'gun.rot.y': [-0.7, 0.7, 2.1],
+  'gun.rot.z': [-0.7, 0.3, 0.95],
 };
 const tracks = makeKeys => Object.fromEntries(Object.entries(poses).map(([channel, values]) => [channel, makeKeys(...values)]));
 
