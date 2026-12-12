@@ -114,6 +114,9 @@ export class PauseHud extends HudWidget {
 
   get blocksStart() { return !this.el.hidden; }
 
+  /** True while this layer is on screen asking the player to take the mouse back. */
+  get offersResume() { return !this.el.hidden; }
+
   #refresh() {
     const hidden = !(this.#active && this.#unlocked);
     if (hidden === this.el.hidden) return;

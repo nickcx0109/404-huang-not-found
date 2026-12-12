@@ -286,7 +286,7 @@ export class App {
       window.__lockLog = new PointerLockLog(document, window, () => {
         const view = this.mode?.view;
         return { state: view?.state ?? this.game?.state ?? null, downed: Boolean(this.player.viewPose?.view?.downed),
-          alive: view?.local?.alive ?? null, enabled: this.player.enabled, startLayer: this.hud.start ? !this.hud.start.hidden : null };
+          alive: view?.local?.alive ?? null, enabled: this.player.enabled, startLayer: this.hud.start ? !this.hud.start.hidden : null, resumeLayer: this.hud.resumeLayerShown ?? null };
       });
     }
     this.hud.onStartClick(() => this.player.requestLock());

@@ -216,3 +216,13 @@ test('PauseEntry.enabled is true by default', () => {
   assert.equal(new PauseMenu().noteFor({}), null);
   assert.equal(new OnlinePauseMenu().noteFor({}), 'pause.onlineNote');
 });
+
+test('offersResume follows the pause layer, which is what the plain start prompt hides behind', () => {
+  const { pause } = build();
+  assert.equal(pause.offersResume, false);
+  pause.setStartVisible(true);
+  pause.sync({ state: 'playing' });
+  assert.equal(pause.offersResume, true);
+  assert.equal(pause.blocksStart, true);
+  pause.dispose();
+});

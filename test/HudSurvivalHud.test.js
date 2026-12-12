@@ -484,3 +484,17 @@ test('InventoryWidget lists every slot, marks the one in hand and shows stack co
   widget.sync(status);
   assert.equal(widget.rows[2].amount.textContent, '73%', 'a battery shows how much is left');
 });
+
+test('resumeLayerShown is true for the plain start prompt and for a widget that offers a resume', () => {
+  const { elements, hud } = setup(new I18n());
+  elements['#start'].hidden = true;
+  assert.equal(hud.resumeLayerShown, false);
+  elements['#start'].hidden = false;
+  assert.equal(hud.resumeLayerShown, true, 'the plain prompt counts');
+  elements['#start'].hidden = true;
+  const pause = { offersResume: true, mount() { return this; }, bind() {}, dispose() {} };
+  hud.widgets.push(pause);
+  assert.equal(hud.resumeLayerShown, true, 'the pause screen counts although #start stays hidden behind it');
+  pause.offersResume = false;
+  assert.equal(hud.resumeLayerShown, false);
+});
