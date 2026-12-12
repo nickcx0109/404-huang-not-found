@@ -35,12 +35,13 @@ test('only ch3_2f has the key card and the elevator', () => {
   }
 });
 
-test('the stairs to the roof are gone in both directions; the other stairs stay', () => {
+test('the stairs to the roof are gone in both directions; the stairs up from the ground floor are one way (G127)', () => {
   const exits = level => markersOf(level, 'exit').map(marker => marker.id);
   assert.ok(!exits(upper).includes('to_ch3_roof'));
   assert.ok(!exits(roof).includes('to_ch3_2f'));
   assert.ok(exits(ground).includes('to_ch3_2f'));
-  assert.ok(exits(upper).includes('to_ch3'));
+  assert.deepEqual(exits(upper), [], 'nobody goes back down from the second floor');
+  assert.deepEqual(markersOf(upper, 'arrival').map(marker => marker.id), ['from_ch3']);
 });
 
 test('the roof barricade stays as a plain wall that LevelFlow does not know', () => {
@@ -50,7 +51,8 @@ test('the roof barricade stays as a plain wall that LevelFlow does not know', ()
   const flow = new LevelFlow({
     level: data, collision: CollisionWorld.fromLevel(data), player: { x: 0, z: 0, spawnAt() {} }, navigate() {},
   });
-  assert.deepEqual(flow.exits.map(exit => exit.marker.id), ['to_ch3']);
+  assert.deepEqual(flow.exits, []);
+  assert.equal(flow.arrivalFrom('ch3').id, 'from_ch3');
   assert.equal(flow.isBlocked('to_ch3_roof'), false);
   assert.equal(flow.blocks.size, 0, 'no stair of this floor is blocked any more');
 });

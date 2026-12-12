@@ -26,7 +26,6 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
-- [~] **G127 第三章上到二樓後不能再下一樓**（使用者 12/12 要求）：二樓樓梯口的 `to_ch3` 出口一踩到就整頁重新載入回一樓，很卡；燃料在一樓就要送滿才上得來（G105），回去沒有用。把它改成只是「從一樓上來的落腳點」，不再是出口。起點：`web/levels/ch3_2f.json`、`web/js/level/LevelFlow.js` 的 `arriveFrom`、`server/game/RoomLevelFlow.js`。（進行中：@kyle614，分支 feat/ch3-no-way-down）
 - [ ] **G125 隊友看到被撲倒的人也要躺著**：G123 只改了自己的視角；隊友眼中被撲倒的人還是站著（`RemotePlayerViews`、`LocalTeammateViews` 只有倒地才躺下）。起點：`web/js/play/RemotePlayerViews.js`、`web/js/play/LocalTeammateViews.js`、快照裡的 `pinned`。
 - [ ] **G126 被撲倒的 AI 隊友自己開槍打撲擊者**：G123 之後真人被撲倒可以開槍，AI 被撲倒還是什麼都不做（`PlayerBrain` 把 `pinned` 當倒地）。要不要讓 AI 也打身上的撲擊者，先決定再做。起點：`web/js/bots/PlayerBrain.js`、`web/js/bots/SessionSeatView.js`。
 - [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
@@ -80,6 +79,7 @@
 
 - G128 關卡配樂的來源與授權：四首 `stage-*` 補上 Pixabay 的曲名、作者和網址（用曲長對上檔案）；`CREDITS.md` 的規則改成背景音樂也可以用 Pixabay Content License（使用者 12/12 決定）。PR #179
 - G109 換遊戲背景音樂＋王出場音樂：第一、二、三章改放使用者給的 Stage_1／2／3，最終王出現後換 Stage_boss（`tracks.json` 新增 `boss`、`MusicDirector` 的 `boss` 狀態、新類別 `BossSighting` 從敵人清單看出王來了，單機和線上共用）；舊的三首關卡曲移除。瀏覽器實測 ch1、頂樓與生出王後換曲；沒有用耳朵聽、沒有實際開線上房間。來源待補（G128）。PR #177
+- G127 第三章上到二樓後不能再下一樓：二樓樓梯口的 `to_ch3` 出口（一踩到就整頁重新載入回一樓）改成 `arrival` marker `from_ch3`，只是從一樓上來的落腳點，站上去不會換關；`LevelFlow.arrivalFrom` 單機和伺服器（`RoomLevelFlow`）共用。單機在瀏覽器實測過；線上只有測試。直接合進 main
 - G123 被撲倒時臉朝天、還能開槍：被撲擊者撲倒時自己的視角跟倒地一樣躺下臉朝天（`LyingLook` 決定躺不躺和能轉多遠，被撲倒時左右可轉一整圈，因為撲擊者可能壓在背後）；被壓著時可以用槍和近戰武器（開火、換彈、開鏡、切換；`GameSession.canUseWeapon`／`canHandleWeapons`），不能走動、撿東西、救人、用投擲物和補品（`Weapon.usableWhilePinned`）。順便修掉躺著時子彈方向跟畫面對不上：單機和線上都用畫面上的角度（`shownLook`），伺服器從躺著的眼睛高度發射（`CombatPlayer.eyeHeight`）。單機在瀏覽器實測過；線上只有單元測試。直接合進 main
 - G120 換章時倒下的人等於被救起來：過關時倒地或死掉的人到下一章不再是滿血、東西全部重來，而是帶著原本的武器和子彈、以 `REVIVE_HEALTH`（40，和被救起來共用）站起來；站著的人維持原本血量（`TeamCarry.chapterArrival`）。線上和單機（玩家、AI 隊友）同一條規則；同一章裡換樓層不變。沒有在瀏覽器實際打完一章驗證。PR #172
 - G121 線上每一關開始不再有「遊戲開始」畫面：選完角色後的第一關、換層、換章都直接看到關卡，第一次按鍵或點擊（不含 Esc）就鎖滑鼠開打（`OnlineEntry`），左上角顯示目標；組隊、選角、結算、暫停選單不變。和 `feat/downed-help`（含 C3b）在 `OnlineMode._stateChanged` 同一行會衝突，解法寫在 PR 說明。PR #173

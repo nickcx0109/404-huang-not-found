@@ -52,12 +52,12 @@ export class RoomLevelFlow {
 
   arriveFrom(from) {
     for (const flow of this.flows.values()) {
-      const exit = flow.exits.find(e => e.target === from);
-      if (!exit) continue;
+      const marker = flow.arrivalFrom(from);
+      if (!marker) continue;
       const controller = flow.player;
-      controller.x = exit.marker.x;
-      controller.z = exit.marker.z;
-      controller.yaw = (exit.marker.yaw ?? 0) * Math.PI / 180;
+      controller.x = marker.x;
+      controller.z = marker.z;
+      controller.yaw = (marker.yaw ?? 0) * Math.PI / 180;
       flow.cancelDeparture();
     }
   }

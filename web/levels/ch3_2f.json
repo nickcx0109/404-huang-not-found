@@ -361,7 +361,7 @@
   "objective": { "type": "fuel_keycard", "cornerGoal": "corner.ch3_2f", "required": 10, "total": 20, "to": "ch3_roof",
     "focusProps": { "keycard_east_office": { "prop": "ch3_keycard" }, "elevator_core": { "prop": "ch3_elevator_door" } } },
   "markers": [
-    {"id": "to_ch3", "type": "exit", "x": -15, "z": -46.9, "r": 0.6, "yaw": -90},
+    {"id": "from_ch3", "type": "arrival", "x": -15, "z": -46.9, "r": 0.6, "yaw": -90},
     {"id": "keycard_east_office", "type": "keycard", "x": 12.4, "z": -8.9, "r": 0.5},
     {"id": "elevator_core", "type": "elevator", "x": -12.7, "z": -47.3, "r": 1.0, "yaw": 0},
     {"id": "gun_01", "type": "weapon", "x": 6.3, "z": 6.8, "r": 1.2},
