@@ -39,7 +39,10 @@ export class PlayerController {
    */
   constructor(camera, domElement, collision, options) {
     this.camera = camera;
-    this.pointerLock = new PointerLockRequest(domElement, document);
+    this.pointerLock = new PointerLockRequest(domElement, document, {
+      // Retries ran out: tell the owner the mouse is free so it shows the click-to-resume layer.
+      onGiveUp: () => { if (!this.locked) this.onLockChange?.(false); },
+    });
     this.mouseSpikes = new MouseSpikeFilter();
     this.collision = collision;
     this.options = Object.assign({}, DEFAULTS, options);
