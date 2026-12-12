@@ -326,14 +326,15 @@ test('SnapshotStatus lists every player\'s result row once the run has ended, wi
   view.heroes.set('p1', 'B');
   const status = new SnapshotStatus({ x: 0, z: 0, yaw: 0 }, { predictedAmmo: ammo => ammo, reloading: false,
     specOf: id => WeaponSpecs.standard().get(id) });
-  const stats = [{ id: 'p1', kills: 5, revives: 2, downs: 0, weapon: 'rifle' }, { id: 'p2', kills: 3, revives: 0, downs: 1, weapon: null }];
+  const stats = [{ id: 'p1', kills: 5, revives: 2, downs: 0, weapon: 'rifle', grade: 'A', score: 81 },
+    { id: 'p2', kills: 3, revives: 0, downs: 1, weapon: null, grade: 'Z', score: 'x' }];
   view.applySnapshot(snapshot(100, { stats }));
   assert.deepEqual(status.read(view).results, [], 'rows are for the result screens: nothing while playing');
   view.applySnapshot(snapshot(150, { state: 'victory', stats }));
   assert.deepEqual(status.read(view).results, [
-    { id: 'p1', kills: 5, revives: 2, downs: 0, weapon: 'rifle', name: 'ANN', hero: 'B', you: false },
-    { id: 'p2', kills: 3, revives: 0, downs: 1, weapon: null, name: 'BO', hero: null, you: true },
-  ]);
+    { id: 'p1', kills: 5, revives: 2, downs: 0, weapon: 'rifle', grade: 'A', score: 81, name: 'ANN', hero: 'B', you: false },
+    { id: 'p2', kills: 3, revives: 0, downs: 1, weapon: null, grade: null, score: null, name: 'BO', hero: null, you: true },
+  ], 'a letter that is not S-D, and a score that is not a number, read as null');
   view.applySnapshot(snapshot(200, { state: 'game-over' }));
   assert.deepEqual(status.read(view).results, [], 'an older server sends no rows');
 });

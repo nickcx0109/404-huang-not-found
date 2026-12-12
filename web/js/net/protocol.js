@@ -108,16 +108,21 @@ const isSnapshotEffect = (e) => (isString(e.id) || isFiniteNumber(e.id)) && isSt
   && allFinite(e, ['x', 'y', 'z']) && (e.radius === undefined || isFiniteNumber(e.radius));
 
 /** An optional snapshot list: absent, or every entry passes. */
-/** Snapshot result row: `{ id, kills, revives, downs, weapon }`, `weapon` the id fired or swung most or null (G66). */
+/**
+ * Snapshot result row: `{ id, kills, revives, downs, weapon, grade, score }`, `weapon` the id fired or swung most or null (G66);
+ * `grade` (a letter) and `score` (0-100) are optional so older servers still parse, and `grade` is any string so a future letter
+ * never makes the whole snapshot fail (G124).
+ */
 const isSnapshotStat = (s) => isString(s.id) && allFinite(s, ['kills', 'revives', 'downs'])
-  && (s.weapon === null || isString(s.weapon));
+  && (s.weapon === null || isString(s.weapon))
+  && (s.grade === undefined || isString(s.grade)) && (s.score === undefined || isFiniteNumber(s.score));
 
 const isOptionalList = (value, isItem) => value === undefined || isList(value, isItem);
 
 /**
  * Required fields per server message type (NETWORK.md, Server → Client); anything failing
  * these is ignored. Error codes are any string so new server codes need no client change.
- * `pickups`, `crates`, `effects`, `stats` (result rows at the end of a run) and `focus` (a marker id or null) are the optional snapshot fields; `room.host` and `room.token` are optional for older servers,
+ * `pickups`, `crates`, `effects`, `stats` (result rows at the end of a run, each with an optional letter `grade` and `score`, G124) and `focus` (a marker id or null) are the optional snapshot fields; `room.host` and `room.token` are optional for older servers,
  * and so is `room.botSkill` (how well the AI seats play, G80).
  */
 const SERVER_SHAPES = Object.freeze({

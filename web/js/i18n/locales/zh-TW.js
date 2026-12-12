@@ -290,6 +290,8 @@ export const zhTW = Object.freeze({
   'result.col.revives': '救起隊友',
   'result.col.downs': '倒地',
   'result.col.weapon': '最常用武器',
+  'result.col.grade': '評級',
+  'result.gradeLabel': '評級 {grade}',
   'result.noWeapon': '-',
 
   // Status Line

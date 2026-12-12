@@ -744,21 +744,38 @@ G3 驗收：126 個 node:test 全過，包含每波數量／種類／間隔／�
 ## G66 結算畫面每人一欄
 
 - 過關（`VictoryScreen`）、輸了（`GameOverScreen`）和全破（`GameClearScreen`）除了原本的標題和總擊殺，下面多一排欄位：每位玩家一欄，四列：**擊殺**（這個人打死的殭屍，和 `kills` 同一個算法，各欄加起來等於總數）、**救起隊友**（`PLAYER_REVIVED` 的 `ownerId` 次數）、**倒地**（`PLAYER_DOWNED` 次數）、**最常用武器**（`WEAPON_FIRED` 次數最多的武器：開槍、揮、丟都算一次，平手取先用的；一次都沒開過顯示「-」）。選「開火次數」而不是「擊殺數」，因為手榴彈、火焰的擊殺沒有武器，開火次數每次都有 `weaponId`。
-- 純邏輯在 `game/stats/`：`PlayerStats`（一個人的計數器，`toJSON()` 是 `{id,kills,revives,downs,weapon}`）和 `MatchStats`（事件匯流排的 Observer：聽 `KILL_RECORDED`、`PLAYER_REVIVED`、`PLAYER_DOWNED`、`WEAPON_FIRED`，`rows(ids)` 照座位順序回傳每人一筆，沒做事的人是 0）。`GameSession.stats` 是它，`GameSession.results` 是 `rows`，`dispose()` 時一起放掉。
-- `PlayerStatus.results`：只在 `game-over`／`victory` 才有內容（其他時候是空陣列），每筆是 `{id,name,hero,you,kills,revives,downs,weapon}`；單機 `name` 是空字串（畫面寫「你」），`hero` 是 `null`。`SnapshotStatus` 從快照的 `stats` 填同樣的欄位，名字和英雄從房間名單來。
+- 純邏輯在 `game/stats/`：`PlayerStats`（一個人的計數器，`toJSON()` 是 `{id,kills,revives,downs,weapon,shots,hits,friendlyDamage,rescued}`，後四個是 G124 評級用的計數）和 `MatchStats`（事件匯流排的 Observer：聽 `KILL_RECORDED`、`PLAYER_REVIVED`、`PLAYER_DOWNED`、`WEAPON_FIRED`，`rows(ids)` 照座位順序回傳每人一筆，沒做事的人是 0）。`GameSession.stats` 是它，`GameSession.results` 是 `rows`，`dispose()` 時一起放掉。
+- `PlayerStatus.results`：只在 `game-over`／`victory` 才有內容（其他時候是空陣列），每筆是 `{id,name,hero,you,kills,revives,downs,weapon,shots,hits,friendlyDamage,rescued}`，結算時（`game-over`／`victory`）再多 `grade, score`（G124）；單機 `name` 是空字串（畫面寫「你」），`hero` 是 `null`。`SnapshotStatus` 從快照的 `stats` 填 `id,kills,revives,downs,weapon,grade,score`（線上不送 `shots` 等計數），名字和英雄從房間名單來。
 - 畫面：`ResultScreen` 在總擊殺和提示之間多一個 `hud-result-table`，文字由不碰 DOM 的 `ui/hud/logic/ResultColumns` 算（標題「名字 · 英雄」，多人時自己那欄加「（你）」；武器名稱查 `item.<id>`，查不到就顯示 id）；節點每人建一次、之後只改文字，人變少時多的欄隱藏。`describe()` 只在有 `results` 時才多一個 `players` 欄位，沒有就和以前一樣（舊 server 也一樣）。字串在 `result.col.*`（zh-TW 和 en）。樣式在 `hud.css` 的 `.hud-result-*`。
-- 線上：server 的 `SnapshotWriter` 在 `state` 是 `game-over` 或 `victory` 時，每張快照多送 `stats: [{id,kills,revives,downs,weapon}]`（`GameSession.results`），其他時候沒有這個欄位；`protocol.js` 驗它的形狀。client 不自己算：房間裡每個人看到同一份。
+- 線上：server 的 `SnapshotWriter` 在 `state` 是 `game-over` 或 `victory` 時，每張快照多送 `stats: [{id,kills,revives,downs,weapon,grade,score}]`（`GameSession.results` 取這幾欄），其他時候沒有這個欄位；`protocol.js` 驗它的形狀。client 不自己算：房間裡每個人看到同一份。
 - 換樓層、換章（G98）：數字算整場，從第一章一路累積到全破或中途輸掉。見下面「G98 結算統計整場累積」。
 
 ## G98 結算統計整場累積
 
-- 每層、每章還是新的 `GameSession`，但換關時把到目前為止的數字交給下一關：`game/stats/RunTally`（純資料：全隊擊殺 `kills`，每人 `{id,kills,revives,downs,uses:[[武器id,次數]]}`；`uses` 整份帶著，最常用武器才能跨關重算）。`MatchStats.carry(這關的 kills)` 做出它，下一關的 `MatchStats.seed(tally)` 接（只能 seed 一次），之後每個人從之前的數字繼續加。`GameSession.carryStats()`／`continueStats(tally)` 包這兩個，`GameSession.runKills` 是之前各關加這關的全隊擊殺。
+- 每層、每章還是新的 `GameSession`，但換關時把到目前為止的數字交給下一關：`game/stats/RunTally`（純資料：全隊擊殺 `kills`，每人 `{id,kills,revives,downs,uses:[[武器id,次數]],shots,hits,friendlyDamage,rescued}`（G124 加後四個；舊紀錄沒有這幾欄，讀回來當 0，不會被丟掉）；`uses` 整份帶著，最常用武器才能跨關重算）。`MatchStats.carry(這關的 kills)` 做出它，下一關的 `MatchStats.seed(tally)` 接（只能 seed 一次），之後每個人從之前的數字繼續加。`GameSession.carryStats()`／`continueStats(tally)` 包這兩個，`GameSession.runKills` 是之前各關加這關的全隊擊殺。
 - 畫面：`PlayerStatus.kills` 改讀 `runKills`（沒有就退回 `kills`），所以三個結算畫面的總擊殺和每人一欄（`GameSession.results`）都是整場的。`GameSession.kills` 本身還是只算這一關（波數和 `wave.cleared` 照舊）。
 - 單機換樓層：`travelTo` 呼叫 `app.mode.runStats()`（`GameMode` 預設 `null`；`LocalMode` 回傳 `app.game.carryStats()`），用 `level/RunStatsStore` 寫進 sessionStorage（key `level-flow:run-stats`，和 `CarryOverStore` 一樣記下要去的關卡）。單機換章：`ChapterAdvance` 多一個 `runStats: {save(level)}`，`LocalMode` 給它存同一個 store；存失敗不會擋住換章。下一頁 `installGameplay` 用 `RunStatsStore.take(關卡名)` 取一次，只交給第一個 `LocalMode` 的第一次 run，`createGameplayRun` 在 AI 隊友就座後 `continueStats`。AI 隊友的 id（`p2`、`p3`…）每頁一樣，所以他們的數字也跟著帶。
 - 線上：`SessionRoomGame.changeLevel`（換樓層、換章都走這裡）在新 session 建好後 `next.session.continueStats(this.session.carryStats())`；快照的 `kills` 送 `runKills`，`stats` 照舊送 `results`，所以已經是整場的。
 - 重新開始：結算畫面的「重新開始」是新的一場，從第一章、從 0 算（G106，見 [MENU_FLOW.md](MENU_FLOW.md)「結算畫面的兩個選擇」）。單機重開時 `LocalMode` 不再把 tally 交給新的 run（和 `CarryOverState` 一樣只有第一次 run 拿得到），重新整理頁面時 store 已經取走了；線上重組（regroup）走 `SessionRoomGame.start`，新 session 不 seed。
 - 測試：`RunTally.test.js`（跨兩關累積、沒 seed 從 0、JSON、`RunStatsStore`、`ChapterAdvance` 存檔），`SessionRoomGame.test.js`（線上換章後 `runKills`、`results` 和快照 `kills`）。
 - 測試：`PlayerStats.test.js`、`MatchStats.test.js`、`StatEvents.test.js`（三個事件和 session 的 `results`）、`HudPlayerStatus.test.js`、`NetViewModel.test.js`（`SnapshotStatus`）、`SnapshotWriter.test.js`／`NetProtocol.test.js`（快照）、`ResultColumns.test.js`、`ResultTable.test.js`（三個畫面）。
+
+## G124 結算評級
+
+每位玩家在三個結算畫面（過關、輸了、全破）的欄位上方多一個 S／A／B／C／D 評級。`GameSession.results` 在 `state` 是 `game-over` 或 `victory` 時，用純函式 `game/stats/Grade.js` 的 `gradeTeam` 替每筆加上 `grade`、`score`（`victory` 算過關，包含 `GameClearScreen`；其他時候不加）。單機 `PlayerStatus.results` 原樣帶出；線上 `SnapshotWriter.stats` 只送 `id,kills,revives,downs,weapon,grade,score`，client 不自己算，`protocol.js` 的 `grade`、`score` 是選填（舊 server 一樣能解析）。畫面用 `ResultColumns` 的 `grade`／`gradeLabel`，`ResultScreen` 在名字下面放 `<span class="hud-grade hud-grade-s|a|b|c|d">`。總分 `score` = 五項加總四捨五入，夾在 0 到 100。
+
+| 項目 | 滿分 | 算法 |
+|---|---|---|
+| 擊殺 | 30 | 30 × min(1, 擊殺 ÷ 公平份額)，公平份額 = max(1, 全隊擊殺 ÷ 隊伍人數)（含 AI） |
+| 命中率 | 20 | 只算用子彈的槍；開槍不到 10 次給 12；否則 20 × clamp((命中 ÷ 開槍 − 0.15) ÷ 0.45, 0, 1) |
+| 存活 | 25 | max(0, 25 − 8 × 倒地次數) |
+| 團隊 | 15 | 隊友被救起 N 次（N>0）時 15 × min(1, 救人 ÷ ceil(N ÷ (人數−1)))，否則 15；每誤傷隊友 20 點扣 1 分，最多扣 15，不低於 0 |
+| 結果 | 10 | 過關／全破 10，失敗 0 |
+
+- 門檻：S ≥ 90、A ≥ 75、B ≥ 60、C ≥ 45、其他 D。
+- 計數（`MatchStats`）：開槍（`shots`）只算 `WEAPON_FIRED` 的 `ammo` 是數字的武器，也就是用子彈的槍；近戰（刀、球棒、電鋸）和手持道具（手榴彈、燃燒瓶、繃帶、腎上腺素、油桶）的 `ammo` 是 `null`，只算使用次數。扣一次扳機算一槍，不管幾顆彈丸或穿透幾隻。命中（`hits`）是這一槍打到殭屍：`hit` 不是 `null`，且（`hit.hits ?? [hit]`）裡有一筆 `hitPart` 不是 `'object'`（油桶）、`targetId` 也不是玩家（隊友）。誤傷（`friendlyDamage`）來自 `ENTITY_DAMAGED`：受傷的是玩家、來源是另一位玩家，加上實際扣掉的血量（已含誤傷減半），自己傷自己和殭屍傷害不算。被救起（`rescued`）是 `PLAYER_REVIVED` 的 `targetId`。
+- 常數都在 `game/stats/Grade.js` 的 `GRADE`。
+- 測試：`Grade.test.js`、`PlayerStats.test.js`、`MatchStats.test.js`、`RunTally.test.js`、`StatEvents.test.js`、`SnapshotWriter.test.js`、`NetProtocol.test.js`、`NetViewModel.test.js`、`SessionRoomGame.test.js`、`ResultColumns.test.js`、`ResultTable.test.js`。
 
 ## G21 Adrenaline / timed stat effects
 

@@ -48,6 +48,7 @@ export class ResultScreen extends ScreenWidget {
       column.el.hidden = !data;
       if (!data) continue;
       ResultScreen._text(column.title, data.title);
+      this._showGrade(column.grade, data);
       table.labels.forEach((label, row) => {
         ResultScreen._text(column.rows[row].label, label);
         ResultScreen._text(column.rows[row].value, data.values[row]);
@@ -58,11 +59,23 @@ export class ResultScreen extends ScreenWidget {
   _makeColumn() {
     const el = this.part('div', 'hud-result-column', this.table);
     const title = this.part('h2', 'hud-result-name', el);
+    const grade = this.part('span', 'hud-grade', el);
     const rows = ResultColumns.ROWS.map(() => {
       const row = this.part('div', 'hud-result-row', el);
       return { label: this.part('span', 'hud-result-label', row), value: this.part('span', 'hud-result-value', row) };
     });
-    return { el, title, rows };
+    return { el, title, grade, rows };
+  }
+
+  /** The player's letter grade (G124): shown with its class and spoken label, hidden when the row has none. */
+  _showGrade(node, data) {
+    node.hidden = !data.grade;
+    if (!data.grade) return;
+    ResultScreen._text(node, data.grade);
+    const className = `hud-grade hud-grade-${data.grade.toLowerCase()}`;
+    if (node.className !== className) node.className = className;
+    node.setAttribute('aria-label', data.gradeLabel);
+    node.setAttribute('title', data.gradeLabel);
   }
 
   static _text(node, text) {

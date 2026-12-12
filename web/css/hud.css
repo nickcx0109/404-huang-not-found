@@ -71,6 +71,52 @@
 .hud-result-row { display: flex; justify-content: space-between; gap: 1.5em; font: 1em/1.8 var(--type); }
 .hud-result-label { color: var(--bone); opacity: 0.7; }
 .hud-result-value { font-family: var(--num); letter-spacing: 0.06em; text-align: right; }
+/* The grade (G124): a worn stamped letter, no frame, on the top right corner of the player's name. Gold for S, then red,
+   blue, green and a faded grey: each step down is duller, smaller and more worn. */
+.hud-result-column { position: relative; }
+.hud-result-name { padding-right: 2.6em; }
+.hud-grade {
+  --stamp: var(--ash);
+  --wear: 0.5;
+  position: absolute;
+  top: -0.22em;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 1.2em;
+  height: 1.2em;
+  font: 2.3em/1 var(--num);
+  color: var(--stamp);
+  text-shadow: 0.03em 0.03em 0 rgba(8, 6, 5, 0.85);
+  transform: rotate(-9deg);
+  opacity: calc(1 - var(--wear) * 0.45);
+  -webkit-mask-image: var(--stamp-wear);
+  mask-image: var(--stamp-wear);
+  -webkit-mask-size: 3.2em 3.2em;
+  mask-size: 3.2em 3.2em;
+  --stamp-wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.6 2.6 0 0 -1.15'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23w)'/%3E%3C/svg%3E");
+}
+.hud-grade-s { --stamp: #e6b53c; --wear: 0; filter: drop-shadow(0 0 0.22em rgba(230, 181, 60, 0.55)); font-size: 2.6em; }
+.hud-grade-a { --stamp: #cf3a26; --wear: 0.15; font-size: 2.45em; }
+.hud-grade-b { --stamp: #4f8fc0; --wear: 0.4; }
+.hud-grade-c { --stamp: #6f9a55; --wear: 0.65; font-size: 2.15em; }
+.hud-grade-d { --stamp: #7d7b73; --wear: 1; font-size: 2em; }
+.hud-grade[hidden] { display: none; }
+/* Stamped on when the result screen opens: it drops from large onto the page, lands a little too hard and
+   settles; one player after another. */
+.hud-grade { animation: hud-grade-stamp 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) 0.45s both; }
+.hud-result-column:nth-child(2) .hud-grade { animation-delay: 0.7s; }
+.hud-result-column:nth-child(3) .hud-grade { animation-delay: 0.95s; }
+.hud-result-column:nth-child(n+4) .hud-grade { animation-delay: 1.2s; }
+@keyframes hud-grade-stamp {
+  0% { transform: rotate(-24deg) scale(3.4); opacity: 0; }
+  55% { transform: rotate(-7deg) scale(0.86); opacity: 1; }
+  72% { transform: rotate(-10deg) scale(1.07); }
+  100% { transform: rotate(-9deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-grade { animation: none; }
+}
 .hud-screen-action {
   cursor: pointer;
   color: var(--bone);
