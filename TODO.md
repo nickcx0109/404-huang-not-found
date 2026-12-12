@@ -22,7 +22,9 @@
 - **G8 線上多人連線**：設計和協定都在 [docs/tech/NETWORK.md](docs/tech/NETWORK.md)，每一項開工前先讀。雲端 Node server 跑 `GameSession`，瀏覽器用隊伍編號加入。相依：G8a、G8b、G8c 可以同時做；G8d 等 G8a、G8b；G8e 等 G8c、G8d；G8f 部署準備之後，G8m 最後。
   - [ ] **G8m 實際部署和實測**（最後）：照 README「線上多人」部署到東京（Fly.io，`fly.toml`）或新加坡（Render，`render.yaml`），確認只有一台機器在跑；兩台電腦在不同網路用隊伍編號一起打完第二章，用 `node tools/net-latency.mjs wss://<網址> 50` 記錄延遲（min／median／p95），把延遲和遇到的問題寫進 NETWORK.md「部署」或新的 TODO 項目。
 - [~] **C3b 多人模式開場過場**（使用者 12/12 要求）：選完角色後全隊先看該章開場過場，全部看完才開打；長按空白鍵是「投票跳過」，全部真人都投了才真的跳過，提示旁顯示誰已跳過。（進行中：@nickcx0109，分支 feat/online-opening）
-- [ ] **C3c 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播下一章的過場；可沿用 C3b 的等待與投票跳過。
+- [~] **G120 線上換章：倒下的人到下一章等於被救起來**（使用者 12/12 要求）：多人模式過關時倒地或死掉的人，現在到下一章是滿血、東西全部重來（`TeamCarry.capture` 的 `freshFallen`）。要改成「等於被隊友救起來」：血量是被救起來的血量（40），不是滿血。起點：`web/js/game/TeamCarry.js`、`web/js/game/CarryOverState.js`、`server/game/SessionRoomGame.js` 的 `nextChapter`／`changeLevel`、`web/js/pickups/ReviveInteraction.js`（被救起來的血量）。單機的 AI 隊友共用 `TeamCarry`，要一起確認。（進行中：@kyle614，分支 fix/online-fallen-revive）
+- [~] **G121 線上每一關開始不要再有「開始」畫面**（使用者 12/12 要求）：多人模式每一關（換層、換章）開始時還會出現「遊戲開始」、要按一下才進行的畫面；要像單機的 G108 一樣直接開始。起點：`web/js/play/OnlineMode.js`、G108 做的 `FirstInputTrigger`／左上角目標。（進行中：@kyle614，分支 feat/online-no-start-screen）
+- [ ] **C3c 線上換章也播過場**：G37 的線上換章是 server 直接換關、各瀏覽器重新載入，不播下一章的過場；可沿用 C3b 的等待與投票跳過。（使用者 12/12 也回報：多人模式過關後沒播過場就直接進下一關。）
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
