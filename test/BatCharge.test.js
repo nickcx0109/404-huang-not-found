@@ -69,7 +69,7 @@ test('one click charges, then the four nearest exposed zombies take one heavy hi
   advance(0.349);
   assert.equal(player.weapons.current.windupEndsAt, null, 'a click in recovery is ignored');
   targets.forEach((enemy, index) => {
-    assert.ok(Math.hypot(enemy.position.x, enemy.position.z) - before[index] > 3);
+    assert.ok(Math.hypot(enemy.position.x, enemy.position.z) - before[index] > 0.8, 'shoved back even when crowded');
   });
   advance(0.001);
   fire();
@@ -91,6 +91,25 @@ test('the swing uses its owner’s position and facing at impact without changin
   assert.equal(original.damageable.health, 250);
   assert.deepEqual(game.context.aim, sharedAim);
 });
+
+test('the bat shoves every zombie in its arc back about 1.8 m and staggers it', t => {
+  const { player, fire, spawn, advance } = arena(t);
+  const targets = [spawn(-1.2, -1.2), spawn(0, -1.4), spawn(1.2, -1.2)];
+  const before = targets.map(enemy => Math.hypot(enemy.position.x, enemy.position.z));
+  fire();
+  advance(0.71);
+  assert.ok(targets.every(enemy => enemy.stagger.active), 'they reel for a moment');
+  advance(0.2);
+  targets.forEach((enemy, index) => {
+    const pushed = Math.hypot(enemy.position.x, enemy.position.z) - before[index];
+    assert.ok(pushed > 1.5 && pushed < 2.1, 'about 1.8 m: ' + pushed);
+    assert.equal(enemy.damageable.health, 220);
+  });
+  advance(0.5);
+  assert.ok(targets.every(enemy => !enemy.stagger.active), 'the stagger is brief');
+  assert.equal(player.weapons.current.id, 'bat');
+}
+);
 
 test('switching away, being pinned, and going down all cancel a pending bat swing', t => {
   const { game, player, select, fire, advance, shots, spawn } = arena(t);

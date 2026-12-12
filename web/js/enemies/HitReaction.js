@@ -98,8 +98,8 @@ export class HitReactions {
       // The katana: one clear step back and the body thrown back, and the view holds for 0.05 s.
       .register('katana', new HitReaction({ pause: 0.26, pausePerDamage: 0.0006, push: 0.2, pushPerDamage: 0.0115,
         lean: 0.55, headBack: 0.3, seconds: 0.45, freeze: 0.05, shake: 1.2 }))
-      // Most of the shove comes from the swing itself, even when the victim has little health left.
-      .register('bat', new HitReaction({ pause: 0.41, pausePerDamage: 0.0008, push: 2.55, pushPerDamage: 0.006, pushLimit: 3.3,
+      // A 30-damage swing shoves every zombie in its arc about 1.8 m and stops it for about 0.43 s: crowd control.
+      .register('bat', new HitReaction({ pause: 0.41, pausePerDamage: 0.0008, push: 1.62, pushPerDamage: 0.006, pushLimit: 2.5,
         lean: 0.65, headBack: 0.3, seconds: 0.5, freeze: 0.06, shake: 1.6 }))
       // The chainsaw cuts ten times a second: a pause longer than that keeps the zombie held, and every
       // cut shoves it a few centimetres, so it is pushed back slowly instead of flung.

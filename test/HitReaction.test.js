@@ -97,7 +97,7 @@ test('the melee weapons are ordered as the design says: katana steps back, bat s
   const table = HitReactions.standard();
   const push = (id, amount) => table.forDamage(dmg(id, amount)).pushFor(amount);
   const katana = push('katana', 70);
-  const bat = push('bat', 45);
+  const bat = push('bat', 30);
   assert.ok(katana >= 0.8 && katana <= 1.2, 'about one step: ' + katana);
   assert.ok(bat > katana * 1.4, 'the bat sends them further');
   assert.ok(push('chainsaw', 20) < 0.15, 'one cut barely moves it');
@@ -150,9 +150,11 @@ test('a katana cut pushes about a step, a bat further, the shotgun at point blan
     return Math.abs(zombie.position.z + 3);
   };
   const katana = distance('katana', 70);
-  const bat = distance('bat', 45);
+  const bat = distance('bat', 30);
   assert.ok(katana > 0.7 && katana < 1.2, 'katana ' + katana);
-  assert.ok(bat > katana * 1.3, 'bat ' + bat);
+  assert.ok(bat > katana * 1.3 && bat > 1.5 && bat < 2.1, 'bat ' + bat);
+  const batReaction = HitReactions.standard().forDamage(dmg('bat', 30));
+  assert.ok(batReaction.pauseFor(30) > 0.3 && batReaction.pauseFor(30) < 0.6, 'a brief stagger');
   const pellets = distance('shotgun', 15, 9);
   assert.ok(pellets > 0.9 && pellets <= 2 + 1e-6, 'a point-blank blast shoves: ' + pellets);
   assert.ok(distance('shotgun', 15, 2) < 0.5, 'a couple of pellets only flinch');
