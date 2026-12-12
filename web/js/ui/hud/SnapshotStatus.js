@@ -36,6 +36,7 @@ export class SnapshotStatus extends PlayerStatus {
     this.pickSeconds = null;
     /** The room's level (room.level), or null before a room. */
     this.level = null;
+    this.startLevel = null;
     /** How well the room's AI seats play (room.botSkill, G80); 'normal' when the server says none. */
     this.botSkill = 'normal';
     this.isHost = true;
@@ -133,6 +134,7 @@ export class SnapshotStatus extends PlayerStatus {
   _copyTeam(view, playerId) {
     this.teamCode = view.room?.code ?? '';
     this.level = view.room?.level ?? null;
+    this.startLevel = view.room?.startLevel ?? view.room?.level ?? null;
     this.botSkill = view.room?.botSkill ?? 'normal';
     const players = view.room?.players ?? [];
     const host = view.host;

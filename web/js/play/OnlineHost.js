@@ -10,6 +10,7 @@ import { RejoinTickets } from '../net/RejoinTickets.js';
 import { teamErrorText } from '../net/teamErrors.js';
 import { MenuHud } from '../ui/hud/MenuHud.js';
 import { OnlineLobbyScreen } from '../ui/hud/OnlineLobbyScreen.js';
+import { RoomLevelNavigation } from './RoomLevelNavigation.js';
 import { OnlineMode } from './OnlineMode.js';
 
 /**
@@ -136,7 +137,7 @@ export class OnlineHost {
   }
 
   create(name, displayId = this.profile.format(name), level = this.app.options.level) {
-    // A room must be created by a page already on its level: reloading after creating would empty the lobby and delete it.
+    // Open the initially chosen scene before creating; later lobby changes keep this page/socket until play begins.
     if (level && level !== this.app.options.level) return this._createOn(level);
     return this._connect(team => team.create(name, this.app.options.level, displayId), i18n => i18n.t('online.creating'));
   }
@@ -163,7 +164,7 @@ export class OnlineHost {
     try {
       const room = await request(new TeamConnector(client));
       this.tickets.save(room);
-      if (room.level && room.level !== this.app.options.level) {
+      if (RoomLevelNavigation.required(room, this.app.options.level)) {
         this._reloadOn(room);
         // Not leave(): during a game the server holds the seat for the reloaded page's token.
         client.disconnect();

@@ -30,6 +30,15 @@
 - **共用的座位類別（G70）。** `RemoteController`、`MoveBudget`、`FeetCheck`、`ActionRegistry` 和各 `ActionHandler` 在 `web/js/seat/`，`BotSquad` 在 `web/js/bots/`；`server/game/` 同名檔案只剩一行 re-export（server 的 import 不用改）。這樣瀏覽器的單機 AI 隊友（`LocalSquad`、`LocalSeatLink`）能用同一套檢查。正式部署的 server 只送 `web/` 和 `art/`，所以 `web/js/` 不可以 import `server/`，`test/SeatModules.test.js` 會掃。
 - **AI 隊友（G51）。** 房主在 lobby 可以用 `add-bot`／`remove-bot` 把空位換成 AI 隊友。AI 是房間裡真的成員：`Room.addBot()` 放進 `BotMember`（`send()` 什麼都不做的成員），佔一個 `p1..p3`，有名字（`AI 1`、`AI 2`，不分語言）、出生點、角色、快照裡的玩家列和結算的一欄；沒有 token，不會斷線。`room.players` 裡 AI 那一筆多 `bot: true`。`Room.host` 和 `isEmpty` 只算真人：房主離開時換成下一個真人，剩 AI 時房間刪掉（`RoomServer` 照舊在 `isEmpty` 時刪，`Room.remove` 呼叫 `game.end`）。lobby 滿了而且有 AI 時，真人用邀請連結加入會頂掉最晚加入的 AI（`admitRefusal` 不回 `full`，`Room.add` 先把那個 AI 拿掉）；座位都是真人才回 `full`。開始後不能加或移除（`started`）。AI 的身手（G80）是整個房間一個：房主在 lobby 送 `bot-skill`，`Room.setBotSkill` 存進 `Room.botSkill`（預設 `normal`）並廣播；開始後回 `started`。選角：`HeroSelectGate` 只等真人（`Room.choosers`），真人都選好、時間到或房主按「不等了」時，剩下的角色依序發給 AI（`Room.beginWhenReady` 也呼叫 `gate.force`）。全滅重來：AI 一律是準備好（`players` 在 `regroup` 時給 AI `ready: true`），只等真人（`readiness.complete(humanIds)`），角色和座位保留。
 
+## 隊伍起始關卡
+
+- 隊伍 lobby 的「起始關卡」讓房主選擇本局從哪裡開始；選項由 `StartLevels` 讀取 `web/js/level/chapters.js`，目前包含第 1、2 章、第 3 章 1F、2F 與屋頂 Boss。隊友看到相同選項與「由房主選擇。」，選單停用。中英文同步更新。
+- 房主送 `start-level {level}`。server 檢查房主、實際存在的關卡與章節起點清單，只能在 `lobby` 修改；錯誤為 `no-room`、`not-host`、`bad-level`、`started`。欄位型別或格式不正確為 `bad-message`。
+- `Room.startLevel` 初始是建房時的 `level`；選關同時更新 `room.level` 與 `room.startLevel`，廣播給所有人。每則 `room` 多帶 `startLevel`，晚加入、重連與接任房主皆保留。瀏覽器相容舊 server，沒有此欄位時顯示 `room.level`。
+- 換樓層、推進章節只改 `room.level`；`startLevel` 保持原選擇。全滅後 `SessionRoomGame.startOver` 清除舊局的障礙紀錄，回到選定起點。重來房間顯示相同選擇並鎖定，所有真人按「準備」後從該處重新開始；不再固定回第一章。開發用、故事以外的關卡仍在死亡位置重來。
+- 選關與選角期間不因關卡不同而重載頁面，避免 lobby 斷線造成座位或整個房間消失。章節開場仍由 `ChapterProgramme`／`watching` 控制；`RoomLevelNavigation` 等 `playing` 才切換場景並用票回原座位，重來換關則在 `regroup` 載入。章節第一關有原本的開場，直接從 2F／屋頂起跑與全滅重來沿用既有不播開場的規則。
+- 瀏覽器實測：`node tools/playtest/onlineLevelSelect.mjs --port 18461`，自建測試 server、Chrome 雙客戶端，從第一章隊伍改選第二章，驗證開場、權限、全滅與重來；結束自動關閉測試 server。全滅由工具內的 server 模擬傷害，正式 server 沒有測試後門。禁止使用 8787。
+
 ## 協定
 
 JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小數點後 2 位，角度用弧度、小數點後 3 位。`input` 的水平座標 `x`、`z` 保留原始精度，避免把碰撞體旁的玩家四捨五入到碰撞範圍內。
@@ -42,6 +51,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `join` | `name`, `code`, `token?` | 加入房間；帶上這個房間某個位置的 `token`（自己的 `room` 訊息給的）就拿回那個位置，遊戲開始後也可以（見「斷線重連」）。沒有或不對的 `token` 照一般加入處理（遊戲已開始就回 `started`） |
 | `leave` | | 離開房間 |
 | `start` | | 只有房主（`room.host`）可以按開始，其他人會收到 `not-host`。有選角的 server（`HeroSelectGate`）第一次 `start` 讓房間進入 `picking`；房主在 `picking` 時再送一次 `start` 是「不等了」：還沒選的人拿到剩下的角色，遊戲開始 |
+| `start-level` | `level`（章節清單中的關卡 id） | 房主在 lobby 設定 `room.startLevel`／`room.level` 並廣播；開局之後鎖定，重來保留。見「隊伍起始關卡」 |
 | `pick` | `hero`（`A`、`B`、`C`） | 選角：只有房間在 `picking` 時有效。成功時所有人收到新的 `room`；角色已被別人選走時，只有送的人收到 `hero-taken`；不在選角階段收到 `not-picking` |
 | `hover` | `hero`（`A`、`B`、`C`） | 選角時「我正在看這位」：還沒選角的人才算，有變化時所有人收到新的 `room`（`players[].want`）；其他情況直接忽略，不回錯誤 |
 | `unpick` | | 選角時把自己的角色還回去，所有人收到新的 `room`；不在選角階段收到 `not-picking` |
@@ -60,7 +70,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 | `t` | 欄位 | 說明 |
 |---|---|---|
-| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,want?,ready?,bot?,skipped?,watched?}]`, `level`, `state`, `botSkill`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`watching`（隊伍在看開場過場，另帶 `cutscene` 名稱；`players[].skipped`／`watched` 只在這時出現）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`bot: true` 表示那個座位是 AI 隊友（G51；快照和事件沒有變，AI 在快照裡就是一般玩家，舊瀏覽器會忽略 `bot`、把它畫成一般隊友）；`picking` 時另有 `pickSeconds`（選角最多等幾秒）；`botSkill` 是房主選的 AI 身手（G80，`novice`／`normal`／`expert`，沒選過是 `normal`），每則都帶，所以後來加入或重連的人也看得到；`protocol.js` 把它當可有可無，舊 server 沒帶時瀏覽器當 `normal` |
+| `room` | `code`, `you`（玩家 id）, `host`（房主的玩家 id）, `players:[{id,name,displayId?,away?,hero?,want?,ready?,bot?,skipped?,watched?}]`, `level`, `startLevel`, `state`, `botSkill`, `token` | 進房間或名單變動時送（房主換人、有人斷線或回來也會送）；`token` 是收到的人自己那個位置的 rejoin token（每個人只收到自己的）；`away: true` 表示那個人斷線、位置保留中；`protocol.js` 把 `host`、`token` 當可有可無，沒有 `host` 的舊 server 照舊讓任何人開始。`state` 是 `lobby`、`picking`（房主按了開始，大家在選角）、`watching`（隊伍在看開場過場，另帶 `cutscene` 名稱；`players[].skipped`／`watched` 只在這時出現）、`playing` 或 `regroup`（全滅後回到房間、等大家按準備）；`ready: true` 只在 `regroup` 時出現，表示那個人準備好了；`hero` 是那位玩家選的角色，遊戲中也一直帶著；`bot: true` 表示那個座位是 AI 隊友（G51；快照和事件沒有變，AI 在快照裡就是一般玩家，舊瀏覽器會忽略 `bot`、把它畫成一般隊友）；`picking` 時另有 `pickSeconds`（選角最多等幾秒）；`botSkill` 是房主選的 AI 身手（G80，`novice`／`normal`／`expert`，沒選過是 `normal`），每則都帶，所以後來加入或重連的人也看得到；`protocol.js` 把它當可有可無，舊 server 沒帶時瀏覽器當 `normal` |
 | `error` | `code`：`no-room`、`full`、`started`、`bad-message`、`bad-level`、`server-busy`、`not-host`、`hero-taken`、`not-picking`、`not-over`、`not-regrouping`、`regrouping`、`not-bot`、`start-failed`、`server-error` | 被拒絕的原因；`not-bot` 是 `remove-bot` 指到不是 AI 的座位；`regrouping` 是房主在 `regroup` 時按了開始（要大家按準備，不能替大家開始）；`not-host` 是不是房主的人按了開始（房間還在 lobby 才會回這個，已經開始就回 `started`），只回給按的人；`start-failed` 是遊戲沒能開始（例如關卡載入失敗），房間裡每個人都會收到，房間留在 `lobby`，可以再按一次開始；`server-busy` 是 `create` 時房間數已到 `RoomServer` 的 `maxRooms`（預設 100），不會開新房，人留在原本的房間；`bad-level` 是 `create` 的 `level` 不在 server 啟動時讀到的 `web/levels/*.json` 裡；`server-error` 是 server 處理這則訊息時出錯，狀態維持原樣（例如建房失敗時人還在原本的房間） |
 | `pong` | `c`, `s`（server 時間 ms） | 對時 |
 | `snapshot` | `tick`, `time`（server ms）, `ack`（這個玩家最後處理的 input `seq`）, `state`, `wave`, `kills`, `players:[…]`, `enemies:[…]`, `pickups?`, `crates?`, `effects?`, `fuel?`, `access?`, `huang?`, `focus?`，以及 HUD 用的 `goal`, `objective`, `line`, `tally`, `gauge`, `finale`, `breakSeconds` | 每秒 20 次 |
@@ -145,14 +155,14 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 
 組長決定：多人的「重新開始」回到組隊畫面，等大家都按準備才開始。
 
-- **房間狀態。** `playing` →（遊戲結束後有人送 `regroup`）→ `regroup` →（全員 `ready`）→ `playing`。進 `regroup` 時 server 呼叫 `RoomGame.end` 結束那一局（不再送快照），隊伍編號、成員、角色（`StartGate` 的選角）都保留；`end` 之後馬上問 `RoomGame.startOver(room)` 下一局在哪一關（預設是原本的 `room.level`；`SessionRoomGame` 回故事的第一章第一關 `ChapterProgression.first()`，不屬於故事的關卡留在原地，G106），寫進 `room.level` 再廣播 `room`。全員準備好後 `Room.begin()` 再呼叫同一個 `RoomGame` 的 `start`，從 `room.level` 重新開始，不播過場、不再選角。重新開始失敗時所有人收到 `start-failed`，房間留在 `regroup`、準備清空，可以再按一次準備。
+- **房間狀態。** `playing` →（遊戲結束後有人送 `regroup`）→ `regroup` →（全員 `ready`）→ `playing`。進 `regroup` 時 server 呼叫 `RoomGame.end` 結束那一局（不再送快照），隊伍編號、成員、角色（`StartGate` 的選角）都保留；`end` 之後馬上問 `RoomGame.startOver(room)` 下一局在哪一關（預設是原本的 `room.level`；`SessionRoomGame` 回房主選定的起點 `room.startLevel`，不屬於故事的關卡留在原地，G106），寫進 `room.level` 再廣播 `room`。全員準備好後 `Room.begin()` 再呼叫同一個 `RoomGame` 的 `start`，從 `room.level` 重新開始，不播過場、不再選角。重新開始失敗時所有人收到 `start-failed`，房間留在 `regroup`、準備清空，可以再按一次準備。
 - **誰決定能不能重來。** `RoomGame.finished`（預設 false）；`SessionRoomGame` 是 `session.canRestart`，也就是全滅或過關的結算畫面。還在打的時候送 `regroup` 收到 `not-over`。
 - **誰準備好了。** server 的 `ReadyCheck`（`server/rooms/ReadyCheck.js`，純邏輯）。全員是指房間裡所有成員，斷線保留中的位置也算：他回來前不會開始。
 - **離開和斷線。** `leave`、保留期過了、斷線（`Room.drop`）都會把那個人從準備名單拿掉。離開後如果剩下的人都準備好了，遊戲直接開始。斷線的人重連回來看到的是同一個房間，要再按一次準備。
 - **房主。** `regroup` 時 `start` 回 `regrouping`，不能跳過準備。第一次開始還是房主按開始（→ 選角），沒有改。
 - **新成員。** `regroup` 也不收新成員（`started`）。
-- **一局的狀態。** `SessionRoomGame.end` 會換一個新的 `SnapshotWriter`、清掉 `levelFlow`；`start` 清掉還沒處理的換關（`pendingLevel`）和 `reloading`。`tickCount` 不歸零，瀏覽器的 input `seq` 也繼續往上數（同一條連線），新的 `RemoteController` 照收。已經清掉的路障（`cleared`）在 `startOver` 清空：從第一章重來，路障都回來（G106）。
-- **瀏覽器。** 結算畫面的「重新開始」送 `regroup`，收到 `state: 'regroup'` 的 `room` 後，`OnlineHost` 用同一條連線建新的 `OnlineMode`（和換編號時一樣）。`NetworkedSession.state` 多一個 `team-regroup`（沒有快照、房間是 `regroup`），這時顯示 `ReadyRoomScreen`：每個人都有「準備／取消準備」，座位標「準備好了」。全員準備好後和第一次開始一樣：`starting` → 第一張快照 → 點一下進入遊戲。`room.level` 和這一頁不一樣時（在第二、三章全滅，G106），每一頁照換關的路走：`onLevel` 存票、載入第一章、用票 `join` 回原座位（`regroup` 時座位也會保留到重連期限），在新的一頁看到準備畫面；還停在結算畫面的隊友也一起被帶過去。`room.level` 沒變時，還停在結算畫面的隊友收到 `regroup` 的 `room` 不會被拉走，要自己按重新開始。「回到主畫面」送 `leave`。
+- **一局的狀態。** `SessionRoomGame.end` 會換一個新的 `SnapshotWriter`、清掉 `levelFlow`；`start` 清掉還沒處理的換關（`pendingLevel`）和 `reloading`。`tickCount` 不歸零，瀏覽器的 input `seq` 也繼續往上數（同一條連線），新的 `RemoteController` 照收。已經清掉的路障（`cleared`）在 `startOver` 清空：從選定起點重來，路障都回來。
+- **瀏覽器。** 結算畫面的「重新開始」送 `regroup`，收到 `state: 'regroup'` 的 `room` 後，`OnlineHost` 用同一條連線建新的 `OnlineMode`（和換編號時一樣）。`NetworkedSession.state` 多一個 `team-regroup`（沒有快照、房間是 `regroup`），這時顯示 `ReadyRoomScreen`：每個人都有「準備／取消準備」，座位標「準備好了」。全員準備好後和第一次開始一樣：`starting` → 第一張快照 → 點一下進入遊戲。`room.level` 和這一頁不一樣時（推進到其他章節或樓層後全滅），每一頁照換關的路走：`onLevel` 存票、載入選定的起始關卡、用票 `join` 回原座位（`regroup` 時座位也會保留到重連期限），在新的一頁看到準備畫面；還停在結算畫面的隊友也一起被帶過去。`room.level` 沒變時，還停在結算畫面的隊友收到 `regroup` 的 `room` 不會被拉走，要自己按重新開始。「回到主畫面」送 `leave`。
 
 ## 斷線重連（G8i）
 
@@ -200,7 +210,7 @@ G113 的隊友命中、AI 攻擊限制與傷害由伺服器上的 `GameSession` 
 ## 瀏覽器端（G8e）
 
 - **開關。** `?play=1&server=ws://host:port` 才有連線功能；`web/js/net/ServerConfig.js` 的 `DEFAULT_SERVER_URL` 是空字串，部署後可以填上預設 server（網址參數優先）；由 game server 自己送出的網頁不用參數（見「部署」）。只收 `ws:`／`wss:`。沒設定 server 時連線程式完全不載入，單機和以前一樣。
-- **開始畫面。** 有 server 時單機的開始按鈕不變，下面多一區：名字（存在 localStorage `net:player-name`，讀不到就不記）、「建立隊伍」、4 碼編號和「輸入編號加入」（只收 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`，小寫自動轉大寫）。錯誤碼都有中文說明（`teamErrors.js`）。網址加 `&join=CODE` 會自動加入；隊伍玩的關卡和網頁不同時，網頁換到那個關卡再加入一次。建立隊伍前可選第 1／2／3 章（預設是目前網頁所屬的章；網頁不在任何一章時用網頁的關卡）；選的章和網頁不同時，網頁先換到那一章的第一關（`CreateIntent` 存在 sessionStorage），載好後才送 `create`，因為 lobby 裡的房主一斷線房間就會被刪掉。組隊房間顯示章節，「複製邀請連結」複製 `?play=1&level=<關卡>&join=<編號>`（`TeamLinks.invite`），剪貼簿不能用時改用 `execCommand('copy')`，再不行就把連結顯示在欄位裡選起來。
+- **開始畫面。** 有 server 時單機的開始按鈕不變，下面多一區：名字（存在 localStorage `net:player-name`，讀不到就不記）、「建立隊伍」、4 碼編號和「輸入編號加入」（只收 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`，小寫自動轉大寫）。錯誤碼都有中文說明（`teamErrors.js`）。網址加 `&join=CODE` 會自動加入；隊伍玩的關卡和網頁不同時，先保留連線組隊，等開場結束開始遊戲後再載入那個關卡（遊戲中或重來房間的重連則直接載入）。建立隊伍前可選第 1／2／3 章（預設是目前網頁所屬的章；網頁不在任何一章時用網頁的關卡）；選的章和網頁不同時，網頁先換到那一章的第一關（`CreateIntent` 存在 sessionStorage），載好後才送 `create`，因為 lobby 裡的房主一斷線房間就會被刪掉。組隊房間顯示章節，「複製邀請連結」複製 `?play=1&level=<關卡>&join=<編號>`（`TeamLinks.invite`），剪貼簿不能用時改用 `execCommand('copy')`，再不行就把連結顯示在欄位裡選起來。
 - **隊伍房間。** 大字顯示編號（可複製）、名單（p1～p3 的顏色和遠端玩家膠囊一樣，房主後面標「（房主）」）、開始和離開。開始按鈕只有房主看得到（`NetworkedSession.isHost`、`SnapshotStatus.isHost`），其他人的提示是「等房主開始」；房主離開後新房主收到 `room` 就會出現按鈕。`start-failed`、`not-host` 顯示在房間裡，可以再按。斷線時 `ConnectionScreen` 顯示「正在重新連線」；重連後帶 token 回到原本的位置（見「斷線重連」），server 拒絕（保留期已過、房間不見）就顯示原因，按鈕回開始畫面。重新加入後 `room.you` 可能換了編號（例如 p2 斷線、p1 離開，p2 回來變成 p1），這時 `OnlineHost` 用同一條連線重建 `OnlineMode`，HUD、音效和開火都換成新編號。
 - **模式。** `installGameplay` 用 `ModeSwitch` 在 `LocalMode`（瀏覽器裡跑 `GameSession`）和 `OnlineMode` 之間切換（Strategy，`GameMode`）。`OnlineMode` 不建 `GameSession`：
   - `PlayerController` 照舊每格算移動，`InputSender` 每秒送 30 次姿勢；`PoseReconciler` 拿 snapshot 的位置和同一個 `ack` 送出的姿勢比，差超過 1 m 才直接拉回（第一張 snapshot 把玩家放到 server 的出生點）。動作送出前先補送一次姿勢，因為 server 用最後收到的姿勢瞄準。自己的 `rooted`（倒地、死亡、正在包紮）和 `speed`（腎上腺素等速度倍率）照 snapshot 套到 `PlayerController`，所以本機走法和 server 的檢查一致，包紮時不會一直被拉回。
@@ -211,7 +221,7 @@ G113 的隊友命中、AI 攻擊限制與傷害由伺服器上的 `GameSession` 
   - 地上的槍位置來自關卡 marker，上面放什麼只看 snapshot 的 `pickups`（`PickupMirror`）。
   - 彈藥箱位置來自關卡的 `ammo` marker，能不能用只看 snapshot 的 `crates`（`AmmoCrateMirror`，形狀和 `AmmoCrateField` 一樣，交給同一個 `AmmoCrateViews`）；第一張有 `crates` 的快照之前都當作可以用（舊 server 不送）。冷卻中的箱子外框變暗、不閃。
   - 手榴彈、汽油彈和燃燒的地面：`SnapshotBuffer` 也插值 `effects`（照 id 配對，沒有就是空的），`EffectMirror` 每格把插值後的清單變成 `EffectViews` 讀的 `ctx.effects`（同一個 id 同一個物件，有在動的才有 `velocity`，所以飛行中會轉、停下來不轉）。效果和別人一樣晚 100 ms 畫，爆炸閃光是 `effect.exploded` 事件，會比畫面上的手榴彈早一點點。
-- **重開。** GameOver／Victory 的「重新開始」（或 Enter）讓同一隊回到房間，大家按準備後從第一章重來（見「全滅後重來」）；「回到主畫面」離開隊伍。
+- **重開。** GameOver／Victory 的「重新開始」（或 Enter）讓同一隊回到房間，大家按準備後從房主選定的起始關卡重來（見「全滅後重來」）；「回到主畫面」離開隊伍。
 - **燈光預算。** 能連線的網頁（`play=1` 且有 server）建場景前用 `LightBudget` 把 `alarm.light.count` 降到 1（第二章原本 3 盞），線上每格還要多畫遠端玩家和插值。
 - **Online exits and obstacles** (`installLevelFlow`): server-owned interactions, transitions and snapshots; see G8k below.
 - 除錯：`&debug=1` 時 `window.__netDebug` 有 `state()`、`start()`、`aimAt(x, z, y)`、`fire()`、`leave()`。
