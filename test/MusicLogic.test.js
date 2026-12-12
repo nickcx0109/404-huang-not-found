@@ -32,6 +32,14 @@ test('the playlist rejects broken tracks.json entries', () => {
   }
 });
 
+test('the playlist may name a boss track; without one there is none', () => {
+  const list = MusicPlaylist.parse({ levels: { ch3_roof: 'hq.ogg' }, boss: 'boss.ogg', volume: { 'boss.ogg': 0.8 } });
+  assert.deepEqual(list.bossTrack(), { src: 'boss.ogg', volume: 0.8 });
+  assert.deepEqual(list.files, ['hq.ogg', 'boss.ogg']);
+  assert.equal(playlist().bossTrack(), null);
+  assert.throws(() => MusicPlaylist.parse({ boss: '' }), TypeError);
+});
+
 test('the director plays the menu track before the game and the level track during it', () => {
   const director = new MusicDirector(playlist(), { level: 'ch1' });
   for (const state of ['lobby', 'team-lobby', 'hero-select', 'starting', null]) {
