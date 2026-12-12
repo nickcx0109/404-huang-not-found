@@ -106,10 +106,10 @@ export class LocalMode extends GameMode {
     // The pause menu's 「重新開始」／「回到主畫面」 leave a run that is still going; not while the next chapter's cutscene plays.
     this.pauseExits = new PauseExits(app.events, this.lifecycle, { allowed: () => !this.advance?.leaving && !this.story.holding });
     this.reviveFirst = new ReviveFirstPrompt(app.events);
-    // The pause menu's 「加入一位 AI 隊友」／「請一位 AI 隊友離開」 (G74): the same vetoes, and the HUD read once afterwards.
+    // G, T and V to the AI teammates: the same vetoes as the pause menu's exits.
     this.squadCommands = new SquadCommands(app.events, {
-      squad: () => this.squad, session: () => app.game, settings: app.settings, near: () => app.player,
-      allowed: () => !this.advance?.leaving && !this.story.holding, refresh: () => app.hud?.updateGame(0, app.game),
+      squad: () => this.squad, session: () => app.game,
+      allowed: () => !this.advance?.leaving && !this.story.holding,
       // V (G81) points with the camera as it is now, the way a shot does (PlayerCombat.updateAim writes ctx.aim).
       aim: () => {
         app.combat?.updateAim();
