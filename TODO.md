@@ -27,6 +27,7 @@
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
 - [~] **G123 被撲倒時臉朝天、還能開槍**（使用者 12/12 要求）：被撲擊者撲倒時，自己的視角要跟倒地／死掉一樣躺在地上臉朝天（現在還是站著的視角）；而且被壓著的時候要能開槍（現在 `GameSession.canAct` 把被撲倒的人所有動作都擋掉），還是不能走動。單機和線上要一樣，線上要注意伺服器算子彈方向用的俯仰角要跟畫面上看到的一致。起點：`web/js/player/DownedCamera.js`、`DownedView.js`、`web/js/play/installGameplay.js`、`web/js/play/OnlineMode.js`（誰算倒地）、`web/js/game/GameSession.js` 的 `canAct`／`isRooted`、`web/js/player/PinnedState.js`。（進行中：@kyle614，分支 feat/pinned-view-and-fire）
+- [~] **G124 結算畫面的個人評級**（使用者 12/12 要求）：遊戲結束或過關的結算畫面，每個人旁邊顯示 S／A／B／C／D。滿分 100：擊殺（和隊伍平均比）30、槍的命中率 20、生存（倒地次數）25、團隊（救人、誤傷隊友扣分）15、過關 10；S ≥ 90、A ≥ 75、B ≥ 60、C ≥ 45。單機、AI 隊友、線上都算。（進行中：@kyle614，分支 feat/result-grade）
 - [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
 - [~] **G113 友軍傷害**（使用者 12/12 要求）：玩家與 AI 隊友彼此的攻擊都會造成傷害（單人與線上一致）。（進行中：@nickcx0109，分支 feat/friendly-fire）
 - [~] **G114 倒地呼救**（使用者 12/12 要求）：倒地的人按左鍵喊 help，隊友依距離與左右聲道聽出方位。（進行中：@nickcx0109，分支 feat/downed-help）
