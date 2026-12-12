@@ -40,6 +40,18 @@ test('the playlist may name a boss track; without one there is none', () => {
   assert.throws(() => MusicPlaylist.parse({ boss: '' }), TypeError);
 });
 
+test('a playlist gain makes all music louder at once, on top of each file\'s volume', () => {
+  const list = MusicPlaylist.parse({ menu: 'menu.ogg', levels: { ch1: 'forest.ogg' }, boss: 'boss.ogg', volume: { 'menu.ogg': 0.5 }, gain: 2 });
+  assert.deepEqual(list.menuTrack(), { src: 'menu.ogg', volume: 1 });
+  assert.deepEqual(list.levelTrack('ch1'), { src: 'forest.ogg', volume: 2 });
+  assert.deepEqual(list.bossTrack(), { src: 'boss.ogg', volume: 2 });
+  assert.equal(playlist().gain, 1, 'no gain: the files as they are');
+  for (const gain of [0, -1, 'loud', Infinity]) assert.throws(() => MusicPlaylist.parse({ gain }), TypeError, String(gain));
+  const director = new MusicDirector(list, { level: 'ch1' });
+  assert.equal(director.decide({ state: 'playing', locked: true }).level, 2);
+  assert.equal(director.decide({ state: 'playing', locked: false }).level, 2 * MUSIC_LEVELS.paused);
+});
+
 test('the director plays the menu track before the game and the level track during it', () => {
   const director = new MusicDirector(playlist(), { level: 'ch1' });
   for (const state of ['lobby', 'team-lobby', 'hero-select', 'starting', null]) {

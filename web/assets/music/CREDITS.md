@@ -20,7 +20,7 @@
 - "Horror - Music" by AbsoluteSound, Pixabay Content License, https://pixabay.com/music/horror-scene-horror-music-522786/
 - "Dark Horror Trailer" by Watermello, Pixabay Content License, https://pixabay.com/music/horror-scene-dark-horror-trailer-477117/
 
-**處理方式**：`node tools/audio/make_music.mjs <下載資料夾>`。每首用 ffmpeg 的 EBU R128 量響度，乘一個固定增益到 -20 LUFS（不壓縮、不改循環接點），轉 44.1 kHz 立體聲、Ogg Vorbis 約 112 kbit/s。主選單、`stage-1`、`stage-boss` 頭尾有一段靜音，循環時會停頓，所以裁掉（尾巴留 0.35 秒餘韻），其他保留原長度。主選單在 `tracks.json` 另外設 `volume: 0.7`，比關卡曲小聲一點。
+**處理方式**：`node tools/audio/make_music.mjs <下載資料夾>`。每首用 ffmpeg 的 EBU R128 量響度，乘一個固定增益到 -20 LUFS（不壓縮、不改循環接點），轉 44.1 kHz 立體聲、Ogg Vorbis 約 112 kbit/s。主選單、`stage-1`、`stage-boss` 頭尾有一段靜音，循環時會停頓，所以裁掉（尾巴留 0.35 秒餘韻），其他保留原長度。主選單在 `tracks.json` 另外設 `volume: 0.7`，比關卡曲小聲一點。`tracks.json` 的 `gain: 1.74`（+4.8 dB）把所有音樂一起調大：檔案最大聲的片段約 -16.3 LUFS，手槍槍聲最大聲約 -9.7，乘上去之後音樂約 -11.6，是槍聲振幅的 80%（使用者 2026-12-12 要求）。之後換的曲子一樣轉到 -20 LUFS，就會維持這個比例。
 
 **王出場**：`tracks.json` 的 `boss` 是最終王出現（敵人清單裡出現活著的 `boss`，見 `BossSighting`）之後播的曲子，取代該關原本的曲子，一直播到這一輪結束；重來就回到關卡曲。
 

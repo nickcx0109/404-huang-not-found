@@ -7,6 +7,7 @@
  *     "fallback": "city.ogg",                   levels not in the list (test, mood); optional
  *     "boss": "boss.ogg",                       once the final boss has come up, in place of the level's; optional
  *     "volume": { "menu.ogg": 0.7 },            per file, 0 to 1 (default 1); optional
+ *     "gain": 1.74,                             all music at once, above 0 (default 1; over 1 is louder than the file); optional
  *     "fadeSeconds": 2                          length of a fade or cross-fade; optional
  *   }
  *
@@ -14,12 +15,13 @@
  * A track is `{ src, volume }`; `src` also names it, so two slots that share a file share the music.
  */
 export class MusicPlaylist {
-  constructor({ menu = null, levels = {}, fallback = null, boss = null, volume = {}, fadeSeconds = 2 } = {}) {
+  constructor({ menu = null, levels = {}, fallback = null, boss = null, volume = {}, gain = 1, fadeSeconds = 2 } = {}) {
     this.menu = menu;
     this.levels = new Map(Object.entries(levels));
     this.fallback = fallback;
     this.boss = boss;
     this.volumes = new Map(Object.entries(volume));
+    this.gain = gain;
     this.fadeSeconds = fadeSeconds;
   }
 
@@ -43,10 +45,12 @@ export class MusicPlaylist {
       if (!Number.isFinite(value) || value < 0 || value > 1) fail('volume of ' + src + ' must be 0 to 1');
       volume[src] = value;
     }
+    const gain = json.gain ?? 1;
+    if (!Number.isFinite(gain) || gain <= 0) fail('gain must be above 0');
     const fadeSeconds = json.fadeSeconds ?? 2;
     if (!Number.isFinite(fadeSeconds) || fadeSeconds < 0) fail('fadeSeconds must be 0 or more');
     return new MusicPlaylist({ menu: file(json.menu, 'menu'), levels, fallback: file(json.fallback, 'fallback'),
-      boss: file(json.boss, 'boss'), volume, fadeSeconds });
+      boss: file(json.boss, 'boss'), volume, gain, fadeSeconds });
   }
 
   /** Every file the playlist names, once each. */
@@ -68,7 +72,7 @@ export class MusicPlaylist {
   }
 
   #track(src) {
-    return src ? { src, volume: this.volumes.get(src) ?? 1 } : null;
+    return src ? { src, volume: (this.volumes.get(src) ?? 1) * this.gain } : null;
   }
 }
 
