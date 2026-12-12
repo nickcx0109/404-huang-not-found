@@ -135,10 +135,21 @@ export class NetworkedSession {
     return MOVING_STATES.has(this.state);
   }
 
-  /** May this client's player act now (alive and standing, not pinned down, game running)? */
+  /** May this client's player touch the world now (alive and standing, not pinned down, game running)? */
   get canAct() {
     const me = this.local;
     return this.canMove && Boolean(me?.alive) && !me.downed && !me.pinned;
+  }
+
+  /** May this client's player switch or cycle weapons now (alive and not down, game running)? A pin does not stop it. */
+  get canHandleWeapons() {
+    const me = this.local;
+    return this.canMove && Boolean(me?.alive) && !me.downed;
+  }
+
+  /** May this client's player use the weapon `spec` now: they handle weapons and, pinned, it works lying down. */
+  canUseWeapon(spec) {
+    return this.canHandleWeapons && (!this.local.pinned || spec?.usableWhilePinned !== false);
   }
 
   /**

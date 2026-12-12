@@ -104,7 +104,7 @@ export class PlayerBrain {
       this.aim.pitch = this.aim.wantPitch = this.self.pitch ?? 0;
       this._started = true;
     }
-    if (!this.self.alive || this.self.downed) {
+    if (!this.self.alive || this.self.downed || this.self.pinned) {
       this.command.reset();
       return this._finish(dt);
     }

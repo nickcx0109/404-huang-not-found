@@ -68,3 +68,27 @@ test('dispose takes the hook off the controller', () => {
   controller._syncCamera();
   assert.equal(controller.camera.position.y, 1.7);
 });
+
+test('pinned: the camera lies like a downed one, and the yaw turns all the way round without being pulled back', () => {
+  const controller = fakeController();
+  const range = { yawRange: Infinity, pitchRange: 25 };
+  const downed = new DownedCamera(controller, () => true, undefined, () => range);
+  frames(downed, controller, 1);
+  assert.ok(controller.camera.position.y < 0.5);
+  assert.ok(Math.abs(controller.camera.rotation.x - 40 * DEGREES) < 1e-9);
+  controller.yaw = 0.4 + 200 * DEGREES;
+  downed.limitLook(controller);
+  frames(downed, controller, 0.1);
+  assert.ok(Math.abs(controller.yaw - (0.4 + 200 * DEGREES)) < 1e-9);
+  assert.ok(Math.abs(controller.camera.rotation.y - controller.yaw) < 1e-9);
+});
+
+test('shownLook is the pose pitch and yaw of the camera, not the controller\'s', () => {
+  const controller = fakeController();
+  const downed = new DownedCamera(controller, () => true);
+  frames(downed, controller, 1);
+  const shown = downed.shownLook(controller);
+  assert.ok(Math.abs(shown.pitch - controller.camera.rotation.x) < 1e-9);
+  assert.ok(Math.abs(shown.yaw - controller.camera.rotation.y) < 1e-9);
+  assert.notEqual(shown.pitch, controller.pitch);
+});

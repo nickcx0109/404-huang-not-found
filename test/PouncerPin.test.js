@@ -21,6 +21,7 @@ test('a pinned player cannot move or act, and the HUD reads their pin', () => {
   assert.equal(player.pinned, true);
   assert.equal(world.session.isRooted(player.id), true);
   assert.equal(world.session.canAct(player), false);
+  assert.equal(world.session.canUseWeapon(player), true);
   assert.ok(player.pin.progress(world.ctx.time) < 0.3);
 });
 

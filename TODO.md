@@ -26,7 +26,8 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
-- [~] **G123 被撲倒時臉朝天、還能開槍**（使用者 12/12 要求）：被撲擊者撲倒時，自己的視角要跟倒地／死掉一樣躺在地上臉朝天（現在還是站著的視角）；而且被壓著的時候要能開槍（現在 `GameSession.canAct` 把被撲倒的人所有動作都擋掉），還是不能走動。單機和線上要一樣，線上要注意伺服器算子彈方向用的俯仰角要跟畫面上看到的一致。起點：`web/js/player/DownedCamera.js`、`DownedView.js`、`web/js/play/installGameplay.js`、`web/js/play/OnlineMode.js`（誰算倒地）、`web/js/game/GameSession.js` 的 `canAct`／`isRooted`、`web/js/player/PinnedState.js`。（進行中：@kyle614，分支 feat/pinned-view-and-fire）
+- [ ] **G124 隊友看到被撲倒的人也要躺著**：G123 只改了自己的視角；隊友眼中被撲倒的人還是站著（`RemotePlayerViews`、`LocalTeammateViews` 只有倒地才躺下）。起點：`web/js/play/RemotePlayerViews.js`、`web/js/play/LocalTeammateViews.js`、快照裡的 `pinned`。
+- [ ] **G125 被撲倒的 AI 隊友自己開槍打撲擊者**：G123 之後真人被撲倒可以開槍，AI 被撲倒還是什麼都不做（`PlayerBrain` 把 `pinned` 當倒地）。要不要讓 AI 也打身上的撲擊者，先決定再做。起點：`web/js/bots/PlayerBrain.js`、`web/js/bots/SessionSeatView.js`。
 - [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
 - [~] **G113 友軍傷害**（使用者 12/12 要求）：玩家與 AI 隊友彼此的攻擊都會造成傷害（單人與線上一致）。（進行中：@nickcx0109，分支 feat/friendly-fire）
 - [~] **G114 倒地呼救**（使用者 12/12 要求）：倒地的人按左鍵喊 help，隊友依距離與左右聲道聽出方位。（進行中：@nickcx0109，分支 feat/downed-help）
@@ -77,6 +78,7 @@
 
 ## 已完成
 
+- G123 被撲倒時臉朝天、還能開槍：被撲擊者撲倒時自己的視角跟倒地一樣躺下臉朝天（`LyingLook` 決定躺不躺和能轉多遠，被撲倒時左右可轉一整圈，因為撲擊者可能壓在背後）；被壓著時可以用槍和近戰武器（開火、換彈、開鏡、切換；`GameSession.canUseWeapon`／`canHandleWeapons`），不能走動、撿東西、救人、用投擲物和補品（`Weapon.usableWhilePinned`）。順便修掉躺著時子彈方向跟畫面對不上：單機和線上都用畫面上的角度（`shownLook`），伺服器從躺著的眼睛高度發射（`CombatPlayer.eyeHeight`）。單機在瀏覽器實測過；線上只有單元測試。直接合進 main
 - G120 換章時倒下的人等於被救起來：過關時倒地或死掉的人到下一章不再是滿血、東西全部重來，而是帶著原本的武器和子彈、以 `REVIVE_HEALTH`（40，和被救起來共用）站起來；站著的人維持原本血量（`TeamCarry.chapterArrival`）。線上和單機（玩家、AI 隊友）同一條規則；同一章裡換樓層不變。沒有在瀏覽器實際打完一章驗證。PR #172
 - G121 線上每一關開始不再有「遊戲開始」畫面：選完角色後的第一關、換層、換章都直接看到關卡，第一次按鍵或點擊（不含 Esc）就鎖滑鼠開打（`OnlineEntry`），左上角顯示目標；組隊、選角、結算、暫停選單不變。和 `feat/downed-help`（含 C3b）在 `OnlineMode._stateChanged` 同一行會衝突，解法寫在 PR 說明。PR #173
 - B49 快速甩滑鼠時視角不轉：G119 的 `MouseSpikeFilter` 一旦丟了一筆，後面超過 240 的移動全部跟著丟（模擬：快甩只轉 4%、左右晃 0%、中間卡一下 34%、30 fps 2%）。改成只丟單獨一筆的暴衝：不超過最近 150 ms 已接受移動的 3 倍就接受，從靜止突然跳大的第一筆先扣住、下一筆同方向就補回（`released`）；四個情境都回到 100%。另外重連換到別的座位時不再放掉滑鼠（`OnlineHost._play` 的 `keepMouse`），`?debug=1` 的記錄多一行 `lockrefused` 寫出瀏覽器拒絕鎖定的原因。瀏覽器用假的 mousemove 驗過視角；沒有用真的滑鼠和真的 Chrome 鎖定測過，游標為什麼會跑出來仍無定論。PR #175

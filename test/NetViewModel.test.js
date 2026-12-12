@@ -348,3 +348,18 @@ test('SnapshotStatus copies bot into the roster record and drops it when the sea
   view.applyRoom({ ...room, players: [room.players[0], { id: 'p2', name: 'Bo' }] });
   assert.deepEqual(status.read(view).roster.map(player => player.bot === true), [false, false]);
 });
+
+test('NetworkedSession: a pinned player cannot touch the world but keeps the weapon in hand, a downed one has nothing', () => {
+  const specs = WeaponSpecs.standard();
+  const view = new NetworkedSession({ you: 'p2', room });
+  view.applySnapshot(snapshot(100, { players: [player('p2', { pinned: true })] }));
+  assert.equal(view.canAct, false);
+  assert.equal(view.canHandleWeapons, true);
+  assert.equal(view.canUseWeapon(specs.get('pistol')), true);
+  assert.equal(view.canUseWeapon(specs.get('grenade')), false, 'a throwable needs the player sat up');
+  assert.equal(view.canUseWeapon(specs.get('no-such-weapon')), false, 'an unknown weapon is not trusted');
+  view.applySnapshot(snapshot(200, { players: [player('p2', { downed: true })] }));
+  assert.deepEqual([view.canAct, view.canHandleWeapons, view.canUseWeapon(specs.get('pistol'))], [false, false, false]);
+  view.applySnapshot(snapshot(300, { players: [player('p2')] }));
+  assert.deepEqual([view.canAct, view.canHandleWeapons, view.canUseWeapon(specs.get('grenade'))], [true, true, true]);
+});

@@ -117,7 +117,7 @@ test('online bat displays the snapshot wind-up and plays the confirmed swing onc
   const fired = [];
   let now = 0;
   const forwarder = new ActionForwarder({ events, client: { action: kind => sent.push(kind) > 0 },
-    ownerId: 'p1', loadout, cadence: new FireCadence(), view: { canAct: true }, now: () => now });
+    ownerId: 'p1', loadout, cadence: new FireCadence(), view: { canAct: true, canUseWeapon: () => true, canHandleWeapons: true }, now: () => now });
   const translator = new NetEventTranslator(events, null, 'p1', {
     isPredicted: id => specs.get(id).predicted,
     onOwnEvent: (name, detail) => loadout.finishWindup(detail.weaponId),

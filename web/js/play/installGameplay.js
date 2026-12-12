@@ -43,6 +43,7 @@ import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { DownedCamera } from '../player/DownedCamera.js';
+import { LyingLook } from '../player/LyingLook.js';
 import { DownedHolster } from '../views/weapons/DownedHolster.js';
 import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
@@ -228,7 +229,7 @@ export function createGameplayRun(app, {
   const viewKicks = new ViewKicks(new HitShake(ctx.events, player.id, { rng: ctx.rng }));
   const aim = new AimState({ events: ctx.events, ownerId: player.id, loadout: player.weapons,
     aimMode: () => app.settings?.get('aimMode'),
-    canAct: () => app.game.canMove && player.damageable.alive && !player.downed && !player.pinned });
+    canAct: () => app.game.canUseWeapon(player) });
   const scopeView = new ScopeView({ scope: aim, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, viewKicks, scopeView);
   app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
@@ -240,10 +241,12 @@ export function createGameplayRun(app, {
       down: () => player.downed || !player.damageable.alive, cutscene: () => Boolean(app.mode?.cutscenePlaying) } });
   const enemies = new LocalEnemyViews(app.scene, app.style, ctx);
   const blood = new BloodSprayViews(app.scene, ctx.events, { locate: id => ctx.players.find(candidate => candidate.id === id)?.position });
+  const lying = new LyingLook({ downed: () => player.downed || !player.damageable.alive, pinned: () => player.pinned });
   app.gameViews = [enemies, blood, app.effectViews, app.crateViews, new MovementLock(app.player, app.game, player.id),
     new StaminaCues(app.player, ctx.events, player.id), new LocalTeammateViews(app.scene, ctx.events, player.id, squad), app.audio,
     // Down (or dead), the view lies on the floor looking up at the ceiling (G82).
-    new DownedCamera(app.player, () => player.downed || !player.damageable.alive),
+    // Held to the ground by a Pouncer it lies the same way, but the mouse may turn all the way round to it.
+    new DownedCamera(app.player, () => lying.lying, undefined, () => lying.range),
     // ... and the weapon in hand sinks out of view, coming back up after a revive (G89).
     new DownedHolster(() => app.overlay, () => player.downed || !player.damageable.alive)];
   // What the level's objective shows in the world (chapter 3: the fuel barrels), if anything.

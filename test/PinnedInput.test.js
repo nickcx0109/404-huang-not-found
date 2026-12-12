@@ -6,6 +6,7 @@ import { DamageInfo } from '../web/js/entities/DamageInfo.js';
 import { GameContext } from '../web/js/game/GameContext.js';
 import { GameSession } from '../web/js/game/GameSession.js';
 import { EVENTS } from '../web/js/game/events.js';
+import { PLAYER_BODY } from '../web/js/player/PlayerBody.js';
 
 function fixture() {
   const events = new EventBus();
@@ -31,7 +32,7 @@ function fixture() {
 
 const holder = () => ({ id: 'enemy-1', active: true, damageable: { alive: true } });
 
-test('a pinned player cannot shoot, reload, switch or use a secondary', () => {
+test('a pinned player can shoot, reload, switch and use a secondary', () => {
   const { ctx, a, calls } = fixture();
   ctx.events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'a' });
   assert.deepEqual(calls, ['fire']);
@@ -41,10 +42,33 @@ test('a pinned player cannot shoot, reload, switch or use a secondary', () => {
   ctx.events.emit(EVENTS.SECONDARY_REQUESTED, { ownerId: 'a' });
   ctx.events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'a', index: 1 });
   ctx.events.emit(EVENTS.CYCLE_REQUESTED, { ownerId: 'a', step: 1 });
-  assert.deepEqual(calls, ['fire']);
+  assert.deepEqual(calls, ['fire', 'fire', 'reload', 'secondary', 'switch', 'cycle']);
   a.releasePin(1);
   ctx.events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'a' });
-  assert.deepEqual(calls, ['fire', 'fire']);
+  assert.deepEqual(calls.at(-1), 'fire');
+});
+
+test('a pinned player holding a carried item cannot use it, but can still switch away', () => {
+  const { ctx, a, calls } = fixture();
+  const item = { ...a.weapons.current, usableWhilePinned: false };
+  a.weapons.current = item;
+  a.pinBy(holder(), 0, 4);
+  ctx.events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'a' });
+  ctx.events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: 'a' });
+  ctx.events.emit(EVENTS.SECONDARY_REQUESTED, { ownerId: 'a' });
+  assert.deepEqual(calls, []);
+  ctx.events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'a', index: 1 });
+  ctx.events.emit(EVENTS.CYCLE_REQUESTED, { ownerId: 'a', step: 1 });
+  assert.deepEqual(calls, ['switch', 'cycle']);
+});
+
+test('a downed player may do none of the weapon things', () => {
+  const { ctx, b, calls } = fixture();
+  b.damageable.takeDamage(new DamageInfo({ amount: 100, sourceId: 'x', targetId: 'b' }));
+  b.weapons = { current: { fire() { calls.push('fire'); } }, update() {}, switchTo() { calls.push('switch'); } };
+  ctx.events.emit(EVENTS.FIRE_REQUESTED, { ownerId: 'b' });
+  ctx.events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'b', index: 1 });
+  assert.deepEqual(calls, []);
 });
 
 test('a pinned player cannot walk, and the free one next to them still can', () => {
@@ -71,4 +95,16 @@ test('being pinned ends when the player is downed: the holder is let go of', () 
   a.damageable.takeDamage(new DamageInfo({ amount: 100, sourceId: 'x', targetId: 'a' }));
   assert.equal(a.pinned, false);
   assert.equal(session.isRooted('a'), true, 'still rooted: downed');
+});
+
+test('the eye is 1.7 m up standing, 0.3 m up pinned or downed, and back to 1.7 m once freed', () => {
+  const { a, b } = fixture();
+  assert.equal(a.eyeHeight, PLAYER_BODY.eyeHeight);
+  a.pinBy(holder(), 0, 4);
+  assert.equal(a.eyeHeight, PLAYER_BODY.lyingEyeHeight);
+  assert.equal(a.eyeHeight, 0.3);
+  a.releasePin(1);
+  assert.equal(a.eyeHeight, 1.7);
+  b.damageable.takeDamage(new DamageInfo({ amount: 100, sourceId: 'x', targetId: 'b' }));
+  assert.equal(b.eyeHeight, 0.3);
 });

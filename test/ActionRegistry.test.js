@@ -51,6 +51,15 @@ test('fire aims from the player\'s eyes, then requests the shot inside a rewind'
   assert.ok(Math.abs(aim.direction.z - 1) < 1e-9, 'yaw π looks toward +Z');
 });
 
+test('a pinned player fires from the low eye, along the pitch they sent', () => {
+  const { aim, player, seat: s } = seat({ kind: 'fire' });
+  player.eyeHeight = PLAYER_BODY.lyingEyeHeight;
+  s.controller.pitch = 0.5;
+  ActionRegistry.standard().dispatch(s);
+  assert.equal(aim.origin.y, PLAYER_BODY.lyingEyeHeight);
+  assert.ok(Math.abs(aim.direction.y - Math.sin(0.5)) < 1e-9, 'the received pitch');
+});
+
 test('each other kind becomes its session command with the owner id', () => {
   const cases = [
     [{ kind: 'help' }, [EVENTS.HELP_REQUESTED, { ownerId: 'p2' }]],

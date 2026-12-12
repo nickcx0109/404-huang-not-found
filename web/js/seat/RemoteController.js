@@ -205,10 +205,13 @@ export class RemoteController {
     this.feet.reset(this.y);
   }
 
-  /** Writes this player's view ray into `aim` ({origin, direction}), from the eyes along yaw/pitch. */
-  aimInto(aim) {
+  /**
+   * Writes this player's view ray into `aim` ({origin, direction}), from the eyes along yaw/pitch.
+   * `eyeHeight`: eye above the feet (m), standing by default; the player's own lower one when lying.
+   */
+  aimInto(aim, eyeHeight = this.body.eyeHeight) {
     aim.origin.x = this.x;
-    aim.origin.y = this.y + this.body.eyeHeight;
+    aim.origin.y = this.y + eyeHeight;
     aim.origin.z = this.z;
     writeAimDirection(aim.direction, this.yaw, this.pitch);
     return aim;

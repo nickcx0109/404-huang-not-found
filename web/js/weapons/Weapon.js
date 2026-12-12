@@ -178,6 +178,11 @@ export class Weapon {
     return false;
   }
 
+  /** True when the owner can use this while a zombie holds them to the ground (a gun or a blade; not a carried item). */
+  get usableWhilePinned() {
+    return true;
+  }
+
   /** True while using this keeps the owner's feet still (a bandage being applied). They can still look around. */
   get holdsOwnerStill() {
     return false;
