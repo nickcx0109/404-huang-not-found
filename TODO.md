@@ -26,7 +26,13 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
-
+- [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
+- [~] **G113 友軍傷害**（使用者 12/12 要求）：玩家與 AI 隊友彼此的攻擊都會造成傷害（單人與線上一致）。（進行中：@nickcx0109，分支 feat/friendly-fire）
+- [~] **G114 倒地呼救**（使用者 12/12 要求）：倒地的人按左鍵喊 help，隊友依距離與左右聲道聽出方位。（進行中：@nickcx0109，分支 feat/downed-help）
+- [~] **G115 開鏡方式設定**（使用者 12/12 要求）：設定可選右鍵點按切換開鏡，或按住開鏡、放開收鏡。（進行中：@nickcx0109，分支 feat/scope-hold）
+- [~] **G117 後座力要自己壓槍**（使用者 12/12 要求）：開槍後準心停在被後座力推開的位置，不自動回正，玩家要自己壓槍。（進行中：@nickcx0109，分支 feat/manual-recoil）
+- [~] **G118 步槍、衝鋒槍、手槍開鏡瞄具**（使用者 12/12 要求）：右鍵把槍舉到畫面中央用瞄具瞄準，只小幅拉近，不改傷害。彈道偏差：步槍、衝鋒槍、手槍第一發不開鏡較散、開鏡較準（15 m 最大偏差約 18/9、40/25、12/5 公分），多人由伺服器依開鏡狀態判定。（進行中：@nickcx0109，分支 feat/gun-sights）
+- [~] **G119 視角突然甩動與上下限**（使用者 12/12 要求）：回溯或卡頓時視角會突然朝天朝地而迷失方向：限制仰俯角、擋掉滑鼠瞬間暴衝。（進行中：@nickcx0109，分支 fix/view-jump）
 
 ## 介面與流程
 
@@ -39,6 +45,7 @@
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 **分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
 
+- [~] **S19 投擲物模型重做（手榴彈、燃燒彈）**（使用者 12/12 要求，隊友覺得現在的太陽春）：手榴彈要看得出是破片手榴彈（握把、保險插銷、拉環、彈體格紋）；燃燒彈要有玻璃瓶、裡面的液體、瓶口布條，拿在手上時布條有火。手上、地上、飛行中三個地方都換（現在飛行中只是一顆球和一根圓柱），單機和線上要一樣。風格跟現有武器一致；不改投擲距離、傷害、爆炸範圍；沒有 `play=1` 時畫面不變；做完量繪製次數和三角形數跟改之前比。起點：`web/js/views/weapons/models/itemModels.js`（手上和地上共用）、`web/js/effects/EffectViews.js`（飛行中）、`web/js/views/pickups/standardPickupModels.js`。（進行中：@kyle614，分支 feat/throwable-models）
 - [ ] **S18 第二章調回陰森**（使用者 12/9 回報：第二章太亮、不夠陰森，要像第一章或第三章的風格）：S17 重做公司門口時把霧調薄、環境光調亮，整體偏藍灰又亮。照第一章（濃霧、暗、手電筒為主）或第三章的打光，調 `ch2` 的霧、環境光／半球光、天空色和工作燈、警示燈的強度與顏色，讓畫面暗下來、靠點光源照亮；動態光維持 4 盞以內。完成前後各拍一組 `tools/art/shots.mjs --level ch2` 給使用者比較，並確認玩起來還看得到殭屍和三個崗位。
 
 
@@ -48,6 +55,7 @@
 
 - [~] **G69 換撲擊者笑聲**（使用者 12/7 要求）：G68 挑的兩段 OpenGameArt 笑聲（低沉的反派笑）不對，使用者要尖細、瘋狂的小丑笑。換成使用者挑的兩段 Pixabay 音效「crazy laugh thing」（Reitanna）和「Joker Laugh 2」（BrainClaim），舊的四段拿掉，來源更新到 `CREDITS.md`。（進行中：@big0527，分支 feat/pouncer-laugh-swap）
   - 12/7 G87 順手改了：倒地的隊友不再因為快照 `alive: false` 被藏起來，改成躺著畫並加紅框；還沒用兩個瀏覽器實測線上。
+- [~] **G116 多人（含 AI）移動回溯**（使用者 12/12 要求）：多人配 AI 時玩家會卡住、被拉回原位，查出原因並修好。（進行中：@nickcx0109，分支 fix/rubber-band）
 
 ## 其他
 
