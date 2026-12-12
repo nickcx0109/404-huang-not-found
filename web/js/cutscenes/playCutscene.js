@@ -98,6 +98,9 @@ export async function playCutscene(id, options = {}) {
     audience.attach(overlay);
     overlay.onCaption = direction => player.navigateCaption(direction);
 
+    // the hint is up while the media loads, so a stalled load can be left with the usual hold
+    // (a team only votes); a frozen frame never shows it
+    if (!freeze) overlay.showSkipHint();
     await player.preload();
     if (skipped) return 'skipped';
     const start = at === null ? from : loaded.timeline.startOf(at) + from;
@@ -110,6 +113,7 @@ export async function playCutscene(id, options = {}) {
     onReady?.();
 
     if (clickToStart) {
+      overlay.hideSkipHint(); // a key that starts the cutscene must not also charge the skip
       await overlay.waitForStart(() => keyClick.unlock());
       if (skipped) return 'skipped';
     } else {

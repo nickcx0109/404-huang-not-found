@@ -31,6 +31,7 @@ export class PartyAudience extends Audience {
   }
 
   skipHeld() {
+    if (this._me?.skipped) return; // one vote each; if the server never heard it, the room says so and the next hold asks again
     this.vote();
   }
 

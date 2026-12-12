@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { retryLoad, retryOptions, DEFAULT_RETRY } from '../web/js/cutscenes/logic/LoadRetry.js';
 import { loadPicture, loadStylesheet, pictureFailed, forgetFailedPictures } from '../web/js/cutscenes/MediaLoader.js';
 import { PicturePanel } from '../web/js/cutscenes/PicturePanel.js';
+import { SkipHint } from '../web/js/cutscenes/SkipHint.js';
+import { PartyAudience } from '../web/js/play/PartyAudience.js';
 import { VideoPanel } from '../web/js/cutscenes/VideoPanel.js';
 import { CutscenePlayer } from '../web/js/cutscenes/CutscenePlayer.js';
 
@@ -222,4 +224,43 @@ test('a picture that failed every try is not requested again when its shot mount
   assert.equal(pictureFailed('later.webp'), false);
   forgetFailedPictures();
   assert.equal(pictureFailed('gone.webp'), false);
+});
+
+test('the skip hold works while media is still loading, and hiding the hint drops a hold in progress', t => {
+  globalThis.document = { createElement: fakeElement };
+  t.after(() => { delete globalThis.document; });
+  let time = 0;
+  const frames = [];
+  let full = 0;
+  const hint = new SkipHint({
+    text: 'skip', onFull: () => full++, now: () => time,
+    requestFrame: step => frames.push(step), cancelFrame: () => {},
+  });
+  hint.press();
+  assert.equal(hint.charge.holding, false, 'a hidden hint cannot be held');
+  hint.show(); // shown by playCutscene before the preload starts
+  hint.press();
+  time = 2;
+  frames.shift()();
+  assert.equal(full, 1, 'a full hold during the preload asks to leave');
+  hint.press();
+  hint.hide();
+  assert.equal(hint.element.hidden, true);
+  assert.equal(hint.charge.holding, false, 'hiding drops the hold, so a start key cannot carry over');
+  time = 10;
+  assert.equal(full, 1);
+});
+
+test('online, holding Space while loading votes once and asking again waits for the server', () => {
+  const votes = [];
+  const audience = new PartyAudience({ vote: () => votes.push('skip'), report() {}, i18n: { t: key => key } });
+  const room = skipped => ({ you: 'p1', players: [{ id: 'p1', name: 'a', skipped }, { id: 'p2', name: 'b' }] });
+  audience.show(room(false));
+  audience.skipHeld(() => assert.fail('one player cannot skip for the team'));
+  assert.equal(votes.length, 1);
+  audience.show(room(true));
+  audience.skipHeld(() => assert.fail('nobody leaves alone'));
+  audience.skipHeld(() => {});
+  assert.equal(votes.length, 1, 'no second vote once the server has counted the first');
+  assert.equal(audience.signal.aborted, false, 'only the server moves the team on');
 });
