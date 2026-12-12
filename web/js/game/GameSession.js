@@ -1,4 +1,5 @@
 import { ReviveInteraction } from '../pickups/ReviveInteraction.js';
+import { DownedHelp } from './DownedHelp.js';
 import { LineOfSight } from '../pickups/LineOfSight.js';
 import { StateMachine } from '../core/StateMachine.js';
 import { DamageInfo } from '../entities/DamageInfo.js';
@@ -34,6 +35,7 @@ export class GameSession {
     this.pickups = pickups;
     const sight = new LineOfSight(ctx.collision);
     this.revives = new ReviveInteraction(ctx.players, { canReach: (rescuer, downed) => sight.clear(rescuer, downed), events: ctx.events });
+    const downedHelp = new DownedHelp(this);
     /** How this level is won (an Objective); the default never wins. */
     this.objective = objective;
     this.damagePipeline = damagePipeline;
@@ -54,6 +56,7 @@ export class GameSession {
     this.machine = new StateMachine(ctx);
     this._subscriptions = [
       ctx.events.on(EVENTS.START_REQUESTED, () => { if (this.state === 'lobby') this.startRequested = true; }),
+      ctx.events.on(EVENTS.HELP_REQUESTED, ({ ownerId }) => downedHelp.request(ownerId)),
       ctx.events.on(EVENTS.FIRE_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
         if (!this.canAct(player)) return;

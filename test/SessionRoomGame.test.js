@@ -104,6 +104,32 @@ function assertEveryMessageParses(...connections) {
   }
 }
 
+test('only a downed player can broadcast help from their server position', t => {
+  const { host, guest, games, run } = startTwoPlayerGame(t);
+  run(2);
+  const { session } = games[0];
+  const player = session.playerById(host.id);
+  const shouts = browser => browser.connection.ofType('event').filter(event => event.name === EVENTS.PLAYER_SHOUTED_HELP);
+
+  host.action('help', 0);
+  assert.equal(shouts(guest).length, 0, 'standing requests are ignored');
+  player.damageable.takeDamage(new DamageInfo({ sourceId: 'zombie', targetId: host.id, amount: 100 }));
+  guest.action('help', 0, { ownerId: host.id });
+  assert.equal(shouts(guest).length, 0, 'the guest cannot impersonate the downed host');
+
+  host.action('help', 0, { ownerId: guest.id, x: 999, z: 999 });
+  const shout = { t: 'event', name: EVENTS.PLAYER_SHOUTED_HELP, detail: {
+    ownerId: host.id,
+    x: Number(player.position.x.toFixed(2)),
+    z: Number(player.position.z.toFixed(2)),
+  } };
+  assert.deepEqual(shouts(host), [shout]);
+  assert.deepEqual(shouts(guest), [shout]);
+  host.action('help', 1e9);
+  assert.deepEqual(shouts(guest), [shout], 'a forged timestamp cannot skip the cooldown');
+  assertEveryMessageParses(host.connection, guest.connection);
+});
+
 test('the server grants aimed spread only to a standing player with a ready ADS weapon', t => {
   const { host, guest, clock, games, room, run } = startTwoPlayerGame(t);
   run(2);

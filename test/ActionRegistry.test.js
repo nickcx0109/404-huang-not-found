@@ -53,6 +53,7 @@ test('fire aims from the player\'s eyes, then requests the shot inside a rewind'
 
 test('each other kind becomes its session command with the owner id', () => {
   const cases = [
+    [{ kind: 'help' }, [EVENTS.HELP_REQUESTED, { ownerId: 'p2' }]],
     [{ kind: 'reload' }, [EVENTS.RELOAD_REQUESTED, { ownerId: 'p2' }]],
     [{ kind: 'secondary' }, [EVENTS.SECONDARY_REQUESTED, { ownerId: 'p2' }]],
     [{ kind: 'switch', index: 2 }, [EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: 2 }]],
@@ -65,6 +66,14 @@ test('each other kind becomes its session command with the owner id', () => {
     assert.deepEqual(emitted, [expected], message.kind);
     assert.equal(rewound.length, 0, `${message.kind} is not rewound`);
   }
+});
+
+test('help actions from online or single-player AI seats do not request a shout', () => {
+  const { emitted, seat: s } = seat({ kind: 'help' });
+  const registry = ActionRegistry.standard();
+  registry.dispatch({ ...s, squad: new Set(['p2']) });
+  registry.dispatch({ ...s, isBot: true });
+  assert.deepEqual(emitted, []);
 });
 
 test('pickup and secondary see the latest accepted position; revive holds or releases', () => {

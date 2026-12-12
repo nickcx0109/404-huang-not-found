@@ -58,6 +58,7 @@ export function clientSchemas() {
 export function actionSchema() {
   return new VariantSchema('action', 'kind', { seq: seq(), at: new NumberField() }, {
     fire: { aiming: new BooleanField({ optional: true }) },
+    help: {},
     reload: {},
     secondary: {},
     switch: { index: new IntegerField({ min: 0, max: 16 }) },

@@ -1,5 +1,6 @@
 /** Shared by the server (SessionRoomGame) and single-player AI seats (G70). */
 import { InteractAction } from './InteractAction.js';
+import { HelpAction } from './HelpAction.js';
 import { OrderAction } from './OrderAction.js';
 import { EVENTS } from '../../game/events.js';
 import {
@@ -17,6 +18,7 @@ export class ActionRegistry {
   static standard() {
     return new ActionRegistry([
       new FireAction(),
+      new HelpAction(),
       new RequestAction('reload', EVENTS.RELOAD_REQUESTED),
       new AimedAction('secondary', EVENTS.SECONDARY_REQUESTED),
       new SwitchAction(),

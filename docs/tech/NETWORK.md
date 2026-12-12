@@ -54,7 +54,7 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 | `bot-skill` | `skill`（`novice`、`normal`、`expert`） | 房主在 lobby 選 AI 隊友的身手（G80）；存在 `Room.botSkill`，所有人收到帶新 `botSkill` 的 `room`。別的值是 `bad-message`。錯誤：`no-room`、`not-host`、`started`（按了開始之後就定了，選角、遊戲中、`regroup` 都不能改） |
 | `ping` | `c`（client 時間 ms） | 對時用，server 回 `pong` |
 | `input` | `seq`, `x`, `z`, `y`, `yaw`, `pitch`, `sprint?`（有按住衝刺且體力允許；沒帶就當走路） | 每秒 30 次，自己算好的位置和視角。server 收到時把 `yaw` 換成 −π～π 之間的同一個方向（`AngleField`），太大的數字不會在四捨五入時變成 Infinity、讓全隊的快照讀不了 |
-| `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）、`order`（沒有其他欄位，AI 隊友「跟著我／守在這裡」切換，見〈AI 隊友指令（G79）〉）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
+| `action` | `seq`, `kind`, `at`, 其他 | `kind`：`fire`、`reload`、`secondary`、`switch`（`index`）、`cycle`（`step`）、`pickup`、`revive`（`holding`）、`help`（見〈倒地呼救（G114）〉）、`order`（沒有其他欄位，AI 隊友「跟著我／守在這裡」切換，見〈AI 隊友指令（G79）〉）。`at` 是 client 估計的 server 時間（ms），開槍倒回時間用 |
 
 ### Server → Client
 
@@ -186,6 +186,11 @@ G113 的隊友命中、AI 攻擊限制與傷害由伺服器上的 `GameSession` 
 - `input` 先經過 `InputThrottle`（見「input 頻率限制」），再交給 `RemoteController`。
 - **AI 隊友（G51）。** `SessionRoomGame` 開始時用 `BotSquad.forRoom` 替每個 `bot: true` 的座位建一個 `TeammateBrain`（`web/js/bots/`，和 G50 的模擬玩家同一套，見 SIM_PLAYTEST.md），身手用 `room.botSkill`（G80，`SessionRoomGame.botOptionsFor(room)` 蓋過 `bots.skill`；`changeLevel` 把 `botSkill` 一起交給新的一層，所以換樓層、下一章都不變；沒有 `botSkill` 的假房間，例如模擬器，照舊用 `bots.skill`）。每一步 `step()` 先跑 `squad.update`：大腦決定按什麼，`BotSeat` 送出和瀏覽器一樣的 `input`／`action`，進 `SessionRoomGame.input()`／`action()`，所以 `InputThrottle`、`RemoteController`（速度、牆、體力）、`ActionRegistry`、`ShotRewind` 照常檢查，沒有另一套規則。`sendSnapshots` 不替 AI 組快照。`changeLevel`（換樓層、下一章）把新的一層的 squad 帶過來並重新接到真的 room，而且 AI 不放進 `reloading`（沒有網頁要重新載入）。`memberLeft` 把 AI 從 squad 拿掉，`end` 清掉 squad。AI 和真人一樣算進人數：殭屍數量、Boss 血量都數 `ctx.players`；真人全倒、AI 還站著時遊戲繼續（沒有人有正的血量才 GameOver）。
 - 測試：`test/SessionRoomGame.test.js` 用真的 `RoomServer` 加假連線跑完整流程，並用 `web/js/net/protocol.js` 的 `parseServerMessage` 檢查每一則送出的訊息。
+
+## 倒地呼救（G114）
+
+- 倒地時按滑鼠左鍵送出 `action { kind: 'help', seq, at }`。`help` 只需要共用欄位。`HelpAction` 以連線座位的玩家 id 發出呼救請求，`DownedHelp` 確認遊戲仍在進行、玩家已倒地，並在伺服器依每位玩家各自計算 3 秒冷卻。AI 座位不發出呼救。
+- 伺服器向房內玩家廣播 `event { name: 'player.shouted-help', detail: { ownerId, x, z } }`。`x` 和 `z` 是伺服器在接受請求時記下的呼救位置，取到小數點後 2 位。呼救者收到同一事件後聽到置中的聲音，其他玩家依自己的視角和呼救位置聽到左右聲道定位，音量隨距離衰減至 45 m 時為零。單機使用相同的判定、事件與音效。
 
 ## 瀏覽器端（G8e）
 
