@@ -28,6 +28,7 @@ export function standardRelayedEvents() {
     })),
     new RelayedEvent(EVENTS.WEAPON_RELOADED, payload => ({
       ownerId: payload.ownerId, weaponId: payload.weaponId, ...ammoCounts(payload), interrupted: payload.interrupted === true,
+      cancelled: payload.cancelled === true,
     })),
     new RelayedEvent(EVENTS.ROUND_LOADED, payload => ({
       ownerId: payload.ownerId, weaponId: payload.weaponId, ...ammoCounts(payload),

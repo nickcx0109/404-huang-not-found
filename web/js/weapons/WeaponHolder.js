@@ -29,6 +29,13 @@ export class WeaponHolder {
     return true;
   }
 
+  /** Cancels the reload of every weapon carried, in hand or holstered. @returns {number} how many stopped */
+  cancelReloads(ctx) {
+    let count = 0;
+    for (const weapon of this.weapons) if (weapon?.cancelReload(ctx)) count++;
+    return count;
+  }
+
   update(dt, ctx) {
     for (const weapon of this.weapons) weapon.update(dt, ctx);
   }

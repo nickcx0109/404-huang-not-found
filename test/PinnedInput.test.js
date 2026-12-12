@@ -17,7 +17,7 @@ function fixture() {
     reload() { calls.push('reload'); },
     secondary() { calls.push('secondary'); },
   };
-  const weapons = { current: gun, update() {}, switchTo() { calls.push('switch'); }, cycle() { calls.push('cycle'); } };
+  const weapons = { current: gun, update() {}, cancelReloads() {}, switchTo() { calls.push('switch'); }, cycle() { calls.push('cycle'); } };
   const a = new CombatPlayer('a', { x: 0, z: 0 }, events, weapons);
   const b = new CombatPlayer('b', { x: 1, z: 0 }, events);
   ctx.players.push(a, b);

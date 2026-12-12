@@ -38,15 +38,16 @@ export class AmmoWidget extends HudWidget {
   }
 
   bind(events, playerId) {
-    const mine = handler => detail => { if (detail.ownerId === playerId) handler(); };
+    const mine = handler => detail => { if (detail.ownerId === playerId) handler(detail); };
     this.listen(events, EVENTS.WEAPON_FIRED, mine(() => {
       this.attention.poke();
       this.flash('is-firing', RECOIL_SECONDS);
     }));
     // Rounds come back one after another, left to right, instead of all at once.
-    this.listen(events, EVENTS.WEAPON_RELOADED, mine(() => {
+    this.listen(events, EVENTS.WEAPON_RELOADED, mine(detail => {
       this.attention.poke();
-      this.flash('is-refilling', REFILL_SECONDS);
+      // A reload cancelled by going down loaded nothing; a trigger-cut shotgun reload still flashes.
+      if (detail.cancelled !== true) this.flash('is-refilling', REFILL_SECONDS);
     }));
     this.listen(events, EVENTS.WEAPON_CHANGED, mine(() => this.attention.poke()));
     this.listen(events, EVENTS.AMMO_REFILLED, mine(() => {

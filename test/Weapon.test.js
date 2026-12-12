@@ -79,3 +79,51 @@ test('Hitscan chooses the nearest live hit volume and cannot shoot through a col
   assert.equal(hits.length, 1);
   assert.equal(collision.raycast(ctx.aim.origin, ctx.aim.direction, 1), Infinity);
 });
+
+function pistolReloading(ctx) {
+  const pistol = new Pistol({ fire: () => null });
+  for (const time of [0, 1, 2]) { ctx.time = time; assert.equal(pistol.fire(ctx), true); }
+  assert.equal(pistol.reload(ctx), true);
+  return pistol;
+}
+
+test('cancelReload stops a reload without loading anything, once, and a new reload still works', () => {
+  const ctx = { events: new EventBus(), time: 0 };
+  const seen = [];
+  ctx.events.on(EVENTS.WEAPON_RELOADED, detail => seen.push(detail));
+  const pistol = pistolReloading(ctx);
+  ctx.time += 0.5;
+  assert.equal(pistol.cancelReload(ctx), true);
+  assert.equal(pistol.reloading, false);
+  assert.equal(pistol.ammo, 9);
+  assert.equal(pistol.reserve, 60);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].interrupted, true);
+  assert.equal(seen[0].cancelled, true);
+  assert.equal(seen[0].ammo, 9);
+  ctx.time += 10;
+  pistol.update(0, ctx);
+  assert.deepEqual([pistol.ammo, pistol.reserve, seen.length], [9, 60, 1]);
+  assert.equal(pistol.cancelReload(ctx), false);
+  assert.equal(seen.length, 1);
+  assert.equal(pistol.reload(ctx), true);
+  ctx.time += 10;
+  pistol.update(0, ctx);
+  assert.deepEqual([pistol.ammo, pistol.reserve], [12, 57]);
+});
+
+test('WeaponHolder.cancelReloads stops the reload of every weapon carried, holstered ones too', () => {
+  const ctx = { events: new EventBus(), time: 0 };
+  let seen = 0;
+  ctx.events.on(EVENTS.WEAPON_RELOADED, () => seen++);
+  const holder = new WeaponHolder('p1', ctx.events);
+  const first = holder.add(pistolReloading(ctx));
+  const second = holder.add(new Pistol({ fire: () => null }));
+  ctx.time += 3;
+  second.fire(ctx);
+  second.reload(ctx);
+  holder.switchTo(0);
+  assert.equal(holder.cancelReloads(ctx), 2);
+  assert.deepEqual([first.reloading, second.reloading, seen], [false, false, 2]);
+  assert.equal(holder.cancelReloads(ctx), 0);
+});

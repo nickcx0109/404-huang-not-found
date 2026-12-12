@@ -135,3 +135,33 @@ test('Friendly fire uses body damage, can down once, and awards no kills', () =>
   assert.equal(session.results.find(row => row.id === player.id).kills, 0);
   session.dispose();
 });
+
+test('going down cancels every reload of that player, in hand or holstered, and a revive does not restart them', () => {
+  const { ctx, player, session } = fixture();
+  ctx.players.push(new CombatPlayer('mate', { x: 1, z: 0 }, ctx.events)); // keeps the session alive while 'player' is down
+  session.start();
+  session.update(0);
+  const pistol = player.weapons.current;
+  const events = [];
+  ctx.events.on(EVENTS.WEAPON_RELOADED, detail => events.push(detail));
+  pistol.ammo = 6;
+  const other = player.weapons.add(new Pistol());
+  other.ammo = 5;
+  other.reload(ctx);
+  player.weapons.switchTo(0);
+  ctx.events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: player.id });
+  assert.deepEqual([pistol.reloading, other.reloading], [true, true]);
+  player.damageable.takeDamage(new DamageInfo({ sourceId: 'z', targetId: player.id, amount: 100 }));
+  assert.deepEqual([pistol.reloading, other.reloading], [false, false]);
+  assert.deepEqual([pistol.ammo, pistol.reserve, other.ammo, other.reserve], [6, 60, 5, 60]);
+  assert.equal(events.length, 2);
+  assert.ok(events.every(detail => detail.interrupted === true && detail.cancelled === true));
+  for (let index = 0; index < 100; index++) session.update(0.05);
+  assert.deepEqual([pistol.ammo, pistol.reserve, other.ammo, other.reserve], [6, 60, 5, 60]);
+  player.damageable.revive(40);
+  assert.equal(pistol.reloading, false, 'a revive does not restart the reload');
+  ctx.events.emit(EVENTS.RELOAD_REQUESTED, { ownerId: player.id });
+  assert.equal(pistol.reloading, true);
+  for (let index = 0; index < 100; index++) session.update(0.05);
+  assert.deepEqual([pistol.ammo, pistol.reserve], [12, 54]);
+});
