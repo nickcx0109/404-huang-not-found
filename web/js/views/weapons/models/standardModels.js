@@ -3,7 +3,8 @@ import { ModelKit } from './ModelKit.js';
 import { WeaponModel } from '../WeaponModel.js';
 import { buildRifle, buildSmg, buildShotgun, buildRevolver } from './gunModels.js';
 import { buildBat, buildKatana, buildChainsaw } from './meleeModels.js';
-import { buildGrenade, buildMolotov, buildBandage, buildAdrenaline, buildFuelBarrel } from './itemModels.js';
+import { buildBandage, buildAdrenaline, buildFuelBarrel } from './itemModels.js';
+import { buildGrenade, buildMolotov } from './throwableModels.js';
 
 const built = build => context => build(new ModelKit(context.colors));
 
