@@ -100,15 +100,15 @@ JSON 文字訊息，每則都有 `t`（type）。數字座標四捨五入到小�
 - **進不來。** 房間一進入 `picking` 就不再收新成員（`started`）。
 - **瀏覽器端。** `NetworkedSession.state` 多一個 `hero-select`；`HeroSelectScreen` 顯示三張 `HeroCard`（人像由 `HeroPortrait` 用 3D 模型的同一組零件畫出正面），只回報點擊，不直接碰連線。隊友的模型用他選的角色（`assignHeroes` 讀 `players[].hero`），HUD 隊友那一列的圓形頭像換成那位角色的臉。
 - **相容。** 沒有 `HeroSelectGate` 的 server 不會送 `picking`，瀏覽器端就照舊：按開始直接進遊戲，隊友模型照座位順序分配。
-- **滑鼠。** 按開始不再鎖滑鼠（要留著點角色卡）。遊戲開始時滑鼠還沒鎖的人會看到「遊戲開始／進入遊戲」，點一下就進去。
+- **滑鼠。** 按開始不再鎖滑鼠（要留著點角色卡）。遊戲開始時關卡直接開始，沒有開始畫面；第一次按鍵或點擊（不含 Esc）鎖滑鼠（`OnlineEntry`，G121）。
 
 ## 開局安全期（G8r）
 
-選角結束、遊戲開始時，玩家還停在「遊戲開始／進入遊戲」，要點一下才拿到滑鼠。以前 server 第一步就出怪（實測 0.03 秒），還沒點進去就被打。
+選角結束、遊戲開始時，關卡直接開始，玩家要按一下鍵或點擊才拿到滑鼠（`OnlineEntry`，G121）。以前 server 第一步就出怪（實測 0.03 秒），還沒點進去就被打。
 
 - **server。** `server/main.mjs` 給每個 `SessionRoomGame` `startGraceSeconds: START_GRACE_SECONDS`（5 秒，`server/game/StartGrace.js`；測試預設 0）。每次 `start()`（第一次開打、全滅後重來）和每次 `changeLevel`（換樓層、換下一章，網頁會重新載入）都裝一個 `StartGrace`：它把 session 的 director 包成 `HeldDirector`（`web/js/game/HeldDirector.js`，Decorator），session 時間到第 5 秒前不推進 director、也不問它要怪，其餘照常（狀態是 `playing`，玩家能走、撿東西、開槍）。時間到了 director 從頭開始，跟剛開局一樣。
 - **快照。** 安全期間每張快照多一個 `grace`（剩幾秒，整數 5…1），結束後就不送。`protocol.js` 不檢查，舊瀏覽器會忽略。
-- **瀏覽器。** `SnapshotStatus.graceSeconds` 讀它，`StartCountdownWidget`（`OnlineMode` 加進 HUD）在畫面上方顯示「殭屍出現倒數　5」，連「進入遊戲」的畫面上也看得到。
+- **瀏覽器。** `SnapshotStatus.graceSeconds` 讀它，`StartCountdownWidget`（`OnlineMode` 加進 HUD）在畫面上方顯示「殭屍出現倒數　5」，還沒按鍵時也看得到。
 - **沒擋的。** 關卡目標的計時照走（第二章 180 秒的破解，安全期算在裡面）；目標自己生的敵人（第三章頂樓 boss 的 `ownsSpawning`）不經過 director，不受影響，但它們要玩家走到定點才出現。不等「全員都點進去」：固定 5 秒，server 不知道誰鎖了滑鼠。
 
 ## AI 隊友指令（G79）
