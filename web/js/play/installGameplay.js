@@ -56,9 +56,6 @@ import { GroundCarryStore } from '../level/GroundCarryStore.js';
 import { LocalTeammateViews } from './LocalTeammateViews.js';
 import { SquadOrderKey } from '../player/SquadOrderKey.js';
 import { BoardingStand } from './BoardingStand.js';
-import { TrailerGate } from '../cutscenes/logic/TrailerGate.js';
-
-const trailerGate = new TrailerGate();
 
 /**
  * Turns gameplay on (`?play=1`). The page plays in one GameMode at a time (app.modes): LocalMode,
@@ -114,12 +111,6 @@ export async function installGameplay(app) {
   });
   // The floor the person walked in from (installLevelFlow puts them on that exit); the AI teammates join them there.
   const arrivedFrom = new URLSearchParams(window.location.search).get('from');
-  // The opening and level changes can navigate to another document within the same run.
-  const continuing = Boolean(chosen || arrival || arrivedFrom || host?.continuesOnline());
-  if (trailerGate.take({ continuing, autoplay: app.options.autoplay })) {
-    const { TrailerScreen } = await import('../cutscenes/TrailerScreen.js');
-    await new TrailerScreen(document.body, app.i18n).play();
-  }
   const playAlone = () => modes.use(() => {
     const mode = new LocalMode(app, runStarts(app, host, chosen, Boolean(arrival)), arrival, objectiveCarry, arrivedFrom, mateArrival,
       tallyArrival, groundArrival);

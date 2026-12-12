@@ -111,11 +111,6 @@ export class OnlineHost {
     return Boolean(this.joinCode()) || this.intent.pending(this.app.options.level);
   }
 
-  /** A room choice or seat carried into this page from an earlier visit in this tab. */
-  continuesOnline() {
-    return this.intent.pending(this.app.options.level) || Boolean(this.tickets.tokenFor(this.joinCode()));
-  }
-
   /**
    * The code of an invite link (`&join=CODE`) whose guest has no name yet, else null. Joining at
    * once would seat them as PLAYER without their knowing; the menu asks for the name first and

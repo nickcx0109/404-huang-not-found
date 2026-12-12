@@ -385,7 +385,6 @@ export const en = Object.freeze({
   'cutscene.clickToPlay': 'Click to play',
   'cutscene.gateHint': 'Hold Space to skip once it plays',
   'cutscene.videoFailed': 'Video cannot be played',
-  'trailer.gateHint': 'Press Enter or Space to play',
 
   // Survival HUD instructions
   'hud.instructions': 'Mouse: Look / Left click: Fire, Use  Right click: Heal teammate  WASD: Move  Space: Jump  R: Reload  E: Pick up  1-7, Wheel: Switch weapon',

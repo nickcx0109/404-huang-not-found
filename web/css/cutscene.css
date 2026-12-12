@@ -68,10 +68,6 @@
   object-fit: cover;
 }
 
-.cs-trailer .cs-video { object-fit: contain; }
-.cs-trailer .cs-stage::after { content: none; }
-.cs-trailer > .cs-skip { z-index: 31; }
-
 .cs-video-placeholder {
   position: absolute;
   inset: 0;
