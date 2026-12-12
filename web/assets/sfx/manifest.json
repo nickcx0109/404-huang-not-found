@@ -16,6 +16,7 @@
   "explosion": "explosion.flac",
   "chainsaw_idle": "chainsaw_idle.ogg",
   "chainsaw_cut": "chainsaw_cut.ogg",
+  "help_shout": "real/help_shout.ogg",
   "zombie_groan": [
     "zombie/z01.wav",
     "zombie/z02.wav",
