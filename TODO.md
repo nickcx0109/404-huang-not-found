@@ -29,7 +29,6 @@
 - [~] **G131 貨梯整個範圍都能放燃料桶**（使用者 12/12 回報）：現在只有走廊上貨梯門口那個點（`lift` marker，半徑 1.6 m）才算「放進貨梯」；人走進貨梯裡面反而超出範圍，按 E 變成把桶子放在地上、不算數。改成門口加上整台貨梯裡面都算。起點：`web/js/game/fuel/FuelDepot.js`、`FuelField.fromLevel`、`web/levels/ch3.json` 的 `objective`。（進行中：@kyle614，分支 fix/lift-load-area）
 - [ ] **G125 隊友看到被撲倒的人也要躺著**：G123 只改了自己的視角；隊友眼中被撲倒的人還是站著（`RemotePlayerViews`、`LocalTeammateViews` 只有倒地才躺下）。起點：`web/js/play/RemotePlayerViews.js`、`web/js/play/LocalTeammateViews.js`、快照裡的 `pinned`。
 - [ ] **G126 被撲倒的 AI 隊友自己開槍打撲擊者**：G123 之後真人被撲倒可以開槍，AI 被撲倒還是什麼都不做（`PlayerBrain` 把 `pinned` 當倒地）。要不要讓 AI 也打身上的撲擊者，先決定再做。起點：`web/js/bots/PlayerBrain.js`、`web/js/bots/SessionSeatView.js`。
-- [~] **G133 多人模式左輪、霰彈槍裝彈途中開槍**（使用者 12/13 回報）：單機已能中斷逐發裝填直接開槍（`RoundByRoundWeapon.fire`），線上客戶端的 `FireCadence.tryFire` 卻在裝彈中一律擋下，`fire` 送不到 server。讓可中斷裝填的武器在已有子彈時照樣送出。起點：`web/js/net/FireCadence.js`、`ActionForwarder.js`、`RemoteLoadout.js`、`WeaponSpecs.js`。（進行中：@big0527，分支 fix/online-reload-interrupt）
 - [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
 - [~] **G113 友軍傷害**（使用者 12/12 要求）：玩家與 AI 隊友彼此的攻擊都會造成傷害（單人與線上一致）。（進行中：@nickcx0109，分支 feat/friendly-fire）
 - [~] **G114 倒地呼救**（使用者 12/12 要求）：倒地的人按左鍵喊 help，隊友依距離與左右聲道聽出方位。（進行中：@nickcx0109，分支 feat/downed-help）
@@ -84,6 +83,7 @@
 
 ## 已完成
 
+- G133 多人模式左輪、霰彈槍裝彈途中開槍：`Weapon.firesDuringReload`（`RoundByRoundWeapon` 為 true）經 `WeaponSpecs`／`RemoteLoadout` 帶到線上，`FireCadence` 在已有子彈時照送 `fire`，由 server 中斷裝彈再開槍。PR #187
 - B55 HTTP gzip 壓縮與條件快取：`StaticFiles` 依 `Accept-Encoding` 回 gzip 文字檔（`Vary`、記憶體快取一次）、全部檔案加 `ETag`／`Last-Modified` 並回 `304`，影片 `Range`、`HEAD`、`/health`、動態頁、`no-store` 開發伺服器不變。實測 web／art 文字檔 4.29 MB → 1.27 MB，回訪 1,240 個檔案全部 `304`。PR #183
 - G132 音效預設 60%：`SETTINGS_DEFAULTS.effectsVolume` 從 1 改成 0.6，主音量和音樂維持 100%，是使用者搭配 G129 的音樂音量試出來的比例；已經存過設定的玩家不受影響。PR #182
 - B51 進章節後還在放主選單曲：`RunStart#menuMusic`（主選單 true，`ChapterStart`／`RetryStart` false）傳到 `installGameplay` 的 `menuInLobby`，選章、開場後、換樓層、重新開始時，畫面一出現就放關卡曲，不再等第一次點擊。瀏覽器實測重新開始後放 stage-1；從選單經開場進章節那條路沒有在瀏覽器走完。PR #181

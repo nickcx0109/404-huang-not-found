@@ -69,6 +69,7 @@ class HeldWeapon {
     this.usesAmmo = spec.usesAmmo;
     this.magazine = spec.magazine;
     this.reloadSeconds = spec.reloadSeconds;
+    this.firesDuringReload = spec.firesDuringReload === true;
     this.scopeZoom = spec.scopeZoom ?? null;
     this.adsZoom = spec.adsZoom ?? null;
     this.reloadEndsAt = null;
