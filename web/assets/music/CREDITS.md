@@ -24,4 +24,4 @@
 
 **王出場**：`tracks.json` 的 `boss` 是最終王出現（敵人清單裡出現活著的 `boss`，見 `BossSighting`）之後播的曲子，取代該關原本的曲子，一直播到這一輪結束；重來就回到關卡曲。
 
-**換歌**：下載新曲後跑 `node tools/audio/make_music.mjs --one <檔案> <新名稱.ogg>`（頭尾有靜音就加 `--trim`），把 `tracks.json` 裡對應那一行改成新檔名，再把來源和授權補進上表。只能用 CC0 或 CC-BY 4.0（CC-BY 要在上表寫署名文字），不能用 NC／ND、Pixabay、YouTube Audio Library 或 AI 生成的曲子。
+**換歌**：下載新曲後跑 `node tools/audio/make_music.mjs --one <檔案> <新名稱.ogg>`（頭尾有靜音就加 `--trim`），把 `tracks.json` 裡對應那一行改成新檔名，再把來源和授權補進上表。可以用 CC0、CC-BY 4.0（要在上表寫署名文字）或 Pixabay Content License（2026-12-12 使用者決定放寬，原本不收 Pixabay）；不能用 NC／ND、YouTube Audio Library 或 AI 生成的曲子。
