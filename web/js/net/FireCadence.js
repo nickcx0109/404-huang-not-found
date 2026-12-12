@@ -26,11 +26,15 @@ export class FireCadence {
   /**
    * Whether a shot goes out now; records it when it does.
    * @param {number} now
-   * @param {{cooldownSeconds: number, usesAmmo: boolean}} weapon
+   * @param {{cooldownSeconds: number, usesAmmo: boolean, firesDuringReload?: boolean}} weapon
    * @param {{ammo?: number|null, reloading?: boolean}} [state]  the server's last word on the weapon in hand
+   *
+   * A reload blocks the shot, except for a gun loaded one round at a time (`firesDuringReload`)
+   * with a round already in: the server stops that reload and fires, so the shot goes out.
    */
   tryFire(now, weapon, { ammo = null, reloading = false } = {}) {
-    if (!weapon || reloading || now + 1e-9 < this.nextAt) return false;
+    if (!weapon || now + 1e-9 < this.nextAt) return false;
+    if (reloading && !(weapon.firesDuringReload === true && weapon.usesAmmo && ammo !== null)) return false;
     if (weapon.usesAmmo && ammo !== null && this.predictedAmmo(ammo, now) <= 0) return false;
     this.nextAt = now + this.interval(weapon.cooldownSeconds);
     this.pending.push(now);
