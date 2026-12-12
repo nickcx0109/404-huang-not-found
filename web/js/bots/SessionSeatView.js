@@ -47,7 +47,7 @@ export class SessionSeatView {
       x: pose.x, y: pose.y ?? 0, z: pose.z, yaw: pose.yaw ?? 0, pitch: pose.pitch ?? 0,
       health: player?.damageable.health ?? 0, maxHealth: player?.damageable.maxHealth ?? 100,
       radius: player?.body?.radius ?? 0,
-      alive: Boolean(player?.damageable.alive), downed: Boolean(player?.downed),
+      alive: Boolean(player?.damageable.alive), downed: Boolean(player?.downed), pinned: Boolean(player?.pinned),
       stamina: this.seat.stamina.ratio, canSprint: this.seat.stamina.canSprint,
     });
   }

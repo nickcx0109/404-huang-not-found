@@ -34,6 +34,8 @@ import { StaminaCues } from '../player/StaminaCues.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
 import { DownedCamera } from '../player/DownedCamera.js';
+import { LyingLook } from '../player/LyingLook.js';
+import { shownLook } from '../player/ShownLook.js';
 import { DownedHolster } from '../views/weapons/DownedHolster.js';
 import { SurvivalHud } from '../ui/hud/SurvivalHud.js';
 import { SnapshotStatus } from '../ui/hud/SnapshotStatus.js';
@@ -164,7 +166,7 @@ export class OnlineMode extends GameMode {
     });
     this.swingHits = new OnlineSwingHits(events, id);
     const aim = new AimState({ events, ownerId: id, loadout: this.loadout,
-      canAct: () => this.view.canAct, aimMode: () => app.settings?.get('aimMode') });
+      canAct: () => this.view.canUseWeapon(this.loadout.current?.spec), aimMode: () => app.settings?.get('aimMode') });
     this.forwarder = new ActionForwarder({ events, client, ownerId: id, loadout: this.loadout, cadence: this.cadence,
       view: this.view, now, beforeAction: () => this._sendPose(true),
       onSwitch: () => { if (aim.aimedWeapon) aim.cancel(); } });
@@ -220,7 +222,9 @@ export class OnlineMode extends GameMode {
     this.staminaCues = new StaminaCues(player, events, id);
     // Down (or dead) as the server says, our own view lies on the floor looking up at the ceiling (G82).
     const downed = () => { const me = this.view.local; return Boolean(me && (me.downed || !me.alive)); };
-    this.downedCamera = new DownedCamera(player, downed);
+    // Held to the ground by a Pouncer it lies the same way, but the mouse may turn all the way round to it.
+    const lying = new LyingLook({ downed, pinned: () => Boolean(this.view.local?.pinned) });
+    this.downedCamera = new DownedCamera(player, () => lying.lying, undefined, () => lying.range);
     // ... and the weapon in hand sinks out of view, coming back up after a revive (G89).
     this.downedHolster = new DownedHolster(() => app.overlay, downed);
 
@@ -568,7 +572,9 @@ export class OnlineMode extends GameMode {
   _sendPose(force) {
     if (!this.reconciler.placed) return;
     const player = this.app.player;
-    const pose = { x: player.x, y: player.y, z: player.z, yaw: player.yaw, pitch: player.pitch, sprint: player.sprinting };
+    // Lying down, the crosshair is where the shown view looks, so the server aims the shot that way too.
+    const look = shownLook(player);
+    const pose = { x: player.x, y: player.y, z: player.z, yaw: look.yaw, pitch: look.pitch, sprint: player.sprinting };
     const sent = force ? this.client.sendInput(pose) : this.inputs.update(pose);
     if (sent) this.reconciler.record(this.client.inputSeq, pose);
   }

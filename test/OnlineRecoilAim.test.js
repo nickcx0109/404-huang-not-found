@@ -11,6 +11,10 @@ import { NetEventTranslator } from '../web/js/net/NetEventTranslator.js';
 import { roundAngle } from '../web/js/net/protocol.js';
 import { RecoilKick } from '../web/js/player/RecoilKick.js';
 import { RemoteController } from '../web/js/seat/RemoteController.js';
+import { DownedView } from '../web/js/player/DownedView.js';
+import { PLAYER_BODY } from '../web/js/player/PlayerBody.js';
+import { clampPlayerPitch } from '../web/js/player/PlayerPitch.js';
+import { writeAimDirection } from '../web/js/player/AimDirection.js';
 
 const room = { t: 'room', code: 'AB2C', you: 'p2', level: 'ch2', state: 'lobby',
   players: [{ id: 'p1', name: 'Ann' }, { id: 'p2', name: 'Bo' }] };
@@ -62,4 +66,63 @@ test('online, the server aims from the pose before this shot and after previous 
   aim.yaw -= 2 * kickedAim.yaw;
   assert.equal(forwarder.fire(), true);
   assert.deepEqual(shots[2], shots[0], 'correcting pitch and yaw restores the original ray');
+});
+
+function pinnedSetup(weaponId = 'pistol') {
+  const events = new EventBus();
+  const view = new NetworkedSession({ you: 'p2', room });
+  const specs = WeaponSpecs.standard();
+  const slots = [{ id: null, count: null, charge: null }, { id: weaponId, count: null, charge: null }, { id: 'bat', count: null, charge: null }];
+  view.applySnapshot({ t: 'snapshot', tick: 100, time: 100, ack: 3, state: 'playing', wave: 1, kills: 0, players: [
+    { id: 'p2', x: 1, y: 0, z: 2, yaw: 0, pitch: 0, health: 100, downed: false, alive: true, pinned: true, weapon: weaponId, ammo: 12,
+      reserve: null, maxHealth: 100, magazine: 12, reloading: false, slots, slot: 1, healing: false, offer: null, action: null }],
+    enemies: [], pickups: [] });
+  const loadout = new RemoteLoadout(specs);
+  loadout.apply(view.local, 0);
+  const sent = [];
+  const forwarder = new ActionForwarder({ events, client: { action: kind => (sent.push(kind), true) }, ownerId: 'p2', loadout,
+    cadence: new FireCadence(), view, now: () => 0 });
+  return { events, sent, forwarder };
+}
+
+test('online, a pinned player still sends fire, reload and switch but not pickup or board', t => {
+  const { events, sent, forwarder } = pinnedSetup();
+  t.after(() => forwarder.dispose());
+  assert.equal(forwarder.fire(), true);
+  for (const name of ['RELOAD_REQUESTED', 'SECONDARY_REQUESTED']) events.emit(EVENTS[name], { ownerId: 'p2' });
+  events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: 2 });
+  events.emit(EVENTS.CYCLE_REQUESTED, { ownerId: 'p2', step: 1 });
+  events.emit(EVENTS.PICKUP_REQUESTED, { ownerId: 'p2' });
+  events.emit(EVENTS.OBJECTIVE_REQUESTED, { ownerId: 'p2' });
+  assert.deepEqual(sent, ['fire', 'reload', 'secondary', 'switch', 'cycle']);
+});
+
+test('online, a pinned player holding a grenade sends no fire, but can switch away', t => {
+  const { events, sent, forwarder } = pinnedSetup('grenade');
+  t.after(() => forwarder.dispose());
+  assert.equal(forwarder.fire(), false);
+  events.emit(EVENTS.SECONDARY_REQUESTED, { ownerId: 'p2' });
+  assert.deepEqual(sent, []);
+  events.emit(EVENTS.SWITCH_REQUESTED, { ownerId: 'p2', index: 2 });
+  assert.deepEqual(sent, ['switch']);
+});
+
+test('online and single player agree: the server aims along the shown look from the lying eye', () => {
+  const view = new DownedView();
+  const look = { pitch: 0.1, yaw: 0.5 };
+  for (let t = 0; t < 1; t += 0.05) view.update(0.05, true, look);
+  look.pitch = 0.1 + 0.2;
+  const shown = view.shownLook(look);
+  const foot = { x: 3, y: 0, z: -1 };
+  const remote = new RemoteController(foot);
+  remote.pitch = clampPlayerPitch(shown.pitch);
+  remote.yaw = shown.yaw;
+  const online = { origin: {}, direction: {} };
+  remote.aimInto(online, PLAYER_BODY.lyingEyeHeight);
+  const single = { origin: { x: foot.x, y: PLAYER_BODY.eyeHeight - view.pose(look).drop, z: foot.z }, direction: {} };
+  writeAimDirection(single.direction, shown.yaw, shown.pitch);
+  for (const axis of ['x', 'y', 'z']) {
+    assert.ok(Math.abs(online.origin[axis] - single.origin[axis]) < 1e-6, 'origin ' + axis);
+    assert.ok(Math.abs(online.direction[axis] - single.direction[axis]) < 1e-6, 'direction ' + axis);
+  }
 });

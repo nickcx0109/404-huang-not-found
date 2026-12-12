@@ -1,6 +1,7 @@
 /**
  * A status effect on a player: held to the ground by a zombie (the Pouncer). While it lasts the player cannot
- * walk, shoot or use anything (GameSession.isRooted and canUse); it ends when the holder lets go, when the holder
+ * walk, pick up, revive or interact (GameSession.isRooted and canAct); the gun or blade in hand still works
+ * (canUseWeapon), carried items do not; it ends when the holder lets go, when the holder
  * dies or leaves the field, when the player is downed (CombatPlayer.clearEffects), or by itself after
  * `seconds`, so a lone player never stays stuck. Pure data and numbers, no DOM.
  */

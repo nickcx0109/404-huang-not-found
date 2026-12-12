@@ -1,6 +1,19 @@
 import { EVENTS } from '../game/events.js';
 
 /**
+ * Who may be asked, per kind of action: weapon actions follow canUseWeapon / canHandleWeapons (a pinned player keeps
+ * them), a revive is always sent (the server judges it), everything else touches the world (canAct).
+ */
+const RULES = Object.freeze({
+  reload: (view, spec) => view.canUseWeapon(spec),
+  secondary: (view, spec) => view.canUseWeapon(spec),
+  switch: view => view.canHandleWeapons,
+  cycle: view => view.canHandleWeapons,
+  revive: () => true,
+});
+const TOUCHES_WORLD = view => view.canAct;
+
+/**
  * Online, the player's requests (PlayerCombat emits *_REQUESTED on the bus, as in single
  * player) become `action` messages instead of reaching a local GameSession.
  *
@@ -59,7 +72,7 @@ export class ActionForwarder {
   /** One trigger pull, or one more shot of a held automatic weapon. */
   fire(aiming = false) {
     const weapon = this.loadout.current;
-    if (!weapon || !this.view.canAct) return false;
+    if (!weapon || !this.view.canUseWeapon(weapon.spec)) return false;
     // The server decides whether a new wind-up is allowed, including after a cancellation.
     if (weapon.windupSeconds > 0) return this._send('fire');
     const now = this.now();
@@ -90,7 +103,7 @@ export class ActionForwarder {
   }
 
   _send(kind, extra) {
-    if (kind !== 'revive' && !this.view.canAct) return false;
+    if (!(RULES[kind] ?? TOUCHES_WORLD)(this.view, this.loadout.current?.spec)) return false;
     this.beforeAction(kind);
     return this.client.action(kind, extra);
   }

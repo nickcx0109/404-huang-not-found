@@ -26,8 +26,10 @@
   - 素材：分鏡在 `docs/story/cutscenes/storyboard/ch2/`（c2_01–c2_04、c2_06–c2_09，缺 c2_05、c2_10–c2_13），每鏡的內容和秒數在 `docs/story/cutscenes/script.md`「過場 2」，最後一鏡的字幕是「第二章　堅守陣地」。分鏡是 1672×941 的 PNG，一張約 3 MB，要轉成 webp 放進 `web/assets/cutscenes/`，參考 `c1_city.webp` 的 `image` 鏡頭寫法。
   - 怎麼接：腳本存成 `web/assets/cutscenes/<名字>.json`，在 `web/js/level/chapters.js` 第二章的 `opening` 寫那個名字，G37 的 `ChapterAdvance` 換章時就會先播。建議改用 `cutscenes/playCutscene.js` 直接在第一章頁面播（玩家剛按過鍵，聲音放得出來），播完再換頁，不要跳到 `cutscene.html`。
 - 12/7 實測回饋（使用者自己玩過後提出）：
-- [~] **G123 被撲倒時臉朝天、還能開槍**（使用者 12/12 要求）：被撲擊者撲倒時，自己的視角要跟倒地／死掉一樣躺在地上臉朝天（現在還是站著的視角）；而且被壓著的時候要能開槍（現在 `GameSession.canAct` 把被撲倒的人所有動作都擋掉），還是不能走動。單機和線上要一樣，線上要注意伺服器算子彈方向用的俯仰角要跟畫面上看到的一致。起點：`web/js/player/DownedCamera.js`、`DownedView.js`、`web/js/play/installGameplay.js`、`web/js/play/OnlineMode.js`（誰算倒地）、`web/js/game/GameSession.js` 的 `canAct`／`isRooted`、`web/js/player/PinnedState.js`。（進行中：@kyle614，分支 feat/pinned-view-and-fire）
 - [~] **G124 結算畫面的個人評級**（使用者 12/12 要求）：遊戲結束或過關的結算畫面，每個人旁邊顯示 S／A／B／C／D。滿分 100：擊殺（和隊伍平均比）30、槍的命中率 20、生存（倒地次數）25、團隊（救人、誤傷隊友扣分）15、過關 10；S ≥ 90、A ≥ 75、B ≥ 60、C ≥ 45。單機、AI 隊友、線上都算。（進行中：@kyle614，分支 feat/result-grade）
+- [~] **G127 第三章上到二樓後不能再下一樓**（使用者 12/12 要求）：二樓樓梯口的 `to_ch3` 出口一踩到就整頁重新載入回一樓，很卡；燃料在一樓就要送滿才上得來（G105），回去沒有用。把它改成只是「從一樓上來的落腳點」，不再是出口。起點：`web/levels/ch3_2f.json`、`web/js/level/LevelFlow.js` 的 `arriveFrom`、`server/game/RoomLevelFlow.js`。（進行中：@kyle614，分支 feat/ch3-no-way-down）
+- [ ] **G125 隊友看到被撲倒的人也要躺著**：G123 只改了自己的視角；隊友眼中被撲倒的人還是站著（`RemotePlayerViews`、`LocalTeammateViews` 只有倒地才躺下）。起點：`web/js/play/RemotePlayerViews.js`、`web/js/play/LocalTeammateViews.js`、快照裡的 `pinned`。
+- [ ] **G126 被撲倒的 AI 隊友自己開槍打撲擊者**：G123 之後真人被撲倒可以開槍，AI 被撲倒還是什麼都不做（`PlayerBrain` 把 `pinned` 當倒地）。要不要讓 AI 也打身上的撲擊者，先決定再做。起點：`web/js/bots/PlayerBrain.js`、`web/js/bots/SessionSeatView.js`。
 - [~] **G112 球棒蓄力揮擊**（使用者 12/12 要求）：球棒揮一棒前要蓄力一陣子，揮出時能擊退面前一小群怪。（進行中：@nickcx0109，分支 feat/bat-charge）
 - [~] **G113 友軍傷害**（使用者 12/12 要求）：玩家與 AI 隊友彼此的攻擊都會造成傷害（單人與線上一致）。（進行中：@nickcx0109，分支 feat/friendly-fire）
 - [~] **G114 倒地呼救**（使用者 12/12 要求）：倒地的人按左鍵喊 help，隊友依距離與左右聲道聽出方位。（進行中：@nickcx0109，分支 feat/downed-help）
@@ -69,7 +71,7 @@
 - [~] **C9 過場字幕中文化與長按跳過**（使用者 12/11 要求）：所有過場的英文字幕改中文、第一章標題改「第一章　逃離森林」；跳過改成長按空白鍵 2 秒蓄力、提示做得不顯眼（取代 Esc 和跳過鈕）；角色講話的字幕寫成「名字：台詞」。（進行中：@nickcx0109，分支 feat/cutscene-zh-hold-skip）
 - [ ] **C3 過場接上遊戲流程**：第一次開始遊戲先播開場（整合 v2 語音／新聞／終端機，壓在 30～40 秒內，取代目前 65 秒無聲英文字幕版）；章節之間先用精簡標題／任務卡銜接，不強求全 5 章 AI 影片。起點：`web/assets/cutscenes/opening.json`、`web/js/level/chapters.js`。
 - [ ] **C8d 結局過場換成 AI 短片**：同 C8a，`ending.json` 8 鏡；先確認 `storyboard/ch5` 是不是最終版分鏡。
-- [ ] **G109 換遊戲背景音樂**（使用者 12/9 回報：現在的 BGM 很難聽）：現在四首在 `web/assets/music/`（主選單 Tragic ambient、第一章 Zombies march、第二章 EmptyCity、第三章 Bio-Hazard）。使用者記得之前有找到不錯的曲子，但 repo 和 CREDITS 裡只有這四首的紀錄，**先問使用者是哪幾首、在哪裡找到的**，再照 `web/assets/music/CREDITS.md` 的規則換：只能用 CC0 或 CC-BY 4.0（不能用 NC／ND、Pixabay、YouTube Audio Library、AI 生成），`node tools/audio/make_music.mjs --one` 轉檔、改 `tracks.json` 一行、補來源。每章找 2～3 首候選給使用者試聽再決定。
+- [ ] **G127 補上關卡配樂的來源與授權**（G109 留下的）：`web/assets/music/` 的 `stage-1/2/3.ogg`、`stage-boss.ogg` 是使用者 12/12 直接給的 mp3，曲名、作者、授權都還不知道。問使用者在哪裡下載的，到原始頁面確認是 CC0 或 CC-BY 4.0（不能是 NC／ND、Pixabay、YouTube Audio Library、AI 生成），補進 `web/assets/music/CREDITS.md` 的表格；不符合就換曲。
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 
@@ -78,6 +80,8 @@
 
 ## 已完成
 
+- G109 換遊戲背景音樂＋王出場音樂：第一、二、三章改放使用者給的 Stage_1／2／3，最終王出現後換 Stage_boss（`tracks.json` 新增 `boss`、`MusicDirector` 的 `boss` 狀態、新類別 `BossSighting` 從敵人清單看出王來了，單機和線上共用）；舊的三首關卡曲移除。瀏覽器實測 ch1、頂樓與生出王後換曲；沒有用耳朵聽、沒有實際開線上房間。來源待補（G127）。PR #177
+- G123 被撲倒時臉朝天、還能開槍：被撲擊者撲倒時自己的視角跟倒地一樣躺下臉朝天（`LyingLook` 決定躺不躺和能轉多遠，被撲倒時左右可轉一整圈，因為撲擊者可能壓在背後）；被壓著時可以用槍和近戰武器（開火、換彈、開鏡、切換；`GameSession.canUseWeapon`／`canHandleWeapons`），不能走動、撿東西、救人、用投擲物和補品（`Weapon.usableWhilePinned`）。順便修掉躺著時子彈方向跟畫面對不上：單機和線上都用畫面上的角度（`shownLook`），伺服器從躺著的眼睛高度發射（`CombatPlayer.eyeHeight`）。單機在瀏覽器實測過；線上只有單元測試。直接合進 main
 - G120 換章時倒下的人等於被救起來：過關時倒地或死掉的人到下一章不再是滿血、東西全部重來，而是帶著原本的武器和子彈、以 `REVIVE_HEALTH`（40，和被救起來共用）站起來；站著的人維持原本血量（`TeamCarry.chapterArrival`）。線上和單機（玩家、AI 隊友）同一條規則；同一章裡換樓層不變。沒有在瀏覽器實際打完一章驗證。PR #172
 - G121 線上每一關開始不再有「遊戲開始」畫面：選完角色後的第一關、換層、換章都直接看到關卡，第一次按鍵或點擊（不含 Esc）就鎖滑鼠開打（`OnlineEntry`），左上角顯示目標；組隊、選角、結算、暫停選單不變。和 `feat/downed-help`（含 C3b）在 `OnlineMode._stateChanged` 同一行會衝突，解法寫在 PR 說明。PR #173
 - B49 快速甩滑鼠時視角不轉：G119 的 `MouseSpikeFilter` 一旦丟了一筆，後面超過 240 的移動全部跟著丟（模擬：快甩只轉 4%、左右晃 0%、中間卡一下 34%、30 fps 2%）。改成只丟單獨一筆的暴衝：不超過最近 150 ms 已接受移動的 3 倍就接受，從靜止突然跳大的第一筆先扣住、下一筆同方向就補回（`released`）；四個情境都回到 100%。另外重連換到別的座位時不再放掉滑鼠（`OnlineHost._play` 的 `keepMouse`），`?debug=1` 的記錄多一行 `lockrefused` 寫出瀏覽器拒絕鎖定的原因。瀏覽器用假的 mousemove 驗過視角；沒有用真的滑鼠和真的 Chrome 鎖定測過，游標為什麼會跑出來仍無定論。PR #175

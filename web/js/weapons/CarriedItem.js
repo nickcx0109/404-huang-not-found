@@ -20,6 +20,11 @@ export class CarriedItem extends Weapon {
     this.maxCount = maxCount;
   }
 
+  /** Throwables, bandages and barrels need the player sat up: they cannot be used pinned to the ground. */
+  get usableWhilePinned() {
+    return false;
+  }
+
   get usesAmmo() {
     return false;
   }

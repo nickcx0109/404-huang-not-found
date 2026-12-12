@@ -13,22 +13,30 @@ export class DownedCamera {
    *   _syncCamera(): void}} controller  the PlayerController
    * @param {() => boolean} isDowned  whether the local player is down (or dead) now
    * @param {DownedView} [view]
+   * @param {() => ({yawRange: number, pitchRange: number}|null)} [lookRange]  how far the mouse may turn the lying view
+   *   (degrees; see LyingLook); null = the view's own default
    */
-  constructor(controller, isDowned, view = new DownedView({ eyeHeight: controller.options.eyeHeight })) {
+  constructor(controller, isDowned, view = new DownedView({ eyeHeight: controller.options.eyeHeight }), lookRange = () => null) {
     this.controller = controller;
     this.isDowned = isDowned;
     this.view = view;
+    this.lookRange = lookRange;
     controller.viewPose = this;
   }
 
   update(dt) {
     const wasActive = this.view.active;
-    this.view.update(dt, this.isDowned(), this.controller);
+    this.view.update(dt, this.isDowned(), this.controller, this.lookRange());
     if (wasActive || this.view.active) this.controller._syncCamera();
   }
 
   limitLook(look) {
     this.view.limitLook(look);
+  }
+
+  /** Where the crosshair points ({yaw, pitch}, radians) for the controller's look: the shown view's, not the controller's own. */
+  shownLook(look) {
+    return this.view.shownLook(look);
   }
 
   /** Called by the controller right after it set the standing view on the camera. */

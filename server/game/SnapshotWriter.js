@@ -120,7 +120,7 @@ export class SnapshotWriter {
       speed: coord(player.controller.speedMultiplier ?? 1),
     };
     const windupLeft = weapon?.windupSecondsLeft?.(session.context.time);
-    if (windupLeft != null && session.canAct(player)) record.windupLeft = angle(windupLeft);
+    if (windupLeft != null && session.canUseWeapon(player)) record.windupLeft = angle(windupLeft);
     // Only while a zombie holds them down, like an enemy's `fusing`: the HUD line and the blocked weapons follow it.
     if (player.pinned) record.pinned = true;
     // An AI seat's order (G79) once anyone gave one: 'hold' or 'follow', the label SquadOrderLine reads.

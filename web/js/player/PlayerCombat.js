@@ -1,5 +1,6 @@
 import { EVENTS } from '../game/events.js';
 import { writeAimDirection } from './AimDirection.js';
+import { shownLook } from './ShownLook.js';
 import { WeaponTrigger } from '../weapons/WeaponTrigger.js';
 import { RecoilKick } from './RecoilKick.js';
 import { DownedHelpInput } from './DownedHelpInput.js';
@@ -116,7 +117,8 @@ export class PlayerCombat {
     aim.origin.x = position.x;
     aim.origin.y = position.y;
     aim.origin.z = position.z;
-    writeAimDirection(aim.direction, this.controller.yaw, this.controller.pitch);
+    const look = shownLook(this.controller);
+    writeAimDirection(aim.direction, look.yaw, look.pitch);
   }
 
   update(dt = 0) {

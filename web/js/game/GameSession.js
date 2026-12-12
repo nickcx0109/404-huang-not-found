@@ -60,7 +60,7 @@ export class GameSession {
       ctx.events.on(EVENTS.HELP_REQUESTED, ({ ownerId }) => downedHelp.request(ownerId)),
       ctx.events.on(EVENTS.FIRE_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (!this.canAct(player)) return;
+        if (!this.canUseWeapon(player)) return;
         const weapon = player.weapons.current;
         if (!weapon) return;
         const aiming = request.aiming === true && weapon.adsZoom > 0 && !weapon.reloading && !player.downed;
@@ -68,19 +68,19 @@ export class GameSession {
       }),
       ctx.events.on(EVENTS.RELOAD_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canAct(player)) player.weapons.current?.reload(ctx);
+        if (this.canUseWeapon(player)) player.weapons.current?.reload(ctx);
       }),
       ctx.events.on(EVENTS.SECONDARY_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canAct(player)) player.weapons.current?.secondary(ctx);
+        if (this.canUseWeapon(player)) player.weapons.current?.secondary(ctx);
       }),
       ctx.events.on(EVENTS.SWITCH_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canAct(player)) player.weapons.switchTo(request.index);
+        if (this.canHandleWeapons(player)) player.weapons.switchTo(request.index);
       }),
       ctx.events.on(EVENTS.CYCLE_REQUESTED, request => {
         const player = this.playerById(request.ownerId);
-        if (this.canAct(player)) player.weapons.cycle?.(request.step);
+        if (this.canHandleWeapons(player)) player.weapons.cycle?.(request.step);
       }),
       ctx.events.on(EVENTS.PICKUP_REQUESTED, request => this.pickUp(request.ownerId)),
       ctx.events.on(EVENTS.OBJECTIVE_REQUESTED, request => {
@@ -134,9 +134,22 @@ export class GameSession {
     return Boolean(player && (player.downed || player.pinned || !player.damageable.alive || player.weapons.current?.holdsOwnerStill));
   }
 
-  /** Whether this player may use what they hold now: the game runs, and they are alive and not pinned down. */
+  /** Whether this player may do things that touch the world (pick up, revive, interact): alive, the game runs, not pinned down. */
   canAct(player) {
-    return this.canMove && Boolean(player?.damageable.alive) && !player.pinned;
+    return this.canHandleWeapons(player) && !player.pinned;
+  }
+
+  /** Whether this player may switch or cycle their weapons: the game runs and they are alive (a pin does not stop it). */
+  canHandleWeapons(player) {
+    return this.canMove && Boolean(player?.damageable.alive);
+  }
+
+  /**
+   * Whether this player may use `weapon` (what they hold by default): they handle weapons and, pinned
+   * to the ground, the weapon is one that works lying down (not a carried item).
+   */
+  canUseWeapon(player, weapon = player?.weapons.current) {
+    return this.canHandleWeapons(player) && (!player.pinned || weapon?.usableWhilePinned !== false);
   }
 
   playerById(id) {

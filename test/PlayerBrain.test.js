@@ -32,7 +32,7 @@ class FakeView {
   }
 
   self() {
-    return { ...this.pose, health: this.health, maxHealth: 100, alive: true, downed: false, stamina: 1, canSprint: true };
+    return { ...this.pose, health: this.health, maxHealth: 100, alive: true, downed: false, pinned: this.pinned === true, stamina: 1, canSprint: true };
   }
 
   items() {
@@ -100,6 +100,23 @@ test('PlayerBrain takes out a bandage at low health when nothing is close', () =
   assert.equal(brain.behaviour.name, 'heal');
   assert.equal(command.switchTo, SLOT.healing);
   assert.equal(command.moving, false, 'stands still to heal');
+});
+
+test('a pinned PlayerBrain waits as a downed one does, and fights again once let go', () => {
+  const { brain, view } = brainAndView();
+  view.enemies = [zombie(0, -6)];
+  view.pinned = true;
+  for (const seconds of [0.5, 1, 1]) {
+    const command = run(brain, view, seconds);
+    assert.equal(command.fire, false);
+    assert.equal(command.forward, false);
+    assert.equal(command.moving, false);
+  }
+  view.pinned = false;
+  let fired = false;
+  for (let i = 0; i < 90; i++) fired = run(brain, view, 1 / 30).fire || fired;
+  assert.equal(brain.behaviour.name, 'engage');
+  assert.ok(fired, 'engages as usual');
 });
 
 test('PlayerBrain does not heal with a zombie in its face: it fights first', () => {

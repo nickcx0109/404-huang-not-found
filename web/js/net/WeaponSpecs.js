@@ -37,6 +37,7 @@ export class WeaponSpecs {
       scopeZoom: weapon.scopeZoom,
       adsZoom: weapon.adsZoom,
       predicted: !windupSeconds && !(weapon instanceof CarriedItem),
+      usableWhilePinned: weapon.usableWhilePinned !== false,
     }));
     return this;
   }
@@ -44,6 +45,6 @@ export class WeaponSpecs {
   /** The spec for `id`; an unknown id gets a cautious one (not predicted, not automatic). */
   get(id) {
     return this.specs.get(id) ?? Object.freeze({ id, slot: null, automatic: false, cooldownSeconds: 0.25,
-      usesAmmo: false, magazine: 0, reloadSeconds: 1, scopeZoom: null, adsZoom: null, predicted: false });
+      usesAmmo: false, magazine: 0, reloadSeconds: 1, scopeZoom: null, adsZoom: null, predicted: false, usableWhilePinned: false });
   }
 }

@@ -5,6 +5,7 @@
  *     "menu": "menu.ogg",                       the main menu (and the online team room)
  *     "levels": { "ch1": "forest.ogg", ... },   one file per level name
  *     "fallback": "city.ogg",                   levels not in the list (test, mood); optional
+ *     "boss": "boss.ogg",                       once the final boss has come up, in place of the level's; optional
  *     "volume": { "menu.ogg": 0.7 },            per file, 0 to 1 (default 1); optional
  *     "fadeSeconds": 2                          length of a fade or cross-fade; optional
  *   }
@@ -13,10 +14,11 @@
  * A track is `{ src, volume }`; `src` also names it, so two slots that share a file share the music.
  */
 export class MusicPlaylist {
-  constructor({ menu = null, levels = {}, fallback = null, volume = {}, fadeSeconds = 2 } = {}) {
+  constructor({ menu = null, levels = {}, fallback = null, boss = null, volume = {}, fadeSeconds = 2 } = {}) {
     this.menu = menu;
     this.levels = new Map(Object.entries(levels));
     this.fallback = fallback;
+    this.boss = boss;
     this.volumes = new Map(Object.entries(volume));
     this.fadeSeconds = fadeSeconds;
   }
@@ -43,12 +45,13 @@ export class MusicPlaylist {
     }
     const fadeSeconds = json.fadeSeconds ?? 2;
     if (!Number.isFinite(fadeSeconds) || fadeSeconds < 0) fail('fadeSeconds must be 0 or more');
-    return new MusicPlaylist({ menu: file(json.menu, 'menu'), levels, fallback: file(json.fallback, 'fallback'), volume, fadeSeconds });
+    return new MusicPlaylist({ menu: file(json.menu, 'menu'), levels, fallback: file(json.fallback, 'fallback'),
+      boss: file(json.boss, 'boss'), volume, fadeSeconds });
   }
 
   /** Every file the playlist names, once each. */
   get files() {
-    return [...new Set([this.menu, ...this.levels.values(), this.fallback].filter(Boolean))];
+    return [...new Set([this.menu, ...this.levels.values(), this.fallback, this.boss].filter(Boolean))];
   }
 
   menuTrack() {
@@ -57,6 +60,11 @@ export class MusicPlaylist {
 
   levelTrack(name) {
     return this.#track(this.levels.get(name) ?? this.fallback);
+  }
+
+  /** The boss fight's track, or null when tracks.json has none (the level's track keeps playing). */
+  bossTrack() {
+    return this.#track(this.boss);
   }
 
   #track(src) {
