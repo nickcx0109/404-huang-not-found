@@ -36,7 +36,6 @@
 - [~] **G117 後座力要自己壓槍**（使用者 12/12 要求）：開槍後準心停在被後座力推開的位置，不自動回正，玩家要自己壓槍。（進行中：@nickcx0109，分支 feat/manual-recoil）
 - [~] **G118 步槍、衝鋒槍、手槍開鏡瞄具**（使用者 12/12 要求）：右鍵把槍舉到畫面中央用瞄具瞄準，只小幅拉近，不改傷害。彈道偏差：步槍、衝鋒槍、手槍第一發不開鏡較散、開鏡較準（15 m 最大偏差約 18/9、40/25、12/5 公分），多人由伺服器依開鏡狀態判定。（進行中：@nickcx0109，分支 feat/gun-sights）
 - [~] **G119 視角突然甩動與上下限**（使用者 12/12 要求）：回溯或卡頓時視角會突然朝天朝地而迷失方向：限制仰俯角、擋掉滑鼠瞬間暴衝。（進行中：@nickcx0109，分支 fix/view-jump）
-- [~] **G134 結算畫面多項數據（個人／全隊明細，多人同步）**（使用者 12/13 要求）：結算畫面加個人與全隊明細比較表（擊殺、命中率、救起、倒地、受隊友傷害、誤擊隊友次數），單機累計跨關、線上由 server 在結算快照送出；舊資料、舊 server 顯示「—」。只做顯示，不改 `Grade`／計分；G130 的原生誤擊次數與扣分仍由 @kyle614 負責，若加入 `friendlyHits` 這裡會自動優先採用，不重複計數（`FriendlyHitTally` 只是可拆卸的展示用 Observer）。（進行中：@nickcx0109，分支 feat/vfx-online-playtest）
 
 ## 介面與流程
 
@@ -84,6 +83,7 @@
 
 ## 已完成
 
+- G134 結算畫面多項數據：結算畫面在每人一欄下多一張比較表（分數、命中率、命中／射擊、對隊友傷害、誤擊隊友次數、救起），全隊欄標明算法（分數平均、命中率＝總命中÷總射擊、其餘合計）；沒有資料或沒開過槍顯示「—」，不由傷害推算。新類別 `FriendlyHitTally`（顯示用 Observer：同一人 1 秒內連續打同一隊友算一次，火焰不灌水，跨關累計，舊資料為未知）在評級之後才加進結算列，不改 `Grade`／計分；若 G130 加入原生 `friendlyHits` 會自動優先採用。`ResultDetails`（純邏輯模型）、`ResultScreen` 的表格與捲動版面（兩顆按鈕固定在底部）、server `SnapshotWriter.stats` 與 `SnapshotStatus` 同步。測試 2,860 項通過；兩個真實 WebSocket 客戶端驗過傳遞；第二章無 `play=1` 九張 7 same／2 noise／0 DIFF。**沒驗到**：線上實機真人對局的數字。方向鍵維持原本的「在按鈕間移動」，捲動用 PageUp／PageDown／Home／End／滾輪／觸控
 - S20 特效與主角模型精修（vfx-lab 移植）：燃燒彈火場、手榴彈、燃料桶爆炸改用新特效（`web/js/effects/vfx/`：`Fire`、`Grenade`、`Fuel`、`VfxManager` 共用最多兩盞動態燈、`VfxBridge` 把遊戲的火場紀錄和 `effect.exploded` 事件接過去，火場有遠距離光暈），新類別 `VfxEffectViews` 繼承 `EffectViews`（`EffectViews.standard` 改用 `new this`，單機 `installGameplay` 和線上 `OnlineMode` 都改用它，拋出的火瓶保留原生模型加一圈不受霧影響的光暈）；隊友（AI 與線上）改用三位主角的精修模型 `RefinedHeroMeshes`（`web/js/play/refined/`，沿用遊戲的 `HeroMotion`，標準 7 根骨架不變，多的輔助骨只有精修 view 會動；建不出來就退回 `addHeroBody`）；單人設定畫面「開始」「返回」兩顆按鈕同高同字級；單人按「開始」後開場過場直接播（`StartGate.playsWithoutClickGate`，只限 `next` 是本站 `index.html?play=1` 且不是線上；手開的過場頁、`at`、`freeze` 仍有「點一下播放」）。第二章無 `play=1` 九張畫面比對 7 same／2 noise／0 DIFF；Chrome（軟體繪圖）單機第三章帶兩位 AI 隊友實測火場、手榴彈、燃料桶爆炸、AI 隊友、dispose 無錯誤。**沒驗到**：線上實機看爆炸與隊友模型（只有同一條程式路徑）、真人聽開場聲音（PR 未開）
 - G133 多人模式左輪、霰彈槍裝彈途中開槍：`Weapon.firesDuringReload`（`RoundByRoundWeapon` 為 true）經 `WeaponSpecs`／`RemoteLoadout` 帶到線上，`FireCadence` 在已有子彈時照送 `fire`，由 server 中斷裝彈再開槍。PR #187
 - B55 HTTP gzip 壓縮與條件快取：`StaticFiles` 依 `Accept-Encoding` 回 gzip 文字檔（`Vary`、記憶體快取一次）、全部檔案加 `ETag`／`Last-Modified` 並回 `304`，影片 `Range`、`HEAD`、`/health`、動態頁、`no-store` 開發伺服器不變。實測 web／art 文字檔 4.29 MB → 1.27 MB，回訪 1,240 個檔案全部 `304`。PR #183
