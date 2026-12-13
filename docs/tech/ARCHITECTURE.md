@@ -100,10 +100,10 @@ PostFX composites exposure, ACES, saturation, vignette, sRGB and grain, then run
 只在 `play=1` 時存在，由 `audio/installAudio.js` 組起來；沒有 `play=1` 的頁面不載入任何聲音。
 
 - 聲音的路：音效（`Synth`）和音樂各走一條匯流排 → `master` → 限幅器（`DynamicsCompressorNode`，threshold -4 dB、ratio 20、attack 2 ms）→ 喇叭。`WebAudioOutput` 在第一次點擊或按鍵時才建立 `AudioContext`（瀏覽器的自動播放限制）。瀏覽器沒有 `createDynamicsCompressor` 時直接接喇叭。
-- 音量：`master = 1 ×` 主音量滑桿，音效／音樂匯流排各乘自己的滑桿。滑桿位置經 `VolumeCurve` 轉成增益（預設平方），所以 50% 聽起來大約是一半大聲，不是幾乎沒差。基準音量是 1（以前是 0.45），大聲時由限幅器壓住，不會破音。
+- 音量：`master = 1 ×` 主音量滑桿，音效／音樂匯流排各乘自己的滑桿。滑桿位置經 `VolumeCurve` 轉成增益（預設平方），所以 50% 聽起來大約是一半大聲，不是幾乎沒差。基準音量是 1（以前是 0.45），大聲時由限幅器壓住，不會破音。音效和音樂匯流排只乘滑桿，沒有額外的固定衰減（音效預設滑桿 60%、音樂 100%）；音樂比音效大聲靠 `tracks.json` 的 `gain`，只調一次，不要再另外降音效。
 - 暫停：`PausePolicy` 決定什麼時候整個 `AudioContext` 暫停：只有遊戲正在進行（`playing`、`wave-break`）而滑鼠沒有鎖定時（按了 Esc）。主選單、結算畫面、線上組隊房間都照常有聲音。線上遊戲按 Esc 並不會暫停，所以 `OnlineMode` 對 `installAudio` 傳入 `NeverPausePolicy`（同樣的 `paused(locked)` 介面，永遠回 `false`），Esc 時音樂與音效照常；音樂降音量也跟著同一個策略。
 - 遊戲音樂：`music/GameMusic` 把音樂檔解碼成 `AudioBuffer`，用 `loop = true` 無縫重播，每首一個 gain node 接到 `music` 匯流排（音樂滑桿只控制匯流排，淡入淡出只動每首自己的 gain node）。`installAudio` 每 100 ms 呼叫一次 `update`（用計時器而不是遊戲迴圈，因為選單和暫停時遊戲迴圈不更新）。純邏輯在 `music/logic/`（有 `test/`）：
-  - `MusicPlaylist`：讀 `web/assets/music/tracks.json`（主選單一首、每關一首、`fallback` 給沒列到的關卡、`boss` 給最終王出現之後、每首音量、淡入淡出秒數）。**換歌只要改這個檔的一行**；檔案來源與授權在 `web/assets/music/CREDITS.md`，轉檔用 `node tools/audio/make_music.mjs`。
+  - `MusicPlaylist`：讀 `web/assets/music/tracks.json`（主選單一首、每關一首、`fallback` 給沒列到的關卡、`boss` 給最終王出現之後、每首音量、整體 `gain`（目前 1.74，+4.8 dB，音樂最大聲的片段約是手槍槍聲的 80%，`test/MixBalance.test.js` 鎖住）、淡入淡出秒數）。**換歌只要改這個檔的一行**；檔案來源與授權在 `web/assets/music/CREDITS.md`，轉檔用 `node tools/audio/make_music.mjs`。
   - `MusicDirector`：依遊戲狀態決定放哪首、多大聲。主選單放選單曲；開打後放關卡曲，最終王出現之後改放 `boss` 曲（`BossSighting` 從敵人清單看出王來了，單人和線上都一樣，之後一直放到這一輪結束）；暫停 0.35、倒地或死亡 0.45、Game Over 0.35、勝利 0.6（`MUSIC_LEVELS`）。過場蓋在遊戲上時（過關後的下一章過場、Boss、結局；單人由 `LocalMode.cutscenePlaying` 回答）淡出成無聲，讓過場自己的音樂和語音出來。
   - `MusicMixer`：換曲時等功率交叉淡化（預設 2 秒），音量變化在 0.6 秒內滑過去；新曲載入完成才開始淡入。
 - 換關：每一關是重新載入的新頁面，所以前一關的音樂無法和下一關交叉淡化；新頁面的關卡曲從 0 淡入。從上一關接過來的頁面（`carryOver`）一開始就放關卡曲，不回到選單曲。
