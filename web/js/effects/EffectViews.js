@@ -30,7 +30,10 @@ export class EffectViews {
     return this;
   }
 
-  /** The standard looks: grenade, fire bottle, burning ground, the boss's acid glob and acid pool. */
+  /**
+   * The standard looks: grenade, fire bottle, burning ground, the boss's acid glob and acid pool. Built with `new this`,
+   * so a subclass (VfxEffectViews) gets its own instance and only has to change what it draws differently.
+   */
   static standard(scene, ctx, events) {
     // A grenade and a fire bottle in the air are the models the hand held (ThrownModels).
     const thrown = new ThrownModels().preload(['grenade', 'molotov']);
@@ -42,7 +45,7 @@ export class EffectViews {
     const disc = new THREE.CircleGeometry(1, 28);
     // A flame tongue: a thin upright cone shape, flat, wider at the bottom.
     const tongue = new THREE.ConeGeometry(0.22, 1, 3, 1, true);
-    const views = new EffectViews(scene, ctx, events)
+    const views = new this(scene, ctx, events)
       .register('grenade', thrown.factory('grenade'))
       .register('molotov', thrown.factory('molotov'))
       .register('fire', effect => {
