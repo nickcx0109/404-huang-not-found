@@ -759,7 +759,38 @@
 .hud-solo-setup .hud-net-chapters > .hud-net-field-label { flex: 0 0 5.5em; }
 .hud-solo-setup .hud-net-chapters > .hud-net-note { flex-basis: 100%; }
 .hud-solo-setup .hud-net-chapter { min-width: 4.2em; text-align: center; }
-.hud-solo-setup > .hud-screen-action, .hud-solo-setup > .hud-net-back-action { margin-top: 1.4em; }
+/* The two bottom buttons (「開始」 / 「返回」): same height, one font size, a gap between them; full-width and stacked on a
+   narrow screen. They used to be inline-blocks with different font sizes (1.25em vs 0.95em), padding and no gap. */
+.hud-screen-panel.hud-solo-setup > .hud-screen-action,
+.hud-screen-panel.hud-solo-setup > .hud-net-back-action {
+  --solo-action-size: 1.15em;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: top;
+  min-height: 3.1em;
+  margin: 1.8em 1.1em 0.6em 0;
+  padding: 0 1.6em;
+  font-family: var(--num);
+  font-size: var(--solo-action-size);
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+/* The main action is a little wider and bolder; the back action stays the quiet outline. */
+.hud-screen-panel.hud-solo-setup > .hud-screen-action { min-width: 6.5em; font-weight: 700; }
+.hud-screen-panel.hud-solo-setup > .hud-net-back-action { min-width: 5em; }
+.hud-screen-panel.hud-solo-setup > .hud-screen-action:hover,
+.hud-screen-panel.hud-solo-setup > .hud-screen-action:focus-visible,
+.hud-screen-panel.hud-solo-setup > .hud-net-back-action:hover,
+.hud-screen-panel.hud-solo-setup > .hud-net-back-action:focus-visible {
+  outline-offset: 3px;
+}
+@media (max-width: 26em) {
+  .hud-screen-panel.hud-solo-setup > .hud-screen-action,
+  .hud-screen-panel.hud-solo-setup > .hud-net-back-action { display: flex; width: 100%; margin-right: 0; }
+}
 .hud-hero-screen .hud-net-status { margin-top: 1em; }
 .hud-hero-screen .hud-net-status:empty { display: none; }
 .hud-hero-screen .hud-screen-hint {
