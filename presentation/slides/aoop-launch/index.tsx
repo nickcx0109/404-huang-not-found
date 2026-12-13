@@ -2280,17 +2280,20 @@ export default [
   Story, // 3
   Teaser, // 4
   Gameplay, // 5
-  Demo, // 6
-  WeaponOop, // 7
-  ZombieOop, // 8
-  AiOop, // 9
-  Arch, // 10
-  Net, // 11
-  Cutscene, // 12
-  Highlights, // 13
-  Numbers, // 14
-  CommitTrend, // 15
-  End, // 16
+  WeaponCatalog, // 6
+  ZombieCatalog, // 7
+  StageCatalog, // 8
+  Demo, // 9
+  WeaponOop, // 10
+  ZombieOop, // 11
+  AiOop, // 12
+  Arch, // 13
+  Net, // 14
+  Cutscene, // 15
+  Highlights, // 16
+  Numbers, // 17
+  CommitTrend, // 18
+  End, // 19
 ] satisfies Page[];
 
 /* 講稿：16 頁共 480 秒（8:00），頁碼與時間依目前頁面順序（封面→動機→劇情→預告→怎麼玩…）。講者分配為暫定（待確認）。「待填／待確認／待重算」可 grep。 */
