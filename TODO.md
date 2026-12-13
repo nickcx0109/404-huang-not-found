@@ -79,6 +79,7 @@
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 - [~] **O7 發表簡報放進 repo**（使用者 12/13 要求）：把 12/21 發表用的 OpenSlide 簡報（`slides-openslide`，23 頁以內的 `aoop-launch`）放進 `presentation/`，組員 clone 後 `npm install && npm run dev` 就能預覽、改 `slides/aoop-launch/index.tsx`、把截圖和影片丟進 `assets/`。只加新資料夾，不動遊戲程式，不跑 `npm test`／截圖比對（沒有改到 `web/`、`server/`）。（進行中：@nickcx0109，分支 docs/launch-slides）
+- [~] **O8 簡報加武器、殭屍、關卡三頁互動介紹**（使用者 12/13 要求）：在 `aoop-launch` 簡報「怎麼玩」後面加三頁，點卡片看每種武器、殭屍、章節的說明與數值（數值從遊戲程式讀）；講稿跟著補。只改 `presentation/`，從 `docs/launch-slides` 開自己的分支，避免和 O7 同時改 `index.tsx` 衝突。（進行中：@big0527，分支 docs/slides-catalog）
 
 
 
