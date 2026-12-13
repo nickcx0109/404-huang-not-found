@@ -179,28 +179,28 @@ const Code = ({ children, size }: { children: ReactNode; size?: number }) => (
   <span style={{ fontFamily: MONO, fontWeight: 400, fontSize: size }}>{children}</span>
 );
 
-/** 小 QR：120×120 保留區（x 1680–1800、y 920–1040），12px 白邊；左邊兩行「用電腦開啟／掃碼或輸入網址」 */
+/** 小 QR：右下角，QR 在上、網址在下（右對齊 x 1800，網址下緣 y 1040），旁邊不放說明字 */
 const QrSmall = ({ dark = false }: { dark?: boolean }) => {
-  // 黑底頁白邊加寬到 18px，box 向左上多佔 12px，維持 QR 本體 96px
-  const pad = dark ? 18 : 12;
+  // 黑底頁白邊加寬到 18px，QR 本體維持 96px
+  const pad = dark ? 18 : 8;
   const box = 96 + pad * 2;
+  const urlH = 30;
   return (
     <>
-      <div style={abs(1800 - box, 1040 - box, { width: box, height: box, padding: pad, background: PAPER, boxSizing: 'border-box' })}>
+      <div style={abs(1800 - box, 1040 - urlH - 2 - box, { width: box, height: box, padding: pad, background: PAPER, boxSizing: 'border-box' })}>
         <img src={qrImg} alt={`用電腦開啟 ${PLAY_URL}`} style={{ width: 96, height: 96, display: 'block' }} />
       </div>
       <div
-        style={abs(1800 - box - 16 - 200, 1040 - 62, {
-          width: 200,
+        style={abs(1800 - 400, 1040 - urlH, {
+          width: 400,
           textAlign: 'right',
-          fontSize: 24,
-          lineHeight: 1.3,
+          fontFamily: MONO,
+          fontSize: 22,
+          lineHeight: `${urlH}px`,
           color: dark ? NIGHT_MUTED : MUTED,
         })}
       >
-        用電腦開啟
-        <br />
-        掃碼或輸入網址
+        {PLAY_URL}
       </div>
     </>
   );
@@ -293,27 +293,7 @@ const PendingBox = ({
   dark?: boolean;
   labelLeft?: number;
 }) => (
-  <div
-    style={abs(x, y, {
-      width: w,
-      height: h,
-      border: `${HAIR}px dashed ${FAINT}`,
-      boxSizing: 'border-box',
-    })}
-  >
-    <div
-      style={abs(labelLeft, 12, {
-        right: 16,
-        fontFamily: MONO,
-        fontSize: 24,
-        lineHeight: 1.3,
-        color: dark ? SIGNAL_DARK : SIGNAL,
-        whiteSpace: 'pre-line',
-      })}
-    >
-      {label}
-    </div>
-  </div>
+  null
 );
 
 /** 行內待填（標題裡的數字等） */
@@ -786,10 +766,6 @@ const DEMO_STEPS = ['主選單・建隊＋AI 隊友', '第一章開場過場', '
 const Demo: Page = () => (
   <div style={night}>
     <ScreenVideo src={demoFullVideo} poster={demoFullPoster} />
-    <div style={abs(120, 960 - 39, { background: NIGHT, padding: '8px 20px', fontSize: 28, lineHeight: 1.4, color: NIGHT_MUTED })}>
-      04 Live Demo　{DEMO_STEPS.join(' → ')}
-    </div>
-    <QrSmall dark />
   </div>
 );
 
