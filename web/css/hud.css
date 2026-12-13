@@ -69,7 +69,7 @@
   text-shadow: var(--edge);
 }
 .hud-result-row { display: flex; justify-content: space-between; gap: 1.5em; font: 1em/1.8 var(--type); }
-.hud-result-label { color: var(--bone); opacity: 0.7; }
+.hud-result-label { color: var(--bone); opacity: 0.88; }
 .hud-result-value { font-family: var(--num); letter-spacing: 0.06em; text-align: right; }
 /* The grade (G124): a worn stamped letter, no frame, on the top right corner of the player's name. Gold for S, then red,
    blue, green and a faded grey: each step down is duller, smaller and more worn. */
@@ -129,6 +129,65 @@
 /* The result screens' two ways on, side by side; 「回到主畫面」 is the quieter one. */
 .hud-result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1em; }
 .hud-result-menu { border-color: rgba(216, 210, 196, 0.45); background: transparent; }
+/* The comparison table under the per-player columns: one row per number, one column per player, the team last. The
+   leader of a row is lit amber (best) or red (the one who hurt teammates most); a bar under each number shows the
+   size. Wide windows keep it centred; narrow and short ones scroll the screen, with the two buttons pinned at the bottom. */
+.hud-result-details { margin: 1.4em auto 0; max-width: 46em; text-align: left; font-size: 1.05em; }
+.hud-result-details[hidden], .hud-detail-row [hidden], .hud-detail-note[hidden] { display: none; }
+.hud-detail-row {
+  display: grid;
+  grid-template-columns: minmax(6em, 1.7fr) repeat(var(--cols, 1), minmax(0, 1fr));
+  align-items: end;
+  column-gap: 0.6em;
+  padding: 0.35em 0 0.3em;
+  border-bottom: 1px solid rgba(107, 106, 100, 0.4);
+}
+.hud-detail-head { border-bottom-color: #8d8a80; padding-bottom: 0.3em; }
+.hud-detail-label { font: 1em/1.25 var(--type); color: var(--bone); opacity: 0.92; align-self: center; }
+.hud-detail-cell { position: relative; display: block; min-width: 0; text-align: center; }
+.hud-detail-value { display: block; font: 1.15em/1.3 var(--num); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.hud-detail-name .hud-detail-value { font-size: 0.95em; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-detail-name.is-you .hud-detail-value { color: var(--amber); }
+.hud-detail-cell.is-team { border-left: 1px solid rgba(216, 210, 196, 0.45); background: rgba(216, 210, 196, 0.07); color: var(--bone); }
+.hud-detail-cell.is-team .hud-detail-value { opacity: 1; }
+/* What the team number is: the average score, all hits over all shots, or a total. */
+.hud-detail-tag { display: block; margin-top: 0.1em; font: 0.72em/1.25 var(--type); color: var(--amber); overflow-wrap: anywhere; }
+.hud-detail-tag:empty { display: none; }
+.hud-detail-bar { display: none; height: 0.28em; margin: 0.15em 0.2em 0; background: rgba(107, 106, 100, 0.3); position: relative; }
+.hud-detail-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--fill, 0) * 100%); background: var(--bone); opacity: 0.55; }
+.hud-detail-cell[style*="--fill"] .hud-detail-bar { display: block; }
+.hud-detail-cell.is-team .hud-detail-bar { display: none; }
+.hud-detail-cell.is-best .hud-detail-value { color: var(--amber); }
+.hud-detail-cell.is-best .hud-detail-bar::after { background: var(--amber); opacity: 1; }
+.hud-detail-cell.is-worst .hud-detail-value { color: #e0583f; }
+.hud-detail-cell.is-worst .hud-detail-bar::after { background: var(--fresh); opacity: 1; }
+.hud-detail-cell.is-unknown .hud-detail-value { color: #a39f93; }
+.hud-detail-note { font: 0.88em/1.5 var(--type); color: var(--bone); opacity: 0.88; margin: 0.5em 0 0; }
+/* Small windows: the whole screen scrolls and the buttons stay in reach at the bottom edge. */
+.hud-result { overflow-y: auto; overscroll-behavior: contain; align-items: start; }
+.hud-result .hud-screen-panel { margin: auto; width: 100%; }
+.hud-result .hud-result-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 0.6em 0 0.5em;
+  background: #0b0806;
+  border-top: 1px solid rgba(107, 106, 100, 0.4);
+}
+@media (max-width: 640px), (max-height: 600px) {
+  .hud-result { padding: 1em 0.8em; }
+  .hud-result .hud-screen-title { font-size: clamp(1.6em, 7vw, 2.4em); margin-bottom: 0.3em; }
+  .hud-result .hud-screen-summary { font-size: 1.15em; }
+  .hud-result .hud-screen-hint { margin: 0.8em 0; }
+  .hud-result .hud-result-table { gap: 1em 1.2em; margin-top: 0.9em; }
+  .hud-result .hud-result-column { min-width: 7em; flex: 1 1 7em; max-width: 12em; }
+  .hud-result .hud-result-name { font-size: 1.05em; }
+  .hud-result-details { margin-top: 0.9em; font-size: 0.95em; }
+  .hud-detail-row { grid-template-columns: minmax(4.4em, 1.5fr) repeat(var(--cols, 1), minmax(0, 1fr)); column-gap: 0.35em; }
+  .hud-detail-value { font-size: 1em; letter-spacing: 0; }
+  .hud-detail-hitsShots .hud-detail-value { font-size: 0.88em; }
+  .hud-detail-name .hud-detail-value { font-size: 0.85em; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+}
 .hud-screen-action:hover, .hud-screen-action:focus-visible {
   color: var(--amber);
   border-color: var(--amber);
