@@ -1580,14 +1580,20 @@ const Credit = ({ y, name, role }: { y: number; name: string; role: string }) =>
   </>
 );
 
-/** 結尾頁連結：QR 在上、標籤、網址在下（寬 300） */
-const EndLink = ({ x, label, url, img }: { x: number; label: string; url: string; img: string }) => (
+/** 結尾頁連結：QR 在左、標籤＋網址在右（一組一列，上下排） */
+const EndLink = ({ y, label, url, img }: { y: number; label: string; url: string; img: string }) => (
   <>
-    <div style={abs(x, 300, { width: 300, height: 300, padding: 12, background: PAPER, boxSizing: 'border-box' })}>
+    <div style={abs(1170, y, { width: 300, height: 300, padding: 12, background: PAPER, boxSizing: 'border-box' })}>
       <img src={img} alt={`${label} ${url}`} style={{ width: 276, height: 276, display: 'block' }} />
     </div>
-    <div style={abs(x, 624, { width: 300, fontSize: 36, fontWeight: 700, lineHeight: 1.3 })}>{label}</div>
-    <div style={abs(x, 680, { width: 300, fontFamily: MONO, fontSize: 20, lineHeight: 1.4, color: MUTED })}>{url.split(/(?<=\/)(?=[^/])/).map((seg, i) => (<span key={i} style={{ display: 'inline-block' }}>{seg}</span>))}</div>
+    <div style={abs(1502, y + 96, { width: 298 })}>
+      <div style={{ fontSize: 36, fontWeight: 700, lineHeight: 1.3 }}>{label}</div>
+      <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 20, lineHeight: 1.4, color: MUTED }}>
+        {url.split(/(?<=\/)(?=[^/])/).map((seg, i) => (
+          <span key={i} style={{ display: 'inline-block' }}>{seg}</span>
+        ))}
+      </div>
+    </div>
   </>
 );
 
@@ -1602,8 +1608,8 @@ const End: Page = () => (
     <Credit y={660} name="許宏睿" role="112511081" />
     <Credit y={760} name="張中愷" role="112511246" />
     <HLine x={120} y={860} w={span(7)} />
-    <EndLink x={1170} label="遊玩" url={PLAY_URL} img={qrImg} />
-    <EndLink x={1500} label="原始碼" url={REPO_URL} img={repoQrImg} />
+    <EndLink y={190} label="遊玩" url={PLAY_URL} img={qrImg} />
+    <EndLink y={590} label="原始碼" url={REPO_URL} img={repoQrImg} />
   </div>
 );
 
