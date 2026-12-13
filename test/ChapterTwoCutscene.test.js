@@ -41,7 +41,7 @@ test('every shot of the chapter 1 to 2 cutscene uses a registered type, an exist
       assert.ok(entry.captions.duration <= entry.spec.duration, entry.id + ' finishes typing within the shot');
       for (const line of entry.spec.captions.lines) {
         const text = typeof line === 'string' ? line : line.text;
-        assert.match(text, /\p{Script=Han}/u, 'captions are in Chinese like the opening');
+        assert.match(text, /^[\x20-\x7e]+$/, 'captions are English narration');
       }
     }
   }

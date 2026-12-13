@@ -10,7 +10,7 @@ export class VideoShot extends Shot {
 
   constructor(spec, options) {
     super(spec, options);
-    this.panel = new VideoPanel(spec, options.assetUrl);
+    this.panel = new VideoPanel(spec, options.assetUrl, undefined, options.loads ?? null);
   }
 
   preload(signal) {

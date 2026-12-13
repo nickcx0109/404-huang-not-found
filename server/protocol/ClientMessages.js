@@ -32,6 +32,7 @@ export function clientSchemas() {
     }),
     new MessageSchema('leave'),
     new MessageSchema('start'),
+    new MessageSchema('start-level', { level: new TextField({ max: 32, pattern: /^[A-Za-z0-9_-]+$/ }) }),
     new MessageSchema('pick', { hero: new ChoiceField(HERO_IDS) }),
     new MessageSchema('hover', { hero: new ChoiceField(HERO_IDS) }),
     new MessageSchema('unpick'),

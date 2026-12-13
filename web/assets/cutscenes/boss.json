@@ -1,6 +1,6 @@
 {
   "name": "boss",
-  "note": "Cutscene 4, rooftop boss appears: shots c4_01 and c4_03-c4_10 are Wan 2.2 image-to-video clips made from the storyboard frames in docs/story/cutscenes/storyboard/ch4 (named after the script shots they show), upscaled to 1280x720 at 32 fps and cut to the shot length; c4_02, the empty helipad panorama, is a Veo clip from its frame (every Wan take added people who are not in the script). Typewriter captions are short Chinese narration and spoken lines for the shots of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. No `next`: the roof's StoryCues play it when the boss appears.",
+  "note": "Cutscene 4, rooftop boss appears: shots c4_01 and c4_03-c4_10 are Wan 2.2 image-to-video clips made from the storyboard frames in docs/story/cutscenes/storyboard/ch4 (named after the script shots they show), upscaled to 1280x720 at 32 fps and cut to the shot length; c4_02, the empty helipad panorama, is a Veo clip from its frame (every Wan take added people who are not in the script). Typewriter captions are short English narration and spoken lines for the shots of docs/story/cutscenes/script.md (過場 4), ending on the 最終戰 card. No `next`: the roof's StoryCues play it when the boss appears.",
   "shots": [
     {
       "id": "c4_01",
@@ -9,10 +9,10 @@
       "video": "c4_01.mp4",
       "captions": {
         "delaySeconds": 0.3,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 1.1,
         "lines": [
-          "頂樓到了。"
+          "We made it to the roof."
         ]
       }
     },
@@ -23,10 +23,10 @@
       "video": "c4_02.mp4",
       "captions": {
         "delaySeconds": 0.3,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 1.1,
         "lines": [
-          "燃料加滿了。火箭，隨時能飛。"
+          "The tank is full. The rocket is ready to fly."
         ]
       }
     },
@@ -37,10 +37,10 @@
       "video": "c4_03.mp4",
       "captions": {
         "delaySeconds": 0.2,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 0.7,
         "lines": [
-          "老黃：你們總算來了！"
+          "Lao Huang: You finally made it!"
         ]
       }
     },
@@ -57,10 +57,10 @@
       "video": "c4_05.mp4",
       "captions": {
         "delaySeconds": 0.2,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 0.7,
         "lines": [
-          "老黃：掃完掌紋，我們就走。"
+          "Lao Huang: One palm scan, then we go."
         ]
       }
     },
@@ -71,10 +71,10 @@
       "video": "c4_06.mp4",
       "captions": {
         "delaySeconds": 0.2,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 0.7,
         "lines": [
-          "有什麼東西，從牆外爬上來了。"
+          "Something is climbing up the wall."
         ]
       }
     },
@@ -85,10 +85,10 @@
       "video": "c4_07.mp4",
       "captions": {
         "delaySeconds": 0.2,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 0.7,
         "lines": [
-          "數不清的晶片，長成了一頭怪物。"
+          "Countless chips grew into one monster."
         ]
       }
     },
@@ -99,10 +99,10 @@
       "video": "c4_08.mp4",
       "captions": {
         "delaySeconds": 0.3,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 1.1,
         "lines": [
-          "老黃：快跑——！"
+          "Lao Huang: Run!"
         ]
       }
     },
@@ -113,10 +113,10 @@
       "video": "c4_09.mp4",
       "captions": {
         "delaySeconds": 0.2,
-        "charSeconds": 0.18,
+        "charSeconds": 0.04,
         "holdSeconds": 0.7,
         "lines": [
-          "老黃：放開我！放開——"
+          "Lao Huang: Let go of me! Let go--"
         ]
       }
     },
@@ -127,10 +127,10 @@
       "video": "c4_10.mp4",
       "captions": {
         "delaySeconds": 0.2,
-        "charSeconds": 0.177,
+        "charSeconds": 0.04,
         "holdSeconds": 0.7,
         "lines": [
-          "三人：把老黃吐出來！"
+          "All three: Spit Lao Huang out!"
         ]
       }
     },

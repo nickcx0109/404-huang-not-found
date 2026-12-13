@@ -55,6 +55,7 @@ import { installAudio } from '../audio/installAudio.js';
 import { NeverPausePolicy } from '../audio/NeverPausePolicy.js';
 import { RemoteEnemyViews } from './RemoteEnemyViews.js';
 import { RemotePlayerViews } from './RemotePlayerViews.js';
+import { RoomLevelNavigation } from './RoomLevelNavigation.js';
 import { OnlineScreening } from './OnlineScreening.js';
 
 /** Error codes after which the team room is back to waiting for start (NETWORK.md). */
@@ -259,6 +260,7 @@ export class OnlineMode extends GameMode {
     this.teamScreen.onAddBot(() => this.addBot());
     this.teamScreen.onRemoveBot(id => this.removeBot(id));
     this.teamScreen.onSkill(skill => this.setBotSkill(skill));
+    this.teamScreen.onStartLevel(level => this.setStartLevel(level));
     this.heroScreen.onPick(hero => this.pickHero(hero));
     this.heroScreen.onUnpick(() => this.unpickHero());
     this.heroScreen.onWant(hero => this.client.hover(hero));
@@ -337,6 +339,13 @@ export class OnlineMode extends GameMode {
     if (!this.view.isHost) return;
     this.view.notice = null;
     this.client.setBotSkill(skill);
+  }
+
+  /** The room keeps the chosen start; its acknowledgement updates everyone's selector. */
+  setStartLevel(level) {
+    if (!this.view.isHost) return;
+    this.view.notice = null;
+    this.client.setStartLevel(level);
   }
 
   /** A hero card was pressed: ask the server, which answers everyone with the new roster. */
@@ -501,7 +510,8 @@ export class OnlineMode extends GameMode {
 
   _room(room) {
     this.onRoom?.(room);
-    if (room.level !== this.app.options.level && this.onLevel) {
+    if (this.onLevel && RoomLevelNavigation.required(room, this.app.options.level)) {
+      this.screening.stop();
       this.handedOff = true;
       this.onLevel(room);
       return;

@@ -8,7 +8,7 @@
       "type": "video",
       "duration": 3,
       "video": "c3_01.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["破解完成"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["The hack is done."] }
     },
     {
       "id": "c3_02",
@@ -21,42 +21,42 @@
       "type": "video",
       "duration": 3,
       "video": "c3_03.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["老黃又打來了"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.04, "holdSeconds": 0.8, "lines": ["Lao Huang is calling again."] }
     },
     {
       "id": "c3_04",
       "type": "video",
       "duration": 4,
       "video": "c3_04.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["火箭沒有燃料"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["The rocket has no fuel."] }
     },
     {
       "id": "c3_05",
       "type": "video",
       "duration": 3,
       "video": "c3_05.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["燃料就在這裡"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.04, "holdSeconds": 0.8, "lines": ["The fuel is right here."] }
     },
     {
       "id": "c3_06",
       "type": "video",
       "duration": 4,
       "video": "c3_06.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["電梯只能載貨"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["The lift only carries cargo."] }
     },
     {
       "id": "c3_07",
       "type": "video",
       "duration": 3,
       "video": "c3_07.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["樓梯被堵住了"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.04, "holdSeconds": 0.8, "lines": ["The stairs are blocked."] }
     },
     {
       "id": "c3_08",
       "type": "video",
       "duration": 3,
       "video": "c3_08.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["去找權限卡"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.04, "holdSeconds": 0.8, "lines": ["We have to find a key card."] }
     },
     {
       "id": "title",

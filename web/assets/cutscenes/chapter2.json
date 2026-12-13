@@ -8,7 +8,7 @@
       "type": "video",
       "duration": 4,
       "video": "c2_01.mp4",
-      "captions": { "delaySeconds": 0.5, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["找到吉普車了"] }
+      "captions": { "delaySeconds": 0.5, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["We found the jeep."] }
     },
     {
       "id": "c2_02",
@@ -27,35 +27,35 @@
       "type": "video",
       "duration": 3,
       "video": "c2_04.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["衝出去"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["We charge straight through."] }
     },
     {
       "id": "c2_06",
       "type": "video",
       "duration": 3,
       "video": "c2_06.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["抵達目的地"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 0.8, "lines": ["We made it."] }
     },
     {
       "id": "c2_07",
       "type": "video",
       "duration": 4,
       "video": "c2_07.mp4",
-      "captions": { "delaySeconds": 0.5, "charSeconds": 0.18, "holdSeconds": 1, "lines": ["鎖住了，破解需要時間"] }
+      "captions": { "delaySeconds": 0.5, "charSeconds": 0.04, "holdSeconds": 1, "lines": ["The gate is locked. Cracking it will take time."] }
     },
     {
       "id": "c2_08",
       "type": "video",
       "duration": 3,
       "video": "c2_08.mp4",
-      "captions": { "delaySeconds": 0.4, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["牠們從三面圍過來了"] }
+      "captions": { "delaySeconds": 0.4, "charSeconds": 0.04, "holdSeconds": 0.8, "lines": ["The zombies close in from three sides."] }
     },
     {
       "id": "c2_09",
       "type": "video",
       "duration": 3,
       "video": "c2_09.mp4",
-      "captions": { "delaySeconds": 0.3, "charSeconds": 0.18, "holdSeconds": 0.8, "lines": ["守住這裡"] }
+      "captions": { "delaySeconds": 0.3, "charSeconds": 0.04, "holdSeconds": 0.8, "lines": ["We hold this spot."] }
     },
     {
       "id": "title",

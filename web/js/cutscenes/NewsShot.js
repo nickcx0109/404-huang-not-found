@@ -26,7 +26,7 @@ export class NewsShot extends Shot {
   constructor(spec, options) {
     super(spec, options);
     this.news = parseNews(spec);
-    this.panel = panelFor(spec, options.assetUrl);
+    this.panel = panelFor(spec, options.assetUrl, options.loads);
     this.parts = null;
   }
 

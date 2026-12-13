@@ -41,7 +41,6 @@ test('every ending shot uses a registered type, an existing small picture and ca
       for (const line of entry.spec.captions.lines) {
         const text = typeof line === 'string' ? line : line.text;
         assert.ok(typeof text === 'string' && text.length > 0, entry.id + ' caption line is text');
-        if (entry.spec.type !== 'title') assert.equal(text, text.toUpperCase(), entry.id + ' caption is upper case like chapter2');
       }
     }
   }

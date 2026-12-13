@@ -6,9 +6,13 @@ const SYNC_TOLERANCE_SECONDS = 0.25;
 
 /** A video filling one panel, driven by the same clock as the captions. */
 export class VideoPanel {
-  /** @param {I18n} [i18n]  language of the "cannot play" notice (default `I18n.default`) */
-  constructor(spec, assetUrl, i18n = I18n.default) {
+  /**
+   * @param {I18n} [i18n]  language of the "cannot play" notice (default `I18n.default`)
+   * @param {import('./logic/LoadWindow.js').LoadWindow|null} [loads]  limits how many clips load at once; none: all at once
+   */
+  constructor(spec, assetUrl, i18n = I18n.default, loads = null) {
     this.i18n = i18n;
+    this.loads = loads;
     this.spec = parseVideo(spec);
     this.src = assetUrl(this.spec.video);
     this.media = null;
@@ -21,7 +25,11 @@ export class VideoPanel {
     return this.failed ? undefined : this.media?.duration;
   }
 
-  /** @param {AbortSignal} [signal]  aborts the loading  @param {object} [retry]  see `retryLoad` */
+  /**
+   * Starts loading the clip (waiting for its turn in the load window when there is one). The promise
+   * settles when the clip is loaded or given up; a clip still waiting for its turn does not hold the cutscene back.
+   * @param {AbortSignal} [signal]  aborts the loading  @param {object} [retry]  see `retryLoad`
+   */
   preload(signal, retry) {
     if (signal?.aborted || this.load) return this.load;
     const media = document.createElement('video');
@@ -36,7 +44,18 @@ export class VideoPanel {
     media.addEventListener('error', () => {
       if (!loading && this.media === media) this.#fail();
     });
-    this.load = retryLoad((attempt, n) => new Promise((resolve, reject) => {
+    const start = () => this.#fetch(media, signal, retry, () => { loading = false; });
+    if (!this.loads) this.load = start();
+    else this.load = this.loads.enqueue(start) ? (this.#started ?? Promise.resolve()) : Promise.resolve();
+    return this.load;
+  }
+
+  #started = null;
+
+  /** Gives the clip its address and resolves when it is loaded or given up. */
+  #fetch(media, signal, retry, loaded) {
+    if (this.media !== media || signal?.aborted) return Promise.resolve();
+    this.#started = retryLoad((attempt, n) => new Promise((resolve, reject) => {
       const stop = () => {
         media.removeEventListener('loadeddata', ready);
         media.removeEventListener('error', broken);
@@ -58,14 +77,14 @@ export class VideoPanel {
       media.src = this.src;
       if (n > 1) media.load();
     }), retry, signal).then(result => {
-      loading = false;
+      loaded();
       if (result.aborted) return;
       if (!result.ok) {
         console.warn(`Cutscene video skipped after ${result.attempts} tries: ${this.src}`);
         this.#fail();
       }
     });
-    return this.load;
+    return this.#started;
   }
 
   build() {

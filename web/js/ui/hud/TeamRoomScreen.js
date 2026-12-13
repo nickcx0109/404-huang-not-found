@@ -6,6 +6,8 @@ import { TeamSeats, TEAM_SIZE } from './logic/TeamSeats.js';
 import { ChapterChoice } from './logic/ChapterChoice.js';
 import { InviteButton } from './menu/InviteButton.js';
 import { SkillPicker } from './menu/SkillPicker.js';
+import { StartLevelPicker } from './menu/StartLevelPicker.js';
+import { RoomStartChoice } from './logic/RoomStartChoice.js';
 import { RoomSkillChoice } from './logic/RoomSkillChoice.js';
 
 /**
@@ -31,6 +33,8 @@ export class TeamRoomScreen extends ScreenWidget {
     this.invite = new InviteButton(doc, { i18n: this.i18n, keys: () => TeamRoomScreen.copyKeys(), ...invite });
     code.appendChild(this.invite.button);
     this.chapterLine = this.part('p', 'hud-room-chapter', this.panel);
+    this.startChoice = new RoomStartChoice();
+    this.startLevel = new StartLevelPicker(doc, this.startChoice, { i18n: this.i18n });
     this.roster = this.part('ol', 'hud-net-roster', this.panel);
     this.seats = [];
     for (let slot = 1; slot <= TEAM_SIZE; slot++) {
@@ -62,7 +66,7 @@ export class TeamRoomScreen extends ScreenWidget {
     // ScreenWidget made the title, the summary, the hint and the button; put everything in reading order.
     code.insertBefore?.(this.title, this.copyButton);
     actions.insertBefore?.(this.button, this.addBotButton);
-    for (const node of [this.codeLabel, code, this.invite.field, this.chapterLine, this.summary, this.roster, this.botNote,
+    for (const node of [this.codeLabel, code, this.invite.field, this.chapterLine, this.startLevel.el, this.summary, this.roster, this.botNote,
       this.skill.el, this.skillHostNote, this.error, this.hint, actions]) {
       this.panel.appendChild(node);
     }
@@ -77,6 +81,7 @@ export class TeamRoomScreen extends ScreenWidget {
       this.addBotButton.textContent = this.i18n.t('team.addBot');
       this.botNote.textContent = this.i18n.t('team.botNote');
       this.skill.retranslate();
+      this.startLevel.retranslate();
       this.skillHostNote.textContent = this.i18n.t('team.skillHostOnly');
       this.invite.retranslate();
       this._roster = '';
@@ -123,6 +128,9 @@ export class TeamRoomScreen extends ScreenWidget {
     for (const seat of this.seats) seat.onRemove(handler);
   }
 
+  /** @param {(level: string) => void} handler  request a starting level (the host, in the lobby) */
+  onStartLevel(handler) { this.startChoice.handler = handler; }
+
   /** @param {(skill: string) => void} handler  an AI skill button the room does not have yet (the host, in the lobby) */
   onSkill(handler) { this.skillChoice.handler = handler; }
 
@@ -130,6 +138,7 @@ export class TeamRoomScreen extends ScreenWidget {
     super.sync(status);
     if (this.el.hidden) return;
     this._code = status.teamCode;
+    this.startLevel.sync(status);
     const chapter = ChapterChoice.roomLine(status.level, this.i18n);
     if (this.chapterLine.textContent !== chapter) this.chapterLine.textContent = chapter;
     this.chapterLine.hidden = !chapter;
@@ -206,6 +215,7 @@ export class TeamRoomScreen extends ScreenWidget {
     this.leaveButton.onclick = null;
     this.addBotButton.onclick = null;
     this.skill.dispose();
+    this.startLevel.dispose();
     this.skillChoice.handler = null;
     for (const seat of this.seats) seat.dispose();
     super.dispose();
