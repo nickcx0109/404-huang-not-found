@@ -767,7 +767,7 @@ const DEMO_STEPS = ['主選單・建隊＋AI 隊友', '第一章開場過場', '
 
 const Demo: Page = () => (
   <div style={night}>
-    <ScreenVideo src={demoFullVideo} poster={demoFullPoster} />
+    <ScreenVideo src={demoFullVideo} poster={demoFullPoster} sound />
   </div>
 );
 
@@ -1698,7 +1698,7 @@ export const notes: (string | undefined)[] = [
 AI 隊友：人不夠時 AI 補上空位。單機可以帶 0–2 名 AI，按 G 切換跟隨或守點；線上由房主在大廳加入 AI。
 （來源：launch_research2.md「玩法」。）`,
   `【第 6 頁｜04 Live Demo】2:10–3:40（90 秒）｜許宏睿（暫定，待確認）
-這頁直接放預錄 demo（目前是 DEMO_v12，約 2 分 13 秒，無聲，翻進這頁自動播，講者邊看邊講）。【待重排】影片 133 秒，但這頁時間表只留 90 秒，要剪短影片或重排整份時間。順序：
+這頁直接放預錄 demo（目前是 DEMO_v12，約 2 分 13 秒，有遊戲音效，翻進這頁自動播（若瀏覽器擋有聲播放會自動改成靜音，按 F 全螢幕或先點一下頁面），講者邊看邊講）。【待重排】影片 133 秒，但這頁時間表只留 90 秒，要剪短影片或重排整份時間。順序：
 01 主選單（單人／多人）→ 多人建隊、加入 AI 隊友、選角色（約 14 秒）
 02 第一章開場過場（約 9.5 秒）
 03 第一章：霰彈槍打屍群、電鋸（20 秒）
