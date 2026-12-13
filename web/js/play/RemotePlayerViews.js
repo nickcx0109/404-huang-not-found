@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { EVENTS } from '../game/events.js';
 import { PLAYER_BODY } from '../player/PlayerBody.js';
-import { HeroMeshes } from './HeroMeshes.js';
+import { RefinedHeroMeshes } from './refined/RefinedHeroMeshes.js';
 import { assignHeroes } from './heroMotion.js';
 import { NetworkedSession } from '../net/NetworkedSession.js';
 import { NameTag } from '../views/tags/NameTag.js';
@@ -43,7 +43,7 @@ export class RemotePlayerViews {
     this.nameOf = nameOf;
     this.doc = doc;
     this.heroById = assignHeroes(players);
-    this.heroes = new HeroMeshes();
+    this.heroes = new RefinedHeroMeshes();
     const radius = PLAYER_BODY.radius * 0.8;
     const length = PLAYER_BODY.height - radius * 2;
     this.radius = radius;
