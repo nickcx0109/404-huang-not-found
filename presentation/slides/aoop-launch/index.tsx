@@ -760,6 +760,636 @@ const Gameplay: Page = () => (
 );
 
 /* ============================================================
+ * 4b　武器、殭屍、關卡：可以點的圖鑑（三頁共用）
+ * 數值都從遊戲程式讀（origin/main 5f86628f，12/13），註解寫了出處。
+ * 卡片是 <button>，OpenSlide 點 button 不會翻頁；翻頁照樣用方向鍵或點畫面左右兩側。
+ * ============================================================ */
+
+type Stat = { label: string; value: string; ratio?: number };
+
+type CatalogItem = {
+  id: string;
+  name: string;
+  sub?: string; // 卡片上的小字
+  chain: string; // 繼承鏈
+  desc: string;
+  stats: Stat[];
+  img?: string[]; // findImg 的 key
+};
+
+const CAT_TOP = 300;
+const CAT_PANEL_X = colX(8);
+const CAT_PANEL_W = span(5);
+
+/** 一張可點的卡片 */
+const CatCard = ({
+  item,
+  on,
+  onPick,
+  w,
+  h,
+  showImg = false,
+}: {
+  item: CatalogItem;
+  on: boolean;
+  onPick: () => void;
+  w: number;
+  h: number;
+  showImg?: boolean;
+}) => {
+  const found = showImg ? findImg(item.img) : undefined;
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={on}
+      style={{
+        position: 'relative',
+        width: w,
+        height: h,
+        padding: 0,
+        margin: 0,
+        border: `${on ? BOLD : HAIR}px solid ${on ? SIGNAL : RULE}`,
+        background: on ? PAPER : PANEL,
+        color: INK,
+        fontFamily: 'inherit',
+        textAlign: 'left',
+        cursor: 'pointer',
+        overflow: 'hidden',
+        boxSizing: 'border-box',
+        boxShadow: on ? `0 0 0 ${HAIR}px ${SIGNAL}` : undefined,
+      }}
+    >
+      {found ? (
+        <img
+          src={found.url}
+          alt=""
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        />
+      ) : showImg && item.sub ? (
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            left: 14,
+            top: 6,
+            fontFamily: NUM,
+            fontWeight: 600,
+            fontSize: Math.round(h * 0.34),
+            lineHeight: 1.1,
+            color: PANEL2,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {item.sub}
+        </div>
+      ) : null}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: w < 200 ? '8px 10px 10px' : '8px 14px 10px',
+          background: found ? 'rgba(14,14,14,0.72)' : 'transparent',
+          color: found ? NIGHT_TEXT : INK,
+        }}
+      >
+        <div style={{ fontSize: w < 200 ? 28 : 30, fontWeight: 700, lineHeight: 1.25 }}>{item.name}</div>
+        {item.sub ? (
+          <div style={{ fontSize: 22, lineHeight: 1.3, color: found ? NIGHT_MUTED : MUTED }}>{item.sub}</div>
+        ) : null}
+      </div>
+      {on ? <div style={{ position: 'absolute', left: 0, top: 0, width: 14, height: 14, background: SIGNAL }} /> : null}
+    </button>
+  );
+};
+
+/** 數值列：標籤＋長條＋數字；ratio 沒給就只寫字 */
+const StatRow = ({ s }: { s: Stat }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 16, height: 44 }}>
+    <div style={{ width: 150, fontSize: 24, lineHeight: 1.3, color: MUTED, flex: 'none' }}>{s.label}</div>
+    {s.ratio !== undefined ? (
+      <div style={{ position: 'relative', width: 230, height: 14, background: PANEL2, flex: 'none' }}>
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            height: 14,
+            width: `${Math.max(0.03, Math.min(1, s.ratio)) * 100}%`,
+            background: s.ratio > 1 ? SIGNAL : INK,
+            transformOrigin: 'left',
+            animation: `al-grow-x 320ms ${EASE_OUT} both`,
+          }}
+        />
+      </div>
+    ) : null}
+    <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.3 }}>{s.value}</div>
+  </div>
+);
+
+/** 右邊說明欄：選到哪一張就換內容，換的時候淡入一次 */
+const CatPanel = ({ item, top = CAT_TOP, x = CAT_PANEL_X, w = CAT_PANEL_W }: { item: CatalogItem; top?: number; x?: number; w?: number }) => (
+  <div key={item.id} style={abs(x, top, { width: w, animation: 'al-fade 200ms linear both' })}>
+    <HLine x={0} y={0} w={w} color={INK} t={BOLD} />
+    <div style={{ paddingTop: 20, fontSize: 52, fontWeight: 700, lineHeight: 1.2 }}>{item.name}</div>
+    <div style={{ marginTop: 8, fontSize: 24, lineHeight: 1.4, color: SIGNAL }}>
+      <Code>{item.chain}</Code>
+    </div>
+    <div style={{ marginTop: 16, fontSize: 28, lineHeight: 1.45, color: INK2, minHeight: 82 }}>{item.desc}</div>
+    <div style={{ marginTop: 16 }}>
+      {item.stats.map((s) => (
+        <StatRow key={s.label} s={s} />
+      ))}
+    </div>
+  </div>
+);
+
+/** 點一下的提示（標題下方右側） */
+const ClickHint = ({ children = '點卡片看細節' }: { children?: ReactNode }) => (
+  <div style={abs(colX(8), 262, { width: span(5), fontSize: 24, lineHeight: 1.3, color: MUTED })}>
+    <span style={{ color: SIGNAL, fontWeight: 700 }}>●</span> {children}
+  </div>
+);
+
+const useCatalog = (items: CatalogItem[], first = 0) => {
+  const [id, setId] = useState(items[first].id);
+  const item = items.find((it) => it.id === id) ?? items[first];
+  return [item, setId] as const;
+};
+
+/* ---------- 武器（web/js/weapons/*.js、createSession.js 的武器目錄） ---------- */
+
+// 射速＝60 / cooldownSeconds（發／分）；長條：傷害以 150、射速以 1000、彈匣以 40、射程以 120 為滿
+const gun = (dmg: number, dmgText: string, cooldown: number, mag: number, range: number): Stat[] => [
+  { label: '每發傷害', value: dmgText, ratio: dmg / 150 },
+  { label: '射速', value: `${Math.round(60 / cooldown)} 發／分`, ratio: 60 / cooldown / 1000 },
+  { label: '彈匣', value: `${mag} 發`, ratio: mag / 40 },
+  { label: '射程', value: `${range} m`, ratio: range / 120 },
+];
+
+const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
+  {
+    label: '槍械',
+    items: [
+      {
+        id: 'pistol',
+        name: '手槍',
+        sub: '開局就有',
+        chain: 'StarterPistol → Pistol → AimedWeapon → Weapon',
+        desc: '每個人開局都有，備彈無限。最弱的一把：一般殭屍要四槍。',
+        stats: gun(22, '22', 0.4, 12, 60),
+      },
+      {
+        id: 'rifle',
+        name: '步槍',
+        sub: '全自動',
+        chain: 'Rifle → AimedWeapon → Weapon',
+        desc: '最平均的主武器。fireMode 注入 SpreadFire（散射）。',
+        stats: gun(24, '24', 0.095, 30, 60),
+      },
+      {
+        id: 'smg',
+        name: '衝鋒槍',
+        sub: '射速最快',
+        chain: 'SubmachineGun → AimedWeapon → Weapon',
+        desc: '每發傷害低，一分鐘約 1000 發，散布大。',
+        stats: gun(13, '13', 0.06, 40, 45),
+      },
+      {
+        id: 'shotgun',
+        name: '霰彈槍',
+        sub: '一發 9 顆',
+        chain: 'Shotgun → RoundByRoundWeapon → Weapon',
+        desc: '一發 9 顆彈丸、每顆 15。一顆一顆裝彈，裝到一半也能開槍。',
+        stats: gun(135, '15 × 9', 0.85, 6, 60),
+      },
+      {
+        id: 'revolver',
+        name: '左輪',
+        sub: '一槍一隻',
+        chain: 'Revolver → RoundByRoundWeapon → Weapon',
+        desc: '打身體一槍就倒一般殭屍，射得慢。彈巢甩出來一顆一顆裝。',
+        stats: gun(90, '90', 0.75, 6, 70),
+      },
+      {
+        id: 'sniper',
+        name: '狙擊槍',
+        sub: '穿透',
+        chain: 'Sniper → Weapon',
+        desc: '注入 PiercingHitscanFire：一槍穿過整排，打殭屍一槍斃命（Boss 只扣 3%）。',
+        stats: gun(150, '一槍斃命', 1.2, 5, 120),
+      },
+    ],
+  },
+  {
+    label: '近戰',
+    items: [
+      {
+        id: 'bat',
+        name: '球棒',
+        sub: '要蓄力',
+        chain: 'Bat → WindupMeleeWeapon → MeleeWeapon → Weapon',
+        desc: '揮之前要蓄力 0.7 秒，一棒掃到面前一小群。',
+        stats: [
+          { label: '傷害', value: '30', ratio: 30 / 150 },
+          { label: '蓄力', value: '0.7 秒' },
+          { label: '距離', value: '2.3 m' },
+          { label: '揮擊角度', value: '110°' },
+        ],
+      },
+      {
+        id: 'katana',
+        name: '武士刀',
+        sub: '大範圍',
+        chain: 'Katana → MeleeWeapon → Weapon',
+        desc: '面前 150° 一刀砍一片，每 0.5 秒一刀。',
+        stats: [
+          { label: '傷害', value: '70', ratio: 70 / 150 },
+          { label: '間隔', value: '0.5 秒' },
+          { label: '距離', value: '2.6 m' },
+          { label: '揮擊角度', value: '150°' },
+        ],
+      },
+      {
+        id: 'chainsaw',
+        name: '電鋸',
+        sub: '吃電量',
+        chain: 'Chainsaw → MeleeWeapon → Weapon',
+        desc: '按住一直鋸，每秒 10 下。電池用 30 秒就沒電。',
+        stats: [
+          { label: '傷害', value: '20 × 每秒 10 下', ratio: 20 / 150 },
+          { label: '電池', value: '30 秒' },
+          { label: '距離', value: '3 m' },
+          { label: '揮擊角度', value: '60°' },
+        ],
+      },
+    ],
+  },
+  {
+    label: '投擲',
+    items: [
+      {
+        id: 'grenade',
+        name: '手榴彈',
+        sub: '3 秒爆',
+        chain: 'Grenade → Throwable → CarriedItem → Weapon',
+        desc: '會彈跳，丟出 3 秒後爆炸。中心 150，到 5 m 外剩 30。',
+        stats: [
+          { label: '中心傷害', value: '150', ratio: 1 },
+          { label: '引信', value: '3 秒' },
+          { label: '範圍', value: '5 m' },
+        ],
+      },
+      {
+        id: 'molotov',
+        name: '汽油彈',
+        sub: '燒一片',
+        chain: 'Molotov → Throwable → CarriedItem → Weapon',
+        desc: '碰到東西就碎，地上 3 m 燒 6 秒，適合堵門口。',
+        stats: [
+          { label: '每秒傷害', value: '25', ratio: 25 / 150 },
+          { label: '持續', value: '6 秒' },
+          { label: '範圍', value: '3 m' },
+        ],
+      },
+    ],
+  },
+  {
+    label: '補給',
+    items: [
+      {
+        id: 'bandage',
+        name: '繃帶',
+        sub: '可救隊友',
+        chain: 'Bandage → CarriedItem → Weapon',
+        desc: '包 3 秒補 40 血，也能幫 2.5 m 內的隊友包。最多帶 2 個。',
+        stats: [
+          { label: '補血', value: '+40' },
+          { label: '時間', value: '3 秒' },
+          { label: '最多帶', value: '2 個' },
+        ],
+      },
+      {
+        id: 'adrenaline',
+        name: '腎上腺素',
+        sub: '10 秒加速',
+        chain: 'Adrenaline → CarriedItem → Weapon',
+        desc: '10 秒內換彈快一倍、跑速 ×1.3。',
+        stats: [
+          { label: '持續', value: '10 秒' },
+          { label: '換彈', value: '×2' },
+          { label: '跑速', value: '×1.3' },
+        ],
+      },
+    ],
+  },
+];
+const WEAPON_ITEMS = WEAPON_GROUPS.flatMap((g) => g.items);
+
+const W_CARD_W = 136;
+const W_CARD_H = 104;
+const W_GAP = 12;
+const W_ROW = 148;
+
+const WeaponCatalog: Page = () => {
+  const [item, pick] = useCatalog(WEAPON_ITEMS, 1);
+  return (
+    <div style={page}>
+      <Eyebrow n="03" label="怎麼玩・武器" />
+      <Title>13 種武器和道具，地上撿到就換</Title>
+      <ClickHint>點卡片看數值（數字都從遊戲程式讀出來）</ClickHint>
+
+      {WEAPON_GROUPS.map((g, gi) => (
+        <div key={g.label} style={abs(120, CAT_TOP + gi * W_ROW, { display: 'flex', alignItems: 'center', gap: W_GAP })}>
+          <div style={{ width: 84, fontSize: 26, fontWeight: 700, lineHeight: 1.3, flex: 'none' }}>{g.label}</div>
+          {g.items.map((it) => (
+            <CatCard key={it.id} item={it} on={it.id === item.id} onPick={() => pick(it.id)} w={W_CARD_W} h={W_CARD_H} />
+          ))}
+        </div>
+      ))}
+      <div style={abs(120, CAT_TOP + 4 * W_ROW + 8, { width: span(7) - 40, fontSize: 24, lineHeight: 1.4, color: MUTED })}>
+        手槍開局就有；其他在地上撿，主武器一次帶一把，撿到新的就換掉。
+      </div>
+
+      <CatPanel item={item} />
+      <QrSmall />
+    </div>
+  );
+};
+
+/* ---------- 殭屍（web/js/enemies/*.js、pouncerSettings.js、exploderSettings.js、boss/BossRules.js） ---------- */
+
+// 長條：血量以坦克 240、速度以快速殭屍 5.4 m/s 為滿
+const zStats = (hp: number, speed: number, more: Stat[]): Stat[] => [
+  { label: '血量', value: `${hp}`, ratio: hp / 240 },
+  { label: '速度', value: `${speed} m/s`, ratio: speed / 5.4 },
+  ...more,
+];
+
+const ZOMBIES: CatalogItem[] = [
+  {
+    id: 'walker',
+    name: '一般殭屍',
+    sub: 'Walker',
+    chain: 'Walker → Enemy → Entity',
+    desc: '最常見的，數量最多。走到身邊抓一下扣血。',
+    stats: zStats(68, 4.8, [{ label: '抓一下', value: '6' }]),
+  },
+  {
+    id: 'runner',
+    name: '快速殭屍',
+    sub: 'Runner',
+    chain: 'Runner → Enemy → Entity',
+    desc: '血少、跑最快，一打就被擊退得更遠。',
+    stats: zStats(40, 5.4, [{ label: '抓一下', value: '6' }]),
+  },
+  {
+    id: 'tank',
+    name: '坦克',
+    sub: 'Tank',
+    chain: 'Tank → Enemy → Entity',
+    desc: '血多、走得慢，打它幾乎不會後退，一拳 18。',
+    stats: zStats(240, 2.5, [{ label: '一拳', value: '18' }]),
+    img: ['shots/zombie_tank', 'gen/zombie_tank'],
+  },
+  {
+    id: 'exploder',
+    name: '自爆者',
+    sub: 'Exploder',
+    chain: 'Exploder → Enemy → Entity',
+    desc: '靠近就點引信，0.7 秒後爆炸；被打死也會炸。覆寫 attack()。',
+    stats: zStats(50, 4.8, [{ label: '爆炸', value: '40・半徑 3 m' }]),
+    img: ['shots/zombie_boomer', 'gen/zombie_boomer'],
+  },
+  {
+    id: 'pouncer',
+    name: '撲擊者',
+    sub: 'Pouncer',
+    chain: 'Pouncer → Enemy → Entity',
+    desc: '保持距離，蹲低後從 6–14 m 外撲上來把人壓倒，要隊友來救。5 個狀態的狀態機。',
+    stats: zStats(45, 4.6, [{ label: '壓住時', value: '每秒 8' }]),
+    img: ['shots/zombie_hunter', 'gen/zombie_hunter'],
+  },
+  {
+    id: 'boss',
+    name: '頂樓 Boss',
+    sub: 'Boss',
+    chain: 'Boss → Enemy → Entity',
+    desc: '五招：揮擊、砸地、衝撞、吐酸、叫小怪。血剩一半進第二階段，變快、出招更頻繁。',
+    stats: [
+      { label: '血量（3 人）', value: '26,400', ratio: 1.01 },
+      { label: '速度', value: '3.6 → 4.5 m/s', ratio: 4.5 / 5.4 },
+      { label: '1／2 人時', value: '6,600／13,200' },
+      { label: '叫小怪', value: '10 隻，第二階段 14 隻' },
+    ],
+  },
+];
+
+const Z_CARD_W = 310;
+const Z_CARD_H = 262;
+const Z_GAP = 20;
+
+const ZombieCatalog: Page = () => {
+  const [item, pick] = useCatalog(ZOMBIES);
+  return (
+    <div style={page}>
+      <Eyebrow n="03" label="怎麼玩・殭屍" />
+      <Title>6 種殭屍，各有各的麻煩</Title>
+      <ClickHint>點卡片看血量和攻擊（有圖的是 AI 概念圖）</ClickHint>
+
+      <div
+        style={abs(120, CAT_TOP, {
+          display: 'grid',
+          gridTemplateColumns: `repeat(3, ${Z_CARD_W}px)`,
+          gridAutoRows: `${Z_CARD_H}px`,
+          gap: Z_GAP,
+        })}
+      >
+        {ZOMBIES.map((z) => (
+          <CatCard key={z.id} item={z} on={z.id === item.id} onPick={() => pick(z.id)} w={Z_CARD_W} h={Z_CARD_H} showImg />
+        ))}
+      </div>
+
+      <CatPanel item={item} />
+      <QrSmall />
+    </div>
+  );
+};
+
+/* ---------- 關卡（web/levels/*.json 的 objective、horde／stream；Objectives.js 的註冊） ---------- */
+
+type Mix = { walker?: number; runner?: number; tank?: number; exploder?: number; pouncer?: number };
+
+type Stage = CatalogItem & { mix?: Mix; mixNote: string; img?: string[] };
+
+const MIX_ORDER: { key: keyof Mix; label: string; color: string }[] = [
+  { key: 'walker', label: '一般', color: INK },
+  { key: 'runner', label: '快速', color: INK2 },
+  { key: 'tank', label: '坦克', color: MUTED },
+  { key: 'exploder', label: '自爆', color: SIGNAL },
+  { key: 'pouncer', label: '撲擊', color: '#E9A091' },
+];
+
+const STAGES: Stage[] = [
+  {
+    id: 'ch1',
+    name: '逃離森林',
+    sub: '第一章',
+    chain: 'BoardObjective → ReachObjective → Objective',
+    desc: '穿過起霧的山路，找到吉普車，全隊上車按 E 撤離。',
+    stats: [
+      { label: '目標', value: '走到車旁按 E' },
+      { label: '屍潮', value: '同時 6 隻，每多一人 +2' },
+    ],
+    img: ['shots/chapter_ch1'],
+    mix: { walker: 55, runner: 33, tank: 4, exploder: 8, pouncer: 3 },
+    mixNote: '沿路埋伏＋後面一直有屍潮追來',
+  },
+  {
+    id: 'ch2',
+    name: '堅守陣地',
+    sub: '第二章',
+    chain: 'HackObjective → HoldOutObjective → Objective',
+    desc: '總部大門封住了。一人破解電子鎖，其他人擋住從街上和停車場湧來的殭屍。',
+    stats: [
+      { label: '目標', value: '撐 180 秒到開鎖' },
+      { label: '屍潮', value: '同時 14 隻，每多一人 +3' },
+    ],
+    img: ['shots/chapter_ch2'],
+    mix: { walker: 60, runner: 28, tank: 4, exploder: 8, pouncer: 4 },
+    mixNote: '四個方向不停進來，是最擠的一關',
+  },
+  {
+    id: 'ch3',
+    name: '總部 1F',
+    sub: '第三章',
+    chain: 'FuelKeycardObjective → FuelObjective → Objective',
+    desc: '大樓裡散著 20 桶燃料，背 10 桶放進貨梯，再上樓。',
+    stats: [
+      { label: '目標', value: '燃料 10／20 桶進貨梯' },
+      { label: '屍潮', value: '同時 8 隻，每多一人 +2' },
+    ],
+    img: ['shots/chapter_ch3'],
+    mix: { walker: 72, runner: 18, tank: 4, exploder: 6 },
+    mixNote: '背著燃料桶不能開槍，要有人掩護',
+  },
+  {
+    id: 'ch3_2f',
+    name: '總部 2F',
+    sub: '第三章',
+    chain: 'FuelKeycardObjective → FuelObjective → Objective',
+    desc: '機房和辦公室裡找權限卡，刷卡搭電梯上頂樓。',
+    stats: [
+      { label: '目標', value: '找權限卡、搭電梯' },
+      { label: '屍潮', value: '同時 12 隻，每多一人 +2' },
+    ],
+    img: ['shots/chapter_ch3'],
+    mix: { walker: 72, runner: 18, tank: 4, exploder: 6 },
+    mixNote: '房間多、轉角多',
+  },
+  {
+    id: 'roof',
+    name: '頂樓',
+    sub: 'Boss 戰',
+    chain: 'RescueObjective → BossObjective → Objective',
+    desc: '打倒吞下老黃的巨型殭屍，救出老黃，站在發射點按 E 發射火箭。',
+    stats: [
+      { label: '目標', value: '打倒 Boss、救老黃、發射' },
+      { label: '敵人', value: 'Boss＋牠叫來的小怪' },
+    ],
+    mixNote: '只有 Boss，血量跟著人數變',
+  },
+];
+
+const S_CARD_W = 316;
+const S_CARD_H = 210;
+const S_GAP = 25;
+const S_DETAIL = CAT_TOP + S_CARD_H + 56;
+
+const MixBar = ({ mix }: { mix: Mix }) => {
+  const total = MIX_ORDER.reduce((n, m) => n + (mix[m.key] ?? 0), 0);
+  return (
+    <div>
+      <div style={{ display: 'flex', width: span(5), height: 40 }}>
+        {MIX_ORDER.filter((m) => mix[m.key]).map((m) => (
+          <div
+            key={m.key}
+            style={{
+              width: `${((mix[m.key] ?? 0) / total) * 100}%`,
+              background: m.color,
+              transformOrigin: 'left',
+              animation: `al-grow-x 320ms ${EASE_OUT} both`,
+            }}
+          />
+        ))}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 24px', marginTop: 14, fontSize: 24, lineHeight: 1.3 }}>
+        {MIX_ORDER.filter((m) => mix[m.key]).map((m) => (
+          <span key={m.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ width: 16, height: 16, background: m.color, display: 'inline-block' }} />
+            {m.label} {Math.round(((mix[m.key] ?? 0) / total) * 100)}%
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const StageCatalog: Page = () => {
+  const [item, pick] = useCatalog(STAGES) as [Stage, (id: string) => void];
+  return (
+    <div style={page}>
+      <Eyebrow n="03" label="怎麼玩・關卡" />
+      <Title>3 章 5 張地圖，每一關的目標都不一樣</Title>
+      <ClickHint>點一關看目標和會出現的殭屍</ClickHint>
+
+      <div style={abs(120, CAT_TOP, { display: 'flex', gap: S_GAP })}>
+        {STAGES.map((s) => (
+          <CatCard key={s.id} item={s} on={s.id === item.id} onPick={() => pick(s.id)} w={S_CARD_W} h={S_CARD_H} showImg />
+        ))}
+      </div>
+
+      {/* 左：目標與任務類別 */}
+      <div key={item.id} style={abs(120, S_DETAIL, { width: span(7) - 24, animation: 'al-fade 200ms linear both' })}>
+        <HLine x={0} y={0} w={span(7) - 24} color={INK} t={BOLD} />
+        <div style={{ paddingTop: 18, fontSize: 48, fontWeight: 700, lineHeight: 1.2 }}>
+          {item.sub}　{item.name}
+        </div>
+        <div style={{ marginTop: 14, fontSize: 28, lineHeight: 1.45, color: INK2 }}>{item.desc}</div>
+        <div style={{ marginTop: 16 }}>
+          {item.stats.map((s) => (
+            <StatRow key={s.label} s={s} />
+          ))}
+        </div>
+        <div style={{ marginTop: 12, fontSize: 24, lineHeight: 1.4, color: SIGNAL }}>
+          任務類別 <Code>{item.chain}</Code>
+        </div>
+      </div>
+
+      {/* 右：殭屍比例 */}
+      <div key={`${item.id}-mix`} style={abs(CAT_PANEL_X, S_DETAIL, { width: CAT_PANEL_W, animation: 'al-fade 200ms linear both' })}>
+        <HLine x={0} y={0} w={CAT_PANEL_W} color={INK} t={BOLD} />
+        <div style={{ paddingTop: 18, fontSize: 28, fontWeight: 700, lineHeight: 1.3 }}>會出現的殭屍</div>
+        <div style={{ marginTop: 18 }}>
+          {item.mix ? (
+            <MixBar mix={item.mix} />
+          ) : (
+            <div style={{ height: 40, background: SIGNAL, color: PAPER, fontSize: 24, fontWeight: 700, lineHeight: '40px', paddingLeft: 14 }}>
+              Boss
+            </div>
+          )}
+        </div>
+        <div style={{ marginTop: 18, fontSize: 24, lineHeight: 1.4, color: MUTED, width: CAT_PANEL_W - 140 }}>{item.mixNote}</div>
+      </div>
+
+      <QrSmall />
+    </div>
+  );
+};
+
+/* ============================================================
  * 5　Live Demo（黑底標題卡）
  * ============================================================ */
 
