@@ -23,6 +23,7 @@ function fixture() {
 test('shared light pool never exceeds two lights and releases light slots with effects', () => {
   const { manager, effect } = fixture();
   const position = new Vector3(1, 0, 2);
+  assert.ok(manager.lights.every(({ light }) => light.visible && light.intensity === 0));
   manager.add(effect(), { position, duration: 4 });
   manager.add(effect(), { position, duration: 4 });
   manager.add(effect(), { position, duration: 4 });
@@ -30,9 +31,11 @@ test('shared light pool never exceeds two lights and releases light slots with e
   assert.equal(manager.activeLights, 2);
   manager.update(0.1);
   assert.ok(manager.lights.every(({ light }) => light.intensity > 0));
+  assert.ok(manager.lights.every(({ light }) => light.visible));
   manager.update(4);
   assert.equal(manager.size, 0);
   assert.equal(manager.activeLights, 0);
+  assert.ok(manager.lights.every(({ light }) => light.visible && light.intensity === 0));
 });
 
 test('clear invalidates a pending dynamic import before it can create an effect', async () => {

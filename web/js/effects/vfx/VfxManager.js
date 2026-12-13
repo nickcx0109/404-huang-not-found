@@ -8,7 +8,8 @@ export class VfxManager {
     this.generation = 0;
     this.lights = Array.from({ length: maxLights }, () => {
       const light = new THREE.PointLight(lightColor, 0, 9, 2);
-      light.visible = false;
+      // Three r128 specializes lit materials on the number of visible lights.
+      // An unowned slot stays visible at zero intensity to keep that count stable.
       scene.add(light);
       return { light, owner: null };
     });
@@ -38,13 +39,13 @@ export class VfxManager {
     this.effects.add(record);
     if (light) {
       const slot = this.lights.find(candidate => !candidate.owner);
-      if (slot) { slot.owner = record; record.light = slot.light; record.light.visible = true; }
+      if (slot) { slot.owner = record; record.light = slot.light; }
     }
     return record;
   }
 
   update(dt) {
-    for (const record of [...this.effects]) {
+    for (const record of this.effects) {
       record.age += dt;
       let alive = false;
       try { alive = record.effect.update(dt) !== false; }
@@ -67,7 +68,7 @@ export class VfxManager {
     record.disposed = true;
     this.effects.delete(record);
     const slot = this.lights.find(candidate => candidate.owner === record);
-    if (slot) { slot.owner = null; slot.light.intensity = 0; slot.light.visible = false; }
+    if (slot) { slot.owner = null; slot.light.intensity = 0; }
     try { record.effect.dispose(); } catch (error) { console.error('Effect disposal failed', error); }
   }
 
