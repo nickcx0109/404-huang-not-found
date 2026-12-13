@@ -257,8 +257,8 @@ test('result rows ride the snapshots of a finished run only, and the client pars
   assert.equal(session.state, 'game-over');
   const message = writer.forViewer(writer.frame(session, { tick: 2, time: 0 }), 0);
   assert.deepEqual(message.stats, [
-    { id: 'p1', kills: 0, revives: 1, downs: 1, weapon: null, grade: 'D', score: 44 },
-    { id: 'p2', kills: 0, revives: 0, downs: 1, weapon: 'pistol', grade: 'D', score: 44 },
-  ], 'the wire has the grade and score, not the counters behind them');
+    { id: 'p1', kills: 0, revives: 1, downs: 1, weapon: null, grade: 'D', score: 44, shots: 0, hits: 0, friendlyDamage: 0, rescued: 0, friendlyIncidents: 0 },
+    { id: 'p2', kills: 0, revives: 0, downs: 1, weapon: 'pistol', grade: 'D', score: 44, shots: 1, hits: 0, friendlyDamage: 0, rescued: 1, friendlyIncidents: 0 },
+  ], 'the wire has the grade and score and the display numbers behind the comparison table');
   assert.deepEqual(parseServerMessage(JSON.stringify(message)).stats, message.stats);
 });

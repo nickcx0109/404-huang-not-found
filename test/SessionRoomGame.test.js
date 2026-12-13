@@ -572,6 +572,7 @@ test('the snapshots of a finished run carry each player\'s grade and score, and 
   for (const row of stats) {
     assert.match(row.grade, /^[SABCD]$/);
     assert.ok(Number.isInteger(row.score) && row.score >= 0 && row.score <= 100);
-    assert.equal('shots' in row, false, 'the counters stay on the server');
+    // Shots and hits are display numbers for the result screen's accuracy (results-lab): sent as whole counts, hits never above shots.
+    assert.ok(Number.isInteger(row.shots) && Number.isInteger(row.hits) && row.hits <= row.shots);
   }
 });

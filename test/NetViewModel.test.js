@@ -332,9 +332,9 @@ test('SnapshotStatus lists every player\'s result row once the run has ended, wi
   assert.deepEqual(status.read(view).results, [], 'rows are for the result screens: nothing while playing');
   view.applySnapshot(snapshot(150, { state: 'victory', stats }));
   assert.deepEqual(status.read(view).results, [
-    { id: 'p1', kills: 5, revives: 2, downs: 0, weapon: 'rifle', grade: 'A', score: 81, name: 'ANN', hero: 'B', you: false },
-    { id: 'p2', kills: 3, revives: 0, downs: 1, weapon: null, grade: null, score: null, name: 'BO', hero: null, you: true },
-  ], 'a letter that is not S-D, and a score that is not a number, read as null');
+    { id: 'p1', kills: 5, revives: 2, downs: 0, weapon: 'rifle', grade: 'A', score: 81, shots: null, hits: null, rescued: null, friendlyDamage: null, friendlyIncidents: null, friendlyHits: null, name: 'ANN', hero: 'B', you: false },
+    { id: 'p2', kills: 3, revives: 0, downs: 1, weapon: null, grade: null, score: null, shots: null, hits: null, rescued: null, friendlyDamage: null, friendlyIncidents: null, friendlyHits: null, name: 'BO', hero: null, you: true },
+  ], 'a letter that is not S-D, and a score that is not a number, read as null; display numbers an older server does not send read as null too');
   view.applySnapshot(snapshot(200, { state: 'game-over' }));
   assert.deepEqual(status.read(view).results, [], 'an older server sends no rows');
 });

@@ -131,9 +131,18 @@ export class SnapshotStatus extends PlayerStatus {
     for (const row of rows) {
       this.results.push({ id: row.id, kills: row.kills, revives: row.revives, downs: row.downs, weapon: row.weapon ?? null,
         grade: GRADE_LETTERS.has(row.grade) ? row.grade : null, score: Number.isFinite(row.score) ? row.score : null,
+        // Display numbers (ResultDetails): a number, or null when an older server did not send them.
+        shots: SnapshotStatus._count(row.shots), hits: SnapshotStatus._count(row.hits), rescued: SnapshotStatus._count(row.rescued),
+        friendlyDamage: Number.isFinite(row.friendlyDamage) && row.friendlyDamage >= 0 ? row.friendlyDamage : null,
+        friendlyIncidents: SnapshotStatus._count(row.friendlyIncidents), friendlyHits: SnapshotStatus._count(row.friendlyHits),
         name: PlayerStatus.nameOf({ name: view.nameOf(row.id), id: row.id }), hero: view.heroOf?.(row.id) ?? null,
         you: row.id === playerId });
     }
+  }
+
+  /** A non-negative whole number off the wire, or null (missing or malformed). */
+  static _count(value) {
+    return Number.isInteger(value) && value >= 0 ? value : null;
   }
 
   _copyTeam(view, playerId) {

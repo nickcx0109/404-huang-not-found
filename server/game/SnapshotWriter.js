@@ -237,12 +237,19 @@ export class SnapshotWriter {
   }
 
   /**
-   * Each player's part of a finished run, [{id, kills, revives, downs, weapon}] (GameSession.results), for the result
-   * screens: only while the state is game-over or victory (every snapshot until the team leaves it), undefined otherwise.
+   * Each player's part of a finished run, [{id, kills, revives, downs, weapon, grade, score, shots, hits, friendlyDamage,
+   * rescued, friendlyIncidents}] (GameSession.results), for the result screens: only while the state is game-over or
+   * victory (every snapshot until the team leaves it), undefined otherwise. The last five are display numbers (the damage
+   * rounded to one decimal; `friendlyIncidents` null when the run's count is not known).
    */
   stats(session) {
     if (session.state !== 'game-over' && session.state !== 'victory') return undefined;
-    return session.results.map(({ id, kills, revives, downs, weapon, grade, score }) => ({ id, kills, revives, downs, weapon, grade, score }));
+    return session.results.map(({ id, kills, revives, downs, weapon, grade, score, shots, hits, friendlyDamage, rescued, friendlyIncidents, friendlyHits }) => ({
+      id, kills, revives, downs, weapon, grade, score, shots, hits,
+      friendlyDamage: Number.isFinite(friendlyDamage) ? Math.round(friendlyDamage * 10) / 10 : friendlyDamage,
+      rescued, friendlyIncidents: friendlyIncidents ?? null,
+      ...(Number.isFinite(friendlyHits) ? { friendlyHits } : {}),
+    }));
   }
 
   /** Huang on the roof after the boss, { state, x, z, yaw, rise }; undefined when the objective has no Huang. */
