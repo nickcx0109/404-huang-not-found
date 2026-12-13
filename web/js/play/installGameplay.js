@@ -38,7 +38,7 @@ import { ScopeView } from '../views/ScopeView.js';
 import { Adrenaline } from '../weapons/Adrenaline.js';
 import { Bandage } from '../weapons/Bandage.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
-import { EffectViews } from '../effects/EffectViews.js';
+import { VfxEffectViews } from '../effects/vfx/VfxEffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { HitShake } from '../player/HitShake.js';
 import { ViewKicks } from '../player/ViewKicks.js';
@@ -233,7 +233,7 @@ export function createGameplayRun(app, {
     canAct: () => app.game.canUseWeapon(player) });
   const scopeView = new ScopeView({ scope: aim, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, viewKicks, scopeView);
-  app.effectViews = EffectViews.standard(app.scene, ctx, ctx.events);
+  app.effectViews = VfxEffectViews.standard(app.scene, ctx, ctx.events);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
   const session = app.game;
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings,

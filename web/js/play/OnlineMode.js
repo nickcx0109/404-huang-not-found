@@ -22,7 +22,7 @@ import { EffectMirror } from '../net/EffectMirror.js';
 import { createWeaponCatalog } from '../game/createSession.js';
 import { AmmoCrateViews } from '../views/pickups/AmmoCrateViews.js';
 import { WeaponPickupViews } from '../views/pickups/WeaponPickupViews.js';
-import { EffectViews } from '../effects/EffectViews.js';
+import { VfxEffectViews } from '../effects/vfx/VfxEffectViews.js';
 import { BloodSprayViews } from '../effects/BloodSprayViews.js';
 import { ObjectiveBeacon } from '../views/objectives/ObjectiveBeacon.js';
 import { BoardingStand } from './BoardingStand.js';
@@ -182,7 +182,7 @@ export class OnlineMode extends GameMode {
     this.crates = AmmoCrateMirror.fromLevel(app.level);
     this.crateViews = new AmmoCrateViews(app.scene, this.crates, now);
     this.effects = new EffectMirror();
-    this.effectViews = EffectViews.standard(app.scene, this.effects, events);
+    this.effectViews = VfxEffectViews.standard(app.scene, this.effects, events);
     // Blood is drawn from the relayed entity.damaged, each browser on its own; shooters are found among the snapshot's players.
     this.bloodViews = new BloodSprayViews(app.scene, events, { locate: shooter => this.standIns.player(shooter).position });
     // What the level's objective shows in the world (chapter 3: the fuel barrels); the snapshots say what happened to it.
