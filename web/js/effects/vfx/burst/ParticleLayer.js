@@ -98,22 +98,9 @@ const FIELDS = ['px', 'py', 'pz', 'vx', 'vy', 'vz', 'age', 'life', 'w0', 'w1', '
   'bounce', 'stretch', 'tint', 'variant'];
 
 export class ParticleLayer {
-  /**
-   * @param opts.capacity  max live particles
-   * @param opts.mode      'puff' | 'streak' | 'glow'
-   * @param opts.map       puff atlas texture (puff mode)
-   * @param opts.shade     0..1 how much the texture's baked lighting modulates colour
-   * @param opts.lift      puff quads are kept this fraction of their height above `floorY`, so the
-   *                       lower edge never slices through the ground
-   * @param opts.floorFade  height above the floor over which the layer fades in (0 = off)
-   * @param opts.topFade    [from, to] heights above the floor where the layer fades out (ceiling guard)
-   * @param opts.sort      back-to-front sort every frame (soft alpha layers)
-   */
-  constructor(THREE, scene, { capacity, mode, map = null, shade = 1, lift = 0, floorY = 0,
-    sort = false, renderOrder = 10, name = 'burst-layer', floorFade = 0, topFade = null }) {
-    this.THREE = THREE; this.scene = scene;
-    this.capacity = capacity; this.mode = mode; this.lift = lift; this.floorY = floorY;
-    this.sort = sort; this.count = 0;
+  constructor(THREE, capacity) {
+    this.capacity = capacity;
+    this.count = 0;
     for (const f of FIELDS) this[f] = new Float32Array(capacity);
     this.ramp = new Array(capacity).fill(null);
     this._c = new Float32Array(4);
@@ -130,6 +117,7 @@ export class ParticleLayer {
       .setUsage(THREE.DynamicDrawUsage);
     this._aPos = inst(3); this._aVel = inst(3); this._aSz = inst(4); this._aCol = inst(4);
     this._aMix = inst(2);
+    this._attributes = [this._aPos, this._aVel, this._aSz, this._aCol, this._aMix];
     geo.setAttribute('aPos', this._aPos); geo.setAttribute('aVel', this._aVel);
     geo.setAttribute('aSz', this._aSz); geo.setAttribute('aCol', this._aCol);
     geo.setAttribute('aMix', this._aMix);
@@ -137,8 +125,8 @@ export class ParticleLayer {
     this.geometry = geo;
 
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: map }, uMode: { value: MODE[mode] }, uShade: { value: shade },
-        uFade: { value: new THREE.Vector4(floorY, floorFade, topFade ? floorY + topFade[0] : 1e5, topFade ? floorY + topFade[1] : 1e5 + 1) },
+      uniforms: { uMap: { value: null }, uMode: { value: 0 }, uShade: { value: 1 },
+        uFade: { value: new THREE.Vector4() },
         ...fogUniforms(THREE) },
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -148,16 +136,33 @@ export class ParticleLayer {
     });
 
     this.mesh = new THREE.Mesh(geo, this.material);
-    this.mesh.name = name; this.mesh.frustumCulled = false; this.mesh.renderOrder = renderOrder;
+    this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     this.mesh.onBeforeRender = (renderer, scn, camera) => {
       this._cam.setFromMatrixPosition(camera.matrixWorld);
       applyFog(this.material, scn);
       this.material.uniformsNeedUpdate = true;
     };
-    scene.add(this.mesh);
     quad.dispose(); // we only borrowed its buffers; the index/attributes live on in `geo`
     this._disposed = false;
+  }
+
+  /** Mount a puff, streak or glow layer with the floor and ceiling heights for this blast. */
+  mount(scene, { mode, map, shade = 1, lift = 0, floorY, sort, renderOrder = 10,
+    name = 'burst-layer', floorFade = 0, topFade }) {
+    this.mode = mode;
+    this.lift = lift;
+    this.floorY = floorY;
+    this.sort = sort;
+    this._cam.set(0, 1e4, 0);
+    const u = this.material.uniforms;
+    u.uMap.value = map;
+    u.uMode.value = MODE[mode];
+    u.uShade.value = shade;
+    u.uFade.value.set(floorY, floorFade, topFade ? floorY + topFade[0] : 1e5, topFade ? floorY + topFade[1] : 1e5 + 1);
+    this.mesh.name = name;
+    this.mesh.renderOrder = renderOrder;
+    scene.add(this.mesh);
   }
 
   /** Adds a particle; returns its slot or -1 when the pool is full. */
@@ -226,6 +231,9 @@ export class ParticleLayer {
 
   _write() {
     const n = this.count, order = this._order;
+    this.geometry.instanceCount = n;
+    this.mesh.visible = n > 0;
+    if (!n) return;
     for (let k = 0; k < n; k++) order[k] = k;
     if (this.sort && n > 1) {
       const d = this._dist, c = this._cam;
@@ -269,22 +277,26 @@ export class ParticleLayer {
       mix[k * 2] = lerp(this.add0[i], this.add1[i], u);
       mix[k * 2 + 1] = lerp(this.er0[i], this.er1[i], u);
     }
-    this._aPos.needsUpdate = this._aVel.needsUpdate = this._aSz.needsUpdate = true;
-    this._aCol.needsUpdate = this._aMix.needsUpdate = true;
-    this.geometry.instanceCount = n;
-    this.mesh.visible = n > 0;
+    for (const attribute of this._attributes) {
+      attribute.updateRange.count = n * attribute.itemSize;
+      attribute.needsUpdate = true;
+    }
   }
 
-  clear() { this.count = 0; this.ramp.fill(null); this.geometry.instanceCount = 0; this.mesh.visible = false; }
+  unmount() {
+    this.mesh.parent?.remove(this.mesh);
+    this.ramp.fill(null, 0, this.count);
+    this.count = 0;
+    this.geometry.instanceCount = 0;
+    this.mesh.visible = false;
+  }
 
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
-    this.scene.remove(this.mesh);
+    this.unmount();
     this.geometry.dispose();
     this.material.dispose();
     this.mesh.onBeforeRender = () => {};
-    this.ramp.fill(null);
-    this.count = 0;
   }
 }

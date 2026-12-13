@@ -60,7 +60,11 @@ async function loadAdapter({ nativeBottle = 'mesh' } = {}) {
         globalThis.__adapterLog.bridge.push('new'); }
       update(dt) { globalThis.__adapterLog.bridge.push('update'); }
       dispose() { globalThis.__adapterLog.disposed.push('bridge'); } }`,
-    './burst/textures.js': `export function disposeShared() { globalThis.__adapterLog.disposed.push('atlas'); }`,
+    './VfxResources.js': `export const VFX_FACTORIES = { fire() {}, grenade() {}, fuel() {} };
+      export class VfxResources {
+        prepare(...args) { globalThis.__adapterLog.prepared = args; }
+        dispose() { globalThis.__adapterLog.disposed.push('resources'); }
+      }`,
     // Stand-in for the game's EffectViews: its own looks (the old primitive bottle mesh or the new thrown-model group),
     // its native fire + flash, and the real update rule: effects of a kind without a factory are skipped.
     '../EffectViews.js': `export class EffectViews {
@@ -156,12 +160,12 @@ test('update runs the native update first, then the bridge and the VFX manager',
   assert.deepEqual(log.vfx, ['new', 'update']);
 });
 
-test('dispose releases native, then the bottle glow, then bridge, then the shared atlas, and unsubscribes the flash', async () => {
+test('dispose releases active effects before their pooled resources, and unsubscribes the flash', async () => {
   const { module, log } = await loadAdapter();
   const events = fakeEvents();
   const views = module.VfxEffectViews.standard({}, { effects: [] }, events);
   views.dispose();
-  assert.deepEqual(log.disposed, ['native', 'glow-texture', 'glow-material', 'bridge', 'atlas']);
+  assert.deepEqual(log.disposed, ['native', 'glow-texture', 'glow-material', 'bridge', 'resources']);
   assert.equal(events.listeners.size, 0);
   events.emit({ kind: 'acid' });
   assert.deepEqual(log.flashes, []);
@@ -286,7 +290,7 @@ test('glow cleanup: texture and material are disposed exactly once, even when th
   assert.throws(() => views.dispose(), /native dispose failed/);
   assert.equal(texture.disposeCount, 1);
   assert.equal(material.disposeCount, 1);
-  assert.deepEqual(log.disposed, ['native', 'glow-texture', 'glow-material', 'bridge', 'atlas'], 'everything else still released');
+  assert.deepEqual(log.disposed, ['native', 'glow-texture', 'glow-material', 'bridge', 'resources'], 'everything else still released');
 });
 
 test('fire is drawn once: no native fire view, so only the VFX fire exists; bottles and acid still draw natively', async () => {
@@ -304,10 +308,19 @@ test('fire is drawn once: no native fire view, so only the VFX fire exists; bott
   assert.equal(scene.added.length, 2, 'one scene object per drawn effect over two frames');
   assert.equal(views.meshes.has(fire), false, 'the native layer never owns the fire');
   assert.equal(log.nativeFactories.has('fire'), true, 'the native fire factory exists upstream, the adapter just drops it');
-  // The VFX fire is wired in once: one bridge, handed the same context and a fire loader.
+  // The VFX fire is wired in once through the same authoritative context.
   assert.equal(log.bridge.filter(entry => entry === 'new').length, 1);
   assert.equal(log.bridgeOptions.context, ctx);
-  assert.equal(typeof log.bridgeOptions.loaders.fire, 'function');
+  assert.equal(typeof log.bridgeOptions.factories.fire, 'function');
+});
+
+test('the renderer prepares the resource pool during view setup', async () => {
+  const { module, log } = await loadAdapter();
+  const scene = fakeScene(), renderer = {}, camera = {};
+  const views = module.VfxEffectViews.standard(scene, { effects: [] }, fakeEvents(), renderer, camera);
+  assert.deepEqual(log.prepared, [renderer, scene, camera]);
+  assert.equal(log.bridgeOptions.resources, views.resources);
+  views.dispose();
 });
 
 test('the game\'s EffectViews keeps the API this subclass relies on', async () => {

@@ -69,15 +69,13 @@ void main() {
 }`;
 
 export class GroundDecal {
-  constructor(THREE, scene, { mode, x, y, z, halfSize, color, glowColor = [1.2, 0.45, 0.12],
-    renderOrder = 5, seed = Math.random() * 100 }) {
-    this.scene = scene;
+  constructor(THREE) {
     this.geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     this.material = new THREE.ShaderMaterial({
       uniforms: {
-        uMode: { value: mode === 'ring' ? 1 : 0 }, uA: { value: 0 }, uRing: { value: 0 },
-        uWidth: { value: 0.2 }, uGlow: { value: 0 }, uSeed: { value: seed }, uTime: { value: 0 },
-        uColor: { value: new THREE.Vector3(...color) }, uGlowColor: { value: new THREE.Vector3(...glowColor) },
+        uMode: { value: 0 }, uA: { value: 0 }, uRing: { value: 0 },
+        uWidth: { value: 0.2 }, uGlow: { value: 0 }, uSeed: { value: 0 }, uTime: { value: 0 },
+        uColor: { value: new THREE.Vector3() }, uGlowColor: { value: new THREE.Vector3() },
         ...fogUniforms(THREE),
       },
       vertexShader: VERT, fragmentShader: FRAG,
@@ -87,17 +85,27 @@ export class GroundDecal {
       blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     });
     this.mesh = new THREE.Mesh(this.geometry, this.material);
-    this.mesh.name = `burst-decal-${mode}`;
-    this.mesh.position.set(x, y + 0.02, z);
-    this.mesh.scale.set(halfSize, 1, halfSize);
-    this.mesh.renderOrder = renderOrder;
     this.mesh.visible = false;
     this.mesh.onBeforeRender = (renderer, scn) => {
       applyFog(this.material, scn);
       this.material.uniformsNeedUpdate = true;
     };
-    scene.add(this.mesh);
     this._disposed = false;
+  }
+
+  mount(scene, { mode, x, y, z, halfSize, color, glowColor = [1.2, 0.45, 0.12],
+    renderOrder = 5, seed = Math.random() * 100 }) {
+    const u = this.material.uniforms;
+    u.uMode.value = mode === 'ring' ? 1 : 0;
+    u.uSeed.value = seed;
+    u.uColor.value.set(...color);
+    u.uGlowColor.value.set(...glowColor);
+    this.set({ alpha: 0, glow: 0, ring: 0, width: 0.2, time: 0 });
+    this.mesh.name = `burst-decal-${mode}`;
+    this.mesh.position.set(x, y + 0.02, z);
+    this.mesh.scale.set(halfSize, 1, halfSize);
+    this.mesh.renderOrder = renderOrder;
+    scene.add(this.mesh);
   }
 
   /** Sets alpha (0 hides the quad), and optionally ring radius/width (0..1) or ember glow. */
@@ -111,12 +119,15 @@ export class GroundDecal {
     this.mesh.visible = u.uA.value > 0.002 || u.uGlow.value > 0.002;
   }
 
-  hide() { this.mesh.visible = false; }
+  unmount() {
+    this.mesh.parent?.remove(this.mesh);
+    this.mesh.visible = false;
+  }
 
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
-    this.scene.remove(this.mesh);
+    this.unmount();
     this.geometry.dispose();
     this.material.dispose();
     this.mesh.onBeforeRender = () => {};

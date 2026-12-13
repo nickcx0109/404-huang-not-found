@@ -1,30 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from '../web/vendor/three/build/three.module.js';
 import { ground, flame, smoke, spark, GLOW_FOG_SHARE } from '../web/js/effects/vfx/fire/shaders.js';
 import { FireEffect } from '../web/js/effects/vfx/fire/FireEffect.js';
 
 // Fire must stay readable across a room (ch3 fog density 0.052) without leaving the scene's depth test or fog.
 
-function fakeThree() {
-  const materials = [];
-  class Vec { constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); } set(x, y, z) { Object.assign(this, { x, y, z }); return this; } }
-  class Material { constructor(options) { Object.assign(this, options); materials.push(this); } dispose() {} }
-  class Geometry { setAttribute() {} setIndex() {} dispose() {} }
-  class Mesh { constructor(geometry, material) { this.geometry = geometry; this.material = material; } }
-  class Group { constructor() { this.children = []; this.position = new Vec(); this.parent = null; }
-    add(child) { this.children.push(child); } clear() { this.children.length = 0; } }
-  return { materials, THREE: {
-    Group, Mesh, Vector2: Vec, Vector3: Vec, Sphere: class {}, ShaderMaterial: Material, InstancedBufferGeometry: Geometry,
-    Float32BufferAttribute: class {}, InstancedBufferAttribute: class {}, AdditiveBlending: 2,
-    UniformsLib: { fog: { fogDensity: { value: 0 } } },
-    UniformsUtils: { clone: value => ({ ...value }) },
-  } };
-}
-
 test('fire layers still use scene fog and the depth test, so walls and props keep hiding them', () => {
-  const { THREE, materials } = fakeThree();
-  const scene = { attach(group) { group.parent = scene; }, remove() {} };
+  const scene = new THREE.Scene();
   const effect = new FireEffect(THREE, scene, { x: 0, z: 0 }, 3, 6, 'high');
+  const materials = scene.children[0].children.map(mesh => mesh.material);
   assert.equal(materials.length, 4);
   for (const material of materials) {
     assert.equal(material.fog, true, `${material.name} keeps scene fog`);

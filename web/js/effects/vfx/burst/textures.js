@@ -1,12 +1,12 @@
 // burst/textures.js — procedural smoke/fire puff atlas, generated once in plain JS (no canvas, so
 // it also works headless). 2x2 cells of 128px; per texel: A = density, R = fake-lit shade.
-// The atlas is shared by every effect created from the same THREE; call disposeShared(THREE)
-// when the manager tears down (it is deliberately NOT freed per effect, to avoid re-generating).
+// A set of effect views owns one GPU texture. All textures reuse the same generated pixels.
 
 import { clamp, smoothstep } from './core.js';
 
 const CELL = 128;
 const cache = new WeakMap();
+let puffPixels;
 
 function hash2(ix, iy, seed) {
   let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
@@ -62,24 +62,25 @@ function buildPuffAtlas() {
   return { data, size };
 }
 
-/** Shared puff atlas texture for this THREE namespace. */
+/** Independent GPU texture backed by the same immutable procedural pixels. */
+export function createPuffAtlas(THREE) {
+  const { data, size } = puffPixels ??= buildPuffAtlas();
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Shared texture for standalone effects that have no owning resource pool. */
 export function getPuffAtlas(THREE) {
-  let entry = cache.get(THREE);
-  if (!entry) {
-    const { data, size } = buildPuffAtlas();
-    const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = true;
-    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.needsUpdate = true;
-    entry = { puff: tex };
-    cache.set(THREE, entry);
-  }
-  return entry.puff;
+  if (!cache.has(THREE)) cache.set(THREE, createPuffAtlas(THREE));
+  return cache.get(THREE);
 }
 
 export function disposeShared(THREE) {
-  const entry = cache.get(THREE);
-  if (entry) { entry.puff.dispose(); cache.delete(THREE); }
+  cache.get(THREE)?.dispose();
+  cache.delete(THREE);
 }

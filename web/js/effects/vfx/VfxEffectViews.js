@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EffectViews } from '../EffectViews.js';
 import { VfxManager } from './VfxManager.js';
 import { VfxBridge } from './VfxBridge.js';
-import { disposeShared } from './burst/textures.js';
+import { VfxResources, VFX_FACTORIES } from './VfxResources.js';
 
 /** Soft round light spot (white, fades to clear) used for the glow around a fire bottle in flight. */
 function makeGlowTexture() {
@@ -24,7 +24,7 @@ function makeGlowTexture() {
  * (EffectViews never imports this file, so there is no import cycle.)
  */
 export class VfxEffectViews extends EffectViews {
-  static standard(scene, ctx, events) {
+  static standard(scene, ctx, events, renderer, camera) {
     const views = super.standard(scene, ctx, events);
     // No native fire mesh: update() skips effect kinds without a factory, so the VFX fire is the only fire visual.
     views.factories.delete('fire');
@@ -47,9 +47,10 @@ export class VfxEffectViews extends EffectViews {
       });
     }
     views.vfx = new VfxManager({ THREE, scene });
+    views.resources = new VfxResources(THREE);
     views.bridge = new VfxBridge({ manager: views.vfx, context: ctx, events,
-      loaders: { fire: () => import('./Fire.js'), grenade: () => import('./Grenade.js'),
-        fuel: () => import('./Fuel.js') } });
+      resources: views.resources, factories: VFX_FACTORIES });
+    if (renderer && camera) views.resources.prepare(renderer, scene, camera);
     return views;
   }
 
@@ -110,12 +111,12 @@ export class VfxEffectViews extends EffectViews {
   }
 
   dispose() {
-    // Native first (own meshes, flashes, event subscription), then effects (bridge -> manager), then the shared atlas.
+    // The bridge releases active effects before their pooled resources are destroyed.
     try { super.dispose(); } finally {
       if (this._bottles) for (const entry of [...this._bottles]) this._releaseBottle(entry);
       this._bottleGlow?.texture.dispose();
       this._bottleGlow?.material.dispose();
-      try { this.bridge?.dispose(); } finally { disposeShared(THREE); }
+      try { this.bridge?.dispose(); } finally { this.resources?.dispose(); }
     }
   }
 }

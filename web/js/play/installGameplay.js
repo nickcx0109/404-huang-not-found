@@ -233,7 +233,7 @@ export function createGameplayRun(app, {
     canAct: () => app.game.canUseWeapon(player) });
   const scopeView = new ScopeView({ scope: aim, camera: app.camera, doc: document, controller: app.player, weaponView: () => app.overlay });
   app.combat = new PlayerCombat(app.player, app.camera, ctx, player.id, viewKicks, scopeView);
-  app.effectViews = VfxEffectViews.standard(app.scene, ctx, ctx.events);
+  app.effectViews = VfxEffectViews.standard(app.scene, ctx, ctx.events, app.renderer, app.camera);
   app.crateViews = new AmmoCrateViews(app.scene, ammoCrates, () => ctx.time);
   const session = app.game;
   app.audio = installAudio({ events: ctx.events, player: app.player, enemies: () => ctx.enemies, playerId: player.id, settings: app.settings,

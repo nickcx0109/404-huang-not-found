@@ -139,8 +139,8 @@ class GrenadeEffect extends EffectRig {
   }
 }
 
-export function createEffect({ THREE, scene, position, radius = 5, duration = 2, quality = 'high' }) {
-  const fx = new GrenadeEffect(THREE, scene, { position, radius, duration, quality });
+export function createEffect({ THREE, scene, position, radius = 5, duration = 2, quality = 'high', resources }) {
+  const fx = new GrenadeEffect(THREE, scene, { position, radius, duration, quality, resources });
   return {
     update: (dt) => fx.update(dt),
     dispose: () => fx.dispose(),

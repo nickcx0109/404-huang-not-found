@@ -5,7 +5,6 @@ export class VfxManager {
     this.scene = scene;
     this.maxLights = maxLights;
     this.effects = new Set();
-    this.generation = 0;
     this.lights = Array.from({ length: maxLights }, () => {
       const light = new THREE.PointLight(lightColor, 0, 9, 2);
       // Three r128 specializes lit materials on the number of visible lights.
@@ -17,17 +16,6 @@ export class VfxManager {
 
   get size() { return this.effects.size; }
   get activeLights() { return this.lights.filter(slot => slot.owner).length; }
-  token() { return this.generation; }
-
-  async load(loader, createArgs, options) {
-    const token = this.generation;
-    const module = await loader();
-    if (token !== this.generation) return null;
-    if (typeof module.createEffect !== 'function') throw new TypeError('Effect module must export createEffect()');
-    const effect = module.createEffect(createArgs);
-    if (token !== this.generation) { effect?.dispose?.(); return null; }
-    return this.add(effect, options);
-  }
 
   add(effect, { position, radius = 2, duration = 3, light = true } = {}) {
     if (!effect || typeof effect.update !== 'function' || typeof effect.dispose !== 'function') {
@@ -73,8 +61,7 @@ export class VfxManager {
   }
 
   clear() {
-    this.generation++;
-    for (const record of [...this.effects]) this.disposeRecord(record);
+    for (const record of this.effects) this.disposeRecord(record);
   }
 
   dispose() {

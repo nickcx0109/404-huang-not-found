@@ -38,23 +38,16 @@ test('shared light pool never exceeds two lights and releases light slots with e
   assert.ok(manager.lights.every(({ light }) => light.visible && light.intensity === 0));
 });
 
-test('clear invalidates a pending dynamic import before it can create an effect', async () => {
-  const { manager, created, effect } = fixture();
-  let resolveImport;
-  const pending = manager.load(() => new Promise(resolve => { resolveImport = resolve; }),
-    { marker: true }, { position: new Vector3(), duration: 10 });
+test('clear releases active effects and makes the same light slots available for replay', () => {
+  const { manager, effect } = fixture();
+  const position = new Vector3();
+  const first = effect(), second = effect();
+  manager.add(first, { position });
+  manager.add(second, { position });
   manager.clear();
-  resolveImport({ createEffect() { return effect(); } });
-  assert.equal(await pending, null);
-  assert.deepEqual(created, []);
-});
-
-test('clear also disposes an effect if invalidation happens during module creation', async () => {
-  const { manager, created, effect } = fixture();
-  const pending = manager.load(async () => ({ createEffect() { const item = effect(); manager.clear(); return item; } }),
-    {}, { position: new Vector3(), duration: 10 });
-  assert.equal(await pending, null);
-  assert.deepEqual(created.map(item => item.disposed), [1]);
+  assert.deepEqual([first.disposed, second.disposed, manager.size, manager.activeLights], [1, 1, 0, 0]);
+  manager.add(effect(), { position });
+  assert.equal(manager.activeLights, 1);
 });
 
 test('a module effect can finish early and gets disposed exactly once', () => {

@@ -10,7 +10,7 @@ import { ParticleLayer } from './ParticleLayer.js';
 import { GroundDecal } from './GroundDecal.js';
 
 export class EffectRig {
-  constructor(THREE, scene, { position, radius, duration, quality }, { baseDuration, baseRadius, floorY }) {
+  constructor(THREE, scene, { position, radius, duration, quality, resources }, { baseDuration, baseRadius, floorY }) {
     this.THREE = THREE; this.scene = scene;
     this.px = position?.x ?? 0; this.py = position?.y ?? 0; this.pz = position?.z ?? 0;
     this.floorY = floorY ?? this.py;
@@ -21,7 +21,8 @@ export class EffectRig {
     this.k = this.duration / baseDuration;
     this.t = 0; this.tau = 0; this.alive = true;
     this.rng = makeRng((Math.random() * 4294967296) >>> 0);
-    this.atlas = getPuffAtlas(THREE);
+    this.resources = resources;
+    this.atlas = resources?.atlas ?? getPuffAtlas(THREE);
     this.layers = []; this.decals = [];
     this._events = []; this._carry = Object.create(null);
     this._disposed = false;
@@ -34,15 +35,21 @@ export class EffectRig {
   /** `capacity` is given for 'high'; scaled down with quality. */
   addLayer(o) {
     const capacity = Math.max(4, Math.ceil(o.capacity * this.q.count) + 2);
-    const layer = new ParticleLayer(this.THREE, this.scene, {
-      map: this.atlas, floorY: this.gy, ...o, capacity, sort: !!o.sort && this.q.sort,
-    });
+    const key = `particles:${capacity}`;
+    const create = () => new ParticleLayer(this.THREE, capacity);
+    const layer = this.resources?.take(key, create) ?? create();
+    layer.mount(this.scene, { ...o, map: this.atlas, floorY: this.gy, sort: !!o.sort && this.q.sort });
+    layer.poolKey = key;
     this.layers.push(layer);
     return layer;
   }
 
   addDecal(o) {
-    const d = new GroundDecal(this.THREE, this.scene, { x: this.px, y: this.gy, z: this.pz, ...o });
+    const key = `decal:${o.mode}`;
+    const create = () => new GroundDecal(this.THREE);
+    const d = this.resources?.take(key, create) ?? create();
+    d.mount(this.scene, { x: this.px, y: this.gy, z: this.pz, ...o });
+    d.poolKey = key;
     this.decals.push(d);
     return d;
   }
@@ -86,9 +93,16 @@ export class EffectRig {
     if (this._disposed) return;
     this._disposed = true;
     this.alive = false;
-    for (const l of this.layers) l.dispose();
-    for (const d of this.decals) d.dispose();
+    for (const layer of this.layers) this.release(layer.poolKey, layer);
+    for (const decal of this.decals) this.release(decal.poolKey, decal);
     this.layers.length = 0; this.decals.length = 0; this._events.length = 0;
     this.light.intensity = 0;
+  }
+
+  release(key, resource) {
+    if (this.resources) {
+      resource.unmount();
+      this.resources.release(key, resource);
+    } else resource.dispose();
   }
 }
