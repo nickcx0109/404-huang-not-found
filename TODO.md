@@ -48,6 +48,8 @@
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 **分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
 
+- [~] **S20 特效與主角模型精修（vfx-lab 移植）**（使用者 12/13 要求）：把燃燒彈火場、手榴彈、燃料桶爆炸的新特效（含遠距離光暈）、三位主角的精修模型、單人設定畫面的按鈕排版、單人按「開始」直接播開場過場，正式移進遊戲原生模組；沒有 `play=1` 時畫面不變。（進行中：@nickcx0109，分支 feat/vfx-port）
+
 
 
 ## 修 bug 與效能
