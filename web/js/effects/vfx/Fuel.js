@@ -16,7 +16,9 @@ const CEIL = [2.3, 3.1]; // soft cap (m above the floor) so clouds fade out unde
 
 class FuelEffect extends EffectRig {
   constructor(THREE, scene, opts) {
-    super(THREE, scene, opts, { baseDuration: 5, baseRadius: 5 });
+    // Each chapter floor has its own ground plane at y=0. FuelField reports the blast centre at
+    // the height of the barrel (including when carried), so the ignition and ground use separate origins.
+    super(THREE, scene, opts, { baseDuration: 5, baseRadius: 5, floorY: 0 });
     const R = 5 * this.s, rng = this.rng;
     this.wx = rng.range(-1.1, 1.1) * this.s; // gentle wind that leans the smoke column
     this.wz = rng.range(-1.1, 1.1) * this.s;
@@ -37,20 +39,20 @@ class FuelEffect extends EffectRig {
   fireEnv(tau) { return smoothstep(0, 0.3, tau) * (1 - smoothstep(2.4, 3.9, tau)); }
 
   flash() {
-    const { s, rng, px, pz, gy, glow } = this;
-    glow.spawn({ x: px, y: gy + 1.0 * s, z: pz, w0: 3.2 * s, w1: 6.5 * s, life: 0.16, ramp: FLASH_ORANGE, add0: 1, variant: 1,
+    const { s, rng, px, pz, py, glow } = this;
+    glow.spawn({ x: px, y: py + 1.0 * s, z: pz, w0: 3.2 * s, w1: 6.5 * s, life: 0.16, ramp: FLASH_ORANGE, add0: 1, variant: 1,
       rot: rng.range(0, TAU), rotV: 0.5, alpha: 0.8 });
-    glow.spawn({ x: px, y: gy + 1.0 * s, z: pz, w0: 1.8 * s, w1: 3 * s, life: 0.1, ramp: FLASH_ORANGE, add0: 1, variant: 0 });
+    glow.spawn({ x: px, y: py + 1.0 * s, z: pz, w0: 1.8 * s, w1: 3 * s, life: 0.1, ramp: FLASH_ORANGE, add0: 1, variant: 0 });
   }
 
   /** One wave of the rolling ignition fireball: tiers core / body / edge. */
   fireball() {
-    const { s, rng, q, px, pz, gy } = this;
+    const { s, rng, q, px, pz, py } = this;
     const tier = (n, ramp, o) => {
       for (let i = 0, c = rng.count(n * q.count); i < c; i++) {
         const ang = rng.range(0, TAU), out = rng.range(o.out[0], o.out[1]) * s;
         const r0 = rng.range(0.1, 1) * s;
-        this.fire.spawn({ x: px + Math.cos(ang) * r0, y: gy + rng.range(0.4, 1.4) * s, z: pz + Math.sin(ang) * r0,
+        this.fire.spawn({ x: px + Math.cos(ang) * r0, y: py + rng.range(0.4, 1.4) * s, z: pz + Math.sin(ang) * r0,
           vx: Math.cos(ang) * out, vy: rng.range(o.up[0], o.up[1]) * s, vz: Math.sin(ang) * out, drag: o.drag, grav: -3.4 * s,
           swirl: 4.5 * s, swirlF: 0.55, phase: rng.range(0, TAU), life: this.fit(rng.range(o.life[0], o.life[1])),
           w0: rng.range(o.w0[0], o.w0[1]) * s, w1: rng.range(o.w1[0], o.w1[1]) * s, h1: rng.range(o.w1[0], o.w1[1]) * s * 1.25,
@@ -64,10 +66,10 @@ class FuelEffect extends EffectRig {
   }
 
   droplets() {
-    const { s, rng, q, px, pz, gy } = this;
+    const { s, rng, q, px, pz, py } = this;
     for (let i = 0, n = rng.count(20 * q.count); i < n; i++) {
       const ang = rng.range(0, TAU), el = rng.range(0.4, 1.45), sp = rng.range(6, 16) * s;
-      this.sparks.spawn({ x: px, y: gy + 0.6 * s, z: pz, vx: Math.cos(ang) * Math.cos(el) * sp, vy: Math.sin(el) * sp,
+      this.sparks.spawn({ x: px, y: py + 0.6 * s, z: pz, vx: Math.cos(ang) * Math.cos(el) * sp, vy: Math.sin(el) * sp,
         vz: Math.sin(ang) * Math.cos(el) * sp, drag: 0.5, grav: 13 * s, life: rng.range(0.7, 1.7), w0: rng.range(0.04, 0.08) * s,
         h0: 0.12 * s, stretch: 0.05, bounce: 0.3, ramp: SPARK, add0: 1, flick: 0.35, phase: rng.range(0, TAU) });
     }

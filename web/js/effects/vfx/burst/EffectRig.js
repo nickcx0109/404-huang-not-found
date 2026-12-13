@@ -10,9 +10,10 @@ import { ParticleLayer } from './ParticleLayer.js';
 import { GroundDecal } from './GroundDecal.js';
 
 export class EffectRig {
-  constructor(THREE, scene, { position, radius, duration, quality }, { baseDuration, baseRadius }) {
+  constructor(THREE, scene, { position, radius, duration, quality }, { baseDuration, baseRadius, floorY }) {
     this.THREE = THREE; this.scene = scene;
     this.px = position?.x ?? 0; this.py = position?.y ?? 0; this.pz = position?.z ?? 0;
+    this.floorY = floorY ?? this.py;
     this.q = qualityOf(quality);
     this.s = (radius > 0 ? radius : baseRadius) / baseRadius;
     this.base = baseDuration;
@@ -28,20 +29,20 @@ export class EffectRig {
     this.light = { intensity: 0, color: new THREE.Color(1, 0.7, 0.35), position: new THREE.Vector3(this.px, this.py + 1.2 * this.s, this.pz) };
   }
 
-  get gy() { return this.py; }
+  get gy() { return this.floorY; }
 
   /** `capacity` is given for 'high'; scaled down with quality. */
   addLayer(o) {
     const capacity = Math.max(4, Math.ceil(o.capacity * this.q.count) + 2);
     const layer = new ParticleLayer(this.THREE, this.scene, {
-      map: this.atlas, floorY: this.py, ...o, capacity, sort: !!o.sort && this.q.sort,
+      map: this.atlas, floorY: this.gy, ...o, capacity, sort: !!o.sort && this.q.sort,
     });
     this.layers.push(layer);
     return layer;
   }
 
   addDecal(o) {
-    const d = new GroundDecal(this.THREE, this.scene, { x: this.px, y: this.py, z: this.pz, ...o });
+    const d = new GroundDecal(this.THREE, this.scene, { x: this.px, y: this.gy, z: this.pz, ...o });
     this.decals.push(d);
     return d;
   }
