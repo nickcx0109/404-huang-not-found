@@ -798,6 +798,9 @@ const CatCard = ({
   showImg?: boolean;
 }) => {
   const found = showImg ? findImg(item.img) : undefined;
+  // 小卡（武器）：圖放上半、字放下面不蓋圖；大卡：圖鋪滿、字蓋在底部黑條上
+  const small = h < 200;
+  const overlay = found && !small;
   return (
     <button
       type="button"
@@ -824,9 +827,13 @@ const CatCard = ({
         <img
           src={found.url}
           alt=""
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          style={
+            small
+              ? { position: 'absolute', left: 0, top: 0, width: '100%', height: h - 44, objectFit: 'contain', display: 'block' }
+              : { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }
+          }
         />
-      ) : showImg && item.sub ? (
+      ) : showImg && item.sub && h >= 200 ? (
         <div
           aria-hidden
           style={{
@@ -851,15 +858,31 @@ const CatCard = ({
           right: 0,
           bottom: 0,
           padding: w < 200 ? '8px 10px 10px' : '8px 14px 10px',
-          background: found ? 'rgba(14,14,14,0.72)' : 'transparent',
-          color: found ? NIGHT_TEXT : INK,
+          background: overlay ? 'rgba(14,14,14,0.72)' : 'transparent',
+          color: overlay ? NIGHT_TEXT : INK,
         }}
       >
         <div style={{ fontSize: w < 200 ? 28 : 30, fontWeight: 700, lineHeight: 1.25 }}>{item.name}</div>
-        {item.sub ? (
-          <div style={{ fontSize: 22, lineHeight: 1.3, color: found ? NIGHT_MUTED : MUTED }}>{item.sub}</div>
+        {item.sub && !(found && small) ? (
+          <div style={{ fontSize: 22, lineHeight: 1.3, color: overlay ? NIGHT_MUTED : MUTED }}>{item.sub}</div>
         ) : null}
       </div>
+      {found && found.key.startsWith('gen/') && h >= 200 ? (
+        <div
+          style={{
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            padding: '2px 10px',
+            background: 'rgba(14,14,14,0.72)',
+            color: NIGHT_TEXT,
+            fontSize: 20,
+            lineHeight: 1.4,
+          }}
+        >
+          AI 概念圖
+        </div>
+      ) : null}
       {on ? <div style={{ position: 'absolute', left: 0, top: 0, width: 14, height: 14, background: SIGNAL }} /> : null}
     </button>
   );
@@ -935,6 +958,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
     items: [
       {
         id: 'pistol',
+        img: ['shots/weapon_pistol', 'gen/weapon_pistol'],
         name: '手槍',
         sub: '開局就有',
         chain: 'StarterPistol → Pistol → AimedWeapon → Weapon',
@@ -943,6 +967,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'rifle',
+        img: ['shots/weapon_rifle', 'gen/weapon_rifle'],
         name: '步槍',
         sub: '全自動',
         chain: 'Rifle → AimedWeapon → Weapon',
@@ -951,6 +976,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'smg',
+        img: ['shots/weapon_smg', 'gen/weapon_smg'],
         name: '衝鋒槍',
         sub: '射速最快',
         chain: 'SubmachineGun → AimedWeapon → Weapon',
@@ -959,6 +985,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'shotgun',
+        img: ['shots/weapon_shotgun', 'gen/weapon_shotgun'],
         name: '霰彈槍',
         sub: '一發 9 顆',
         chain: 'Shotgun → RoundByRoundWeapon → Weapon',
@@ -967,6 +994,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'revolver',
+        img: ['shots/weapon_revolver', 'gen/weapon_revolver'],
         name: '左輪',
         sub: '一槍一隻',
         chain: 'Revolver → RoundByRoundWeapon → Weapon',
@@ -975,6 +1003,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'sniper',
+        img: ['shots/weapon_sniper', 'gen/weapon_sniper'],
         name: '狙擊槍',
         sub: '穿透',
         chain: 'Sniper → Weapon',
@@ -988,6 +1017,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
     items: [
       {
         id: 'bat',
+        img: ['shots/weapon_bat', 'gen/weapon_bat'],
         name: '球棒',
         sub: '要蓄力',
         chain: 'Bat → WindupMeleeWeapon → MeleeWeapon → Weapon',
@@ -1001,6 +1031,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'katana',
+        img: ['shots/weapon_katana', 'gen/weapon_katana'],
         name: '武士刀',
         sub: '大範圍',
         chain: 'Katana → MeleeWeapon → Weapon',
@@ -1014,6 +1045,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'chainsaw',
+        img: ['shots/weapon_chainsaw', 'gen/weapon_chainsaw'],
         name: '電鋸',
         sub: '吃電量',
         chain: 'Chainsaw → MeleeWeapon → Weapon',
@@ -1032,6 +1064,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
     items: [
       {
         id: 'grenade',
+        img: ['shots/weapon_grenade', 'gen/weapon_grenade'],
         name: '手榴彈',
         sub: '3 秒爆',
         chain: 'Grenade → Throwable → CarriedItem → Weapon',
@@ -1044,6 +1077,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'molotov',
+        img: ['shots/weapon_molotov', 'gen/weapon_molotov'],
         name: '汽油彈',
         sub: '燒一片',
         chain: 'Molotov → Throwable → CarriedItem → Weapon',
@@ -1061,6 +1095,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
     items: [
       {
         id: 'bandage',
+        img: ['shots/weapon_bandage', 'gen/weapon_bandage'],
         name: '繃帶',
         sub: '可救隊友',
         chain: 'Bandage → CarriedItem → Weapon',
@@ -1073,6 +1108,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
       },
       {
         id: 'adrenaline',
+        img: ['shots/weapon_adrenaline', 'gen/weapon_adrenaline'],
         name: '腎上腺素',
         sub: '10 秒加速',
         chain: 'Adrenaline → CarriedItem → Weapon',
@@ -1089,7 +1125,7 @@ const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
 const WEAPON_ITEMS = WEAPON_GROUPS.flatMap((g) => g.items);
 
 const W_CARD_W = 136;
-const W_CARD_H = 104;
+const W_CARD_H = 128;
 const W_GAP = 12;
 const W_ROW = 148;
 
@@ -1105,7 +1141,7 @@ const WeaponCatalog: Page = () => {
         <div key={g.label} style={abs(120, CAT_TOP + gi * W_ROW, { display: 'flex', alignItems: 'center', gap: W_GAP })}>
           <div style={{ width: 84, fontSize: 26, fontWeight: 700, lineHeight: 1.3, flex: 'none' }}>{g.label}</div>
           {g.items.map((it) => (
-            <CatCard key={it.id} item={it} on={it.id === item.id} onPick={() => pick(it.id)} w={W_CARD_W} h={W_CARD_H} />
+            <CatCard key={it.id} item={it} on={it.id === item.id} onPick={() => pick(it.id)} w={W_CARD_W} h={W_CARD_H} showImg />
           ))}
         </div>
       ))}
@@ -1134,6 +1170,7 @@ const ZOMBIES: CatalogItem[] = [
     name: '一般殭屍',
     sub: 'Walker',
     chain: 'Walker → Enemy → Entity',
+    img: ['shots/zombie_walker', 'gen/zombie_walker'],
     desc: '最常見的，數量最多。走到身邊抓一下扣血。',
     stats: zStats(68, 4.8, [{ label: '抓一下', value: '6' }]),
   },
@@ -1142,6 +1179,7 @@ const ZOMBIES: CatalogItem[] = [
     name: '快速殭屍',
     sub: 'Runner',
     chain: 'Runner → Enemy → Entity',
+    img: ['shots/zombie_runner', 'gen/zombie_runner'],
     desc: '血少、跑最快，一打就被擊退得更遠。',
     stats: zStats(40, 5.4, [{ label: '抓一下', value: '6' }]),
   },
@@ -1177,6 +1215,7 @@ const ZOMBIES: CatalogItem[] = [
     name: '頂樓 Boss',
     sub: 'Boss',
     chain: 'Boss → Enemy → Entity',
+    img: ['shots/zombie_boss', 'gen/zombie_boss'],
     desc: '五招：揮擊、砸地、衝撞、吐酸、叫小怪。血剩一半進第二階段，變快、出招更頻繁。',
     stats: [
       { label: '血量（3 人）', value: '26,400', ratio: 1.01 },
@@ -1197,7 +1236,7 @@ const ZombieCatalog: Page = () => {
     <div style={page}>
       <Eyebrow n="03" label="怎麼玩・殭屍" />
       <Title>6 種殭屍，各有各的麻煩</Title>
-      <ClickHint>點卡片看血量和攻擊（有圖的是 AI 概念圖）</ClickHint>
+      <ClickHint>點卡片看血量和攻擊</ClickHint>
 
       <div
         style={abs(120, CAT_TOP, {
@@ -1285,7 +1324,7 @@ const STAGES: Stage[] = [
       { label: '目標', value: '找權限卡、搭電梯' },
       { label: '屍潮', value: '同時 12 隻，每多一人 +2' },
     ],
-    img: ['shots/chapter_ch3'],
+    img: ['shots/chapter_ch3_2f', 'gen/chapter_ch3_2f', 'shots/chapter_ch3'],
     mix: { walker: 72, runner: 18, tank: 4, exploder: 6 },
     mixNote: '房間多、轉角多',
   },
@@ -1299,6 +1338,7 @@ const STAGES: Stage[] = [
       { label: '目標', value: '打倒 Boss、救老黃、發射' },
       { label: '敵人', value: 'Boss＋牠叫來的小怪' },
     ],
+    img: ['shots/chapter_roof', 'gen/chapter_roof'],
     mixNote: '只有 Boss，血量跟著人數變',
   },
 ];
