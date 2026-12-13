@@ -48,8 +48,6 @@
 開工前讀 [docs/art/CHAPTER_FILES.md](docs/art/CHAPTER_FILES.md)、[docs/art/ADDING_AN_ASSET.md](docs/art/ADDING_AN_ASSET.md)、[art/style/STYLE_GUIDE.md](art/style/STYLE_GUIDE.md)、[docs/tech/PERFORMANCE_PLAN.md](docs/tech/PERFORMANCE_PLAN.md) 第 3.1 節，以及 `docs/story/` 裡那一章的故事。資產要跑 `node tools/art/assets.mjs all --chapter <章>` 通過才能 commit；截圖 JPEG 品質 85、1280×720。回報 draw call 和三角面數。
 **分工（12/6 big0527 決定）：美術建模（S 開頭的模型、擺設、打光項目）交給 kyle614（他有 Fable 可以用 Blender 建模），其他人先不要認領。**
 
-- [~] **S20 特效與主角模型精修（vfx-lab 移植）**（使用者 12/13 要求）：把燃燒彈火場、手榴彈、燃料桶爆炸的新特效（含遠距離光暈）、三位主角的精修模型、單人設定畫面的按鈕排版、單人按「開始」直接播開場過場，正式移進遊戲原生模組；沒有 `play=1` 時畫面不變。（進行中：@nickcx0109，分支 feat/vfx-port）
-
 
 
 ## 修 bug 與效能
@@ -85,6 +83,7 @@
 
 ## 已完成
 
+- S20 特效與主角模型精修（vfx-lab 移植）：燃燒彈火場、手榴彈、燃料桶爆炸改用新特效（`web/js/effects/vfx/`：`Fire`、`Grenade`、`Fuel`、`VfxManager` 共用最多兩盞動態燈、`VfxBridge` 把遊戲的火場紀錄和 `effect.exploded` 事件接過去，火場有遠距離光暈），新類別 `VfxEffectViews` 繼承 `EffectViews`（`EffectViews.standard` 改用 `new this`，單機 `installGameplay` 和線上 `OnlineMode` 都改用它，拋出的火瓶保留原生模型加一圈不受霧影響的光暈）；隊友（AI 與線上）改用三位主角的精修模型 `RefinedHeroMeshes`（`web/js/play/refined/`，沿用遊戲的 `HeroMotion`，標準 7 根骨架不變，多的輔助骨只有精修 view 會動；建不出來就退回 `addHeroBody`）；單人設定畫面「開始」「返回」兩顆按鈕同高同字級；單人按「開始」後開場過場直接播（`StartGate.playsWithoutClickGate`，只限 `next` 是本站 `index.html?play=1` 且不是線上；手開的過場頁、`at`、`freeze` 仍有「點一下播放」）。第二章無 `play=1` 九張畫面比對 7 same／2 noise／0 DIFF；Chrome（軟體繪圖）單機第三章帶兩位 AI 隊友實測火場、手榴彈、燃料桶爆炸、AI 隊友、dispose 無錯誤。**沒驗到**：線上實機看爆炸與隊友模型（只有同一條程式路徑）、真人聽開場聲音（PR 未開）
 - G133 多人模式左輪、霰彈槍裝彈途中開槍：`Weapon.firesDuringReload`（`RoundByRoundWeapon` 為 true）經 `WeaponSpecs`／`RemoteLoadout` 帶到線上，`FireCadence` 在已有子彈時照送 `fire`，由 server 中斷裝彈再開槍。PR #187
 - B55 HTTP gzip 壓縮與條件快取：`StaticFiles` 依 `Accept-Encoding` 回 gzip 文字檔（`Vary`、記憶體快取一次）、全部檔案加 `ETag`／`Last-Modified` 並回 `304`，影片 `Range`、`HEAD`、`/health`、動態頁、`no-store` 開發伺服器不變。實測 web／art 文字檔 4.29 MB → 1.27 MB，回訪 1,240 個檔案全部 `304`。PR #183
 - G132 音效預設 60%：`SETTINGS_DEFAULTS.effectsVolume` 從 1 改成 0.6，主音量和音樂維持 100%，是使用者搭配 G129 的音樂音量試出來的比例；已經存過設定的玩家不受影響。PR #182
