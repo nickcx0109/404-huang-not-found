@@ -10,6 +10,7 @@
 
 import { loadCutscene } from './CutsceneLoader.js';
 import { playCutscene } from './playCutscene.js';
+import { playsWithoutClickGate } from './StartGate.js';
 import { I18n } from '../i18n/I18n.js';
 import { Settings } from '../core/Settings.js';
 
@@ -34,7 +35,8 @@ try {
 
   const how = await playCutscene(name, {
     script,
-    clickToStart: freeze === null,
+    // The solo 「開始」 button's page plays at once (the player just clicked); every other address keeps the gate.
+    clickToStart: freeze === null && !playsWithoutClickGate(location.href),
     at,
     from: freeze === null ? from : from + (Number(freeze) || 0),
     freeze: freeze !== null,
