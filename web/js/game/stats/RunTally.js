@@ -42,6 +42,8 @@ export class RunTally {
         hits: Math.min(shots, RunTally._count(record.hits) ? record.hits : 0),
         friendlyDamage: Number.isFinite(record.friendlyDamage) && record.friendlyDamage >= 0 ? record.friendlyDamage : 0,
         rescued: RunTally._count(record.rescued) ? record.rescued : 0,
+        // Optional, display only (FriendlyHitTally): a count, or null for "not known"; absent when the tally has none.
+        ...(RunTally._count(record.friendlyIncidents) || record.friendlyIncidents === null ? { friendlyIncidents: record.friendlyIncidents } : {}),
         };
       });
     return new RunTally(data.kills, players);

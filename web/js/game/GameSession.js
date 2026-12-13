@@ -16,6 +16,7 @@ import { HitReactionSystem } from '../enemies/HitReactionSystem.js';
 import { AutoReload } from '../weapons/AutoReload.js';
 import { MatchStats } from './stats/MatchStats.js';
 import { gradeTeam } from './stats/Grade.js';
+import { FriendlyHitTally } from './stats/FriendlyHitTally.js';
 
 const friendlyFire = new FriendlyFireRule();
 
@@ -49,6 +50,8 @@ export class GameSession {
     this.kills = 0;
     /** Per-player kills, revives, downs and weapon uses for the result screens (MatchStats). */
     this.stats = new MatchStats(ctx.events, { isPlayer: id => Boolean(this.playerById(id)) });
+    /** Display-only count of teammate hits for the result screens; feeds no grade (FriendlyHitTally). */
+    this.friendlyHits = new FriendlyHitTally(ctx.events, { isPlayer: id => Boolean(this.playerById(id)), now: () => ctx.time });
     this.startRequested = false;
     this.disposed = false;
     this._spawn = { type: '', x: 0, y: 0, z: 0 };
@@ -337,8 +340,9 @@ export class GameSession {
    */
   get results() {
     const rows = this.stats.rows(this.context.players.map(player => player.id));
-    if (this.state !== 'game-over' && this.state !== 'victory') return rows;
-    return gradeTeam(rows, { won: this.state === 'victory' });
+    const ended = this.state === 'game-over' || this.state === 'victory';
+    // The teammate-hit count is added after grading, so it can never reach a grade.
+    return this.friendlyHits.annotate(ended ? gradeTeam(rows, { won: this.state === 'victory' }) : rows);
   }
 
   /** The team's kills over the whole run (G98): the earlier floors and chapters plus this level's. */
@@ -348,12 +352,13 @@ export class GameSession {
 
   /** The whole run's stats so far (a RunTally), handed to the next floor or chapter (G98). */
   carryStats() {
-    return this.stats.carry(this.kills);
+    return this.friendlyHits.stamp(this.stats.carry(this.kills));
   }
 
   /** Goes on counting from the earlier floors and chapters of the run (a RunTally, or null for a new run). */
   continueStats(tally) {
     this.stats.seed(tally);
+    this.friendlyHits.seed(tally);
   }
 
   finish() {
@@ -381,6 +386,7 @@ export class GameSession {
     this.staggering.dispose();
     this.autoReload.dispose();
     this.stats.dispose();
+    this.friendlyHits.dispose();
     this.objective.dispose?.();
     this.machine.change(null);
     this.revives.dispose();
