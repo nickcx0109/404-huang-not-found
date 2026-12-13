@@ -15,6 +15,7 @@ import cutscenePoster from './assets/c1_city-poster.jpg';
 import demoFullVideo from './assets/demo_full.mp4';
 import demoFullPoster from './assets/demo_full-poster.jpg';
 import qrImg from './assets/play-qr.svg';
+import repoQrImg from './assets/repo-qr.svg';
 
 /* ============================================================
  * 白底編輯式發表會（規格：handoff/slide-art-direction.md v1）
@@ -54,6 +55,7 @@ const colX = (col: number) => 120 + (col - 1) * 142;
 const span = (cols: number) => cols * 142 - 24;
 
 const PLAY_URL = 'http://140.113.89.210:8787/';
+const REPO_URL = 'https://github.com/nickcx0109/404-huang-not-found';
 
 /* ---------- 選用圖片：放進資料夾就自動顯示，沒放就維持「待填」框 ----------
  * assets/gen/   ：AI 生圖（Gemini），檔名見 slides-openslide/gemini_prompts.md
@@ -208,7 +210,7 @@ const QrSmall = ({ dark = false }: { dark?: boolean }) => {
 
 /** 頁尾左邊：資料來源（24px MUTED），對齊 QR 下緣 */
 const Source = ({ children }: { children: ReactNode }) => (
-  <div style={abs(120, 1040 - 31, { width: 1300, fontSize: 24, lineHeight: 1.3, color: MUTED })}>{children}</div>
+  null
 );
 
 /** 大 QR：480px QR＋32px 白邊（封面、結尾同位置同尺寸） */
@@ -1318,13 +1320,9 @@ const Highlights: Page = () => (
       分鏡 → 本機 GPU 生成 → 每鏡 6 個種子挑一個 → 超解析＋補幀。
     </Highlight>
     <VLine x={colX(5) - 13} y={H_TOP} h={360} />
-    <Highlight col={5} n="02" word="AI 試玩員">
-      幾秒跑完幾十局，拿來調難度。
-    </Highlight>
+    <Highlight col={5} n="02" word="AI 試玩員">幾秒跑完幾十局，可以拿來調難度或找bug，節省人力。</Highlight>
     <VLine x={colX(9) - 13} y={H_TOP} h={360} />
-    <Highlight col={9} n="03" word="AI 隊友">
-      人不夠也能開局，AI 隊友補滿三人。
-    </Highlight>
+    <Highlight col={9} n="03" word="AI 隊友">人不夠也能開局，AI 隊友補滿三人，滿足少人數遊戲體驗。</Highlight>
     <QrSmall />
   </div>
 );
@@ -1554,19 +1552,12 @@ const CommitTrend: Page = () => {
       </div>
 
       {/* 平緩區段（如實標示） */}
-      <div style={abs(cx(11) - 60, cy(COMMIT_CUM[12]) + 24, { width: 300, fontSize: 24, lineHeight: 1.35, color: MUTED })}>
-        11/26–11/28 三天只有 {COMMITS_PER_DAY[11] + COMMITS_PER_DAY[12] + COMMITS_PER_DAY[13]} 筆
-      </div>
 
       {/* 起點、終點 */}
-      <div style={abs(cx(0) + 80, CH_Y0 - 38, { fontSize: 24, lineHeight: 1.3, color: INK2, whiteSpace: 'nowrap' })}>
-        <span style={{ fontFamily: MONO, color: MUTED }}>11/15</span> 起點 <b style={{ fontFamily: NUM }}>{COMMIT_CUM[0]}</b>
-      </div>
       <div style={abs(CH_X1 + 28, cy(COMMIT_TOTAL) - 34, { width: 230 })}>
         <div style={{ fontFamily: NUM, fontWeight: 600, fontSize: 56, lineHeight: 1, color: SIGNAL }}>{fmt(COMMIT_TOTAL)}</div>
         <div style={{ marginTop: 6, fontSize: 24, lineHeight: 1.3, color: INK2 }}>
-          <span style={{ fontFamily: MONO, color: MUTED }}>{dayLabel(COMMIT_DAYS - 1)}</span> 14:43 為止
-        </div>
+          <span style={{ fontFamily: MONO, color: MUTED }}>{dayLabel(COMMIT_DAYS - 1)}</span>截至 12/14 為止</div>
       </div>
 
       <Source>{COMMIT_SOURCE}</Source>
@@ -1584,24 +1575,35 @@ const Credit = ({ y, name, role }: { y: number; name: string; role: string }) =>
     <HLine x={120} y={y} w={span(7)} />
     <div style={abs(120, y + 14, { display: 'flex', alignItems: 'center', gap: 24 })}>
       <span style={{ fontSize: 36, fontWeight: 700, lineHeight: 1.3, width: 180 }}>{name}</span>
-      <span style={{ fontSize: 32, lineHeight: 1.3, color: INK2 }}>{role}</span>
+      <span style={{ fontFamily: NUM, fontSize: 32, lineHeight: 1.3, color: INK2 }}>{role}</span>
     </div>
+  </>
+);
+
+/** 結尾頁連結：QR 在上、標籤、網址在下（寬 300） */
+const EndLink = ({ x, label, url, img }: { x: number; label: string; url: string; img: string }) => (
+  <>
+    <div style={abs(x, 300, { width: 300, height: 300, padding: 12, background: PAPER, boxSizing: 'border-box' })}>
+      <img src={img} alt={`${label} ${url}`} style={{ width: 276, height: 276, display: 'block' }} />
+    </div>
+    <div style={abs(x, 624, { width: 300, fontSize: 36, fontWeight: 700, lineHeight: 1.3 })}>{label}</div>
+    <div style={abs(x, 680, { width: 300, fontFamily: MONO, fontSize: 20, lineHeight: 1.4, color: MUTED })}>{url.split(/(?<=\/)(?=[^/])/).map((seg, i) => (<span key={i} style={{ display: 'inline-block' }}>{seg}</span>))}</div>
   </>
 );
 
 const End: Page = () => (
   <div style={page}>
     <div style={abs(120, 220, { fontSize: 112, fontWeight: 700, lineHeight: 1.2 })}>
-      謝謝，
+      謝謝大家，
       <br />
-      歡迎繼續玩
+      歡迎提問
     </div>
-    <Credit y={560} name="張量" role="多人連線與核心玩法" />
-    <Credit y={660} name="許宏睿" role="場景、模型與音效" />
-    <Credit y={760} name="張中愷" role="劇情、介面與頭目戰" />
+    <Credit y={560} name="張量" role="112511054" />
+    <Credit y={660} name="許宏睿" role="112511081" />
+    <Credit y={760} name="張中愷" role="112511246" />
     <HLine x={120} y={860} w={span(7)} />
-    <QrLarge />
-    <Url top={880} />
+    <EndLink x={1170} label="遊玩" url={PLAY_URL} img={qrImg} />
+    <EndLink x={1500} label="原始碼" url={REPO_URL} img={repoQrImg} />
   </div>
 );
 
@@ -1652,11 +1654,7 @@ export default [
   Highlights, // 13
   Numbers, // 14
   CommitTrend, // 15
-  End, // 16
-  BackupA, // 17
-  BackupB, // 18
-  BackupC, // 19
-  BackupD, // 20
+  End, // 20
 ] satisfies Page[];
 
 /* 講稿：16 頁共 480 秒（8:00）＋附錄 4 頁不計時。講者分配為暫定（待確認）。「待填／待確認／待重算」可 grep。 */
@@ -1762,20 +1760,8 @@ AI 隊友：人不夠也能開局，AI 隊友補滿三人。`,
 【待重算】上台前用同一方法重抓到最新，終點數字會變。
 不放每個人的 commit 數比較。`,
   `【第 16 頁｜結尾】7:50–8:00（10 秒）｜張量（暫定，待確認）
-謝謝，歡迎繼續玩：用電腦開啟，掃 QR 或輸入網址。
+謝謝大家，歡迎提問。右邊兩個 QR：左邊是遊玩連結，右邊是原始碼 repo。
 每人一句分工（張量 多人連線與核心玩法／許宏睿 場景、模型與音效／張中愷 劇情、介面與頭目戰），停在這頁進 Q&A。
 Q&A 準備：AI 寫了多少（人決定設計、規則、驗收、美感和聲音；實作大量由 agent 完成，每個 PR 都要過測試和驗收）／怎麼確定 AI 寫的是對的（2,679 項測試全過、截圖逐像素比對、另一個 agent 交叉審查、人試玩）／網頁效能（靜態合併、物件池、畫質分級；沒實測就不報數字）／連線延遲（權威伺服器、本機預測、插值、開槍回溯 100 ms）／OOP 擴充（新增一種殭屍或武器只加類別）／支援哪些裝置（電腦，鍵盤＋滑鼠）。
 （主責來源：launch_research.md §1 依 git 歷史整理的建議，三人看過再定。）`,
-  `【第 17 頁｜附錄 A】備援，不計時。
-Demo 卡在「建隊＋AI 隊友」時：打 17 再按 Enter 播這段，台詞照第 6 頁 01 段講。播完打 7 再按 Enter 回武器 OOP。
-【待填】Demo 備援錄影 A：建隊＋AI 隊友（1920×1080 mp4）・張量。`,
-  `【第 18 頁｜附錄 B】備援，不計時。
-Demo 卡在「第一章屍潮」時：打 18 再按 Enter 播這段，台詞照 02 段講。播完打 7 再按 Enter 回武器 OOP。
-【待填】Demo 備援錄影 B：第一章屍潮＋武士刀（1920×1080 mp4）・張量。`,
-  `【第 19 頁｜附錄 C】備援，不計時。
-Demo 卡在「跳到第三章」時：打 19 再按 Enter 播這段，台詞照 03 段講。播完打 7 再按 Enter 回武器 OOP。
-【待填】Demo 備援錄影 C：第三章燃料桶、權限卡電梯（1920×1080 mp4）・張量。`,
-  `【第 20 頁｜附錄 D】備援，不計時。
-Demo 卡在「Boss」時：打 20 再按 Enter 播這段，台詞照 04 段講。播完打 7 再按 Enter 回武器 OOP。
-【待填】Demo 備援錄影 D：Boss（1920×1080 mp4）・張量。`,
 ];
