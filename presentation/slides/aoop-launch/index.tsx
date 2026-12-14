@@ -760,6 +760,676 @@ const Gameplay: Page = () => (
 );
 
 /* ============================================================
+ * 4b　武器、殭屍、關卡：可以點的圖鑑（三頁共用）
+ * 數值都從遊戲程式讀（origin/main 5f86628f，12/13），註解寫了出處。
+ * 卡片是 <button>，OpenSlide 點 button 不會翻頁；翻頁照樣用方向鍵或點畫面左右兩側。
+ * ============================================================ */
+
+type Stat = { label: string; value: string; ratio?: number };
+
+type CatalogItem = {
+  id: string;
+  name: string;
+  sub?: string; // 卡片上的小字
+  chain: string; // 繼承鏈
+  desc: string;
+  stats: Stat[];
+  img?: string[]; // findImg 的 key
+};
+
+const CAT_TOP = 300;
+const CAT_PANEL_X = colX(8);
+const CAT_PANEL_W = span(5);
+
+/** 一張可點的卡片 */
+const CatCard = ({
+  item,
+  on,
+  onPick,
+  w,
+  h,
+  showImg = false,
+}: {
+  item: CatalogItem;
+  on: boolean;
+  onPick: () => void;
+  w: number;
+  h: number;
+  showImg?: boolean;
+}) => {
+  const found = showImg ? findImg(item.img) : undefined;
+  // 小卡（武器）：圖放上半、字放下面不蓋圖；大卡：圖鋪滿、字蓋在底部黑條上
+  const small = h < 200;
+  const overlay = found && !small;
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={on}
+      style={{
+        position: 'relative',
+        width: w,
+        height: h,
+        padding: 0,
+        margin: 0,
+        border: `${on ? BOLD : HAIR}px solid ${on ? SIGNAL : RULE}`,
+        background: on ? PAPER : PANEL,
+        color: INK,
+        fontFamily: 'inherit',
+        textAlign: 'left',
+        cursor: 'pointer',
+        overflow: 'hidden',
+        boxSizing: 'border-box',
+        boxShadow: on ? `0 0 0 ${HAIR}px ${SIGNAL}` : undefined,
+      }}
+    >
+      {found ? (
+        <img
+          src={found.url}
+          alt=""
+          style={
+            small
+              ? { position: 'absolute', left: 0, top: 0, width: '100%', height: h - 44, objectFit: 'contain', display: 'block' }
+              : { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }
+          }
+        />
+      ) : showImg && item.sub && h >= 200 ? (
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            left: 14,
+            top: 6,
+            fontFamily: NUM,
+            fontWeight: 600,
+            fontSize: Math.round(h * 0.34),
+            lineHeight: 1.1,
+            color: PANEL2,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {item.sub}
+        </div>
+      ) : null}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: w < 200 ? '8px 10px 10px' : '8px 14px 10px',
+          background: overlay ? 'rgba(14,14,14,0.72)' : 'transparent',
+          color: overlay ? NIGHT_TEXT : INK,
+        }}
+      >
+        <div style={{ fontSize: w < 200 ? 28 : 30, fontWeight: 700, lineHeight: 1.25 }}>{item.name}</div>
+        {item.sub && !(found && small) ? (
+          <div style={{ fontSize: 22, lineHeight: 1.3, color: overlay ? NIGHT_MUTED : MUTED }}>{item.sub}</div>
+        ) : null}
+      </div>
+      {found && found.key.startsWith('gen/') && h >= 200 ? (
+        <div
+          style={{
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            padding: '2px 10px',
+            background: 'rgba(14,14,14,0.72)',
+            color: NIGHT_TEXT,
+            fontSize: 20,
+            lineHeight: 1.4,
+          }}
+        >
+          AI 概念圖
+        </div>
+      ) : null}
+      {on ? <div style={{ position: 'absolute', left: 0, top: 0, width: 14, height: 14, background: SIGNAL }} /> : null}
+    </button>
+  );
+};
+
+/** 數值列：標籤＋長條＋數字；ratio 沒給就只寫字 */
+const StatRow = ({ s }: { s: Stat }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 16, height: 44 }}>
+    <div style={{ width: 150, fontSize: 24, lineHeight: 1.3, color: MUTED, flex: 'none' }}>{s.label}</div>
+    {s.ratio !== undefined ? (
+      <div style={{ position: 'relative', width: 230, height: 14, background: PANEL2, flex: 'none' }}>
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            height: 14,
+            width: `${Math.max(0.03, Math.min(1, s.ratio)) * 100}%`,
+            background: s.ratio > 1 ? SIGNAL : INK,
+            transformOrigin: 'left',
+            animation: `al-grow-x 320ms ${EASE_OUT} both`,
+          }}
+        />
+      </div>
+    ) : null}
+    <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.3 }}>{s.value}</div>
+  </div>
+);
+
+/** 右邊說明欄：選到哪一張就換內容，換的時候淡入一次 */
+const CatPanel = ({ item, top = CAT_TOP, x = CAT_PANEL_X, w = CAT_PANEL_W }: { item: CatalogItem; top?: number; x?: number; w?: number }) => (
+  <div key={item.id} style={abs(x, top, { width: w, animation: 'al-fade 200ms linear both' })}>
+    <HLine x={0} y={0} w={w} color={INK} t={BOLD} />
+    <div style={{ paddingTop: 20, fontSize: 52, fontWeight: 700, lineHeight: 1.2 }}>{item.name}</div>
+    <div style={{ marginTop: 8, fontSize: 24, lineHeight: 1.4, color: SIGNAL }}>
+      <Code>{item.chain}</Code>
+    </div>
+    <div style={{ marginTop: 16, fontSize: 28, lineHeight: 1.45, color: INK2, minHeight: 82 }}>{item.desc}</div>
+    <div style={{ marginTop: 16 }}>
+      {item.stats.map((s) => (
+        <StatRow key={s.label} s={s} />
+      ))}
+    </div>
+  </div>
+);
+
+/** 點一下的提示（標題下方右側） */
+const ClickHint = ({ children = '點卡片看細節' }: { children?: ReactNode }) => (
+  <div style={abs(colX(8), 262, { width: span(5), fontSize: 24, lineHeight: 1.3, color: MUTED })}>
+    <span style={{ color: SIGNAL, fontWeight: 700 }}>●</span> {children}
+  </div>
+);
+
+const useCatalog = (items: CatalogItem[], first = 0) => {
+  const [id, setId] = useState(items[first].id);
+  const item = items.find((it) => it.id === id) ?? items[first];
+  return [item, setId] as const;
+};
+
+/* ---------- 武器（web/js/weapons/*.js、createSession.js 的武器目錄） ---------- */
+
+// 射速＝60 / cooldownSeconds（發／分）；長條：傷害以 150、射速以 1000、彈匣以 40、射程以 120 為滿
+const gun = (dmg: number, dmgText: string, cooldown: number, mag: number, range: number): Stat[] => [
+  { label: '每發傷害', value: dmgText, ratio: dmg / 150 },
+  { label: '射速', value: `${Math.round(60 / cooldown)} 發／分`, ratio: 60 / cooldown / 1000 },
+  { label: '彈匣', value: `${mag} 發`, ratio: mag / 40 },
+  { label: '射程', value: `${range} m`, ratio: range / 120 },
+];
+
+const WEAPON_GROUPS: { label: string; items: CatalogItem[] }[] = [
+  {
+    label: '槍械',
+    items: [
+      {
+        id: 'pistol',
+        img: ['shots/weapon_pistol', 'gen/weapon_pistol'],
+        name: '手槍',
+        sub: '開局就有',
+        chain: 'StarterPistol → Pistol → AimedWeapon → Weapon',
+        desc: '每個人開局都有，備彈無限。最弱的一把：一般殭屍要四槍。',
+        stats: gun(22, '22', 0.4, 12, 60),
+      },
+      {
+        id: 'rifle',
+        img: ['shots/weapon_rifle', 'gen/weapon_rifle'],
+        name: '步槍',
+        sub: '全自動',
+        chain: 'Rifle → AimedWeapon → Weapon',
+        desc: '最平均的主武器。fireMode 注入 SpreadFire（散射）。',
+        stats: gun(24, '24', 0.095, 30, 60),
+      },
+      {
+        id: 'smg',
+        img: ['shots/weapon_smg', 'gen/weapon_smg'],
+        name: '衝鋒槍',
+        sub: '射速最快',
+        chain: 'SubmachineGun → AimedWeapon → Weapon',
+        desc: '每發傷害低，一分鐘約 1000 發，散布大。',
+        stats: gun(13, '13', 0.06, 40, 45),
+      },
+      {
+        id: 'shotgun',
+        img: ['shots/weapon_shotgun', 'gen/weapon_shotgun'],
+        name: '霰彈槍',
+        sub: '一發 9 顆',
+        chain: 'Shotgun → RoundByRoundWeapon → Weapon',
+        desc: '一發 9 顆彈丸、每顆 15。一顆一顆裝彈，裝到一半也能開槍。',
+        stats: gun(135, '15 × 9', 0.85, 6, 60),
+      },
+      {
+        id: 'revolver',
+        img: ['shots/weapon_revolver', 'gen/weapon_revolver'],
+        name: '左輪',
+        sub: '一槍一隻',
+        chain: 'Revolver → RoundByRoundWeapon → Weapon',
+        desc: '打身體一槍就倒一般殭屍，射得慢。彈巢甩出來一顆一顆裝。',
+        stats: gun(90, '90', 0.75, 6, 70),
+      },
+      {
+        id: 'sniper',
+        img: ['shots/weapon_sniper', 'gen/weapon_sniper'],
+        name: '狙擊槍',
+        sub: '穿透',
+        chain: 'Sniper → Weapon',
+        desc: '注入 PiercingHitscanFire：一槍穿過整排，打殭屍一槍斃命（Boss 只扣 3%）。',
+        stats: gun(150, '一槍斃命', 1.2, 5, 120),
+      },
+    ],
+  },
+  {
+    label: '近戰',
+    items: [
+      {
+        id: 'bat',
+        img: ['shots/weapon_bat', 'gen/weapon_bat'],
+        name: '球棒',
+        sub: '要蓄力',
+        chain: 'Bat → WindupMeleeWeapon → MeleeWeapon → Weapon',
+        desc: '揮之前要蓄力 0.7 秒，一棒掃到面前一小群。',
+        stats: [
+          { label: '傷害', value: '30', ratio: 30 / 150 },
+          { label: '蓄力', value: '0.7 秒' },
+          { label: '距離', value: '2.3 m' },
+          { label: '揮擊角度', value: '110°' },
+        ],
+      },
+      {
+        id: 'katana',
+        img: ['shots/weapon_katana', 'gen/weapon_katana'],
+        name: '武士刀',
+        sub: '大範圍',
+        chain: 'Katana → MeleeWeapon → Weapon',
+        desc: '面前 150° 一刀砍一片，每 0.5 秒一刀。',
+        stats: [
+          { label: '傷害', value: '70', ratio: 70 / 150 },
+          { label: '間隔', value: '0.5 秒' },
+          { label: '距離', value: '2.6 m' },
+          { label: '揮擊角度', value: '150°' },
+        ],
+      },
+      {
+        id: 'chainsaw',
+        img: ['shots/weapon_chainsaw', 'gen/weapon_chainsaw'],
+        name: '電鋸',
+        sub: '吃電量',
+        chain: 'Chainsaw → MeleeWeapon → Weapon',
+        desc: '按住一直鋸，每秒 10 下。電池用 30 秒就沒電。',
+        stats: [
+          { label: '傷害', value: '20 × 每秒 10 下', ratio: 20 / 150 },
+          { label: '電池', value: '30 秒' },
+          { label: '距離', value: '3 m' },
+          { label: '揮擊角度', value: '60°' },
+        ],
+      },
+    ],
+  },
+  {
+    label: '投擲',
+    items: [
+      {
+        id: 'grenade',
+        img: ['shots/weapon_grenade', 'gen/weapon_grenade'],
+        name: '手榴彈',
+        sub: '3 秒爆',
+        chain: 'Grenade → Throwable → CarriedItem → Weapon',
+        desc: '會彈跳，丟出 3 秒後爆炸。中心 150，到 5 m 外剩 30。',
+        stats: [
+          { label: '中心傷害', value: '150', ratio: 1 },
+          { label: '引信', value: '3 秒' },
+          { label: '範圍', value: '5 m' },
+        ],
+      },
+      {
+        id: 'molotov',
+        img: ['shots/weapon_molotov', 'gen/weapon_molotov'],
+        name: '汽油彈',
+        sub: '燒一片',
+        chain: 'Molotov → Throwable → CarriedItem → Weapon',
+        desc: '碰到東西就碎，地上 3 m 燒 6 秒，適合堵門口。',
+        stats: [
+          { label: '每秒傷害', value: '25', ratio: 25 / 150 },
+          { label: '持續', value: '6 秒' },
+          { label: '範圍', value: '3 m' },
+        ],
+      },
+    ],
+  },
+  {
+    label: '補給',
+    items: [
+      {
+        id: 'bandage',
+        img: ['shots/weapon_bandage', 'gen/weapon_bandage'],
+        name: '繃帶',
+        sub: '可救隊友',
+        chain: 'Bandage → CarriedItem → Weapon',
+        desc: '包 3 秒補 40 血，也能幫 2.5 m 內的隊友包。最多帶 2 個。',
+        stats: [
+          { label: '補血', value: '+40' },
+          { label: '時間', value: '3 秒' },
+          { label: '最多帶', value: '2 個' },
+        ],
+      },
+      {
+        id: 'adrenaline',
+        img: ['shots/weapon_adrenaline', 'gen/weapon_adrenaline'],
+        name: '腎上腺素',
+        sub: '10 秒加速',
+        chain: 'Adrenaline → CarriedItem → Weapon',
+        desc: '10 秒內換彈快一倍、跑速 ×1.3。',
+        stats: [
+          { label: '持續', value: '10 秒' },
+          { label: '換彈', value: '×2' },
+          { label: '跑速', value: '×1.3' },
+        ],
+      },
+    ],
+  },
+];
+const WEAPON_ITEMS = WEAPON_GROUPS.flatMap((g) => g.items);
+
+const W_CARD_W = 136;
+const W_CARD_H = 128;
+const W_GAP = 12;
+const W_ROW = 148;
+
+const WeaponCatalog: Page = () => {
+  const [item, pick] = useCatalog(WEAPON_ITEMS, 1);
+  return (
+    <div style={page}>
+      <Eyebrow n="03" label="怎麼玩・武器" />
+      <Title>13 種武器和道具，地上撿到就換</Title>
+      <ClickHint>點卡片看數值（數字都從遊戲程式讀出來）</ClickHint>
+
+      {WEAPON_GROUPS.map((g, gi) => (
+        <div key={g.label} style={abs(120, CAT_TOP + gi * W_ROW, { display: 'flex', alignItems: 'center', gap: W_GAP })}>
+          <div style={{ width: 84, fontSize: 26, fontWeight: 700, lineHeight: 1.3, flex: 'none' }}>{g.label}</div>
+          {g.items.map((it) => (
+            <CatCard key={it.id} item={it} on={it.id === item.id} onPick={() => pick(it.id)} w={W_CARD_W} h={W_CARD_H} showImg />
+          ))}
+        </div>
+      ))}
+      <div style={abs(120, CAT_TOP + 4 * W_ROW + 8, { width: span(7) - 40, fontSize: 24, lineHeight: 1.4, color: MUTED })}>
+        手槍開局就有；其他在地上撿，主武器一次帶一把，撿到新的就換掉。
+      </div>
+
+      <CatPanel item={item} />
+      <QrSmall />
+    </div>
+  );
+};
+
+/* ---------- 殭屍（web/js/enemies/*.js、pouncerSettings.js、exploderSettings.js、boss/BossRules.js） ---------- */
+
+// 長條：血量以坦克 240、速度以快速殭屍 5.4 m/s 為滿
+const zStats = (hp: number, speed: number, more: Stat[]): Stat[] => [
+  { label: '血量', value: `${hp}`, ratio: hp / 240 },
+  { label: '速度', value: `${speed} m/s`, ratio: speed / 5.4 },
+  ...more,
+];
+
+const ZOMBIES: CatalogItem[] = [
+  {
+    id: 'walker',
+    name: '一般殭屍',
+    sub: 'Walker',
+    chain: 'Walker → Enemy → Entity',
+    img: ['shots/zombie_walker', 'gen/zombie_walker'],
+    desc: '最常見的，數量最多。走到身邊抓一下扣血。',
+    stats: zStats(68, 4.8, [{ label: '抓一下', value: '6' }]),
+  },
+  {
+    id: 'runner',
+    name: '快速殭屍',
+    sub: 'Runner',
+    chain: 'Runner → Enemy → Entity',
+    img: ['shots/zombie_runner', 'gen/zombie_runner'],
+    desc: '血少、跑最快，一打就被擊退得更遠。',
+    stats: zStats(40, 5.4, [{ label: '抓一下', value: '6' }]),
+  },
+  {
+    id: 'tank',
+    name: '坦克',
+    sub: 'Tank',
+    chain: 'Tank → Enemy → Entity',
+    desc: '血多、走得慢，打它幾乎不會後退，一拳 18。',
+    stats: zStats(240, 2.5, [{ label: '一拳', value: '18' }]),
+    img: ['shots/zombie_tank', 'gen/zombie_tank'],
+  },
+  {
+    id: 'exploder',
+    name: '自爆者',
+    sub: 'Exploder',
+    chain: 'Exploder → Enemy → Entity',
+    desc: '靠近就點引信，0.7 秒後爆炸；被打死也會炸。覆寫 attack()。',
+    stats: zStats(50, 4.8, [{ label: '爆炸', value: '40・半徑 3 m' }]),
+    img: ['shots/zombie_boomer', 'gen/zombie_boomer'],
+  },
+  {
+    id: 'pouncer',
+    name: '撲擊者',
+    sub: 'Pouncer',
+    chain: 'Pouncer → Enemy → Entity',
+    desc: '保持距離，蹲低後從 6–14 m 外撲上來把人壓倒，要隊友來救。5 個狀態的狀態機。',
+    stats: zStats(45, 4.6, [{ label: '壓住時', value: '每秒 8' }]),
+    img: ['shots/zombie_hunter', 'gen/zombie_hunter'],
+  },
+  {
+    id: 'boss',
+    name: '頂樓 Boss',
+    sub: 'Boss',
+    chain: 'Boss → Enemy → Entity',
+    img: ['shots/zombie_boss', 'gen/zombie_boss'],
+    desc: '五招：揮擊、砸地、衝撞、吐酸、叫小怪。血剩一半進第二階段，變快、出招更頻繁。',
+    stats: [
+      { label: '血量（3 人）', value: '26,400', ratio: 1.01 },
+      { label: '速度', value: '3.6 → 4.5 m/s', ratio: 4.5 / 5.4 },
+      { label: '1／2 人時', value: '6,600／13,200' },
+      { label: '叫小怪', value: '10 隻，第二階段 14 隻' },
+    ],
+  },
+];
+
+const Z_CARD_W = 310;
+const Z_CARD_H = 262;
+const Z_GAP = 20;
+
+const ZombieCatalog: Page = () => {
+  const [item, pick] = useCatalog(ZOMBIES);
+  return (
+    <div style={page}>
+      <Eyebrow n="03" label="怎麼玩・殭屍" />
+      <Title>6 種殭屍，各有各的麻煩</Title>
+      <ClickHint>點卡片看血量和攻擊</ClickHint>
+
+      <div
+        style={abs(120, CAT_TOP, {
+          display: 'grid',
+          gridTemplateColumns: `repeat(3, ${Z_CARD_W}px)`,
+          gridAutoRows: `${Z_CARD_H}px`,
+          gap: Z_GAP,
+        })}
+      >
+        {ZOMBIES.map((z) => (
+          <CatCard key={z.id} item={z} on={z.id === item.id} onPick={() => pick(z.id)} w={Z_CARD_W} h={Z_CARD_H} showImg />
+        ))}
+      </div>
+
+      <CatPanel item={item} />
+      <QrSmall />
+    </div>
+  );
+};
+
+/* ---------- 關卡（web/levels/*.json 的 objective、horde／stream；Objectives.js 的註冊） ---------- */
+
+type Mix = { walker?: number; runner?: number; tank?: number; exploder?: number; pouncer?: number };
+
+type Stage = CatalogItem & { mix?: Mix; mixNote: string; img?: string[] };
+
+const MIX_ORDER: { key: keyof Mix; label: string; color: string }[] = [
+  { key: 'walker', label: '一般', color: INK },
+  { key: 'runner', label: '快速', color: INK2 },
+  { key: 'tank', label: '坦克', color: MUTED },
+  { key: 'exploder', label: '自爆', color: SIGNAL },
+  { key: 'pouncer', label: '撲擊', color: '#E9A091' },
+];
+
+const STAGES: Stage[] = [
+  {
+    id: 'ch1',
+    name: '逃離森林',
+    sub: '第一章',
+    chain: 'BoardObjective → ReachObjective → Objective',
+    desc: '穿過起霧的山路，找到吉普車，全隊上車按 E 撤離。',
+    stats: [
+      { label: '目標', value: '走到車旁按 E' },
+      { label: '屍潮', value: '同時 6 隻，每多一人 +2' },
+    ],
+    img: ['shots/chapter_ch1'],
+    mix: { walker: 55, runner: 33, tank: 4, exploder: 8, pouncer: 3 },
+    mixNote: '沿路埋伏＋後面一直有屍潮追來',
+  },
+  {
+    id: 'ch2',
+    name: '堅守陣地',
+    sub: '第二章',
+    chain: 'HackObjective → HoldOutObjective → Objective',
+    desc: '總部大門封住了。一人破解電子鎖，其他人擋住從街上和停車場湧來的殭屍。',
+    stats: [
+      { label: '目標', value: '撐 180 秒到開鎖' },
+      { label: '屍潮', value: '同時 14 隻，每多一人 +3' },
+    ],
+    img: ['shots/chapter_ch2'],
+    mix: { walker: 60, runner: 28, tank: 4, exploder: 8, pouncer: 4 },
+    mixNote: '四個方向不停進來，是最擠的一關',
+  },
+  {
+    id: 'ch3',
+    name: '總部 1F',
+    sub: '第三章',
+    chain: 'FuelKeycardObjective → FuelObjective → Objective',
+    desc: '大樓裡散著 20 桶燃料，背 10 桶放進貨梯，再上樓。',
+    stats: [
+      { label: '目標', value: '燃料 10／20 桶進貨梯' },
+      { label: '屍潮', value: '同時 8 隻，每多一人 +2' },
+    ],
+    img: ['shots/chapter_ch3'],
+    mix: { walker: 72, runner: 18, tank: 4, exploder: 6 },
+    mixNote: '背著燃料桶不能開槍，要有人掩護',
+  },
+  {
+    id: 'ch3_2f',
+    name: '總部 2F',
+    sub: '第三章',
+    chain: 'FuelKeycardObjective → FuelObjective → Objective',
+    desc: '機房和辦公室裡找權限卡，刷卡搭電梯上頂樓。',
+    stats: [
+      { label: '目標', value: '找權限卡、搭電梯' },
+      { label: '屍潮', value: '同時 12 隻，每多一人 +2' },
+    ],
+    img: ['shots/chapter_ch3_2f', 'gen/chapter_ch3_2f', 'shots/chapter_ch3'],
+    mix: { walker: 72, runner: 18, tank: 4, exploder: 6 },
+    mixNote: '房間多、轉角多',
+  },
+  {
+    id: 'roof',
+    name: '頂樓',
+    sub: 'Boss 戰',
+    chain: 'RescueObjective → BossObjective → Objective',
+    desc: '打倒吞下老黃的巨型殭屍，救出老黃，站在發射點按 E 發射火箭。',
+    stats: [
+      { label: '目標', value: '打倒 Boss、救老黃、發射' },
+      { label: '敵人', value: 'Boss＋牠叫來的小怪' },
+    ],
+    img: ['shots/chapter_roof', 'gen/chapter_roof'],
+    mixNote: '只有 Boss，血量跟著人數變',
+  },
+];
+
+const S_CARD_W = 316;
+const S_CARD_H = 210;
+const S_GAP = 25;
+const S_DETAIL = CAT_TOP + S_CARD_H + 56;
+
+const MixBar = ({ mix }: { mix: Mix }) => {
+  const total = MIX_ORDER.reduce((n, m) => n + (mix[m.key] ?? 0), 0);
+  return (
+    <div>
+      <div style={{ display: 'flex', width: span(5), height: 40 }}>
+        {MIX_ORDER.filter((m) => mix[m.key]).map((m) => (
+          <div
+            key={m.key}
+            style={{
+              width: `${((mix[m.key] ?? 0) / total) * 100}%`,
+              background: m.color,
+              transformOrigin: 'left',
+              animation: `al-grow-x 320ms ${EASE_OUT} both`,
+            }}
+          />
+        ))}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 24px', marginTop: 14, fontSize: 24, lineHeight: 1.3 }}>
+        {MIX_ORDER.filter((m) => mix[m.key]).map((m) => (
+          <span key={m.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ width: 16, height: 16, background: m.color, display: 'inline-block' }} />
+            {m.label} {Math.round(((mix[m.key] ?? 0) / total) * 100)}%
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const StageCatalog: Page = () => {
+  const [item, pick] = useCatalog(STAGES) as [Stage, (id: string) => void];
+  return (
+    <div style={page}>
+      <Eyebrow n="03" label="怎麼玩・關卡" />
+      <Title>3 章 5 張地圖，每一關的目標都不一樣</Title>
+      <ClickHint>點一關看目標和會出現的殭屍</ClickHint>
+
+      <div style={abs(120, CAT_TOP, { display: 'flex', gap: S_GAP })}>
+        {STAGES.map((s) => (
+          <CatCard key={s.id} item={s} on={s.id === item.id} onPick={() => pick(s.id)} w={S_CARD_W} h={S_CARD_H} showImg />
+        ))}
+      </div>
+
+      {/* 左：目標與任務類別 */}
+      <div key={item.id} style={abs(120, S_DETAIL, { width: span(7) - 24, animation: 'al-fade 200ms linear both' })}>
+        <HLine x={0} y={0} w={span(7) - 24} color={INK} t={BOLD} />
+        <div style={{ paddingTop: 18, fontSize: 48, fontWeight: 700, lineHeight: 1.2 }}>
+          {item.sub}　{item.name}
+        </div>
+        <div style={{ marginTop: 14, fontSize: 28, lineHeight: 1.45, color: INK2 }}>{item.desc}</div>
+        <div style={{ marginTop: 16 }}>
+          {item.stats.map((s) => (
+            <StatRow key={s.label} s={s} />
+          ))}
+        </div>
+        <div style={{ marginTop: 12, fontSize: 24, lineHeight: 1.4, color: SIGNAL }}>
+          任務類別 <Code>{item.chain}</Code>
+        </div>
+      </div>
+
+      {/* 右：殭屍比例 */}
+      <div key={`${item.id}-mix`} style={abs(CAT_PANEL_X, S_DETAIL, { width: CAT_PANEL_W, animation: 'al-fade 200ms linear both' })}>
+        <HLine x={0} y={0} w={CAT_PANEL_W} color={INK} t={BOLD} />
+        <div style={{ paddingTop: 18, fontSize: 28, fontWeight: 700, lineHeight: 1.3 }}>會出現的殭屍</div>
+        <div style={{ marginTop: 18 }}>
+          {item.mix ? (
+            <MixBar mix={item.mix} />
+          ) : (
+            <div style={{ height: 40, background: SIGNAL, color: PAPER, fontSize: 24, fontWeight: 700, lineHeight: '40px', paddingLeft: 14 }}>
+              Boss
+            </div>
+          )}
+        </div>
+        <div style={{ marginTop: 18, fontSize: 24, lineHeight: 1.4, color: MUTED, width: CAT_PANEL_W - 140 }}>{item.mixNote}</div>
+      </div>
+
+      <QrSmall />
+    </div>
+  );
+};
+
+/* ============================================================
  * 5　Live Demo（黑底標題卡）
  * ============================================================ */
 
@@ -1650,20 +2320,23 @@ export default [
   Story, // 3
   Teaser, // 4
   Gameplay, // 5
-  Demo, // 6
-  WeaponOop, // 7
-  ZombieOop, // 8
-  AiOop, // 9
-  Arch, // 10
-  Net, // 11
-  Cutscene, // 12
-  Highlights, // 13
-  Numbers, // 14
-  CommitTrend, // 15
-  End, // 16
+  WeaponCatalog, // 6
+  ZombieCatalog, // 7
+  StageCatalog, // 8
+  Demo, // 9
+  WeaponOop, // 10
+  ZombieOop, // 11
+  AiOop, // 12
+  Arch, // 13
+  Net, // 14
+  Cutscene, // 15
+  Highlights, // 16
+  Numbers, // 17
+  CommitTrend, // 18
+  End, // 19
 ] satisfies Page[];
 
-/* 講稿：16 頁共 480 秒（8:00），頁碼與時間依目前頁面順序（封面→動機→劇情→預告→怎麼玩…）。講者分配為暫定（待確認）。「待填／待確認／待重算」可 grep。 */
+/* 講稿：19 頁。原本 16 頁共 480 秒（8:00）；第 6–8 頁（武器、殭屍、關卡互動頁）是後加的，各約 20 秒，【待重排】整份會超過 8 分鐘。頁碼與時間依目前頁面順序（封面→動機→劇情→預告→怎麼玩…）。講者分配為暫定（待確認）。「待填／待確認／待重算」可 grep。 */
 export const notes: (string | undefined)[] = [
   `【第 1 頁｜封面＋QR】0:00–0:10（10 秒）｜張量（暫定，待確認）
 「這是我們的遊戲，現在就能玩：用電腦開啟，掃右邊的 QR 或輸入下面的網址。單人直接開始；要連線的話，一隊最多 3 人。」
@@ -1697,7 +2370,23 @@ export const notes: (string | undefined)[] = [
 人數：單人就能玩；線上一隊最多 3 人。房主選章節，隊友輸入四碼房號或點邀請連結加入，房主開始。
 AI 隊友：人不夠時 AI 補上空位。單機可以帶 0–2 名 AI，按 G 切換跟隨或守點；線上由房主在大廳加入 AI。
 （來源：launch_research2.md「玩法」。）`,
-  `【第 6 頁｜04 Live Demo】2:10–3:40（90 秒）｜許宏睿（暫定，待確認）
+  `【第 6 頁｜03 怎麼玩・武器（互動）】約 20 秒｜張量（暫定，待確認）
+【待重排】這三頁（6–8）是新加的，各抓 20 秒，整份會多出約 1 分鐘，要從別頁挪時間或刪減。
+用滑鼠點卡片，右邊會換成那把武器的說明和數值（點卡片不會翻頁；翻頁照樣用方向鍵）。預設選步槍。
+13 種：槍械 6（手槍、步槍、衝鋒槍、霰彈槍、左輪、狙擊槍）、近戰 3（球棒、武士刀、電鋸）、投擲 2（手榴彈、汽油彈）、補給 2（繃帶、腎上腺素）。手槍開局就有、備彈無限；其他在地上撿，主武器撿到新的就換掉。
+建議點兩張對比：衝鋒槍（射速 1000 發／分、每發 13）對狙擊槍（一槍穿透整排、殭屍一槍斃命）。右邊紅字是繼承鏈，第 10 頁會再講。
+（來源：web/js/weapons/*.js 的建構子數值、createSession.js 的武器目錄，origin/main 5f86628f。射速＝60 ÷ cooldownSeconds。）`,
+  `【第 7 頁｜03 怎麼玩・殭屍（互動）】約 20 秒｜張量（暫定，待確認）
+點卡片看血量、速度和攻擊。預設選一般殭屍。
+建議點：自爆者（靠近就點引信，0.7 秒後炸，半徑 3 m）→ 撲擊者（從 6–14 m 外撲上來把人壓倒，要隊友救）→ 頂樓 Boss（五招，血剩一半進第二階段；血量跟人數走：1／2／3 人是 6,600／13,200／26,400）。
+有圖的三張是 AI 概念圖，不是遊戲截圖。
+（來源：web/js/enemies/Walker・Runner・Tank・Exploder・Pouncer.js、exploderSettings.js、pouncer/pouncerSettings.js、boss/BossRules.js，origin/main 5f86628f。）`,
+  `【第 8 頁｜03 怎麼玩・關卡（互動）】約 20 秒｜張量（暫定，待確認）
+上面五張是 5 張地圖，點一張看目標和那一關會出現的殭屍比例。預設選第一章。
+第一章找車撤離；第二章撐 180 秒等開鎖（同時最多 14 隻，最擠）；第三章 1F 背 10 桶燃料進貨梯；2F 找權限卡搭電梯；頂樓打 Boss、救老黃、發射火箭。
+左下紅字是每關的任務類別，例如 HackObjective 繼承 HoldOutObjective：每關的目標都是 Objective 的子類，在 Objectives.js 註冊 type，換關不用改主流程。
+（來源：web/levels/*.json 的 objective 和 horde／stream.types、web/js/game/objectives/Objectives.js，origin/main 5f86628f。前三張卡片圖是遊戲選章畫面的 chapter-ch*.jpg，2F 暫用第三章的圖。）`,
+  `【第 9 頁｜04 Live Demo】2:10–3:40（90 秒）｜許宏睿（暫定，待確認）
 這頁直接放預錄 demo（目前是 DEMO_v12，約 2 分 13 秒，有遊戲音效，翻進這頁自動播（若瀏覽器擋有聲播放會自動改成靜音，按 F 全螢幕或先點一下頁面），講者邊看邊講）。【待重排】影片 133 秒，但這頁時間表只留 90 秒，要剪短影片或重排整份時間。順序：
 01 主選單（單人／多人）→ 多人建隊、加入 AI 隊友、選角色（約 14 秒）
 02 第一章開場過場（約 9.5 秒）
@@ -1705,16 +2394,16 @@ AI 隊友：人不夠時 AI 補上空位。單機可以帶 0–2 名 AI，按 G 
 04 第二章：守門打屍潮，倒下後停在結束畫面（約 22 秒）——在結束畫面順便介紹戰績統計
 05 第三章：打殭屍、背燃料桶放進貨梯（20 秒）
 【待確認】上面各段秒數是舊版 v7 的，v12 要重看一次再改。影片沒有 Boss，Boss 一句話帶過。
-想改現場玩：簡報電腦先用 npm start 跑 localhost，AI 隊友補位，切到遊戲視窗；出問題切回簡報，打頁碼再按 Enter。播完打 7 再按 Enter，回到第 7 頁武器 OOP。（備援錄影頁已移出簡報。）
+想改現場玩：簡報電腦先用 npm start 跑 localhost，AI 隊友補位，切到遊戲視窗；出問題切回簡報，打頁碼再按 Enter。播完打 10 再按 Enter，回到第 10 頁武器 OOP。（備援錄影頁已移出簡報。）
 來源：demo_clips/DEMO_v12.mp4（壓成 demo_full.mp4，約 48 MB）。`,
-  `【第 7 頁｜05 OOP・武器】3:40–4:35（55 秒）｜許宏睿（暫定，待確認）
+  `【第 10 頁｜05 OOP・武器】3:40–4:35（55 秒）｜許宏睿（暫定，待確認）
 這頁講三個觀念：繼承、多型、設計模式。
 繼承（左邊的樹）：所有武器都繼承 Weapon。直接子類有 AimedWeapon、RoundByRoundWeapon、Sniper、MeleeWeapon、CarriedItem；灰字是下一層，例如 Rifle 繼承 AimedWeapon。Weapon 本身是抽象類別，用 new.target 擋掉直接 new。
 多型：遊戲主流程 GameSession 只寫一行 weapon.fire()，手上拿的是步槍、霰彈槍還是武士刀，它不用知道。
 設計模式（右邊程式碼，Weapon.js 第 52–63 行）：fire() 是 Template Method，開火的步驟順序寫死在基底類別——檢查彈藥和冷卻、做出射擊、扣子彈、打出去、通知。紅色三處留給子類：createShot 讓瞄準型武器覆寫；fireMode 是 Strategy，例如 Rifle 注入散射、Sniper 注入穿透；onFired 是掛勾。
 左下：新增一把武器只要三步——寫一個子類、選一個 fireMode、在 createSession.js 的武器目錄註冊 id。撿武器和開局裝備都查同一個目錄，不用改 switch。（模型、翻譯、測試另外做。）
 （來源：launch_research2.md §1，origin/main 5d71ecf5。第 61 行事件參數以「…」省略。）`,
-  `【第 8 頁｜05 OOP・殭屍】4:35–5:25（50 秒）｜張中愷（暫定，待確認）
+  `【第 11 頁｜05 OOP・殭屍】4:35–5:25（50 秒）｜張中愷（暫定，待確認）
 殭屍也是同一招。
 繼承：Entity → Enemy → 六種殭屍（一般、快速、坦克、自爆者、撲擊者、頂樓 Boss）。Enemy 也是抽象類別，不能直接 new。
 多型：追擊大腦 ChaseBrain 只會呼叫 enemy.attack()。一般殭屍的 attack 是近戰扣血；自爆者 Exploder 覆寫 attack，改成點燃引信，而且登記「自己死掉時就引爆」（右邊程式碼 Exploder.js 第 35–43 行，紅色兩行）。呼叫端一行都不用改，這就是多型。
@@ -1722,17 +2411,17 @@ AI 隊友：人不夠時 AI 補上空位。單機可以帶 0–2 名 AI，按 G 
 左下：新增一種殭屍——寫一個 Enemy 子類、在 createSession.js 的工廠註冊 type、需要的話加進出怪表。EnemyFactory 替每種殭屍開一個物件池：Factory＋Registry＋Object Pool，不加 switch。（連線端的 EntityStandIns 也要確認。）
 中間那張是 AI 概念圖，不是遊戲截圖。
 （來源：launch_research2.md §2，origin/main 5d71ecf5。）`,
-  `【第 9 頁｜06 AI × OOP】5:25–5:55（30 秒）｜張中愷（暫定，待確認）
+  `【第 12 頁｜06 AI × OOP】5:25–5:55（30 秒）｜張中愷（暫定，待確認）
 有了 AI，OOP 不是變少，而是變成給 AI 的規則。
 看表：以前 OOP 是讓人看得懂、改得動；現在多一個用途——給 AI 的規則和邊界。寫類別幾乎免費，所以敢拆很細。人的工作從寫類別，變成決定該有哪些抽象、做驗收。
 → 按一下出結論：新功能只能加新類別，多個 AI 才能同時開工、不互相踩。剛剛的武器和殭屍就是例子：新增一種，只加類別，主流程沒改。
 底下一行是流程：人定方向 → agent 實作 → 另一個 agent 審查 → 測試＋截圖比對 → 人驗收合併。`,
-  `【第 10 頁｜07 連線・架構】5:55–6:10（15 秒）｜張中愷（暫定，待確認）
+  `【第 13 頁｜07 連線・架構】5:55–6:10（15 秒）｜張中愷（暫定，待確認）
 一套 JS 遊戲邏輯，瀏覽器和伺服器共用。
 瀏覽器負責畫面和輸入；連線時透過 WebSocket 接到 Node 伺服器，由伺服器判定。中間紅框的 game/、entities/ 兩邊都 import 同一份。
 中間那行也是多型：同一份 GameSession 規則，單機用 LocalMode、線上用 SessionRoomGame、AI 試玩用 BotSeat，換掉的只有外殼。
 底下工具一行帶過。`,
-  `【第 11 頁｜07 最困難：連線】6:10–6:40（30 秒）｜張中愷（暫定，待確認）
+  `【第 14 頁｜07 最困難：連線】6:10–6:40（30 秒）｜張中愷（暫定，待確認）
 最難的是三個人的畫面要一致，延遲還不能讓人感覺到。
 每按一下出現一條，左邊時間軸同步亮起：
 1. 伺服器說了算，每秒 30 步。
@@ -1740,16 +2429,16 @@ AI 隊友：人不夠時 AI 補上空位。單機可以帶 0–2 名 AI，按 G 
 3. 開槍判定往回推 100 ms，對齊玩家當下看到的畫面。
 4. 斷線 60 秒內可以回到原座位。
 其他難處一行帶過：武器動畫對齊、AI 影片品質不穩、內顯效能。內顯沒實測就不報幀率。`,
-  `【第 12 頁｜過場影片】6:40–6:55（15 秒）｜張中愷（暫定，待確認）
+  `【第 15 頁｜過場影片】6:40–6:55（15 秒）｜張中愷（暫定，待確認）
 劇情過場是 AI 生成的影片。
 先讓影片播，不要講話蓋過去。
 【待填】正式過場片段 10–15 秒（1920×1080 mp4，可以沒聲音）・張量 挑。目前放 c1_city.mp4（約 5 秒、1280×720）當替身。`,
-  `【第 13 頁｜08 其他】6:55–7:05（10 秒）｜張中愷（暫定，待確認）
+  `【第 16 頁｜08 其他】6:55–7:05（10 秒）｜張中愷（暫定，待確認）
 三件事各一句，快速帶過：
 AI 過場：分鏡 → 本機 GPU 生成 → 每鏡跑 6 個種子挑最好的 → 超解析、補幀。
 AI 試玩員：Node 幾秒跑幾十局，用來調難度。
 AI 隊友：人不夠也能開局，AI 隊友補滿三人。`,
-  `【第 14 頁｜09 成果】7:05–7:30（25 秒）｜張量（暫定，待確認）
+  `【第 17 頁｜09 成果】7:05–7:30（25 秒）｜張量（暫定，待確認）
 一個月做出來的東西：
 3 章，最後打 Boss。
 748 個類別（前端 686、伺服器 62），其中 293 個用到繼承，最長的繼承鏈有 5 層，例如 State → BotBehaviour → EngageBehaviour → RescuePinnedBehaviour → LeashedRescueBehaviour。這是原始碼裡的類別宣告數，不是執行時的物件數。
@@ -1758,14 +2447,14 @@ AI 隊友：人不夠也能開局，AI 隊友補滿三人。`,
 下面那條是 748 個類別分在哪：遊戲規則 114、介面 110、連線 110、畫面 108、戰鬥 89、過場音效 62、AI 玩家 54，其他 101。
 （來源：類別＝launch_research2.md §3，origin/main 5d71ecf5 用 @babel/parser 掃描；章節、武器道具、測試＝launch_research.md §2，origin/main 6b3f4aa6 實跑 npm test：tests 2679, pass 2679, fail 0。）
 【待確認】上台前在最新 main 重跑 npm test，更新測試數。`,
-  `【第 15 頁｜10 commit 累計】7:30–7:50（20 秒）｜張量（暫定，待確認）
+  `【第 18 頁｜10 commit 累計】7:30–7:50（20 秒）｜張量（暫定，待確認）
 這條線是累計 commit 數：從 11/15 第一天的 32 筆開始，每天往上加，到 12/13 下午 2:43 一共 2,502 筆。
 線越陡，代表那幾天做得越多。最陡的是紅色那段：12/5 到 12/7 三天累計多了 1,017 筆，約占全部四成，是好幾個 AI 同時開工的時候。反過來 11/26 到 11/28 三天只多 18 筆，線幾乎是平的——進度不是每天平均往上。
 虛線是里程碑：11/24 連線、12/1 單關＋過場（這天還不能全破）、12/7 Boss。
 （來源：launch_research2.md 每日 CSV 自行累加＝2,502，與 git log 總數相同；含 333 個合併提交，不含合併是 2,169。作者時間、台北日界；12/13 只算到 14:43 快照。）
 【待重算】上台前用同一方法重抓到最新，終點數字會變。
 不放每個人的 commit 數比較。`,
-  `【第 16 頁｜結尾】7:50–8:00（10 秒）｜張量（暫定，待確認）
+  `【第 19 頁｜結尾】7:50–8:00（10 秒）｜張量（暫定，待確認）
 謝謝大家，歡迎提問。右邊兩個 QR：左邊是遊玩連結，右邊是原始碼 repo。
 每人一句分工（張量 多人連線與核心玩法／許宏睿 場景、模型與音效／張中愷 劇情、介面與頭目戰），停在這頁進 Q&A。
 Q&A 準備：AI 寫了多少（人決定設計、規則、驗收、美感和聲音；實作大量由 agent 完成，每個 PR 都要過測試和驗收）／怎麼確定 AI 寫的是對的（2,679 項測試全過、截圖逐像素比對、另一個 agent 交叉審查、人試玩）／網頁效能（靜態合併、物件池、畫質分級；沒實測就不報數字）／連線延遲（權威伺服器、本機預測、插值、開槍回溯 100 ms）／OOP 擴充（新增一種殭屍或武器只加類別）／支援哪些裝置（電腦，鍵盤＋滑鼠）。
