@@ -79,7 +79,6 @@
 - [ ] **O3 清掉已合併的遠端分支**：目前遠端 122 條分支裡有 **120 條已合併進 main**（本地 97 條）。列出來給全組確認後批次刪除（`git push origin --delete <分支>`），每人本地 `git fetch --prune`。之後 PR 合併一律勾「刪除分支」。
 - [ ] **O4 認領太久沒動要放回來**：G27、G28 曾經掛「進行中」九天，但分支一直沒推，別人看不到也不能接手。建議在「怎麼用」加一條：認領後當天就推分支（就算還沒做完）；三天沒有新 commit 的 `[~]` 改回 `[ ]`。要全組同意再改「怎麼用」。
 - [~] **O7 發表簡報放進 repo**（使用者 12/13 要求）：把 12/21 發表用的 OpenSlide 簡報（`slides-openslide`，23 頁以內的 `aoop-launch`）放進 `presentation/`，組員 clone 後 `npm install && npm run dev` 就能預覽、改 `slides/aoop-launch/index.tsx`、把截圖和影片丟進 `assets/`。只加新資料夾，不動遊戲程式，不跑 `npm test`／截圖比對（沒有改到 `web/`、`server/`）。（進行中：@nickcx0109，分支 docs/launch-slides）
-- [~] **O8 簡報加武器、殭屍、關卡三頁互動介紹**（使用者 12/13 要求）：在 `aoop-launch` 簡報「怎麼玩」後面加三頁，點卡片看每種武器、殭屍、章節的說明與數值（數值從遊戲程式讀）；講稿跟著補。只改 `presentation/`，從 `docs/launch-slides` 開自己的分支，避免和 O7 同時改 `index.tsx` 衝突。（進行中：@big0527，分支 docs/slides-catalog）
 
 
 
@@ -88,6 +87,7 @@
 
 ## 已完成
 
+- O8 簡報加武器、殭屍、關卡三頁互動介紹：`aoop-launch`「怎麼玩」後面加第 6–8 頁，點卡片看 13 種武器道具、6 種殭屍、5 張地圖的類別鏈和數值（從遊戲程式讀），圖片用遊戲模型渲染和關卡截圖；講稿補上並標【待重排】，總長約超 1 分鐘還要重排。合進 `docs/launch-slides`（O7 的分支）。PR #188
 - G133 多人模式左輪、霰彈槍裝彈途中開槍：`Weapon.firesDuringReload`（`RoundByRoundWeapon` 為 true）經 `WeaponSpecs`／`RemoteLoadout` 帶到線上，`FireCadence` 在已有子彈時照送 `fire`，由 server 中斷裝彈再開槍。PR #187
 - B55 HTTP gzip 壓縮與條件快取：`StaticFiles` 依 `Accept-Encoding` 回 gzip 文字檔（`Vary`、記憶體快取一次）、全部檔案加 `ETag`／`Last-Modified` 並回 `304`，影片 `Range`、`HEAD`、`/health`、動態頁、`no-store` 開發伺服器不變。實測 web／art 文字檔 4.29 MB → 1.27 MB，回訪 1,240 個檔案全部 `304`。PR #183
 - G132 音效預設 60%：`SETTINGS_DEFAULTS.effectsVolume` 從 1 改成 0.6，主音量和音樂維持 100%，是使用者搭配 G129 的音樂音量試出來的比例；已經存過設定的玩家不受影響。PR #182
